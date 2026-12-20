@@ -8,3 +8,4 @@ version.txt
 server/node_modules/
 server/.wrangler/
 server/.dev.vars
+blender/referenz/
