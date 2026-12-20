@@ -1,0 +1,195 @@
+class_name RiderLook
+extends RefCounted
+## Kleidung einer Figur anziehen: Impact-Weste (Sticker-Collage oder Uni-Farbe), Hose und Oberteil zur Auswahl
+## (Meshes aus tools/character/build_character.py), Stoff mit Kleidungs-Shader (shaders/cloth.gdshader:
+## Fahrtwind, Schwerkraft). Benutzt vom Fahrer (Rider) und von der Vorschau auf der Startseite (RiderPreview).
+## Andere MakeHuman-Figuren (NPC-Fahrer): T-Shirt in Westenfarbe, Hose in shorts_color.
+
+const SHORTS_COLORS := [Color(0.15, 0.35, 0.7), Color(0.06, 0.06, 0.07)]   # Boardshorts blau / schwarz
+const TROUSERS_COLOR := Color(0.2, 0.2, 0.22)     # lange Hose dunkelgrau
+const NEOPRENE_COLOR := Color(0.04, 0.04, 0.045)
+## Oberteile über der Weste (Einstellung „top“, 0 = nur Weste): fertige Kleidungsmodelle (Meshes top_*, siehe
+## tools/character/build_character.py MODEL_TOPS) und Farbe
+## logo_chest/logo_back/logo_color/patch_color: Logos im Kleidungs-Shader (eigene Motive)
+const TOPS := [{}, {"meshes": ["top_tee"], "color": Color(0.06, 0.06, 0.065),
+		"logo_chest": 1, "logo_color": Color(0.9, 0.9, 0.88)},
+	{"meshes": ["top_tee"], "color": Color(0.9, 0.9, 0.88),
+		"logo_chest": 1, "logo_back": true, "logo_color": Color(0.1, 0.1, 0.12)},
+	{"meshes": ["top_hoodie", "top_hood_off"], "color": Color(0.42, 0.43, 0.45),
+		"logo_chest": 2, "logo_color": Color(0.95, 0.6, 0.25), "patch_color": Color(0.12, 0.12, 0.13)}]
+const CLOTH_SHADER := preload("res://shaders/cloth.gdshader")
+const VEST_SHADER := preload("res://shaders/vest.gdshader")
+const G := 9.81
+## Westen-Designs (Einstellung „vest“, Namen in StartScreen.VEST_NAMES), Werte für shaders/vest.gdshader;
+## dazu Futter (lining) und Einfassung (trim). Nach typischen Wakeboard-Westen, eigene Logos.
+const VEST_DESIGNS := [
+	{"body": Color(0.6, 0.7, 0.64), "yoke": Color(0.07, 0.07, 0.08), "side": Color(0.07, 0.07, 0.08), "side_w": 0.035,
+		"logo": 2, "logo_color": Color(0.95, 0.95, 0.93), "trim": Color(0.05, 0.05, 0.05), "lining": Color(0.06, 0.06, 0.07)},
+	{"body": Color(0.13, 0.3, 0.42), "split": Color(0.22, 0.23, 0.25), "yoke_from": 9.0, "front_seams": false,
+		"logo": 3, "trim": Color(0.12, 0.12, 0.14), "lining": Color(0.45, 0.18, 0.5)},
+	{"body": Color(0.64, 0.65, 0.66), "yoke": Color(0.6, 0.61, 0.62), "yoke_channels": true, "yoke_from": 0.36, "ribs": 1.0,
+		"logo": 1, "logo_color": Color(0.92, 0.45, 0.3), "trim": Color(0.5, 0.51, 0.52), "lining": Color(0.06, 0.06, 0.07)},
+	{"body": Color(0.04, 0.32, 0.27), "yoke_from": 9.0, "logo": 2, "logo_color": Color(0.85, 0.88, 0.86),
+		"trim": Color(0.04, 0.04, 0.04), "lining": Color(0.05, 0.05, 0.05)},
+	{"body": Color(0.52, 0.52, 0.53), "yoke": Color(0.09, 0.13, 0.24), "yoke_from": 0.34, "pattern": 1, "front_seams": false,
+		"logo": 1, "logo_color": Color(0.15, 0.15, 0.17), "trim": Color(0.09, 0.13, 0.24), "lining": Color(0.09, 0.13, 0.24)},
+	{"body": Color(1.0, 0.45, 0.05), "yoke": Color(0.07, 0.07, 0.08), "logo": 2, "logo_color": Color(0.08, 0.08, 0.08),
+		"trim": Color(0.05, 0.05, 0.05), "lining": Color(0.06, 0.06, 0.07)},
+	{"body": Color(0.07, 0.07, 0.08), "side": Color(0.24, 0.24, 0.26), "side_w": 0.035, "yoke_from": 9.0, "logo": 2,
+		"logo_color": Color(0.6, 0.6, 0.62), "trim": Color(0.04, 0.04, 0.04), "lining": Color(0.2, 0.2, 0.22)},
+	{"body": Color(0.88, 0.88, 0.86), "yoke": Color(0.18, 0.18, 0.2), "logo": 2, "logo_color": Color(0.1, 0.1, 0.1),
+		"trim": Color(0.12, 0.12, 0.13), "lining": Color(0.12, 0.12, 0.13)},
+	{"stickers": true, "body": Color(0.07, 0.07, 0.07), "yoke_from": 9.0, "front_seams": false,
+		"trim": Color(0.05, 0.05, 0.05), "lining": Color(0.93, 0.91, 0.58)},
+]
+
+var vest_color := Color(1.0, 0.45, 0.05)      # nur andere Figuren (T-Shirt)
+var vest := 8            # VEST_DESIGNS
+var shorts_color := Color(0.15, 0.35, 0.7)    # nur andere Figuren (Cargohose)
+var pants := 0           # GameSettings.PANTS: 0/1 Boardshorts blau/schwarz, 2 lange Hose, 3 Neopren
+var top := 0             # TOPS (0 = nur Weste)
+var _cloth: Array = []   # je Stoff-Material: [ShaderMaterial, Beine?]
+
+
+## Farben für die Auswahl im Menü: [außen, innen].
+static func pants_swatch(id: int) -> Array:
+	var c: Color = [SHORTS_COLORS[0], SHORTS_COLORS[1], TROUSERS_COLOR, NEOPRENE_COLOR][clampi(id, 0, 3)]
+	return [c, c]
+
+
+static func vest_swatch(id: int) -> Array:
+	var d: Dictionary = VEST_DESIGNS[clampi(id, 0, VEST_DESIGNS.size() - 1)]
+	if d.get("stickers", false):
+		return [Color(0.07, 0.07, 0.07), Color(0.85, 0.15, 0.12)]
+	var inner: Color = d["body"]
+	if d.has("split"):
+		inner = d["split"]
+	elif d.has("yoke") and float(d.get("yoke_from", 0.4)) < 1.0:
+		inner = d["yoke"]
+	elif d.has("side"):
+		inner = d["side"]
+	return [d["body"], inner]
+
+
+static func top_swatch(id: int) -> Array:
+	if id <= 0 or id >= TOPS.size():
+		return [Color(1.0, 0.45, 0.05), Color(0.07, 0.07, 0.07)]
+	return [TOPS[id]["color"], TOPS[id]["color"]]
+
+
+## Alles unter n anziehen (nach jeder Änderung erneut aufrufen).
+func dress(n: Node) -> void:
+	_cloth.clear()
+	_dress(n)
+
+
+func _dress(n: Node) -> void:
+	if n is MeshInstance3D:
+		_dress_mesh(n as MeshInstance3D)
+	for c in n.get_children():
+		_dress(c)
+
+
+func _dress_mesh(mi: MeshInstance3D) -> void:
+	var lname := String(mi.name).to_lower()
+	# Hose/Oberteil zur Auswahl; Unterschenkel-Haut nur zu den Boardshorts, sonst steckt sie in der Hose
+	var cloth := {}
+	if "boardshorts" in lname:
+		mi.visible = pants < 2
+		cloth = {"albedo": SHORTS_COLORS[mini(pants, 1)], "legs": true}
+	elif "legs_lower" in lname:
+		mi.visible = pants < 2
+	elif "trousers_long" in lname:
+		mi.visible = pants == 2
+		cloth = {"albedo": TROUSERS_COLOR, "legs": true}
+	elif "neoprene" in lname:
+		mi.visible = pants == 3
+		cloth = {"albedo": NEOPRENE_COLOR, "legs": true, "flutter": 0.0, "roughness": 0.45, "specular": 0.55}
+	elif lname.begins_with("top_"):
+		var t: Dictionary = TOPS[clampi(top, 0, TOPS.size() - 1)]
+		mi.visible = lname in t.get("meshes", [])
+		if mi.visible:
+			cloth = {"albedo": t["color"], "legs": false, "roughness": 0.85, "wind_amp": 0.02, "sag": 0.03}
+			for k: String in ["logo_chest", "logo_back", "logo_color", "patch_color"]:
+				if t.has(k):
+					cloth[k] = t[k]
+	elif lname == "vest":
+		mi.visible = top == 0      # unter dem Oberteil ganz verdeckt (das Oberteil hat ihre Form), sonst blitzt sie durch
+	if not cloth.is_empty():
+		var m := ShaderMaterial.new()
+		m.shader = CLOTH_SHADER
+		for k: String in cloth:
+			if k != "legs":
+				m.set_shader_parameter(k, cloth[k])
+		for si in mi.mesh.get_surface_count():
+			mi.set_surface_override_material(si, m)
+		_cloth.append([m, cloth["legs"]])
+		return
+	# Impact-Weste: Design per Shader (Außenseite, Reißverschluss), Futter und Einfassung in Designfarben
+	var design: Dictionary = VEST_DESIGNS[clampi(vest, 0, VEST_DESIGNS.size() - 1)]
+	for si in mi.mesh.get_surface_count():
+		var sm := mi.mesh.surface_get_material(si)
+		if sm == null:
+			continue
+		var mname := sm.resource_name
+		if mname.begins_with("vest_print") or mname.begins_with("vest_zip"):
+			var vm := ShaderMaterial.new()
+			vm.shader = VEST_SHADER
+			if mname.begins_with("vest_zip"):
+				vm.set_shader_parameter("zip", true)
+			for k: String in design:
+				if k == "body":
+					vm.set_shader_parameter("body_color", design[k])
+				elif k == "yoke" or k == "side" or k == "split":
+					vm.set_shader_parameter(k + "_color", design[k])
+					if k == "split":
+						vm.set_shader_parameter("split", true)
+				elif k != "trim" and k != "lining":
+					vm.set_shader_parameter(k, design[k])
+			mi.set_surface_override_material(si, vm)
+		elif (mname.begins_with("vest_lining") or mname.begins_with("vest_trim")) and sm is StandardMaterial3D:
+			var m := (sm as StandardMaterial3D).duplicate() as StandardMaterial3D
+			m.albedo_color = design["lining"] if mname.begins_with("vest_lining") else design["trim"]
+			mi.set_surface_override_material(si, m)
+	# andere Figuren: T-Shirt in Westenfarbe, Hose eingefärbt
+	var tint := Color.WHITE
+	if "shirt" in lname or "top" in lname:
+		tint = vest_color.lerp(Color.BLACK, 0.25)
+	elif "pants" in lname or "shorts" in lname:
+		tint = shorts_color
+	if tint != Color.WHITE:
+		for si in mi.mesh.get_surface_count():
+			var m := mi.get_active_material(si)
+			if m is StandardMaterial3D:
+				var d := (m as StandardMaterial3D).duplicate() as StandardMaterial3D
+				d.albedo_color = tint
+				mi.set_surface_override_material(si, d)
+
+
+func has_cloth() -> bool:
+	return not _cloth.is_empty()
+
+
+## Je Bild: wind = Luft relativ zur Figur (Welt, m/s), accel = Beschleunigung der Figur (Welt, m/s²),
+## torso_up / legs_up = Achsen von Rumpf bzw. Oberschenkeln (Welt, Knie -> Hüfte).
+func update_cloth(wind: Vector3, accel: Vector3, torso_up: Vector3, legs_up: Vector3) -> void:
+	var g := (Vector3(0.0, -G, 0.0) - accel) / G
+	for e: Array in _cloth:
+		var m: ShaderMaterial = e[0]
+		m.set_shader_parameter("wind", wind)
+		m.set_shader_parameter("gravity", g)
+		m.set_shader_parameter("body_up", legs_up if e[1] else torso_up)
+
+
+## Achsen aus dem Skelett (Welt): [Rumpf (Becken -> Hals), Oberschenkel (Knie -> Hüfte)].
+static func body_axes(skel: Skeleton3D) -> Array:
+	var xf := skel.global_transform
+	var p := func(b: String) -> Vector3:
+		var i := skel.find_bone(b)
+		return xf * skel.get_bone_global_pose(i).origin if i >= 0 else xf.origin
+	var pelvis: Vector3 = p.call("pelvis")
+	var knees: Vector3 = (p.call("calf_l") + p.call("calf_r")) * 0.5
+	var torso: Vector3 = p.call("neck_01") - pelvis
+	var legs: Vector3 = (p.call("thigh_l") + p.call("thigh_r")) * 0.5 - knees
+	return [torso.normalized() if torso.length() > 0.01 else Vector3.UP,
+		legs.normalized() if legs.length() > 0.01 else Vector3.UP]
