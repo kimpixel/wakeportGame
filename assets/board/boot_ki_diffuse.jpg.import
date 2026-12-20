@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://kwuw3vt6c0qo"
-path="res://.godot/imported/rider_crude_male_tex.png-8b1bd8ce7b03d93554d1d731aa2aa697.ctex"
+uid="uid://dm7rpgphqiua1"
+path="res://.godot/imported/boot_ki_diffuse.jpg-ada5d160d0f694dadc52b653aebaf391.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "a3b97fd9a193fcf371b51809c22bcfba"
+"md5": "4de93ac9b76475b59b8305737a77860a"
 }
 
 [deps]
 
-source_file="res://assets/characters/rider_crude_male_tex.png"
-dest_files=["res://.godot/imported/rider_crude_male_tex.png-8b1bd8ce7b03d93554d1d731aa2aa697.ctex"]
+source_file="res://assets/board/boot_ki_diffuse.jpg"
+dest_files=["res://.godot/imported/boot_ki_diffuse.jpg-ada5d160d0f694dadc52b653aebaf391.ctex"]
 
 [params]
 

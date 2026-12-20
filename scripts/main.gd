@@ -948,12 +948,18 @@ func _apply_setting(key: String) -> void:
 					_time_left = _game_time
 		"board":
 			rider.set_board(int(v))
+		"boots":
+			rider.set_boots(clampi(int(v), 0, Wakeboard.BOOTS.size() - 1))
 		"goofy":
 			rider.goofy = bool(v)
 		"helmet":
 			rider.set_helmet(int(v))
 		"vest":
-			rider.set_vest(GameSettings.VESTS[clampi(int(v), 0, GameSettings.VESTS.size() - 1)])
+			rider.set_vest(clampi(int(v), 0, RiderLook.VEST_DESIGNS.size() - 1))
+		"pants":
+			rider.set_pants(clampi(int(v), 0, GameSettings.PANTS - 1))
+		"top":
+			rider.set_top(clampi(int(v), 0, GameSettings.TOPS - 1))
 		"assist_lock", "assist_flip":
 			rider.assist_lock = bool(settings.get_v("assist_lock"))
 			rider.assist_flip = bool(settings.get_v("assist_flip"))

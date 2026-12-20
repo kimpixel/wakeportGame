@@ -2218,8 +2218,17 @@ msgstr "Goofy"
 msgid "HELM"
 msgstr "HELMET"
 
+msgid "BINDUNG"
+msgstr "BINDINGS"
+
 msgid "WESTE"
 msgstr "VEST"
+
+msgid "HOSE"
+msgstr "PANTS"
+
+msgid "OBERTEIL"
+msgstr "TOP"
 
 msgid "WETTER   (von Hand, bis zum Neustart; Szenario auf der Startseite)"
 msgstr "WEATHER   (manual, until restart; scenario on the home screen)"
@@ -2502,23 +2511,59 @@ msgstr "Pink / Turquoise"
 msgid "Oliv"
 msgstr "Olive"
 
-msgid "Rot"
-msgstr "Red"
+msgid "Schwarz matt"
+msgstr "Matte black"
 
-msgid "Grün"
-msgstr "Green"
-
-msgid "Gelb"
-msgstr "Yellow"
-
-msgid "Lila"
-msgstr "Purple"
+msgid "Passend zum Brett"
+msgstr "Matching the board"
 
 msgid "Schwarz"
 msgstr "Black"
 
+msgid "Salbei"
+msgstr "Sage"
+
+msgid "Zweifarbig"
+msgstr "Two-tone"
+
+msgid "Grau gerippt"
+msgstr "Ribbed grey"
+
+msgid "Petrol"
+msgstr "Petrol"
+
+msgid "Raute"
+msgstr "Diamond"
+
 msgid "Weiß"
 msgstr "White"
+
+msgid "Sticker"
+msgstr "Stickers"
+
+msgid "Boardshorts"
+msgstr "Boardshorts"
+
+msgid "Boardshorts schwarz"
+msgstr "Boardshorts black"
+
+msgid "Lange Hose"
+msgstr "Long pants"
+
+msgid "Neopren"
+msgstr "Neoprene"
+
+msgid "Nur Weste"
+msgstr "Vest only"
+
+msgid "T-Shirt schwarz"
+msgstr "Black T-shirt"
+
+msgid "T-Shirt weiß"
+msgstr "White T-shirt"
+
+msgid "Hoodie"
+msgstr "Hoodie"
 
 msgid "Gespeichert – du stehst jetzt als „%s“ in der Rangliste."
 msgstr "Saved – you are now listed as “%s” on the leaderboard."

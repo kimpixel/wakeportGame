@@ -119,7 +119,7 @@ function extract() {
 	const files = walk(path.join(ROOT, 'scripts'), []).sort();
 	const msgs = new Map();
 	for (const f of files) {
-		const src = fs.readFileSync(f, 'utf8');
+		const src = fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n');   // Windows-Checkout (autocrlf): sonst \r in den Texten
 		const rel = path.relative(ROOT, f).replace(/\\/g, '/');
 		// tr(…) / tr_n(…) / atr(…) / Loc.t(…)
 		const re = /(?<![\w.])(?:tr|atr|tr_n|atr_n|Loc\.t|Loc\.tn)\s*\(\s*/g;
@@ -220,7 +220,7 @@ function poUnesc(s) {
 function readPo(file) {
 	const out = new Map();
 	if (!fs.existsSync(file)) return { header: null, msgs: out };
-	const txt = fs.readFileSync(file, 'utf8');
+	const txt = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 	let header = null;
 	for (const chunk of txt.split(/\n\s*\n/)) {
 		const e = { id: null, ctx: '', plural: '', str: [], refs: [], fuzzy: false };

@@ -2218,8 +2218,17 @@ msgstr "Goofy"
 msgid "HELM"
 msgstr "CASQUE"
 
+msgid "BINDUNG"
+msgstr "FIXATIONS"
+
 msgid "WESTE"
 msgstr "GILET"
+
+msgid "HOSE"
+msgstr "PANTALON"
+
+msgid "OBERTEIL"
+msgstr "HAUT"
 
 msgid "WETTER   (von Hand, bis zum Neustart; Szenario auf der Startseite)"
 msgstr "MÉTÉO   (manuelle, jusqu'au redémarrage ; scénario sur l'accueil)"
@@ -2502,23 +2511,59 @@ msgstr "Rose / Turquoise"
 msgid "Oliv"
 msgstr "Olive"
 
-msgid "Rot"
-msgstr "Rouge"
+msgid "Schwarz matt"
+msgstr "Noir mat"
 
-msgid "Grün"
-msgstr "Vert"
-
-msgid "Gelb"
-msgstr "Jaune"
-
-msgid "Lila"
-msgstr "Violet"
+msgid "Passend zum Brett"
+msgstr "Assorties à la planche"
 
 msgid "Schwarz"
 msgstr "Noir"
 
+msgid "Salbei"
+msgstr "Sauge"
+
+msgid "Zweifarbig"
+msgstr "Bicolore"
+
+msgid "Grau gerippt"
+msgstr "Gris côtelé"
+
+msgid "Petrol"
+msgstr "Pétrole"
+
+msgid "Raute"
+msgstr "Losanges"
+
 msgid "Weiß"
 msgstr "Blanc"
+
+msgid "Sticker"
+msgstr "Autocollants"
+
+msgid "Boardshorts"
+msgstr "Boardshort"
+
+msgid "Boardshorts schwarz"
+msgstr "Boardshort noir"
+
+msgid "Lange Hose"
+msgstr "Pantalon long"
+
+msgid "Neopren"
+msgstr "Néoprène"
+
+msgid "Nur Weste"
+msgstr "Gilet seul"
+
+msgid "T-Shirt schwarz"
+msgstr "T-shirt noir"
+
+msgid "T-Shirt weiß"
+msgstr "T-shirt blanc"
+
+msgid "Hoodie"
+msgstr "Sweat à capuche"
 
 msgid "Gespeichert – du stehst jetzt als „%s“ in der Rangliste."
 msgstr "Enregistré – tu apparais maintenant au classement en tant que « %s »."

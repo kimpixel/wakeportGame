@@ -2218,8 +2218,17 @@ msgstr "Goofy"
 msgid "HELM"
 msgstr "CAPACETE"
 
+msgid "BINDUNG"
+msgstr "BOTAS"
+
 msgid "WESTE"
 msgstr "COLETE"
+
+msgid "HOSE"
+msgstr "CALÇA"
+
+msgid "OBERTEIL"
+msgstr "PARTE DE CIMA"
 
 msgid "WETTER   (von Hand, bis zum Neustart; Szenario auf der Startseite)"
 msgstr "TEMPO   (manual, até reiniciar; cenário na tela inicial)"
@@ -2502,23 +2511,59 @@ msgstr "Rosa / Turquesa"
 msgid "Oliv"
 msgstr "Oliva"
 
-msgid "Rot"
-msgstr "Vermelho"
+msgid "Schwarz matt"
+msgstr "Preto fosco"
 
-msgid "Grün"
-msgstr "Verde"
-
-msgid "Gelb"
-msgstr "Amarelo"
-
-msgid "Lila"
-msgstr "Roxo"
+msgid "Passend zum Brett"
+msgstr "Combinando com a prancha"
 
 msgid "Schwarz"
 msgstr "Preto"
 
+msgid "Salbei"
+msgstr "Sálvia"
+
+msgid "Zweifarbig"
+msgstr "Duas cores"
+
+msgid "Grau gerippt"
+msgstr "Cinza canelado"
+
+msgid "Petrol"
+msgstr "Petróleo"
+
+msgid "Raute"
+msgstr "Losangos"
+
 msgid "Weiß"
 msgstr "Branco"
+
+msgid "Sticker"
+msgstr "Adesivos"
+
+msgid "Boardshorts"
+msgstr "Bermuda"
+
+msgid "Boardshorts schwarz"
+msgstr "Bermuda preta"
+
+msgid "Lange Hose"
+msgstr "Calça comprida"
+
+msgid "Neopren"
+msgstr "Neoprene"
+
+msgid "Nur Weste"
+msgstr "Só colete"
+
+msgid "T-Shirt schwarz"
+msgstr "Camiseta preta"
+
+msgid "T-Shirt weiß"
+msgstr "Camiseta branca"
+
+msgid "Hoodie"
+msgstr "Moletom"
 
 msgid "Gespeichert – du stehst jetzt als „%s“ in der Rangliste."
 msgstr "Salvo – agora você aparece no ranking como “%s”."

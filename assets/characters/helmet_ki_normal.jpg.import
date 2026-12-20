@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dkti3heno3wuy"
-path="res://.godot/imported/rider_cargo_pants_diff.png-e723a59a77b4b1ef5577d0efab5f31c6.ctex"
+uid="uid://b2aeqee8b5d8v"
+path="res://.godot/imported/helmet_ki_normal.jpg-ba550e7d492c7776670e67a98aa6fb3d.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "215e344a869140fedc836f23e3faafac"
+"md5": "647d8a6b86244e1cd5eb0344024a06ab"
 }
 
 [deps]
 
-source_file="res://assets/characters/rider_cargo_pants_diff.png"
-dest_files=["res://.godot/imported/rider_cargo_pants_diff.png-e723a59a77b4b1ef5577d0efab5f31c6.ctex"]
+source_file="res://assets/characters/helmet_ki_normal.jpg"
+dest_files=["res://.godot/imported/helmet_ki_normal.jpg-ba550e7d492c7776670e67a98aa6fb3d.ctex"]
 
 [params]
 

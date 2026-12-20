@@ -2218,8 +2218,17 @@ msgstr "Goofy"
 msgid "HELM"
 msgstr "HELM"
 
+msgid "BINDUNG"
+msgstr "BINDINGEN"
+
 msgid "WESTE"
 msgstr "VEST"
+
+msgid "HOSE"
+msgstr "BROEK"
+
+msgid "OBERTEIL"
+msgstr "BOVENSTUK"
 
 msgid "WETTER   (von Hand, bis zum Neustart; Szenario auf der Startseite)"
 msgstr "WEER   (handmatig, tot herstart; scenario op het startscherm)"
@@ -2502,23 +2511,59 @@ msgstr "Roze / Turquoise"
 msgid "Oliv"
 msgstr "Olijf"
 
-msgid "Rot"
-msgstr "Rood"
+msgid "Schwarz matt"
+msgstr "Mat zwart"
 
-msgid "Grün"
-msgstr "Groen"
-
-msgid "Gelb"
-msgstr "Geel"
-
-msgid "Lila"
-msgstr "Paars"
+msgid "Passend zum Brett"
+msgstr "Passend bij het board"
 
 msgid "Schwarz"
 msgstr "Zwart"
 
+msgid "Salbei"
+msgstr "Salie"
+
+msgid "Zweifarbig"
+msgstr "Tweekleurig"
+
+msgid "Grau gerippt"
+msgstr "Grijs geribd"
+
+msgid "Petrol"
+msgstr "Petrol"
+
+msgid "Raute"
+msgstr "Ruit"
+
 msgid "Weiß"
 msgstr "Wit"
+
+msgid "Sticker"
+msgstr "Stickers"
+
+msgid "Boardshorts"
+msgstr "Boardshort"
+
+msgid "Boardshorts schwarz"
+msgstr "Boardshort zwart"
+
+msgid "Lange Hose"
+msgstr "Lange broek"
+
+msgid "Neopren"
+msgstr "Neopreen"
+
+msgid "Nur Weste"
+msgstr "Alleen vest"
+
+msgid "T-Shirt schwarz"
+msgstr "T-shirt zwart"
+
+msgid "T-Shirt weiß"
+msgstr "T-shirt wit"
+
+msgid "Hoodie"
+msgstr "Hoodie"
 
 msgid "Gespeichert – du stehst jetzt als „%s“ in der Rangliste."
 msgstr "Opgeslagen – je staat nu als „%s” in de ranglijst."

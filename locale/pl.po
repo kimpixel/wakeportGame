@@ -2223,8 +2223,17 @@ msgstr "Goofy"
 msgid "HELM"
 msgstr "KASK"
 
+msgid "BINDUNG"
+msgstr "WIĄZANIA"
+
 msgid "WESTE"
 msgstr "KAMIZELKA"
+
+msgid "HOSE"
+msgstr "SPODNIE"
+
+msgid "OBERTEIL"
+msgstr "GÓRA"
 
 msgid "WETTER   (von Hand, bis zum Neustart; Szenario auf der Startseite)"
 msgstr "POGODA   (ręcznie, do restartu; scenariusz na ekranie startowym)"
@@ -2508,23 +2517,59 @@ msgstr "Różowy / Turkus"
 msgid "Oliv"
 msgstr "Oliwkowy"
 
-msgid "Rot"
-msgstr "Czerwony"
+msgid "Schwarz matt"
+msgstr "Czarny matowy"
 
-msgid "Grün"
-msgstr "Zielony"
-
-msgid "Gelb"
-msgstr "Żółty"
-
-msgid "Lila"
-msgstr "Fioletowy"
+msgid "Passend zum Brett"
+msgstr "Pasujące do deski"
 
 msgid "Schwarz"
 msgstr "Czarny"
 
+msgid "Salbei"
+msgstr "Szałwia"
+
+msgid "Zweifarbig"
+msgstr "Dwukolorowa"
+
+msgid "Grau gerippt"
+msgstr "Szara prążkowana"
+
+msgid "Petrol"
+msgstr "Petrol"
+
+msgid "Raute"
+msgstr "Romby"
+
 msgid "Weiß"
 msgstr "Biały"
+
+msgid "Sticker"
+msgstr "Naklejki"
+
+msgid "Boardshorts"
+msgstr "Boardshorty"
+
+msgid "Boardshorts schwarz"
+msgstr "Boardshorty czarne"
+
+msgid "Lange Hose"
+msgstr "Długie spodnie"
+
+msgid "Neopren"
+msgstr "Neopren"
+
+msgid "Nur Weste"
+msgstr "Tylko kamizelka"
+
+msgid "T-Shirt schwarz"
+msgstr "T-shirt czarny"
+
+msgid "T-Shirt weiß"
+msgstr "T-shirt biały"
+
+msgid "Hoodie"
+msgstr "Bluza z kapturem"
 
 msgid "Gespeichert – du stehst jetzt als „%s“ in der Rangliste."
 msgstr "Zapisano – w rankingu jesteś teraz jako „%s”."

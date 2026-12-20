@@ -23,6 +23,8 @@ const DESIGNS := [
 	{"left": Color(0.1, 0.1, 0.11), "right": Color(0.1, 0.1, 0.11), "accent": Color(0.4, 0.4, 0.42), "pattern": 4, "gloss": 0.85},
 	{"left": Color(0.85, 0.2, 0.45), "right": Color(0.2, 0.75, 0.85), "accent": Color(0.95, 0.95, 0.92), "pattern": 0},
 	{"left": Color(0.35, 0.42, 0.2), "right": Color(0.35, 0.42, 0.2), "accent": Color(0.9, 0.82, 0.55), "pattern": 1, "gloss": 0.8},
+	# KI-Modell (Rodin, aufbereitet mit tools/character/prep_ki_teile.py): fertiges Modell statt gebauter Schale
+	{"left": Color(0.07, 0.07, 0.075), "right": Color(0.07, 0.07, 0.075), "model": "res://assets/characters/helmet_ki.glb"},
 ]
 
 var design := 0
@@ -30,6 +32,10 @@ var design := 0
 
 func _init(design_id := 0) -> void:
 	design = posmod(design_id, DESIGNS.size())
+	var model: String = DESIGNS[design].get("model", "")
+	if model != "" and ResourceLoader.exists(model):
+		add_child((load(model) as PackedScene).instantiate())   # schon in Kopf-Knochen-Achsen (Ursprung = Knochen)
+		return
 	var shell := MeshInstance3D.new()
 	shell.mesh = _build_shell()
 	var mat := ShaderMaterial.new()

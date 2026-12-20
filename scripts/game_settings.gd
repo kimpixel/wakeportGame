@@ -12,10 +12,10 @@ const SECTION := "optionen"
 
 ## Spielmodus: Rundenlänge in Sekunden, 0 = Freies Fahren (ohne Zeit und Strafzeit)
 const MODES := [[450, "Runde 7:30"], [600, "Runde 10:00"], [900, "Runde 15:00"], [0, "Freies Fahren"]]  # i18n
-## Westenfarben (Impact-Weste) zur Auswahl
-const VESTS := [Color(1.0, 0.45, 0.05), Color(0.85, 0.12, 0.12), Color(0.15, 0.45, 0.95),
-	Color(0.2, 0.7, 0.3), Color(0.95, 0.85, 0.15), Color(0.6, 0.25, 0.75), Color(0.1, 0.1, 0.12),
-	Color(0.92, 0.92, 0.9)]
+## Hosen zur Auswahl (Rider.set_pants): Boardshorts, Boardshorts schwarz, lange Hose dunkelgrau, Neopren schwarz
+const PANTS := 4
+## Oberteil über der Weste (RiderLook.TOPS): nur Weste, T-Shirt schwarz, T-Shirt weiß, Hoodie
+const TOPS := 4
 ## Seilzug-Grenze: ab so viel Zug wird einem die Handle aus der Hand gerissen
 ## Wählbar nur noch 1 = An und 3 = Aus (für die Rangliste gleiche Bedingungen); 0 locker und 2 streng aus
 ## früheren Versionen werden beim Laden zu An.
@@ -44,9 +44,12 @@ const DEFAULTS := {
 	"lang": "",             # Sprache (Loc.LANGS), "" = wie System/Browser
 	"mode": 450,            # Sekunden, 0 = Freies Fahren
 	"board": 0,             # BoardLibrary
+	"boots": 0,             # Bindung: Wakeboard.BOOTS (0 gebaut in Brettfarben, 1 KI-Modell schwarz)
 	"goofy": false,         # Stance: false = Regular (links vorne), true = Goofy (rechts vorne)
 	"helmet": 0,            # Helmet.DESIGNS
-	"vest": 0,              # VESTS
+	"vest": 8,              # RiderLook.VEST_DESIGNS (8 = Sticker-Collage)
+	"pants": 0,             # PANTS
+	"top": 0,               # TOPS
 	"assist_lock": true,    # Hilfe: auf dem Slider einloggen
 	"assist_flip": true,    # Hilfe: Überschlag dreht losgelassen von selbst zu Ende
 	"grip": 1,              # Seilzug-Grenze: 1 an, 3 aus (reißt nie ab); früher auch 0 locker, 2 streng
@@ -87,6 +90,7 @@ const DEFAULTS := {
 ## eingestellte Werte bleiben). Version der Datei in [optionen] "ver".
 const DEFAULT_CHANGES := {
 	1: {"steer": 0, "cam_dist": 7.5},
+	2: {"vest": 0},         # bis dahin zeigte jede Westenfarbe die Sticker-Collage
 }
 
 var values := DEFAULTS.duplicate()

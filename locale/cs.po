@@ -2223,8 +2223,17 @@ msgstr "Goofy"
 msgid "HELM"
 msgstr "HELMA"
 
+msgid "BINDUNG"
+msgstr "VÁZÁNÍ"
+
 msgid "WESTE"
 msgstr "VESTA"
+
+msgid "HOSE"
+msgstr "KALHOTY"
+
+msgid "OBERTEIL"
+msgstr "VRŠEK"
 
 msgid "WETTER   (von Hand, bis zum Neustart; Szenario auf der Startseite)"
 msgstr "POČASÍ   (ručně, do restartu; scénář na úvodní obrazovce)"
@@ -2508,23 +2517,59 @@ msgstr "Růžová / Tyrkysová"
 msgid "Oliv"
 msgstr "Olivová"
 
-msgid "Rot"
-msgstr "Červená"
+msgid "Schwarz matt"
+msgstr "Matně černá"
 
-msgid "Grün"
-msgstr "Zelená"
-
-msgid "Gelb"
-msgstr "Žlutá"
-
-msgid "Lila"
-msgstr "Fialová"
+msgid "Passend zum Brett"
+msgstr "Ladící s prknem"
 
 msgid "Schwarz"
 msgstr "Černá"
 
+msgid "Salbei"
+msgstr "Šalvěj"
+
+msgid "Zweifarbig"
+msgstr "Dvoubarevná"
+
+msgid "Grau gerippt"
+msgstr "Šedá žebrovaná"
+
+msgid "Petrol"
+msgstr "Petrolejová"
+
+msgid "Raute"
+msgstr "Kosočtverce"
+
 msgid "Weiß"
 msgstr "Bílá"
+
+msgid "Sticker"
+msgstr "Samolepky"
+
+msgid "Boardshorts"
+msgstr "Boardshortky"
+
+msgid "Boardshorts schwarz"
+msgstr "Boardshortky černé"
+
+msgid "Lange Hose"
+msgstr "Dlouhé kalhoty"
+
+msgid "Neopren"
+msgstr "Neopren"
+
+msgid "Nur Weste"
+msgstr "Jen vesta"
+
+msgid "T-Shirt schwarz"
+msgstr "Tričko černé"
+
+msgid "T-Shirt weiß"
+msgstr "Tričko bílé"
+
+msgid "Hoodie"
+msgstr "Mikina"
 
 msgid "Gespeichert – du stehst jetzt als „%s“ in der Rangliste."
 msgstr "Uloženo – v žebříčku jsi teď jako „%s“."
