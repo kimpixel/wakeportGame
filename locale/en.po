@@ -66,7 +66,7 @@ msgid "Ein Haubentaucher ist direkt unter dir durchgetaucht."
 msgstr "A great crested grebe dived right under you."
 
 #: scripts/achievements.gd:19
-#: scripts/main.gd:393
+#: scripts/main.gd:400
 msgid "Schwanenliebe"
 msgstr "Swan Love"
 
@@ -297,51 +297,51 @@ msgstr "straight"
 msgid "%s geschafft!"
 msgstr "%s landed!"
 
-#: scripts/challenge.gd:854
+#: scripts/challenge.gd:856
 msgid "Gerade abgefahren – hier quer mit Drift abgehen"
 msgstr "Rode off straight – exit sideways with a drift here"
 
-#: scripts/challenge.gd:865
+#: scripts/challenge.gd:867
 msgid "noch keine Medaille"
 msgstr "no medal yet"
 
-#: scripts/challenge.gd:898
-#: scripts/leaderboard.gd:177
+#: scripts/challenge.gd:900
+#: scripts/leaderboard.gd:178
 msgid "Rangliste nicht mit Seilzug-Grenze „Aus“"
 msgstr "No leaderboard with rope limit “Off”"
 
-#: scripts/challenge.gd:900
+#: scripts/challenge.gd:902
 msgid "Rangliste: wird gesendet …"
 msgstr "Leaderboard: sending …"
 
-#: scripts/challenge.gd:908
+#: scripts/challenge.gd:910
 msgid "Rangliste: Platz %d von %d"
 msgstr "Leaderboard: rank %d of %d"
 
-#: scripts/challenge.gd:909
+#: scripts/challenge.gd:911
 msgid "Rangliste: Platz %d von %d mit deinem Bestwert %s"
 msgstr "Leaderboard: rank %d of %d with your best %s"
 
-#: scripts/challenge.gd:912
+#: scripts/challenge.gd:914
 msgid "als %s"
 msgstr "as %s"
 
-#: scripts/challenge.gd:917
-#: scripts/main.gd:1360
-#: scripts/main.gd:1365
-#: scripts/main.gd:1366
+#: scripts/challenge.gd:919
+#: scripts/main.gd:1398
+#: scripts/main.gd:1403
+#: scripts/main.gd:1404
 msgid "Rangliste: %s"
 msgstr "Leaderboard: %s"
 
-#: scripts/challenge.gd:917
+#: scripts/challenge.gd:919
 #: scripts/ui/name_field.gd:79
 #: scripts/ui/start_screen.gd:1233
 #: scripts/ui/start_screen.gd:1432
 msgid "Fehler"
 msgstr "Error"
 
-#: scripts/challenge.gd:942
-#: scripts/leaderboard.gd:244
+#: scripts/challenge.gd:944
+#: scripts/leaderboard.gd:245
 #: scripts/training.gd:542
 #: scripts/ui/task_panel.gd:239
 msgid "%d Punkt"
@@ -349,49 +349,49 @@ msgid_plural "%d Punkte"
 msgstr[0] "%d point"
 msgstr[1] "%d points"
 
-#: scripts/challenge.gd:944
-#: scripts/challenge.gd:949
-#: scripts/challenge.gd:958
+#: scripts/challenge.gd:946
+#: scripts/challenge.gd:951
+#: scripts/challenge.gd:960
 msgid "Höhe %s"
 msgstr "Height %s"
 
-#: scripts/challenge.gd:951
+#: scripts/challenge.gd:953
 msgid "Weite %s"
 msgstr "Distance %s"
 
-#: scripts/challenge.gd:960
+#: scripts/challenge.gd:962
 msgid "links %d / %d   rechts %d / %d"
 msgstr "left %d / %d   right %d / %d"
 
-#: scripts/challenge.gd:965
+#: scripts/challenge.gd:967
 msgid "Bester Drift %s"
 msgstr "Best drift %s"
 
-#: scripts/challenge.gd:968
+#: scripts/challenge.gd:970
 msgid "%d Wechsel   Bester %s"
 msgstr "%d switches   best %s"
 
-#: scripts/challenge.gd:970
 #: scripts/challenge.gd:972
+#: scripts/challenge.gd:974
 msgid "Press am Stück %s"
 msgstr "Press in one go %s"
 
-#: scripts/challenge.gd:977
+#: scripts/challenge.gd:979
 msgid "%d geschafft"
 msgstr "%d landed"
 
-#: scripts/challenge.gd:982
+#: scripts/challenge.gd:984
 msgid "Bestwert %s"
 msgstr "Best %s"
 
 #: scripts/challenge.gd:111
-#: scripts/main.gd:1504
+#: scripts/main.gd:1542
 msgid "VERSUCH"
 msgstr "ATTEMPT"
 
 #: scripts/challenge.gd:129
 #: scripts/hud.gd:263
-#: scripts/main.gd:1504
+#: scripts/main.gd:1542
 msgid "ZEIT"
 msgstr "TIME"
 
@@ -399,7 +399,7 @@ msgstr "TIME"
 msgid "Verpasst"
 msgstr "Missed"
 
-#: scripts/challenge.gd:822
+#: scripts/challenge.gd:823
 msgid "Transfer verpasst"
 msgstr "Transfer missed"
 
@@ -513,205 +513,205 @@ msgstr ""
 "DRIFT (left, above JUMP)   release the edge (pool stairs only in a drift)        After a crash: hold SWIM = swim, SKIP = continue right away (−1:00)\n"
 "☰   Menu (paused): settings, help, back to the dock (game modes: new attempt), home screen, sound, shuffle scenario, rope rip on/off (off: no leaderboard)"
 
-#: scripts/leaderboard.gd:164
+#: scripts/leaderboard.gd:165
 #: scripts/ui/start_screen.gd:1306
 msgid "Runde %s"
 msgstr "Round %s"
 
-#: scripts/leaderboard.gd:170
-#: scripts/leaderboard.gd:193
+#: scripts/leaderboard.gd:171
+#: scripts/leaderboard.gd:194
 msgid "Freies Fahren hat keine Rangliste"
 msgstr "Free ride has no leaderboard"
 
-#: scripts/leaderboard.gd:172
-#: scripts/leaderboard.gd:195
+#: scripts/leaderboard.gd:173
+#: scripts/leaderboard.gd:196
 msgid "Eigene Setups haben keine Rangliste"
 msgstr "Custom setups have no leaderboard"
 
-#: scripts/leaderboard.gd:175
+#: scripts/leaderboard.gd:176
 msgid "Rangliste nur mit %d km/h und %d m Seil"
 msgstr "Leaderboard only with %d km/h and %d m rope"
 
-#: scripts/leaderboard.gd:187
+#: scripts/leaderboard.gd:188
 msgid "Du erscheinst nicht in der Rangliste (Startseite → Rangliste)"
 msgstr "You don't appear on the leaderboard (home screen → Leaderboard)"
 
-#: scripts/leaderboard.gd:187
+#: scripts/leaderboard.gd:188
 #: scripts/ui/start_screen.gd:779
 #: scripts/ui/start_screen.gd:780
 #: scripts/ui/start_screen.gd:782
 msgid "Aus"
 msgstr "Off"
 
-#: scripts/leaderboard.gd:189
+#: scripts/leaderboard.gd:190
 msgid "Keine Rangliste mit Seilzug-Grenze „Aus“"
 msgstr "No leaderboard with rope limit “Off”"
 
-#: scripts/leaderboard.gd:189
+#: scripts/leaderboard.gd:190
 msgid "Seilzug aus"
 msgstr "Rope limit off"
 
-#: scripts/leaderboard.gd:193
+#: scripts/leaderboard.gd:194
 msgid "Frei"
 msgstr "Free"
 
-#: scripts/leaderboard.gd:195
+#: scripts/leaderboard.gd:196
 msgid "Eigenes Setup"
 msgstr "Custom setup"
 
-#: scripts/leaderboard.gd:198
+#: scripts/leaderboard.gd:199
 msgid "Tempo / Seil"
 msgstr "Speed / rope"
 
-#: scripts/leaderboard.gd:266
+#: scripts/leaderboard.gd:267
 msgid "{t}.{m}.{j}"
 msgstr "{m}/{t}/{j}"
 
-#: scripts/leaderboard.gd:288
-#: scripts/leaderboard.gd:311
+#: scripts/leaderboard.gd:289
+#: scripts/leaderboard.gd:312
 msgid "Rangliste noch nicht eingerichtet"
 msgstr "Leaderboard not set up yet"
 
-#: scripts/leaderboard.gd:339
-#: scripts/leaderboard.gd:343
+#: scripts/leaderboard.gd:340
+#: scripts/leaderboard.gd:344
 msgid "Keine Verbindung"
 msgstr "No connection"
 
-#: scripts/leaderboard.gd:346
+#: scripts/leaderboard.gd:347
 msgid "Serverfehler (%d)"
 msgstr "Server error (%d)"
 
-#: scripts/leaderboard.gd:32
+#: scripts/leaderboard.gd:33
 msgid "nur POST"
 msgstr "POST only"
 
-#: scripts/leaderboard.gd:32
+#: scripts/leaderboard.gd:33
 msgid "kein JSON"
 msgstr "no JSON"
 
-#: scripts/leaderboard.gd:32
+#: scripts/leaderboard.gd:33
 msgid "kein Zugriff"
 msgstr "no access"
 
-#: scripts/leaderboard.gd:32
+#: scripts/leaderboard.gd:33
 msgid "zu viele Anfragen, bitte später"
 msgstr "too many requests, please try later"
 
-#: scripts/leaderboard.gd:33
+#: scripts/leaderboard.gd:34
 msgid "Serverfehler"
 msgstr "Server error"
 
-#: scripts/leaderboard.gd:33
+#: scripts/leaderboard.gd:34
 msgid "Name schon vergeben"
 msgstr "Name already taken"
 
-#: scripts/leaderboard.gd:33
+#: scripts/leaderboard.gd:34
 msgid "ungültig"
 msgstr "invalid"
 
-#: scripts/leaderboard.gd:33
+#: scripts/leaderboard.gd:34
 msgid "Wert außerhalb der Grenzen"
 msgstr "Value out of range"
 
-#: scripts/leaderboard.gd:33
+#: scripts/leaderboard.gd:34
 msgid "Spieler unbekannt"
 msgstr "Unknown player"
 
-#: scripts/leaderboard.gd:34
+#: scripts/leaderboard.gd:35
 msgid "Name: 2 bis 16 Zeichen"
 msgstr "Name: 2 to 16 characters"
 
-#: scripts/leaderboard.gd:34
+#: scripts/leaderboard.gd:35
 msgid "Name: nur Buchstaben, Ziffern, Leerzeichen, . _ -"
 msgstr "Name: only letters, digits, spaces, . _ -"
 
-#: scripts/leaderboard.gd:34
+#: scripts/leaderboard.gd:35
 msgid "Diesen Namen bitte nicht"
 msgstr "Please choose another name"
 
-#: scripts/main.gd:306
+#: scripts/main.gd:313
 msgid "Abgesoffen!"
 msgstr "Sunk!"
 
-#: scripts/main.gd:390
+#: scripts/main.gd:397
 msgid "Was ein Frechdachs!"
 msgstr "Cheeky little thing!"
 
-#: scripts/main.gd:398
+#: scripts/main.gd:405
 msgid "Badegast nass gespritzt!"
 msgstr "Soaked a bather!"
 
-#: scripts/main.gd:402
+#: scripts/main.gd:409
 msgid "Zugvogel!"
 msgstr "Migratory bird!"
 
-#: scripts/main.gd:417
+#: scripts/main.gd:424
 msgid "Hecht erwischt!"
 msgstr "Hit a pike!"
 
-#: scripts/main.gd:423
+#: scripts/main.gd:430
 msgid "SUP nass gespritzt!"
 msgstr "Soaked an SUP!"
 
-#: scripts/main.gd:426
+#: scripts/main.gd:433
 msgid "Igitt – Insekt verschluckt!"
 msgstr "Yuck – swallowed a bug!"
 
-#: scripts/main.gd:432
+#: scripts/main.gd:439
 msgid "Arschbombe!"
 msgstr "Cannonball!"
 
-#: scripts/main.gd:435
+#: scripts/main.gd:442
 msgid "Steg-Landung!"
 msgstr "Dock landing!"
 
-#: scripts/main.gd:978
+#: scripts/main.gd:1016
 msgid "Seil reißt ab: an"
 msgstr "Rope rip: on"
 
-#: scripts/main.gd:978
+#: scripts/main.gd:1016
 msgid "Seil reißt ab: aus – keine Rangliste"
 msgstr "Rope rip: off – no leaderboard"
 
-#: scripts/main.gd:1092
+#: scripts/main.gd:1130
 msgid "Setup: %s"
 msgstr "Setup: %s"
 
-#: scripts/main.gd:1299
+#: scripts/main.gd:1337
 msgid "Strafzeit −%d:%02d"
 msgstr "Penalty −%d:%02d"
 
-#: scripts/main.gd:1313
+#: scripts/main.gd:1351
 msgid "Zeit um!  %d Punkte"
 msgstr "Time up!  %d points"
 
-#: scripts/main.gd:1322
-#: scripts/main.gd:1359
+#: scripts/main.gd:1360
+#: scripts/main.gd:1397
 msgid "Letzte Runde: %d Punkte"
 msgstr "Last round: %d points"
 
-#: scripts/main.gd:1352
+#: scripts/main.gd:1390
 msgid "Rangliste …"
 msgstr "Leaderboard …"
 
-#: scripts/main.gd:1358
+#: scripts/main.gd:1396
 msgid "Platz %d von %d"
 msgstr "Rank %d of %d"
 
-#: scripts/main.gd:1360
-#: scripts/main.gd:1363
+#: scripts/main.gd:1398
+#: scripts/main.gd:1401
 msgid "Dein Bestwert: %s"
 msgstr "Your best: %s"
 
-#: scripts/main.gd:1361
+#: scripts/main.gd:1399
 msgid "PLATZ %d von %d"
 msgstr "RANK %d of %d"
 
-#: scripts/main.gd:1502
+#: scripts/main.gd:1540
 msgid "FREI"
 msgstr "FREE"
 
-#: scripts/main.gd:1508
+#: scripts/main.gd:1546
 msgid ""
 "Fahrer %d km/h   ·   Anlage %s: %s (Tempo %d km/h)\n"
 "Wenden %d   ·   Kamera: %s%s"
@@ -719,58 +719,58 @@ msgstr ""
 "Rider %d km/h   ·   Cable %s: %s (speed %d km/h)\n"
 "Turns %d   ·   Camera: %s%s"
 
-#: scripts/main.gd:1538
+#: scripts/main.gd:1576
 msgid "STURZ  –  der Operator bringt dir die Handle"
 msgstr "CRASH  –  the operator is bringing you the handle"
 
-#: scripts/main.gd:1539
+#: scripts/main.gd:1577
 msgid "STURZ  –  die Handle liegt bereit"
 msgstr "CRASH  –  the handle is ready"
 
-#: scripts/main.gd:1541
+#: scripts/main.gd:1579
 msgid "ca. %d s"
 msgstr "approx. %d s"
 
-#: scripts/main.gd:1543
+#: scripts/main.gd:1581
 msgid "SCHWIMMEN halten"
 msgstr "Hold SWIM"
 
-#: scripts/main.gd:1543
-#: scripts/main.gd:1547
+#: scripts/main.gd:1581
+#: scripts/main.gd:1585
 msgid "Zur Handle schwimmen"
 msgstr "Swim to the handle"
 
-#: scripts/main.gd:1544
+#: scripts/main.gd:1582
 #: scripts/ui/touch_pad.gd:230
 msgid "SKIP"
 msgstr "SKIP"
 
-#: scripts/main.gd:1544
-#: scripts/main.gd:1548
+#: scripts/main.gd:1582
+#: scripts/main.gd:1586
 msgid "Sofort weiterfahren"
 msgstr "Continue right away"
 
-#: scripts/main.gd:1544
-#: scripts/main.gd:1545
-#: scripts/main.gd:1548
-#: scripts/main.gd:1549
+#: scripts/main.gd:1582
+#: scripts/main.gd:1583
+#: scripts/main.gd:1586
+#: scripts/main.gd:1587
 msgid "keine Strafzeit"
 msgstr "no penalty"
 
-#: scripts/main.gd:1545
-#: scripts/main.gd:1549
+#: scripts/main.gd:1583
+#: scripts/main.gd:1587
 msgid "Zurück zum Steg"
 msgstr "Back to the dock"
 
-#: scripts/main.gd:1547
+#: scripts/main.gd:1585
 msgid "LEERTASTE halten"
 msgstr "Hold SPACE"
 
-#: scripts/main.gd:1548
+#: scripts/main.gd:1586
 msgid "STRG"
 msgstr "CTRL"
 
-#: scripts/main.gd:1560
+#: scripts/main.gd:1598
 msgid ""
 "Neigungssensor nicht verfügbar –\n"
 "Bewegungssensoren im Browser erlauben"
@@ -778,43 +778,43 @@ msgstr ""
 "Tilt sensor not available –\n"
 "allow motion sensors in the browser"
 
-#: scripts/main.gd:1565
+#: scripts/main.gd:1603
 msgid "SPRUNG-START  %d %%"
 msgstr "DOCK START  %d %%"
 
-#: scripts/main.gd:1631
+#: scripts/main.gd:1670
 msgid "Hitboxen an"
 msgstr "Hitboxes on"
 
-#: scripts/main.gd:1631
+#: scripts/main.gd:1670
 msgid "Hitboxen aus"
 msgstr "Hitboxes off"
 
-#: scripts/main.gd:1661
+#: scripts/main.gd:1700
 msgid "Wende um die Boje"
 msgstr "Turn around the buoy"
 
-#: scripts/main.gd:1661
+#: scripts/main.gd:1700
 msgid "Saubere Wende"
 msgstr "Clean turn"
 
-#: scripts/main.gd:1819
+#: scripts/main.gd:1860
 msgid "Ins Boot gefahren!"
 msgstr "Rode into the boat!"
 
-#: scripts/main.gd:1820
+#: scripts/main.gd:1861
 msgid "Boot crash!"
 msgstr "Boat crash!"
 
-#: scripts/main.gd:110
+#: scripts/main.gd:113
 msgid "Terminal 1"
 msgstr "Terminal 1"
 
-#: scripts/main.gd:110
+#: scripts/main.gd:113
 msgid "Terminal 2"
 msgstr "Terminal 2"
 
-#: scripts/main.gd:1504
+#: scripts/main.gd:1542
 msgid "MODUS"
 msgstr "MODE"
 
@@ -863,68 +863,68 @@ msgstr "Deciduous tree"
 msgid "Kiefer"
 msgstr "Pine"
 
-#: scripts/rider.gd:903
+#: scripts/rider.gd:907
 msgid "Seil aus der Hand gerissen!"
 msgstr "Rope ripped out of your hands!"
 
-#: scripts/rider.gd:1487
+#: scripts/rider.gd:1491
 msgid "Quer abgefahren – Brett gerade stellen oder driften!"
 msgstr "Rode off sideways – straighten the board or drift!"
 
-#: scripts/rider.gd:1522
+#: scripts/rider.gd:1526
 msgid "Treppe nur im Drift!"
 msgstr "Stairs only in a drift!"
 
-#: scripts/rider.gd:1545
+#: scripts/rider.gd:1552
 msgid "Drift-Press zu quer gedriftet!"
 msgstr "Drift press – drifted too far sideways!"
 
-#: scripts/rider.gd:1595
+#: scripts/rider.gd:1602
 msgid "Gegen den Steg!"
 msgstr "Hit the dock!"
 
-#: scripts/rider.gd:1595
-#: scripts/rider.gd:2079
+#: scripts/rider.gd:1602
+#: scripts/rider.gd:2117
 msgid "Gegen %s gefahren!"
 msgstr "Crashed into %s!"
 
-#: scripts/rider.gd:1855
+#: scripts/rider.gd:1881
 msgid "das Hindernis"
 msgstr "the obstacle"
 
-#: scripts/rider.gd:2190
+#: scripts/rider.gd:2229
 msgid "Verkantet gelandet!"
 msgstr "Caught an edge on landing!"
 
-#: scripts/rider.gd:2194
+#: scripts/rider.gd:2233
 msgid "Auf dem Ball gelandet!"
 msgstr "Landed on the ball!"
 
-#: scripts/rider.gd:2197
+#: scripts/rider.gd:2236
 msgid "Zu harte Landung!"
 msgstr "Landing too hard!"
 
-#: scripts/rider.gd:2200
+#: scripts/rider.gd:2239
 msgid "Überschlag nicht geschafft!"
 msgstr "Didn't finish the flip!"
 
-#: scripts/rider.gd:2203
+#: scripts/rider.gd:2242
 msgid "Backroll nicht geschafft!"
 msgstr "Didn't finish the backroll!"
 
-#: scripts/rider.gd:2349
+#: scripts/rider.gd:2393
 msgid "Ab ans Ufer!"
 msgstr "Off to the shore!"
 
-#: scripts/rider.gd:2352
+#: scripts/rider.gd:2396
 msgid "Gegen den Mast!"
 msgstr "Hit the tower!"
 
-#: scripts/rider.gd:2737
+#: scripts/rider.gd:2781
 msgid "%s – Drift-Winkel %d°  (erlaubt bis %d°)"
 msgstr "%s – drift angle %d°  (allowed up to %d°)"
 
-#: scripts/rider.gd:2739
+#: scripts/rider.gd:2783
 msgid "DRIFT – Kante gelöst, Brett rutscht quer (%.1f m/s)"
 msgstr "DRIFT – edge released, board slides sideways (%.1f m/s)"
 
@@ -2207,8 +2207,8 @@ msgid "SPRUNG  Absprung an der Rampe     Neigen  in der Luft drehen     DRIFT  a
 msgstr "JUMP  pop at the ramp     Tilt  spin in the air     DRIFT  on the stairs"
 
 #: scripts/training.gd:426
-msgid "Die Kombination läuft 3 s – nach dem Drop nicht trödeln. Drehungen im Drop bringen mehr Punkte, die Treppe zählt in der Kombination doppelt."
-msgstr "The combo runs for 3 s – don't dawdle after the drop. Spins in the drop give more points, the stairs count double in the combo."
+msgid "Im Becken läuft die Kombination weiter, auch ohne Drift. Drehungen im Drop bringen mehr Punkte, die Treppe zählt in der Kombination doppelt."
+msgstr "In the pool the combo keeps running, even without a drift. Spins in the drop earn more points, the stairs count double in the combo."
 
 #: scripts/training.gd:427
 #: scripts/training.gd:429

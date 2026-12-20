@@ -43,7 +43,8 @@ func _ready() -> void:
 
 	_build_t2_start()
 	_build_t1_start()
-	_build_main_building()
+	_build_tent()
+	_build_models()
 	_build_beach_items()
 	_build_water_items()
 
@@ -95,20 +96,6 @@ func _gable(parent: Node3D, size: Vector3, center: Vector3, mat: Material) -> vo
 	mi.position = center
 	mi.rotation.y = PI * 0.5
 	parent.add_child(mi)
-
-
-## Pultdach als schräge Platte.
-func _shed_roof(parent: Node3D, sx: float, sz: float, y_low: float, y_high: float, mat: Material) -> void:
-	var mi := _b(parent, Vector3(sx, 0.08, sqrt(sz * sz + (y_high - y_low) * (y_high - y_low))), Vector3(0, (y_low + y_high) * 0.5, 0), mat)
-	mi.rotation.x = -atan2(y_high - y_low, sz)
-
-
-func _railing(parent: Node3D, a: Vector3, b: Vector3, mat: Material) -> void:
-	var n := maxi(int(a.distance_to(b) / 1.2), 1)
-	for i in n + 1:
-		var p := a.lerp(b, float(i) / n)
-		_post(parent, p.x, p.z, p.y, p.y + 1.0, mat, 0.04)
-	Util.beam(parent, a + Vector3(0, 1.0, 0), b + Vector3(0, 1.0, 0), 0.035, mat)
 
 
 # ---------------------------------------------------------------- T2-Start
@@ -674,30 +661,6 @@ func _person(parent: Node3D, base: Vector3, shirt: Color, sitting: bool, hands_a
 # ---------------------------------------------------------------- T1-Start
 
 func _build_t1_start() -> void:
-	# Überdachte Lounge auf dem Plateau
-	var y := _ground(8.8, -32.0, 7.0, 6.0)
-	var pav := _node(8.8, -32.0, y)
-	_b(pav, Vector3(7.2, 0.3, 6.2), Vector3(0, 0.15, 0), _wood_dark)
-	for px: float in [-3.3, 0.0, 3.3]:
-		for pz: float in [-2.8, 2.8]:
-			_post(pav, px, pz, 0.3, 2.9, _wood, 0.09)
-	_gable(pav, Vector3(7.8, 0.9, 6.8), Vector3(0, 3.35, 0), _roof)
-	_b(pav, Vector3(7.0, 0.9, 0.1), Vector3(0, 0.75, 2.8), _wood)
-	for i in 3:
-		_b(pav, Vector3(1.8, 0.45, 0.7), Vector3(-2.2 + i * 2.2, 0.53, -1.6), _wood_grey)
-		_b(pav, Vector3(1.2, 0.75, 0.8), Vector3(-2.2 + i * 2.2, 0.68, 0.2), _wood)
-
-	# Treppe hinunter zum Steg
-	var top := _at(14.0, -32.5)
-	var bottom := Vector3(Geo.rel_to_game(19.4, -32.5).x, 0.35, Geo.rel_to_game(19.4, -32.5).y)
-	var steps := 10
-	for i in steps:
-		var t := (i + 0.5) / steps
-		var p := top.lerp(bottom, t)
-		var s := _b(self, Vector3(1.4, 0.08, 0.6), p, _wood)
-		s.rotation.y = _north_yaw
-	_railing(self, top + Vector3(0, 0, 0.75), bottom + Vector3(0, 0, 0.75), _wood)
-
 	# Schwimmsteg mit Jetski
 	var dock := _node(21.9, -29.5, Lake.DOCK_T1_Y - 0.15)
 	_b(dock, Vector3(4.4, 0.3, 7.0), Vector3.ZERO, _wood)
@@ -717,60 +680,23 @@ func _build_t1_start() -> void:
 	waiting_spots.append({"pos": dw.call(Vector3(2.2, 0.15, -1.0)), "face": east, "kind": "wait_sit"})
 
 
-# ---------------------------------------------------------------- Hauptgebäude
+# ---------------------------------------------------------------- Partyzelt
 
-func _build_main_building() -> void:
-	# Zweistöckiges Hauptgebäude mit dunkler Plakatfront
-	var y := _ground(-21.3, -32.2, 7.0, 6.3)
-	var hb := _node(-21.3, -32.2, y)
-	_b(hb, Vector3(7.0, 3.0, 6.3), Vector3(0, 1.5, 0), _wood_grey)
-	_b(hb, Vector3(6.2, 2.8, 5.4), Vector3(0, 4.4, 0.3), _wood)
-	_b(hb, Vector3(6.6, 0.2, 5.9), Vector3(0, 5.9, 0.3), _roof)
-	var poster := Util.mat(Color(0.12, 0.13, 0.15), 0.4)
-	_b(hb, Vector3(5.8, 2.3, 0.08), Vector3(0, 4.4, -2.42), poster)
-	_b(hb, Vector3(1.6, 1.8, 0.09), Vector3(-1.3, 4.4, -2.45), Util.mat(Color(0.85, 0.87, 0.9)))
-	_b(hb, Vector3(1.4, 1.8, 0.09), Vector3(1.4, 4.4, -2.45), Util.mat(Color(0.6, 0.65, 0.72)))
-	_b(hb, Vector3(3.0, 1.0, 0.08), Vector3(-1.5, 1.8, -3.17), Util.mat(Color(0.3, 0.32, 0.3)))   # Theke
-	var dish := Util.sphere(hb, 0.35, Vector3(2.4, 6.6, 1.5), _white)
-	dish.scale = Vector3(1, 1, 0.35)
-	_post(hb, 2.4, 1.5, 5.9, 6.4, _black, 0.03)
-
-	# Holzpalisade entlang der Rückseite des Strandes (Richtung T1-Mast)
-	var a := _at(-17.5, -29.4)
-	var b := _at(-2.5, -28.8)
-	var n := 16
-	for i in n:
-		var p := a.lerp(b, (i + 0.5) / n)
-		var plank := _b(self, Vector3(0.95, 2.4, 0.15), Vector3(p.x, p.y + 1.2, p.z), _wood_grey)
-		plank.rotation.y = atan2(-(b - a).x, -(b - a).z) + PI * 0.5
-	# Bambus-Sichtschutz davor
-	for i in 4:
-		var p := _at(-13.0 + i * 1.6, -27.6)
-		var sc := _b(self, Vector3(1.5, 1.9, 0.08), p + Vector3(0, 0.95, 0), Util.mat(Color(0.78, 0.66, 0.42)))
-		sc.rotation.y = _north_yaw
-	# Bar-Anbau westlich mit Markise
-	var bar := _node(-28.5, -30.5, _ground(-28.5, -30.5, 6.0, 4.0))
-	_b(bar, Vector3(6.0, 2.6, 4.0), Vector3(0, 1.3, 0), _wood_dark)
-	_b(bar, Vector3(6.4, 0.12, 2.0), Vector3(0, 2.4, -2.6), Util.mat(Color(0.25, 0.27, 0.28)))
-	_b(bar, Vector3(4.0, 1.1, 0.5), Vector3(0, 0.55, -2.3), _wood)
-
+func _build_tent() -> void:
 	# Weißes Partyzelt
 	var tent := _node(-40.2, -37.4, _ground(-40.2, -37.4, 11.0, 7.0))
 	_b(tent, Vector3(11.0, 2.3, 7.0), Vector3(0, 1.15, 0), _white)
 	_gable(tent, Vector3(11.2, 1.3, 7.2), Vector3(0, 2.95, 0), _white)
 
-	# Pickup
-	var car := _node(-33.5, -29.5, _ground(-33.5, -29.5, 2.0, 5.0), 75.0)
-	_b(car, Vector3(1.9, 0.9, 5.2), Vector3(0, 0.75, 0), _black)
-	_b(car, Vector3(1.8, 0.7, 2.2), Vector3(0, 1.5, -0.6), _black)
-	for wx: float in [-0.9, 0.9]:
-		for wz: float in [-1.7, 1.7]:
-			_b(car, Vector3(0.3, 0.7, 0.7), Vector3(wx, 0.35, wz), Util.mat(Color(0.03, 0.03, 0.03)))
+## Shop, Holzschuppen und Lounge am T1-Start (mit Treppe zum Steg und Holzbox): in Blender nachgebaut
+## (blender/modelle/shop_container.blend), exportiert nach MODELS in Spielkoordinaten 1:1.
+const MODELS := "res://assets/buildings/strand_gebaeude.glb"
 
-	# Holzschuppen am Strand
-	var shed := _node(-19.3, -2.4, _ground(-19.3, -2.4, 4.5, 4.2))
-	_b(shed, Vector3(4.5, 2.4, 4.2), Vector3(0, 1.2, 0), _wood)
-	_shed_roof(shed, 4.9, 4.6, 2.4, 2.8, _roof)
+
+func _build_models() -> void:
+	if not ResourceLoader.exists(MODELS):
+		return
+	add_child((load(MODELS) as PackedScene).instantiate())
 
 
 # ---------------------------------------------------------------- Strand

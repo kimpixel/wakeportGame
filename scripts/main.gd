@@ -6,6 +6,8 @@ extends Node3D
 ##   --autotest        Autopilot + Autostart + Telemetrie im Log
 ##   --quit=SEK        nach SEK Sekunden Simulationszeit beenden
 ##   --shot=PFAD.png   Screenshot speichern (mit --shot-time=SEK) und beenden; Log „RENDER …“ = Draw Calls/Dreiecke des Bildes
+##   --export-glb=PFAD Spielwelt als glTF für Blender exportieren und beenden (SceneExport, Features mit --setup=ID bzw.
+##                     --export-setups=all|none; weiter mit tools/import_reference.py)
 ##   --bg / --fg       Fenster unsichtbar im Hintergrund (außerhalb des Bildschirms, ohne Fokus) bzw. sichtbar;
 ##                     --bg gilt automatisch bei --shot und --write-movie
 ##   --cam=side|orbit  Kameramodus beim Start
@@ -74,6 +76,7 @@ var hud: Hud
 var mobile: MobileInput
 var pause_menu: PauseMenu
 var drift_debug: DriftDebug     # Balance-Bogen im Drift-Press, F3: Winkel-Linien am Brett
+var trick_log: TrickLog         # F3: Liveprotokoll der Tricks
 var debug_params: DebugParams   # F4, nur lokal (null in der Web-Version)
 var touch_pad: TouchPad         # nur am Handy
 var _setups: Array = []          # aus setups/index.json
@@ -158,6 +161,8 @@ var _max_tension := 0.0
 var _test_log := false
 var _quit_after := 0.0
 var _shot_path := ""
+var _export_path := ""           # --export-glb=PFAD: Spielwelt als glTF für Blender (SceneExport)
+var _export_setups := ""         # --export-setups=all|none: Features aller bzw. keiner Setups (sonst das gewählte)
 var _shot_time := 3.0
 var _shot_taken := false
 var _cam_arg := ""
@@ -233,6 +238,8 @@ func _ready() -> void:
 	drift_debug = DriftDebug.new()
 	drift_debug.rider = rider
 	add_child(drift_debug)
+	trick_log = TrickLog.new()              # F3: Liveprotokoll der Tricks links in der Mitte
+	add_child(trick_log)
 	water.follow = rider
 
 	# Hindernisse beider Terminals aus den Setup-Dateien (modular, siehe setups/)
@@ -522,6 +529,7 @@ func _ready() -> void:
 	if _hitbox_arg:
 		features.show_hitboxes = true
 		drift_debug.show_lines = true
+		trick_log.visible = true
 	for a: String in _set_args:
 		var kv := a.split("=", true, 1)
 		if kv.size() == 2 and settings.values.has(kv[0]):
@@ -545,6 +553,9 @@ func _ready() -> void:
 			_start_run()
 		else:
 			pc.start()
+	if _export_path != "":
+		_export_scene.call_deferred()
+		return
 	# Das Spiel beginnt mit dem Startbildschirm (Testläufe gehen direkt ins Spiel)
 	if not _screen_arg and not _no_screen and not _test_log and _shot_path == "" and _view_arg.is_empty() and _closeup == Vector3.INF and _mode_arg == "":
 		_screen_arg = true
@@ -566,6 +577,33 @@ func _ready() -> void:
 			start_screen.select_by_name(_screen_select)
 		if _shot_path != "":
 			get_tree().create_timer(_shot_time, true).timeout.connect(_take_shot)
+
+
+## --export-glb=PFAD: Spielwelt als glTF (Referenz für Blender, tools/import_reference.py), danach beenden.
+## Features: das gewählte Setup (--setup=ID), mit --export-setups=all jedes Setup als eigene Gruppe, =none keine.
+func _export_scene() -> void:
+	for i in 3:
+		await get_tree().process_frame
+	var list: Array = []
+	var extra: Array[FeatureSet] = []
+	for k in _setups.size():
+		var s: Dictionary = _setups[k]
+		if s.get("user", false) or _export_setups == "none":
+			continue
+		if k == _setup_idx:
+			list.append({"id": s.get("id", str(k)), "node": features})
+		elif _export_setups == "all":
+			var fs := FeatureSet.new()
+			fs.reflections = false
+			add_child(fs)
+			fs.load_setup(s["file"], {"T1": cable_t1, "T2": cable}, _s_offset())
+			extra.append(fs)
+			list.append({"id": s.get("id", str(k)), "node": fs})
+	await get_tree().process_frame
+	var err := SceneExport.run(self, _export_path, list)
+	for fs in extra:
+		fs.queue_free()
+	get_tree().quit(0 if err == OK else 1)
 
 
 # ---------------------------------------------------------------- Startbildschirm
@@ -1628,6 +1666,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("hitbox"):
 		features.show_hitboxes = not features.show_hitboxes
 		drift_debug.show_lines = features.show_hitboxes
+		trick_log.visible = features.show_hitboxes
 		hud.show_trick(tr("Hitboxen an") if features.show_hitboxes else tr("Hitboxen aus"))
 	elif event.is_action_pressed("help"):
 		hud.toggle_help()
@@ -1676,12 +1715,14 @@ func _reset() -> void:
 
 func _on_crashed(reason: String) -> void:
 	hud.show_trick(reason)
+	TrickLog.add("STURZ: " + reason)
 	if _test_log:
 		print("CRASH: ", reason, " at ", rider.pos)
 
 
 func _on_trick(trick_name: String, points: int) -> void:
 	hud.show_trick("%s   +%d" % [trick_name, points])
+	TrickLog.add("TRICK %s +%d" % [trick_name, points])
 	if _test_log:
 		print("TRICK: ", trick_name, " +", points)
 
@@ -1938,6 +1979,10 @@ func _parse_args() -> void:
 			_quit_after = arg.substr(7).to_float()
 		elif arg.begins_with("--shot="):
 			_shot_path = arg.substr(7)
+		elif arg.begins_with("--export-glb="):
+			_export_path = arg.substr(13)
+		elif arg.begins_with("--export-setups="):
+			_export_setups = arg.substr(16)
 		elif arg.begins_with("--shot-time="):
 			_shot_time = arg.substr(12).to_float()
 		elif arg.begins_with("--hold="):
