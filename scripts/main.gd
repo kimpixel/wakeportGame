@@ -948,6 +948,8 @@ func _apply_setting(key: String) -> void:
 					_time_left = _game_time
 		"board":
 			rider.set_board(int(v))
+		"boots":
+			rider.set_boots(clampi(int(v), 0, Wakeboard.BOOTS.size() - 1))
 		"goofy":
 			rider.goofy = bool(v)
 		"helmet":

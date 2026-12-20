@@ -18,13 +18,14 @@ var _human: Node3D
 var _rig: HumanRig
 var _board: Wakeboard
 var _board_id := -1
+var _boots_id := -1
 var _helmet: Helmet
 var _helmet_att: BoneAttachment3D
 var _helmet_id := -1
 var _look := RiderLook.new()
 var _yaw := 0.5
 var _pitch := 0.12
-var _dist := 3.6
+var _dist := 3.7
 var _dragging := false
 var _idle := AUTO_PAUSE
 
@@ -86,11 +87,13 @@ func refresh() -> void:
 	if _rig == null or settings == null:
 		return
 	var board := int(settings.get_v("board"))
-	if board != _board_id:
+	var boots := clampi(int(settings.get_v("boots")), 0, Wakeboard.BOOTS.size() - 1)
+	if board != _board_id or boots != _boots_id:
 		_board_id = board
+		_boots_id = boots
 		if _board:
 			_board.queue_free()
-		_board = BoardLibrary.make(board)
+		_board = BoardLibrary.make(board, boots)
 		_board.transform = Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3.ZERO)   # linker Fuß vorne
 		_vp.add_child(_board)
 	var helmet := int(settings.get_v("helmet"))
@@ -108,6 +111,7 @@ func refresh() -> void:
 	_look.vest = clampi(int(settings.get_v("vest")), 0, RiderLook.VEST_DESIGNS.size() - 1)
 	_look.pants = clampi(int(settings.get_v("pants")), 0, GameSettings.PANTS - 1)
 	_look.top = clampi(int(settings.get_v("top")), 0, GameSettings.TOPS - 1)
+	_look.hide_feet = true
 	_look.dress(_human)
 	_pose()
 

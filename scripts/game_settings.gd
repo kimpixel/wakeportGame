@@ -44,6 +44,7 @@ const DEFAULTS := {
 	"lang": "",             # Sprache (Loc.LANGS), "" = wie System/Browser
 	"mode": 450,            # Sekunden, 0 = Freies Fahren
 	"board": 0,             # BoardLibrary
+	"boots": 0,             # Bindung: Wakeboard.BOOTS (0 gebaut in Brettfarben, 1 KI-Modell schwarz)
 	"goofy": false,         # Stance: false = Regular (links vorne), true = Goofy (rechts vorne)
 	"helmet": 0,            # Helmet.DESIGNS
 	"vest": 8,              # RiderLook.VEST_DESIGNS (8 = Sticker-Collage)

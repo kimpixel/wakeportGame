@@ -54,5 +54,9 @@ static func design(id: int) -> Dictionary:
 
 
 ## Neues Brett mit Bindungen im Design id (Brettkoordinaten siehe Wakeboard).
-static func make(id: int) -> Wakeboard:
-	return Wakeboard.new(design(id))
+static func make(id: int, boots := 0) -> Wakeboard:
+	var d := design(id)
+	if boots > 0:
+		d = d.duplicate()
+		d["boots"] = boots      # Wakeboard.BOOTS
+	return Wakeboard.new(d)

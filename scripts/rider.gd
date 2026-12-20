@@ -260,6 +260,7 @@ var _look := RiderLook.new()    # Kleidung anziehen, Stoff-Shader (Fahrtwind, Sc
 var _cloth_vel := Vector3.ZERO  # Geschwindigkeit im letzten Bild (Beschleunigung für den Stoff)
 var _cloth_acc := Vector3.ZERO  # geglättet
 var board_design := 0             # Brett aus der BoardLibrary
+var boots := 0                    # Bindung (Wakeboard.BOOTS)
 var helmet_design := 0            # Helm aus Helmet.DESIGNS
 var is_npc := false
 ## Test/Demo: Autopilot hält diese seitliche Spur (Meter neben dem Seil) und fährt Features direkt an
@@ -436,7 +437,7 @@ func _ready() -> void:
 	_board_pivot.position = Vector3(0.0, BOARD_Y, 0.0)
 	add_child(_board_pivot)
 	# Twin-Tip-Board mit Bindungsschuhen (scripts/wakeboard.gd)
-	_board_pivot.add_child(BoardLibrary.make(board_design))
+	_board_pivot.add_child(BoardLibrary.make(board_design, boots))
 
 	# Fahrer steht seitlich auf dem Brett: Schultern entlang der Brettachse, Brust zeigt nach +X
 	_body_pivot = Node3D.new()
@@ -2818,6 +2819,7 @@ func _dress() -> void:
 	_look.shorts_color = shorts_color
 	_look.pants = pants
 	_look.top = top
+	_look.hide_feet = true           # Füße stecken in den Bindungen
 	_look.dress(_human)
 
 
@@ -3539,14 +3541,24 @@ func _apply_backroll_clip(w: float, bar_axis: Vector3) -> Vector3:
 
 ## Brett-Design wechseln (Einstellungen).
 func set_board(id: int) -> void:
-	if id == board_design and _board_pivot and _board_pivot.get_child_count() > 0:
+	_rebuild_board(id, boots)
+
+
+## Bindung wechseln (Einstellungen, Wakeboard.BOOTS).
+func set_boots(id: int) -> void:
+	_rebuild_board(board_design, id)
+
+
+func _rebuild_board(id: int, boot: int) -> void:
+	if id == board_design and boot == boots and _board_pivot and _board_pivot.get_child_count() > 0:
 		return
 	board_design = id
+	boots = boot
 	if _board_pivot == null:
 		return
 	for c in _board_pivot.get_children():
 		c.queue_free()
-	var b := BoardLibrary.make(id)
+	var b := BoardLibrary.make(id, boot)
 	_board_pivot.add_child(b)
 	_board_pivot.move_child(b, 0)
 

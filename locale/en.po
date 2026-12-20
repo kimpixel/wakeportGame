@@ -9,473 +9,338 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "X-Source-Language: de\n"
 
-#: scripts/achievements.gd:12
 msgid "Fischkontakt"
 msgstr "Fish Contact"
 
-#: scripts/achievements.gd:12
 msgid "Mit einem springenden Hecht zusammengestoßen."
 msgstr "Collided with a jumping pike."
 
-#: scripts/achievements.gd:13
 msgid "Nass gespritzt"
 msgstr "Splashed"
 
-#: scripts/achievements.gd:13
 msgid "Einen SUP-Paddler mit voller Fahrt nass gespritzt."
 msgstr "Soaked an SUP paddler at full speed."
 
-#: scripts/achievements.gd:14
 msgid "Steg-Landung"
 msgstr "Dock Landing"
 
-#: scripts/achievements.gd:14
 msgid "Aus der Luft auf dem Startsteg gelandet."
 msgstr "Landed on the start dock from the air."
 
-#: scripts/achievements.gd:15
 msgid "Insekten fressen"
 msgstr "Bug Snack"
 
-#: scripts/achievements.gd:15
 msgid "Am Waldrand von Terminal 1 durch einen Mückenschwarm gefahren. Mahlzeit!"
 msgstr "Rode through a swarm of midges at the forest edge of Terminal 1. Bon appétit!"
 
-#: scripts/achievements.gd:16
 msgid "Boot crash"
 msgstr "Boat Crash"
 
-#: scripts/achievements.gd:16
 msgid "Ins rote Boot gefahren oder hineingefallen."
 msgstr "Rode into the red boat or fell into it."
 
-#: scripts/achievements.gd:17
 msgid "Ho ho ho!"
 msgstr "Ho ho ho!"
 
-#: scripts/achievements.gd:17
 msgid "Am Nikolaustag im Schnee eine Wende gefahren."
 msgstr "Rode a turn in the snow on St. Nicholas Day."
 
-#: scripts/achievements.gd:18
 msgid "Was ein Frechdachs"
 msgstr "Cheeky Little Thing"
 
-#: scripts/achievements.gd:18
 msgid "Ein Haubentaucher ist direkt unter dir durchgetaucht."
 msgstr "A great crested grebe dived right under you."
 
-#: scripts/achievements.gd:19
-#: scripts/main.gd:400
 msgid "Schwanenliebe"
 msgstr "Swan Love"
 
-#: scripts/achievements.gd:19
 msgid "Zwei Schwäne haben mit ihren Hälsen ein Herz geformt – und du warst dabei."
 msgstr "Two swans formed a heart with their necks – and you were there."
 
-#: scripts/achievements.gd:20
 msgid "Zugvogel"
 msgstr "Migratory Bird"
 
-#: scripts/achievements.gd:20
 msgid "Einen Raley gesprungen, während die Kraniche über den See ziehen."
 msgstr "Jumped a Raley while the cranes were flying over the lake."
 
-#: scripts/achievements.gd:21
 msgid "Blitzableiter"
 msgstr "Lightning Rod"
 
-#: scripts/achievements.gd:21
 msgid "Im Gewitter gefahren und vom Blitz getroffen. YOLO!"
 msgstr "Rode in a thunderstorm and got struck by lightning. YOLO!"
 
-#: scripts/achievements.gd:22
 msgid "Badegast"
 msgstr "Bather"
 
-#: scripts/achievements.gd:22
 msgid "An einem heißen Tag einen Badegast auf der Luftmatratze nass gespritzt."
 msgstr "Soaked a bather on an air mattress on a hot day."
 
-#: scripts/achievements.gd:23
 msgid "Arschbombe"
 msgstr "Cannonball"
 
-#: scripts/achievements.gd:23
 msgid "Aus der Luft ins Becken des 6-Stair Pools gestürzt. Platsch!"
 msgstr "Crashed from the air into the basin of the 6-Stair Pool. Splash!"
 
-#: scripts/board_library.gd:16
 msgid "Zeitung"
 msgstr "Newspaper"
 
-#: scripts/board_library.gd:21
 msgid "Sunset"
 msgstr "Sunset"
 
-#: scripts/board_library.gd:27
 msgid "Ice"
 msgstr "Ice"
 
-#: scripts/board_library.gd:33
 msgid "Topo"
 msgstr "Topo"
 
-#: scripts/board_library.gd:40
 msgid "Dots"
 msgstr "Dots"
 
-#: scripts/cable_system.gd:345
 msgid "Bereit"
 msgstr "Ready"
 
-#: scripts/cable_system.gd:346
 msgid "Anfahren"
 msgstr "Starting"
 
-#: scripts/cable_system.gd:347
 msgid "Fahrt → Mast 2"
 msgstr "Running → Tower 2"
 
-#: scripts/cable_system.gd:347
 msgid "Fahrt → Ufer"
 msgstr "Running → Shore"
 
-#: scripts/cable_system.gd:348
 msgid "Bremst zur Wende"
 msgstr "Braking for the turn"
 
-#: scripts/cable_system.gd:349
-#: scripts/ui/setup_editor.gd:1798
-#: scripts/ui/setup_editor.gd:1799
 msgid "Wende"
 msgstr "Turn"
 
-#: scripts/cable_system.gd:350
 msgid "Operator bringt die Handle"
 msgstr "Operator brings the handle"
 
-#: scripts/cable_system.gd:351
 msgid "Wartet auf den Fahrer"
 msgstr "Waiting for the rider"
 
-#: scripts/cable_system.gd:352
 msgid "Ende – zurück am Start"
 msgstr "End – back at the start"
 
-#: scripts/challenge.gd:84
 msgid "Abgesoffen"
 msgstr "Sunk"
 
-#: scripts/challenge.gd:316
 msgid "Gestürzt"
 msgstr "Crashed"
 
-#: scripts/challenge.gd:316
 msgid "Seil verloren"
 msgstr "Lost the rope"
 
-#: scripts/challenge.gd:330
 msgid "Nicht um die weiße Boje"
 msgstr "Not around the white buoy"
 
-#: scripts/challenge.gd:348
 msgid "Ohne Absprung fahren"
 msgstr "Ride over without popping"
 
-#: scripts/challenge.gd:355
 msgid "Kicker verpasst"
 msgstr "Missed the kicker"
 
-#: scripts/challenge.gd:366
 msgid "Slider verpasst"
 msgstr "Missed the slider"
 
-#: scripts/challenge.gd:372
 msgid "Ins Wasser – Transfer verpasst"
 msgstr "In the water – transfer missed"
 
-#: scripts/challenge.gd:375
 msgid "Pipe verpasst"
 msgstr "Missed the pipe"
 
-#: scripts/challenge.gd:386
 msgid "Keine Kombination geschafft"
 msgstr "No combination landed"
 
-#: scripts/challenge.gd:404
 msgid "Kein Drift nach einem Feature"
 msgstr "No drift after a feature"
 
-#: scripts/challenge.gd:418
 msgid "Kein Sprung-Start – auf dem Steg ↓ halten, bis das Seil losreißt"
 msgstr "No dock start – hold ↓ on the dock until the rope rips you off"
 
-#: scripts/challenge.gd:434
 msgid "Kein Raley – mehr Seilzug: weit raus, dann hart zur Mitte kanten (Marke RALEY)"
 msgstr "No Raley – more rope tension: go wide, then edge hard towards the middle (RALEY mark)"
 
-#: scripts/challenge.gd:444
 msgid "Zeit abgelaufen"
 msgstr "Time is up"
 
-#: scripts/challenge.gd:478
 msgid "Das war kein Raley Start – Brett quer zum Seil stellen"
 msgstr "That was no Raley Start – turn the board sideways to the rope"
 
-#: scripts/challenge.gd:479
 msgid "Das war kein Nolli – Brett längs zum Seil lassen"
 msgstr "That was no Nolli – keep the board in line with the rope"
 
-#: scripts/challenge.gd:499
 msgid "Junge mach mal langsam! (%s)"
 msgstr "Easy there, buddy! (%s)"
 
-#: scripts/challenge.gd:501
 msgid "Das war %s – gefordert: %s"
 msgstr "That was %s – required: %s"
 
-#: scripts/challenge.gd:571
 msgid "360 links im Drift!  (%d / %d)"
 msgstr "360 left in the drift!  (%d / %d)"
 
-#: scripts/challenge.gd:571
 msgid "360 rechts im Drift!  (%d / %d)"
 msgstr "360 right in the drift!  (%d / %d)"
 
-#: scripts/challenge.gd:582
 msgid "Kein 360 im Drift"
 msgstr "No 360 in the drift"
 
-#: scripts/challenge.gd:620
 msgid "%s im Drift!  (%d Wechsel)"
 msgstr "%s in the drift!  (%d switches)"
 
-#: scripts/challenge.gd:642
 msgid "Kein Press im Drift"
 msgstr "No press in the drift"
 
-#: scripts/challenge.gd:670
 msgid "%s Drift"
 msgstr "%s drift"
 
-#: scripts/challenge.gd:686
 msgid "ausgelassen"
 msgstr "skipped"
 
-#: scripts/challenge.gd:693
 msgid "zu kurz auf dem Slider"
 msgstr "too short on the slider"
 
-#: scripts/challenge.gd:715
 msgid "kein Ollie on (über die Auffahrt)"
 msgstr "no ollie on (rode up the ramp)"
 
-#: scripts/challenge.gd:717
 msgid "Aufspringen: %s statt %s"
 msgstr "Ollie on: %s instead of %s"
 
-#: scripts/challenge.gd:719
-#: scripts/challenge.gd:721
 msgid "%s statt %s"
 msgstr "%s instead of %s"
 
-#: scripts/challenge.gd:721
 msgid "kein Press"
 msgstr "no press"
 
-#: scripts/challenge.gd:724
 msgid "Abgang: %s statt %s"
 msgstr "Exit: %s instead of %s"
 
-#: scripts/challenge.gd:752
 msgid "gerade"
 msgstr "straight"
 
-#: scripts/challenge.gd:762
 msgid "%s geschafft!"
 msgstr "%s landed!"
 
-#: scripts/challenge.gd:856
 msgid "Gerade abgefahren – hier quer mit Drift abgehen"
 msgstr "Rode off straight – exit sideways with a drift here"
 
-#: scripts/challenge.gd:867
 msgid "noch keine Medaille"
 msgstr "no medal yet"
 
-#: scripts/challenge.gd:900
-#: scripts/leaderboard.gd:178
 msgid "Rangliste nicht mit Seilzug-Grenze „Aus“"
 msgstr "No leaderboard with rope limit “Off”"
 
-#: scripts/challenge.gd:902
 msgid "Rangliste: wird gesendet …"
 msgstr "Leaderboard: sending …"
 
-#: scripts/challenge.gd:910
 msgid "Rangliste: Platz %d von %d"
 msgstr "Leaderboard: rank %d of %d"
 
-#: scripts/challenge.gd:911
 msgid "Rangliste: Platz %d von %d mit deinem Bestwert %s"
 msgstr "Leaderboard: rank %d of %d with your best %s"
 
-#: scripts/challenge.gd:914
 msgid "als %s"
 msgstr "as %s"
 
-#: scripts/challenge.gd:919
-#: scripts/main.gd:1398
-#: scripts/main.gd:1403
-#: scripts/main.gd:1404
 msgid "Rangliste: %s"
 msgstr "Leaderboard: %s"
 
-#: scripts/challenge.gd:919
-#: scripts/ui/name_field.gd:79
-#: scripts/ui/start_screen.gd:1233
-#: scripts/ui/start_screen.gd:1432
 msgid "Fehler"
 msgstr "Error"
 
-#: scripts/challenge.gd:944
-#: scripts/leaderboard.gd:245
-#: scripts/training.gd:542
-#: scripts/ui/task_panel.gd:239
 msgid "%d Punkt"
 msgid_plural "%d Punkte"
 msgstr[0] "%d point"
 msgstr[1] "%d points"
 
-#: scripts/challenge.gd:946
-#: scripts/challenge.gd:951
-#: scripts/challenge.gd:960
 msgid "Höhe %s"
 msgstr "Height %s"
 
-#: scripts/challenge.gd:953
 msgid "Weite %s"
 msgstr "Distance %s"
 
-#: scripts/challenge.gd:962
 msgid "links %d / %d   rechts %d / %d"
 msgstr "left %d / %d   right %d / %d"
 
-#: scripts/challenge.gd:967
 msgid "Bester Drift %s"
 msgstr "Best drift %s"
 
-#: scripts/challenge.gd:970
 msgid "%d Wechsel   Bester %s"
 msgstr "%d switches   best %s"
 
-#: scripts/challenge.gd:972
-#: scripts/challenge.gd:974
 msgid "Press am Stück %s"
 msgstr "Press in one go %s"
 
-#: scripts/challenge.gd:979
 msgid "%d geschafft"
 msgstr "%d landed"
 
-#: scripts/challenge.gd:984
 msgid "Bestwert %s"
 msgstr "Best %s"
 
-#: scripts/challenge.gd:111
-#: scripts/main.gd:1542
 msgid "VERSUCH"
 msgstr "ATTEMPT"
 
-#: scripts/challenge.gd:129
-#: scripts/hud.gd:263
-#: scripts/main.gd:1542
 msgid "ZEIT"
 msgstr "TIME"
 
-#: scripts/challenge.gd:410
 msgid "Verpasst"
 msgstr "Missed"
 
-#: scripts/challenge.gd:823
 msgid "Transfer verpasst"
 msgstr "Transfer missed"
 
-#: scripts/chase_camera.gd:13
-#: scripts/ui/start_screen.gd:882
 msgid "Verfolger"
 msgstr "Chase"
 
-#: scripts/chase_camera.gd:13
-#: scripts/ui/start_screen.gd:882
 msgid "Orbit"
 msgstr "Orbit"
 
-#: scripts/chase_camera.gd:13
-#: scripts/ui/start_screen.gd:882
 msgid "Ufer"
 msgstr "Shore"
 
-#: scripts/game_settings.gd:14
 msgid "Runde 7:30"
 msgstr "Round 7:30"
 
-#: scripts/game_settings.gd:14
 msgid "Runde 10:00"
 msgstr "Round 10:00"
 
-#: scripts/game_settings.gd:14
 msgid "Runde 15:00"
 msgstr "Round 15:00"
 
-#: scripts/game_settings.gd:14
 msgid "Freies Fahren"
 msgstr "Free ride"
 
-#: scripts/game_settings.gd:29
 msgid "Niedrig"
 msgstr "Low"
 
-#: scripts/game_settings.gd:29
-#: scripts/ui/start_screen.gd:886
 msgid "Mittel"
 msgstr "Medium"
 
-#: scripts/game_settings.gd:29
 msgid "Hoch"
 msgstr "High"
 
-#: scripts/game_settings.gd:29
 msgid "Custom"
 msgstr "Custom"
 
-#: scripts/hud.gd:106
 msgid "H  Hilfe"
 msgstr "H  Help"
 
-#: scripts/hud.gd:280
 msgid "PUNKTE"
 msgstr "POINTS"
 
-#: scripts/hud.gd:376
 msgid "ZEIT UM"
 msgstr "TIME UP"
 
-#: scripts/hud.gd:459
 msgid "GEHEIMER ERFOLG FREIGESCHALTET"
 msgstr "SECRET ACHIEVEMENT UNLOCKED"
 
-#: scripts/hud.gd:693
 msgid "TEMPO"
 msgstr "SPEED"
 
-#: scripts/hud.gd:737
 msgid "SEILZUG"
 msgstr "ROPE TENSION"
 
-#: scripts/hud.gd:7
 msgid ""
 "← / →   lenken   (in der Luft und beim Raley: drehen; auf dem Slider: Boardslide ↔ 50-50 umspringen; auf dem Slider Leertaste halten + ←/→: seitlich auf den Nachbar-Slider springen = Rail to Rail)\n"
 "↑ / ↓   in der Luft: Frontroll / Backroll (beim Invert gleich nach dem Absprung: ↑ S-Bend, ↓ Backroll)     auf dem Slider (schon im Anflug): Nosepress / Tailpress     im Drift: Drift-Press     Sprung-Start: auf dem Steg ↓ halten, bis das Seil losreißt (Brett längs: Nolli, quer: Raley Start)\n"
@@ -499,7 +364,6 @@ msgstr ""
 "Tab  Home screen (terminal, feature setup, settings)     Menus: Tab / arrows to choose, Space to press, Enter start, Esc back\n"
 "Gamepad: stick/D-pad steer, Cross or R2 (analog) jump, Circle drift, L1/R1 in the air: quick 180, right stick look around (hold R3 + ↕: zoom = camera distance, tap R3: reset zoom), touchpad dock, Share shuffle scenario, PS pause, Options settings"
 
-#: scripts/hud.gd:18
 msgid ""
 "Start mit Countdown          ← / → (bzw. Handy neigen mit Lenkung: Gyro)   lenken (auf dem Slider: Tipp bzw. deutlich neigen = Boardslide ↔ 50-50; SPRUNG halten + ← / → = seitlich auf den Nachbar-Slider, Rail to Rail)\n"
 "SPRUNG (links) halten + loslassen   Absprung (voll aufgeladen, Seilzug über RALEY: Raley)\n"
@@ -513,205 +377,147 @@ msgstr ""
 "DRIFT (left, above JUMP)   release the edge (pool stairs only in a drift)        After a crash: hold SWIM = swim, SKIP = continue right away (−1:00)\n"
 "☰   Menu (paused): settings, help, back to the dock (game modes: new attempt), home screen, sound, shuffle scenario, rope rip on/off (off: no leaderboard)"
 
-#: scripts/leaderboard.gd:165
-#: scripts/ui/start_screen.gd:1306
 msgid "Runde %s"
 msgstr "Round %s"
 
-#: scripts/leaderboard.gd:171
-#: scripts/leaderboard.gd:194
 msgid "Freies Fahren hat keine Rangliste"
 msgstr "Free ride has no leaderboard"
 
-#: scripts/leaderboard.gd:173
-#: scripts/leaderboard.gd:196
 msgid "Eigene Setups haben keine Rangliste"
 msgstr "Custom setups have no leaderboard"
 
-#: scripts/leaderboard.gd:176
 msgid "Rangliste nur mit %d km/h und %d m Seil"
 msgstr "Leaderboard only with %d km/h and %d m rope"
 
-#: scripts/leaderboard.gd:188
 msgid "Du erscheinst nicht in der Rangliste (Startseite → Rangliste)"
 msgstr "You don't appear on the leaderboard (home screen → Leaderboard)"
 
-#: scripts/leaderboard.gd:188
-#: scripts/ui/start_screen.gd:779
-#: scripts/ui/start_screen.gd:780
-#: scripts/ui/start_screen.gd:782
 msgid "Aus"
 msgstr "Off"
 
-#: scripts/leaderboard.gd:190
 msgid "Keine Rangliste mit Seilzug-Grenze „Aus“"
 msgstr "No leaderboard with rope limit “Off”"
 
-#: scripts/leaderboard.gd:190
 msgid "Seilzug aus"
 msgstr "Rope limit off"
 
-#: scripts/leaderboard.gd:194
 msgid "Frei"
 msgstr "Free"
 
-#: scripts/leaderboard.gd:196
 msgid "Eigenes Setup"
 msgstr "Custom setup"
 
-#: scripts/leaderboard.gd:199
 msgid "Tempo / Seil"
 msgstr "Speed / rope"
 
-#: scripts/leaderboard.gd:267
 msgid "{t}.{m}.{j}"
 msgstr "{m}/{t}/{j}"
 
-#: scripts/leaderboard.gd:289
-#: scripts/leaderboard.gd:312
 msgid "Rangliste noch nicht eingerichtet"
 msgstr "Leaderboard not set up yet"
 
-#: scripts/leaderboard.gd:340
-#: scripts/leaderboard.gd:344
 msgid "Keine Verbindung"
 msgstr "No connection"
 
-#: scripts/leaderboard.gd:347
 msgid "Serverfehler (%d)"
 msgstr "Server error (%d)"
 
-#: scripts/leaderboard.gd:33
 msgid "nur POST"
 msgstr "POST only"
 
-#: scripts/leaderboard.gd:33
 msgid "kein JSON"
 msgstr "no JSON"
 
-#: scripts/leaderboard.gd:33
 msgid "kein Zugriff"
 msgstr "no access"
 
-#: scripts/leaderboard.gd:33
 msgid "zu viele Anfragen, bitte später"
 msgstr "too many requests, please try later"
 
-#: scripts/leaderboard.gd:34
 msgid "Serverfehler"
 msgstr "Server error"
 
-#: scripts/leaderboard.gd:34
 msgid "Name schon vergeben"
 msgstr "Name already taken"
 
-#: scripts/leaderboard.gd:34
 msgid "ungültig"
 msgstr "invalid"
 
-#: scripts/leaderboard.gd:34
 msgid "Wert außerhalb der Grenzen"
 msgstr "Value out of range"
 
-#: scripts/leaderboard.gd:34
 msgid "Spieler unbekannt"
 msgstr "Unknown player"
 
-#: scripts/leaderboard.gd:35
 msgid "Name: 2 bis 16 Zeichen"
 msgstr "Name: 2 to 16 characters"
 
-#: scripts/leaderboard.gd:35
 msgid "Name: nur Buchstaben, Ziffern, Leerzeichen, . _ -"
 msgstr "Name: only letters, digits, spaces, . _ -"
 
-#: scripts/leaderboard.gd:35
 msgid "Diesen Namen bitte nicht"
 msgstr "Please choose another name"
 
-#: scripts/main.gd:313
 msgid "Abgesoffen!"
 msgstr "Sunk!"
 
-#: scripts/main.gd:397
 msgid "Was ein Frechdachs!"
 msgstr "Cheeky little thing!"
 
-#: scripts/main.gd:405
 msgid "Badegast nass gespritzt!"
 msgstr "Soaked a bather!"
 
-#: scripts/main.gd:409
 msgid "Zugvogel!"
 msgstr "Migratory bird!"
 
-#: scripts/main.gd:424
 msgid "Hecht erwischt!"
 msgstr "Hit a pike!"
 
-#: scripts/main.gd:430
 msgid "SUP nass gespritzt!"
 msgstr "Soaked an SUP!"
 
-#: scripts/main.gd:433
 msgid "Igitt – Insekt verschluckt!"
 msgstr "Yuck – swallowed a bug!"
 
-#: scripts/main.gd:439
 msgid "Arschbombe!"
 msgstr "Cannonball!"
 
-#: scripts/main.gd:442
 msgid "Steg-Landung!"
 msgstr "Dock landing!"
 
-#: scripts/main.gd:1016
 msgid "Seil reißt ab: an"
 msgstr "Rope rip: on"
 
-#: scripts/main.gd:1016
 msgid "Seil reißt ab: aus – keine Rangliste"
 msgstr "Rope rip: off – no leaderboard"
 
-#: scripts/main.gd:1130
 msgid "Setup: %s"
 msgstr "Setup: %s"
 
-#: scripts/main.gd:1337
 msgid "Strafzeit −%d:%02d"
 msgstr "Penalty −%d:%02d"
 
-#: scripts/main.gd:1351
 msgid "Zeit um!  %d Punkte"
 msgstr "Time up!  %d points"
 
-#: scripts/main.gd:1360
-#: scripts/main.gd:1397
 msgid "Letzte Runde: %d Punkte"
 msgstr "Last round: %d points"
 
-#: scripts/main.gd:1390
 msgid "Rangliste …"
 msgstr "Leaderboard …"
 
-#: scripts/main.gd:1396
 msgid "Platz %d von %d"
 msgstr "Rank %d of %d"
 
-#: scripts/main.gd:1398
-#: scripts/main.gd:1401
 msgid "Dein Bestwert: %s"
 msgstr "Your best: %s"
 
-#: scripts/main.gd:1399
 msgid "PLATZ %d von %d"
 msgstr "RANK %d of %d"
 
-#: scripts/main.gd:1540
 msgid "FREI"
 msgstr "FREE"
 
-#: scripts/main.gd:1546
 msgid ""
 "Fahrer %d km/h   ·   Anlage %s: %s (Tempo %d km/h)\n"
 "Wenden %d   ·   Kamera: %s%s"
@@ -719,58 +525,39 @@ msgstr ""
 "Rider %d km/h   ·   Cable %s: %s (speed %d km/h)\n"
 "Turns %d   ·   Camera: %s%s"
 
-#: scripts/main.gd:1576
 msgid "STURZ  –  der Operator bringt dir die Handle"
 msgstr "CRASH  –  the operator is bringing you the handle"
 
-#: scripts/main.gd:1577
 msgid "STURZ  –  die Handle liegt bereit"
 msgstr "CRASH  –  the handle is ready"
 
-#: scripts/main.gd:1579
 msgid "ca. %d s"
 msgstr "approx. %d s"
 
-#: scripts/main.gd:1581
 msgid "SCHWIMMEN halten"
 msgstr "Hold SWIM"
 
-#: scripts/main.gd:1581
-#: scripts/main.gd:1585
 msgid "Zur Handle schwimmen"
 msgstr "Swim to the handle"
 
-#: scripts/main.gd:1582
-#: scripts/ui/touch_pad.gd:230
 msgid "SKIP"
 msgstr "SKIP"
 
-#: scripts/main.gd:1582
-#: scripts/main.gd:1586
 msgid "Sofort weiterfahren"
 msgstr "Continue right away"
 
-#: scripts/main.gd:1582
-#: scripts/main.gd:1583
-#: scripts/main.gd:1586
-#: scripts/main.gd:1587
 msgid "keine Strafzeit"
 msgstr "no penalty"
 
-#: scripts/main.gd:1583
-#: scripts/main.gd:1587
 msgid "Zurück zum Steg"
 msgstr "Back to the dock"
 
-#: scripts/main.gd:1585
 msgid "LEERTASTE halten"
 msgstr "Hold SPACE"
 
-#: scripts/main.gd:1586
 msgid "STRG"
 msgstr "CTRL"
 
-#: scripts/main.gd:1598
 msgid ""
 "Neigungssensor nicht verfügbar –\n"
 "Bewegungssensoren im Browser erlauben"
@@ -778,1567 +565,1143 @@ msgstr ""
 "Tilt sensor not available –\n"
 "allow motion sensors in the browser"
 
-#: scripts/main.gd:1603
 msgid "SPRUNG-START  %d %%"
 msgstr "DOCK START  %d %%"
 
-#: scripts/main.gd:1670
 msgid "Hitboxen an"
 msgstr "Hitboxes on"
 
-#: scripts/main.gd:1670
 msgid "Hitboxen aus"
 msgstr "Hitboxes off"
 
-#: scripts/main.gd:1700
 msgid "Wende um die Boje"
 msgstr "Turn around the buoy"
 
-#: scripts/main.gd:1700
 msgid "Saubere Wende"
 msgstr "Clean turn"
 
-#: scripts/main.gd:1860
 msgid "Ins Boot gefahren!"
 msgstr "Rode into the boat!"
 
-#: scripts/main.gd:1861
 msgid "Boot crash!"
 msgstr "Boat crash!"
 
-#: scripts/main.gd:113
 msgid "Terminal 1"
 msgstr "Terminal 1"
 
-#: scripts/main.gd:113
 msgid "Terminal 2"
 msgstr "Terminal 2"
 
-#: scripts/main.gd:1542
 msgid "MODUS"
 msgstr "MODE"
 
-#: scripts/music.gd:249
-#: scripts/ui/start_screen.gd:726
 msgid "Musik"
 msgstr "Music"
 
-#: scripts/music.gd:252
 msgid "Musik hinzufügen"
 msgstr "Add music"
 
-#: scripts/npcs/storm.gd:80
 msgid "Vom Blitz getroffen!"
 msgstr "Struck by lightning!"
 
-#: scripts/plants.gd:18
 msgid "Bodenpflanzen (Gräser, Schilf)"
 msgstr "Ground plants (grasses, reeds)"
 
-#: scripts/plants.gd:18
 msgid "Gehölze (Sträucher, Bäume)"
 msgstr "Woody plants (shrubs, trees)"
 
-#: scripts/plants.gd:24
 msgid "Schilf"
 msgstr "Reeds"
 
-#: scripts/plants.gd:26
 msgid "Ufergras"
 msgstr "Shore grass"
 
-#: scripts/plants.gd:28
 msgid "Wiesengras"
 msgstr "Meadow grass"
 
-#: scripts/plants.gd:30
 msgid "Strauch"
 msgstr "Shrub"
 
-#: scripts/plants.gd:32
 msgid "Laubbaum"
 msgstr "Deciduous tree"
 
-#: scripts/plants.gd:34
 msgid "Kiefer"
 msgstr "Pine"
 
-#: scripts/rider.gd:907
 msgid "Seil aus der Hand gerissen!"
 msgstr "Rope ripped out of your hands!"
 
-#: scripts/rider.gd:1491
 msgid "Quer abgefahren – Brett gerade stellen oder driften!"
 msgstr "Rode off sideways – straighten the board or drift!"
 
-#: scripts/rider.gd:1526
 msgid "Treppe nur im Drift!"
 msgstr "Stairs only in a drift!"
 
-#: scripts/rider.gd:1552
 msgid "Drift-Press zu quer gedriftet!"
 msgstr "Drift press – drifted too far sideways!"
 
-#: scripts/rider.gd:1602
 msgid "Gegen den Steg!"
 msgstr "Hit the dock!"
 
-#: scripts/rider.gd:1602
-#: scripts/rider.gd:2117
 msgid "Gegen %s gefahren!"
 msgstr "Crashed into %s!"
 
-#: scripts/rider.gd:1881
 msgid "das Hindernis"
 msgstr "the obstacle"
 
-#: scripts/rider.gd:2229
 msgid "Verkantet gelandet!"
 msgstr "Caught an edge on landing!"
 
-#: scripts/rider.gd:2233
 msgid "Auf dem Ball gelandet!"
 msgstr "Landed on the ball!"
 
-#: scripts/rider.gd:2236
 msgid "Zu harte Landung!"
 msgstr "Landing too hard!"
 
-#: scripts/rider.gd:2239
 msgid "Überschlag nicht geschafft!"
 msgstr "Didn't finish the flip!"
 
-#: scripts/rider.gd:2242
 msgid "Backroll nicht geschafft!"
 msgstr "Didn't finish the backroll!"
 
-#: scripts/rider.gd:2393
 msgid "Ab ans Ufer!"
 msgstr "Off to the shore!"
 
-#: scripts/rider.gd:2396
 msgid "Gegen den Mast!"
 msgstr "Hit the tower!"
 
-#: scripts/rider.gd:2781
 msgid "%s – Drift-Winkel %d°  (erlaubt bis %d°)"
 msgstr "%s – drift angle %d°  (allowed up to %d°)"
 
-#: scripts/rider.gd:2783
 msgid "DRIFT – Kante gelöst, Brett rutscht quer (%.1f m/s)"
 msgstr "DRIFT – edge released, board slides sideways (%.1f m/s)"
 
-#: scripts/sun_calc.gd:42
 msgid "{tag}. {monat}"
 msgstr "{monat} {tag}"
 
-#: scripts/sun_calc.gd:9
 msgid "Januar"
 msgstr "January"
 
-#: scripts/sun_calc.gd:9
 msgid "Februar"
 msgstr "February"
 
-#: scripts/sun_calc.gd:9
 msgid "März"
 msgstr "March"
 
-#: scripts/sun_calc.gd:9
 msgid "April"
 msgstr "April"
 
-#: scripts/sun_calc.gd:9
 msgid "Mai"
 msgstr "May"
 
-#: scripts/sun_calc.gd:9
 msgid "Juni"
 msgstr "June"
 
-#: scripts/sun_calc.gd:9
 msgid "Juli"
 msgstr "July"
 
-#: scripts/sun_calc.gd:9
 msgid "August"
 msgstr "August"
 
-#: scripts/sun_calc.gd:10
 msgid "September"
 msgstr "September"
 
-#: scripts/sun_calc.gd:10
 msgid "Oktober"
 msgstr "October"
 
-#: scripts/sun_calc.gd:10
 msgid "November"
 msgstr "November"
 
-#: scripts/sun_calc.gd:10
 msgid "Dezember"
 msgstr "December"
 
-#: scripts/training.gd:522
 msgid "%d %% eingesunken"
 msgstr "%d %% sunk"
 
-#: scripts/training.gd:530
 msgid "%d %% im Press"
 msgstr "%d %% in the press"
 
-#: scripts/training.gd:532
 msgid "%d Wechsel"
 msgid_plural "%d Wechsel"
 msgstr[0] "%d switch"
 msgstr[1] "%d switches"
 
-#: scripts/training.gd:534
 msgid "%d Slider"
 msgid_plural "%d Slider"
 msgstr[0] "%d slider"
 msgstr[1] "%d sliders"
 
-#: scripts/training.gd:536
 msgid "%d Umdrehung"
 msgid_plural "%d Umdrehungen"
 msgstr[0] "%d rotation"
 msgstr[1] "%d rotations"
 
-#: scripts/training.gd:538
 msgid "%d %% im Drift"
 msgstr "%d %% in the drift"
 
-#: scripts/training.gd:551
 msgid "bis %d %%"
 msgstr "up to %d %%"
 
-#: scripts/training.gd:551
 msgid "nicht einsinken"
 msgstr "don't sink"
 
-#: scripts/training.gd:553
 msgid "bis %s"
 msgstr "up to %s"
 
-#: scripts/training.gd:553
 msgid "ab %s"
 msgstr "from %s"
 
-#: scripts/training.gd:31
 msgid "Bronze"
 msgstr "Bronze"
 
-#: scripts/training.gd:31
 msgid "Silber"
 msgstr "Silver"
 
-#: scripts/training.gd:31
 msgid "Gold"
 msgstr "Gold"
 
-#: scripts/training.gd:48
 msgid "Nosepress im Drift"
 msgstr "Nosepress in the drift"
 
-#: scripts/training.gd:51
 msgid "Wie der Tailpress, nur über die Nose: das Brett im Drift erst um 90° quer drehen, dann ins vordere Ende drücken, das Tail steht hoch. Der Winkel zählt von der Querstellung. Gemessen: Anteil der Wende im vollen Nosepress – ohne einzusinken. Gold = die ganze Wende."
 msgstr "Like the tailpress, only over the nose: in the drift first turn the board 90° sideways, then press into the front end, the tail sticks up. The angle counts from the sideways position. Measured: share of the turn in a full nosepress – without sinking. Gold = the whole turn."
 
-#: scripts/training.gd:52
 msgid "Strg halten  driften     ↑ halten  Nosepress     ← / →  Drift-Winkel halten"
 msgstr "Hold Ctrl  drift     hold ↑  Nosepress     ← / →  hold the drift angle"
 
-#: scripts/training.gd:53
 msgid "DRIFT halten  driften     ▲ halten  Nosepress     Neigen  Winkel halten"
 msgstr "Hold DRIFT  drift     hold ▲  Nosepress     tilt  hold the angle"
 
-#: scripts/training.gd:54
 msgid "Erst quer drehen, dann drücken – mit der Nose vorne stehst du 90° falsch. Je schneller, desto querer darfst du driften. Den Drift nicht loslassen – dann ist der Press sofort vorbei."
 msgstr "Turn sideways first, then press – with the nose in front you are 90° off. The faster you go, the further sideways you may drift. Don't let go of the drift – the press ends instantly."
 
-#: scripts/training.gd:55
 msgid "Press-Wechsel"
 msgstr "Press switch"
 
-#: scripts/training.gd:55
 msgid "Nose- und Tailpress im Wechsel"
 msgstr "Nose and tailpress alternating"
 
-#: scripts/training.gd:58
 msgid "In einem Drift zwischen Nosepress und Tailpress hin und her wechseln. Gemessen: Wechsel in einem Drift (jeder volle Press auf das andere Ende zählt; Drift loslassen fängt neu an)."
 msgstr "Switch back and forth between nosepress and tailpress in one drift. Measured: switches in one drift (every full press on the other end counts; releasing the drift starts over)."
 
-#: scripts/training.gd:59
 msgid "Strg halten  driften     ↑ / ↓  Nose- / Tailpress"
 msgstr "Hold Ctrl  drift     ↑ / ↓  Nose- / Tailpress"
 
-#: scripts/training.gd:60
 msgid "DRIFT halten  driften     ▲ / ▼  Nose- / Tailpress"
 msgstr "Hold DRIFT  drift     ▲ / ▼  Nose- / Tailpress"
 
-#: scripts/training.gd:61
 msgid "Der Press braucht knapp eine Sekunde, bis er ganz drin ist – nicht zu hektisch wechseln."
 msgstr "The press needs almost a second to be fully in – don't switch too hectically."
 
-#: scripts/training.gd:65
-#: scripts/ui/start_screen.gd:1344
 msgid "Competition"
 msgstr "Competition"
 
-#: scripts/training.gd:66
 msgid "Runde auf Zeit: so viele Punkte wie möglich. Terminal, Feature-Setup und Rundenlänge frei wählbar."
 msgstr "Round against the clock: as many points as possible. Terminal, feature setup and round length are up to you."
 
-#: scripts/training.gd:67
 msgid "Wenden"
 msgstr "Turns"
 
-#: scripts/training.gd:67
 msgid "Wenden fahren, ohne einzusinken."
 msgstr "Ride turns without sinking."
 
-#: scripts/training.gd:68
 msgid "Wende Endmast"
 msgstr "End tower turn"
 
-#: scripts/training.gd:68
 msgid "Wende am Endmast"
 msgstr "Turn at the end tower"
 
-#: scripts/training.gd:71
 msgid "Fahr durch die Wende am Endmast, ohne einzusinken. Gemessen wird, wie tief du einsinkst."
 msgstr "Ride through the turn at the end tower without sinking. Measured: how deep you sink."
 
-#: scripts/training.gd:72
-#: scripts/training.gd:79
-#: scripts/training.gd:86
 msgid "← / →  lenken     Strg  driften"
 msgstr "← / →  steer     Ctrl  drift"
 
-#: scripts/training.gd:73
-#: scripts/training.gd:80
-#: scripts/training.gd:87
 msgid "Neigen  lenken     DRIFT  driften"
 msgstr "Tilt  steer     DRIFT  drift"
 
-#: scripts/training.gd:74
 msgid "An der roten Boje nach außen rauskanten und Tempo aufbauen, dann um den Carrier pendeln – das Seil muss gespannt bleiben. Wird es locker, weiter nach außen ziehen."
 msgstr "At the red buoy edge out and build up speed, then swing around the carrier – the rope must stay tight. If it gets slack, pull further out."
 
-#: scripts/training.gd:75
 msgid "Ufer-Wende"
 msgstr "Shore turn"
 
-#: scripts/training.gd:75
 msgid "Wende am Ufer"
 msgstr "Turn at the shore"
 
-#: scripts/training.gd:78
 msgid "Die Wende vor dem Startsteg: hier ist weniger Platz. Wieder ohne einzusinken."
 msgstr "The turn in front of the start dock: there is less room here. Again without sinking."
 
-#: scripts/training.gd:81
 msgid "Früh rauskanten – zum Ufer hin bleibt wenig Raum zum Ausschwingen."
 msgstr "Edge out early – towards the shore there is little room to swing out."
 
-#: scripts/training.gd:82
 msgid "Um die Boje"
 msgstr "Around the buoy"
 
-#: scripts/training.gd:82
 msgid "Wende um die weiße Boje"
 msgstr "Turn around the white buoy"
 
-#: scripts/training.gd:85
 msgid "Fahr außen um eine der weißen Bojen und komm sauber aus der Wende. Ohne Boje gibt es keine Medaille."
 msgstr "Ride around the outside of one of the white buoys and come out of the turn cleanly. No buoy, no medal."
 
-#: scripts/training.gd:88
 msgid "Schon vor der roten Boje weit nach außen ziehen, sonst reicht der Schwung nicht um die weiße Boje."
 msgstr "Pull far out already before the red buoy, otherwise the momentum won't carry you around the white buoy."
 
-#: scripts/training.gd:90
 msgid "Kicker"
 msgstr "Kicker"
 
-#: scripts/training.gd:90
 msgid "Über den Kicker – so hoch wie möglich."
 msgstr "Over the kicker – as high as possible."
 
-#: scripts/training.gd:91
-#: setups/parts.json
 msgid "Kicker M"
 msgstr "Kicker M"
 
-#: scripts/training.gd:91
 msgid "Kicker M überfahren"
 msgstr "Ride over Kicker M"
 
-#: scripts/training.gd:95
 msgid "Fahr ohne Absprung gerade über den Kicker M (der kleinere, näher am Seil). Gemessen wird die größte Höhe über dem Wasser."
 msgstr "Ride straight over Kicker M without popping (the smaller one, closer to the rope). Measured: highest point above the water."
 
-#: scripts/training.gd:96
 msgid "← / →  lenken     Leertaste halten + loslassen  Absprung"
 msgstr "← / →  steer     hold Space + release  pop"
 
-#: scripts/training.gd:97
 msgid "Neigen  lenken     SPRUNG halten + loslassen  Absprung"
 msgstr "Tilt  steer     hold JUMP + release  pop"
 
-#: scripts/training.gd:98
 msgid "Gerade und mit Tempo anfahren – schräg verliert man Höhe. Kurz vor dem Kicker nicht mehr lenken."
 msgstr "Approach straight and with speed – at an angle you lose height. Stop steering just before the kicker."
 
-#: scripts/training.gd:99
 msgid "M mit Absprung"
 msgstr "M with pop"
 
-#: scripts/training.gd:99
 msgid "Kicker M mit Absprung"
 msgstr "Kicker M with pop"
 
-#: scripts/training.gd:103
 msgid "Wie eben, aber an der Kante abspringen: Kicker-Steigung + Sprungkraft = Höhe."
 msgstr "Same as before, but pop at the lip: kicker slope + pop power = height."
 
-#: scripts/training.gd:104
 msgid "Leertaste halten (auf dem Kicker) + an der Kante loslassen"
 msgstr "Hold Space (on the kicker) + release at the lip"
 
-#: scripts/training.gd:105
 msgid "SPRUNG halten (auf dem Kicker) + an der Kante loslassen"
 msgstr "Hold JUMP (on the kicker) + release at the lip"
 
-#: scripts/training.gd:106
 msgid "Schon auf dem Kicker voll aufladen und genau an der Kante loslassen – zu früh verschenkt den Wurf der Rampe."
 msgstr "Charge fully on the kicker and release exactly at the lip – too early wastes the kick of the ramp."
 
-#: scripts/training.gd:107
-#: setups/parts.json
 msgid "Kicker L"
 msgstr "Kicker L"
 
-#: scripts/training.gd:107
 msgid "Kicker L mit Absprung"
 msgstr "Kicker L with pop"
 
-#: scripts/training.gd:111
 msgid "Der große Kicker L (rechts): höher, steiler – und härter bei der Landung."
 msgstr "The big Kicker L (right): higher, steeper – and harder on landing."
 
-#: scripts/training.gd:112
-#: scripts/training.gd:376
 msgid "Leertaste halten + an der Kante loslassen"
 msgstr "Hold Space + release at the lip"
 
-#: scripts/training.gd:113
-#: scripts/training.gd:377
 msgid "SPRUNG halten + an der Kante loslassen"
 msgstr "Hold JUMP + release at the lip"
 
-#: scripts/training.gd:114
 msgid "Bei der Landung gerade bleiben – wer quer aufkommt, stürzt."
 msgstr "Stay straight on landing – land sideways and you crash."
 
-#: scripts/training.gd:116
 msgid "Slider"
 msgstr "Slider"
 
-#: scripts/training.gd:116
 msgid "Slider fahren: aufspringen, 50-50, Boardslide, Press."
 msgstr "Riding sliders: ollie on, 50-50, boardslide, press."
 
-#: scripts/training.gd:117
-#: scripts/training.gd:177
-#: scripts/training.gd:187
 msgid "Full Pipe"
 msgstr "Full Pipe"
 
-#: scripts/training.gd:117
 msgid "Rauf auf die Full Pipe"
 msgstr "Up onto the Full Pipe"
 
-#: scripts/training.gd:121
 msgid "Fahr über die Auffahrt auf die Full Pipe und rutsch sie so weit wie möglich ab. Gemessen: gerutschte Meter."
 msgstr "Ride up the ramp onto the Full Pipe and slide it as far as possible. Measured: metres slid."
 
-#: scripts/training.gd:122
 msgid "← / →  lenken (auf dem Slider: Boardslide / 50-50)"
 msgstr "← / →  steer (on the slider: Boardslide / 50-50)"
 
-#: scripts/training.gd:123
 msgid "Neigen  lenken (auf dem Slider deutlich neigen: Boardslide / 50-50)"
 msgstr "Tilt  steer (on the slider tilt clearly: Boardslide / 50-50)"
 
-#: scripts/training.gd:124
 msgid "Mittig auf die Auffahrt zielen. Auf dem Rohr hält dich das Einloggen in der Spur."
 msgstr "Aim for the middle of the ramp. On the pipe the lock-on keeps you on line."
 
-#: scripts/training.gd:125
 msgid "Boardslide"
 msgstr "Boardslide"
 
-#: scripts/training.gd:125
 msgid "Boardslide auf der Pipe"
 msgstr "Boardslide on the pipe"
 
-#: scripts/training.gd:129
 msgid "Quer über die Pipe: nur Meter im Boardslide zählen. Am Ende das Brett wieder gerade stellen – wer quer ins Wasser fährt, stürzt."
 msgstr "Sideways across the pipe: only metres in boardslide count. At the end straighten the board again – ride into the water sideways and you crash."
 
-#: scripts/training.gd:130
 msgid "Auf der Pipe ← / → tippen (Boardslide), vor dem Ende nochmal tippen (zurück auf 50-50)"
 msgstr "On the pipe tap ← / → (boardslide), tap again before the end (back to 50-50)"
 
-#: scripts/training.gd:131
 msgid "Auf der Pipe deutlich neigen (Boardslide), vor dem Ende nochmal neigen (zurück auf 50-50)"
 msgstr "On the pipe tilt clearly (boardslide), tilt again before the end (back to 50-50)"
 
-#: scripts/training.gd:132
 msgid "Oder schon in der Luft quer drehen – das Brett rastet in die nächste Stellung ein. Kurz vor dem Ende umspringen oder auf der Abfahrt gerade drehen."
 msgstr "Or turn sideways already in the air – the board snaps into the nearest stance. Switch just before the end or straighten on the way down."
 
-#: scripts/training.gd:133
 msgid "Drift"
 msgstr "Drift"
 
-#: scripts/training.gd:133
 msgid "Boardslide mit Drift-Abgang"
 msgstr "Boardslide with drift exit"
 
-#: scripts/training.gd:137
 msgid "Boardslide über die Pipe und quer bleiben – beim Abgang Drift halten: dann rutscht das Brett quer weiter, ohne einzuhaken."
 msgstr "Boardslide over the pipe and stay sideways – hold drift on the exit: the board keeps sliding sideways without catching."
 
-#: scripts/training.gd:138
 msgid "Auf der Pipe ← / → tippen (Boardslide), Strg (Drift) halten, wenn das Brett das Wasser berührt"
 msgstr "On the pipe tap ← / → (boardslide), hold Ctrl (drift) when the board touches the water"
 
-#: scripts/training.gd:139
 msgid "Auf der Pipe deutlich neigen (Boardslide), DRIFT halten, wenn das Brett das Wasser berührt"
 msgstr "On the pipe tilt clearly (boardslide), hold DRIFT when the board touches the water"
 
-#: scripts/training.gd:140
 msgid "Drift rechtzeitig drücken – kurz vor dem Ende der Pipe. Wer das Brett gerade stellt, bekommt hier keinen Wert."
 msgstr "Press drift in time – just before the end of the pipe. Straighten the board and you get no score here."
 
-#: scripts/training.gd:141
 msgid "Umspringen"
 msgstr "Switching"
 
-#: scripts/training.gd:141
 msgid "Boardslide / 50-50 umspringen"
 msgstr "Switch boardslide / 50-50"
 
-#: scripts/training.gd:145
 msgid "Auf dem Long Rail (links, 100 m) zwischen Boardslide und 50-50 wechseln. Gezählt werden die Wechsel."
 msgstr "On the Long Rail (left, 100 m) switch between boardslide and 50-50. Switches are counted."
 
-#: scripts/training.gd:146
 msgid "Auf dem Slider: je Tipp ← / →  90° drehen"
 msgstr "On the slider: each tap ← / → turns 90°"
 
-#: scripts/training.gd:147
 msgid "Auf dem Slider: deutlich neigen, zurück, wieder neigen"
 msgstr "On the slider: tilt clearly, back, tilt again"
 
-#: scripts/training.gd:148
 msgid "Nach jedem Tipp loslassen – erst dann geht der nächste Wechsel."
 msgstr "Release after each tap – only then does the next switch work."
 
-#: scripts/training.gd:149
 msgid "Press"
 msgstr "Press"
 
-#: scripts/training.gd:149
 msgid "Nose- oder Tailpress"
 msgstr "Nose- or tailpress"
 
-#: scripts/training.gd:153
 msgid "Auf dem Long Rail Gewicht auf Nose oder Tail: gemessen werden die Sekunden im Press."
 msgstr "On the Long Rail put your weight on nose or tail: measured are the seconds in the press."
 
-#: scripts/training.gd:154
 msgid "Auf dem Slider: ↑  Nosepress    ↓  Tailpress (halten)"
 msgstr "On the slider: ↑  Nosepress    ↓  Tailpress (hold)"
 
-#: scripts/training.gd:155
 msgid "Auf dem Slider: ▲  Nosepress    ▼  Tailpress (halten)"
 msgstr "On the slider: ▲  Nosepress    ▼  Tailpress (hold)"
 
-#: scripts/training.gd:156
 msgid "Erst sauber auf dem Rail stehen, dann ↑ oder ↓ halten. Beim Absprung loslassen, sonst gibt es keinen Überschlag."
 msgstr "Stand cleanly on the rail first, then hold ↑ or ↓. Release when popping off, otherwise there is no flip."
 
-#: scripts/training.gd:157
 msgid "Long Rail"
 msgstr "Long Rail"
 
-#: scripts/training.gd:157
 msgid "Long Rail: 100 m"
 msgstr "Long Rail: 100 m"
 
-#: scripts/training.gd:161
 msgid "So weit wie möglich auf dem 100-m-Rail bleiben."
 msgstr "Stay on the 100 m rail as far as possible."
 
-#: scripts/training.gd:162
 msgid "← / →  lenken"
 msgstr "← / →  steer"
 
-#: scripts/training.gd:163
 msgid "Neigen  lenken"
 msgstr "Tilt  steer"
 
-#: scripts/training.gd:164
 msgid "Der Seilzug zieht dich zur Seilmitte – auf dem Rail nicht gegenlenken, das Einloggen hält die Spur."
 msgstr "The rope pulls you towards the middle – don't counter-steer on the rail, the lock-on keeps you on line."
 
-#: scripts/training.gd:165
 msgid "Slider-Kette"
 msgstr "Slider chain"
 
-#: scripts/training.gd:169
 msgid "Rechts stehen vier Slider hintereinander: Full Pipe, Rail, A-Frame, Pipe. Wie viele schaffst du in einer Fahrt?"
 msgstr "On the right there are four sliders in a row: Full Pipe, Rail, A-Frame, Pipe. How many can you hit in one run?"
 
-#: scripts/training.gd:170
-#: scripts/training.gd:408
-#: scripts/training.gd:432
-#: scripts/training.gd:440
 msgid "← / →  lenken     Leertaste  Absprung"
 msgstr "← / →  steer     Space  pop"
 
-#: scripts/training.gd:171
-#: scripts/training.gd:409
-#: scripts/training.gd:433
-#: scripts/training.gd:441
 msgid "Neigen  lenken     SPRUNG  Absprung"
 msgstr "Tilt  steer     JUMP  pop"
 
-#: scripts/training.gd:172
 msgid "Nach jedem Slider zieht dich das Seil nach innen: sofort wieder nach außen auf Linie lenken – alle stehen auf derselben Spur."
 msgstr "After every slider the rope pulls you inwards: steer straight back out onto the line – they all sit on the same line."
 
-#: scripts/training.gd:173
 msgid "BS Nosepress"
 msgstr "BS Nosepress"
 
-#: scripts/training.gd:173
 msgid "Ollie in Boardslide Nosepress"
 msgstr "Ollie into Boardslide Nosepress"
 
-#: scripts/training.gd:178
 msgid "Mit einem Ollie aus dem Wasser direkt auf die Full Pipe, in der Luft quer drehen und im Boardslide mit Nosepress rutschen. Gemessen: gerutschte Meter – nur wenn Ollie on, Boardslide und Nosepress stimmen."
 msgstr "Ollie from the water straight onto the Full Pipe, turn sideways in the air and slide in boardslide with a nosepress. Measured: metres slid – only if ollie on, boardslide and nosepress are right."
 
-#: scripts/training.gd:179
 msgid "Leertaste  Ollie     in der Luft ← / → kurz tippen (Vierteldrehung)     auf der Pipe ↑ halten"
 msgstr "Space  Ollie     in the air tap ← / → briefly (quarter turn)     on the pipe hold ↑"
 
-#: scripts/training.gd:180
 msgid "SPRUNG  Ollie     in der Luft kurz neigen (Vierteldrehung)     auf der Pipe ▲ halten"
 msgstr "JUMP  Ollie     in the air tilt briefly (quarter turn)     on the pipe hold ▲"
 
-#: scripts/training.gd:181
 msgid "Nicht über die Auffahrt fahren, sondern vor der Pipe abspringen. Eine Vierteldrehung reicht – das Brett rastet quer ein. Am Ende das Brett gerade stellen (← / →) oder Drift halten, sonst stürzt man quer ins Wasser."
 msgstr "Don't ride up the ramp – pop off in front of the pipe. A quarter turn is enough – the board snaps in sideways. At the end straighten the board (← / →) or hold drift, otherwise you crash sideways into the water."
 
-#: scripts/training.gd:182
-#: scripts/training.gd:339
 msgid "Special"
 msgstr "Special"
 
-#: scripts/training.gd:182
 msgid "Slider Special"
 msgstr "Slider Special"
 
-#: scripts/training.gd:188
 msgid "Rail"
 msgstr "Rail"
 
-#: scripts/training.gd:189
 msgid "A-Frame"
 msgstr "A-Frame"
 
-#: scripts/training.gd:190
 msgid "Pipe"
 msgstr "Pipe"
 
-#: scripts/training.gd:192
 msgid "Die Slider-Kette rechts, an jedem Slider eine feste Kombination. Gezählt: geschaffte Slider."
 msgstr "The slider chain on the right, each slider with a set combination. Counted: sliders landed."
 
-#: scripts/training.gd:193
 msgid "Leertaste  Ollie on / out     ← / →  in der Luft drehen, auf dem Slider Boardslide / 50-50     ↑ / ↓  Nose- / Tailpress"
 msgstr "Space  Ollie on / out     ← / →  spin in the air, on the slider Boardslide / 50-50     ↑ / ↓  Nose- / Tailpress"
 
-#: scripts/training.gd:194
 msgid "SPRUNG  Ollie on / out     Neigen  in der Luft drehen, auf dem Slider Boardslide / 50-50     ▲ / ▼  Nose- / Tailpress"
 msgstr "JUMP  Ollie on / out     Tilt  spin in the air, on the slider Boardslide / 50-50     ▲ / ▼  Nose- / Tailpress"
 
-#: scripts/training.gd:195
 msgid "Ollie on heißt: aus dem Wasser direkt auf das Rohr springen, nicht über die Auffahrt fahren. Den Press mehr als die halbe Slide-Zeit halten."
 msgstr "Ollie on means: jump from the water straight onto the pipe, don't ride up the ramp. Hold the press for more than half of the slide."
 
-#: scripts/training.gd:199
 msgid "Invert Training"
 msgstr "Invert Training"
 
-#: scripts/training.gd:199
 msgid "Inverts: Tricks aus dem Raley-Absprung nach der Wende."
 msgstr "Inverts: tricks from the Raley take-off after the turn."
 
-#: scripts/training.gd:200
 msgid "Raley – Höhe"
 msgstr "Raley – height"
 
-#: scripts/training.gd:200
 msgid "Höchster Raley"
 msgstr "Highest Raley"
 
-#: scripts/training.gd:203
 msgid "Nach der Ufer-Wende Seilzug aufbauen und einen Raley stehen – ohne Drehung, ohne Extras. Gemessen: größte Höhe."
 msgstr "After the shore turn build up rope tension and land a Raley – no spin, no extras. Measured: highest point."
 
-#: scripts/training.gd:204
-#: scripts/training.gd:211
 msgid "Leertaste lange halten (voll aufladen) + loslassen, wenn der Seilzug über der Marke RALEY ist"
 msgstr "Hold Space long (charge fully) + release while the rope tension is above the RALEY mark"
 
-#: scripts/training.gd:205
-#: scripts/training.gd:212
 msgid "SPRUNG lange halten (voll aufladen) + loslassen, wenn der Seilzug über der Marke RALEY ist"
 msgstr "Hold JUMP long (charge fully) + release while the rope tension is above the RALEY mark"
 
-#: scripts/training.gd:206
 msgid "Nach der Wende weit nach außen fahren, dann hart gegen den Zug zur Seilmitte kanten – loslassen, solange der Seilzug über der Marke RALEY ist – je mehr Zug und Tempo, desto höher."
 msgstr "After the turn ride far out, then edge hard against the pull towards the middle – release while the rope tension is above the RALEY mark – the more tension and speed, the higher."
 
-#: scripts/training.gd:207
 msgid "Raley – Weite"
 msgstr "Raley – distance"
 
-#: scripts/training.gd:207
 msgid "Weitester Raley"
 msgstr "Longest Raley"
 
-#: scripts/training.gd:210
 msgid "Nach der Ufer-Wende Seilzug aufbauen und einen Raley stehen – ohne Drehung, ohne Extras. Gemessen: Weite vom Absprung bis zur Landung."
 msgstr "After the shore turn build up rope tension and land a Raley – no spin, no extras. Measured: distance from take-off to landing."
 
-#: scripts/training.gd:213
 msgid "Weit nach außen, dann hart zur Seilmitte kanten – je mehr Zug und Tempo, desto weiter."
 msgstr "Far out, then edge hard towards the middle – the more tension and speed, the further."
 
-#: scripts/training.gd:214
 msgid "Krypt"
 msgstr "Krypt"
 
-#: scripts/training.gd:214
 msgid "Krypt (Raley 180 rechts)"
 msgstr "Krypt (Raley 180 right)"
 
-#: scripts/training.gd:217
 msgid "Raley mit genau einer halben Drehung nach rechts. Gemessen: größte Höhe."
 msgstr "Raley with exactly half a turn to the right. Measured: highest point."
 
-#: scripts/training.gd:218
 msgid "Raley, dann gegen Ende →  halten (180)"
 msgstr "Raley, then towards the end hold →  (180)"
 
-#: scripts/training.gd:219
 msgid "Raley, dann gegen Ende nach rechts neigen (180)"
 msgstr "Raley, then towards the end tilt right (180)"
 
-#: scripts/training.gd:220
-#: scripts/training.gd:227
 msgid "Erst strecken lassen, dann ← / → : der Schwung bricht ab, du schwingst zurück und drehst aufrecht – rechtzeitig loslassen."
 msgstr "Let yourself stretch out first, then ← / → : the swing breaks off, you swing back and spin upright – release in time."
 
-#: scripts/training.gd:221
 msgid "Blind Judge"
 msgstr "Blind Judge"
 
-#: scripts/training.gd:221
 msgid "Blind Judge (Raley 180 links)"
 msgstr "Blind Judge (Raley 180 left)"
 
-#: scripts/training.gd:224
 msgid "Raley mit genau einer halben Drehung nach links. Gemessen: größte Höhe."
 msgstr "Raley with exactly half a turn to the left. Measured: highest point."
 
-#: scripts/training.gd:225
 msgid "Raley, dann gegen Ende ←  halten (180)"
 msgstr "Raley, then towards the end hold ←  (180)"
 
-#: scripts/training.gd:226
 msgid "Raley, dann gegen Ende nach links neigen (180)"
 msgstr "Raley, then towards the end tilt left (180)"
 
-#: scripts/training.gd:228
 msgid "313 (Raley 360 links)"
 msgstr "313 (Raley 360 left)"
 
-#: scripts/training.gd:231
 msgid "Raley mit genau einer ganzen Drehung nach links. Gemessen: größte Höhe."
 msgstr "Raley with exactly one full turn to the left. Measured: highest point."
 
-#: scripts/training.gd:232
 msgid "Raley, dann gegen Ende ←  halten (360)"
 msgstr "Raley, then towards the end hold ←  (360)"
 
-#: scripts/training.gd:233
 msgid "Raley, dann gegen Ende nach links neigen (360)"
 msgstr "Raley, then towards the end tilt left (360)"
 
-#: scripts/training.gd:234
 msgid "Viel Höhe holen – die ganze Drehung braucht die Zeit vom höchsten Punkt bis zur Landung."
 msgstr "Get lots of height – the full turn needs the time from the highest point to the landing."
 
-#: scripts/training.gd:235
 msgid "S-Bend"
 msgstr "S-Bend"
 
-#: scripts/training.gd:238
 msgid "Raley-Absprung und gestreckt einmal um die eigene Längsachse – ohne Drehung danach. Gemessen: größte Höhe."
 msgstr "Raley take-off and, stretched out, once around your own long axis – no spin afterwards. Measured: highest point."
 
-#: scripts/training.gd:239
 msgid "Raley, gleich nach dem Absprung ↑"
 msgstr "Raley, right after take-off ↑"
 
-#: scripts/training.gd:240
 msgid "Raley, gleich nach dem Absprung ▲"
 msgstr "Raley, right after take-off ▲"
 
-#: scripts/training.gd:241
-#: scripts/training.gd:248
 msgid "Die Taste nur ganz am Anfang drücken – später wird es ein normaler Raley."
 msgstr "Press the key only at the very beginning – later it becomes a normal Raley."
 
-#: scripts/training.gd:242
 msgid "Backroll (todo)"
 msgstr "Backroll (todo)"
 
-#: scripts/training.gd:242
 msgid "Backroll (Invert, todo)"
 msgstr "Backroll (Invert, todo)"
 
-#: scripts/training.gd:245
 msgid "Raley-Absprung und seitlich nach außen kopfüber rollen – ohne Drehung danach. Gemessen: größte Höhe."
 msgstr "Raley take-off and roll sideways outwards upside down – no spin afterwards. Measured: highest point."
 
-#: scripts/training.gd:246
 msgid "Raley, gleich nach dem Absprung ↓"
 msgstr "Raley, right after take-off ↓"
 
-#: scripts/training.gd:247
 msgid "Raley, gleich nach dem Absprung ▼"
 msgstr "Raley, right after take-off ▼"
 
-#: scripts/training.gd:249
 msgid "Special - S-Bend to Blind"
 msgstr "Special - S-Bend to Blind"
 
-#: scripts/training.gd:249
 msgid "Special: S-Bend to Blind"
 msgstr "Special: S-Bend to Blind"
 
-#: scripts/training.gd:252
 msgid "S-Bend und danach genau eine halbe Drehung nach links – blind landen. Gemessen: größte Höhe."
 msgstr "S-Bend and then exactly half a turn to the left – land blind. Measured: highest point."
 
-#: scripts/training.gd:253
 msgid "Raley, gleich nach dem Absprung ↑, nach der Drehung um die Handle ←  (180)"
 msgstr "Raley, right after take-off ↑, after the rotation around the handle ←  (180)"
 
-#: scripts/training.gd:254
 msgid "Raley, gleich nach dem Absprung ▲, nach der Drehung um die Handle nach links neigen (180)"
 msgstr "Raley, right after take-off ▲, after the rotation around the handle tilt left (180)"
 
-#: scripts/training.gd:255
 msgid "Viel Höhe holen: ← erst, wenn der S-Bend durch ist – dann schwingst du zurück und drehst aufrecht. Rechtzeitig loslassen."
 msgstr "Get lots of height: ← only once the S-Bend is done – then you swing back and spin upright. Release in time."
 
-#: scripts/training.gd:257
 msgid "Sprung-Start"
 msgstr "Dock start"
 
-#: scripts/training.gd:257
 msgid "Vom Startsteg: gegen das Seil stemmen, bis es dich losreißt."
 msgstr "From the start dock: brace against the rope until it rips you off."
 
-#: scripts/training.gd:258
 msgid "Nolli"
 msgstr "Nolli"
 
-#: scripts/training.gd:258
 msgid "Nolli vom Steg"
 msgstr "Nolli from the dock"
 
-#: scripts/training.gd:261
 msgid "Bleib auf dem Startsteg mit dem Brett längs zum Seil (50-50) stehen und halte ↓: du stemmst dich gegen das anfahrende Seil, der Seilzug lädt sich auf. Bei maximaler Seilspannung reißt es dich nach vorne – ein Nolli. Gemessen: größte Höhe."
 msgstr "Stay on the start dock with the board in line with the rope (50-50) and hold ↓: you brace against the starting rope, the tension builds up. At maximum tension it yanks you forward – a Nolli. Measured: highest point."
 
-#: scripts/training.gd:262
 msgid "↓ halten (schon beim Countdown), bis das Seil losreißt"
 msgstr "Hold ↓ (already during the countdown) until the rope rips you off"
 
-#: scripts/training.gd:263
 msgid "▼ halten (schon beim Countdown), bis das Seil losreißt"
 msgstr "Hold ▼ (already during the countdown) until the rope rips you off"
 
-#: scripts/training.gd:264
 msgid "Je genauer das Brett längs zum Seil steht, desto mehr Power. Nicht vorher loslassen – sonst ist es ein normaler Start."
 msgstr "The more exactly the board is in line with the rope, the more power. Don't let go early – otherwise it's a normal start."
 
-#: scripts/training.gd:265
 msgid "Nolli 180/360"
 msgstr "Nolli 180/360"
 
-#: scripts/training.gd:265
 msgid "Nolli mit Drehung"
 msgstr "Nolli with spin"
 
-#: scripts/training.gd:268
 msgid "Nolli vom Steg und in der Luft drehen: 180 = Bronze, 360 = Silber, 540 = Gold."
 msgstr "Nolli from the dock and spin in the air: 180 = bronze, 360 = silver, 540 = gold."
 
-#: scripts/training.gd:269
 msgid "↓ halten bis zum Riss, dann in der Luft ← / →  drehen"
 msgstr "Hold ↓ until the rip, then spin in the air with ← / →"
 
-#: scripts/training.gd:270
 msgid "▼ halten bis zum Riss, dann in der Luft neigen = drehen"
 msgstr "Hold ▼ until the rip, then tilt in the air = spin"
 
-#: scripts/training.gd:271
 msgid "Gleich nach dem Riss drehen und rechtzeitig loslassen – das Brett muss zur Landung in Fahrtrichtung zeigen."
 msgstr "Spin right after the rip and release in time – the board must point in the riding direction for the landing."
 
-#: scripts/training.gd:272
 msgid "Raley Start"
 msgstr "Raley Start"
 
-#: scripts/training.gd:272
 msgid "Raley Start vom Steg"
 msgstr "Raley Start from the dock"
 
-#: scripts/training.gd:275
 msgid "Dreh dich auf dem Steg um 90°, sodass das Brett quer zum Seil steht, und halte ↓: du sitzt tief auf der Kante, Brust zum Seil. Reißt das Seil los, schwingt dein Körper um den Griff wie beim Raley. Gemessen: größte Höhe."
 msgstr "Turn 90° on the dock so the board is sideways to the rope, and hold ↓: you sit low on the edge, chest to the rope. When the rope rips you off, your body swings around the handle like in a Raley. Measured: highest point."
 
-#: scripts/training.gd:276
 msgid "← / →  auf dem Steg quer drehen     ↓ halten, bis das Seil losreißt"
 msgstr "← / →  turn sideways on the dock     hold ↓ until the rope rips you off"
 
-#: scripts/training.gd:277
 msgid "Neigen  auf dem Steg quer drehen     ▼ halten, bis das Seil losreißt"
 msgstr "Tilt  turn sideways on the dock     hold ▼ until the rope rips you off"
 
-#: scripts/training.gd:278
 msgid "Schon beim Countdown drehen – je genauer quer, desto höher. Ab 45° Abweichung wird es ein Nolli."
 msgstr "Turn already during the countdown – the more exactly sideways, the higher. From 45° off it becomes a Nolli."
 
-#: scripts/training.gd:279
 msgid "Raley Start + Invert"
 msgstr "Raley Start + Invert"
 
-#: scripts/training.gd:279
 msgid "Raley Start mit Invert"
 msgstr "Raley Start with invert"
 
-#: scripts/training.gd:282
 msgid "Raley Start und in der Luft noch etwas dazu: 180 = Bronze, S-Bend oder Backroll = Silber, S-Bend/Backroll + 360 = Gold. Gemessen: Punkte des Sprungs."
 msgstr "Raley Start and add something in the air: 180 = bronze, S-Bend or Backroll = silver, S-Bend/Backroll + 360 = gold. Measured: points of the jump."
 
-#: scripts/training.gd:283
 msgid "Quer drehen, ↓ halten bis zum Riss, in der Luft loslassen, dann gleich ↑ S-Bend / ↓ Backroll, gegen Ende ← / →  drehen"
 msgstr "Turn sideways, hold ↓ until the rip, release in the air, then right away ↑ S-Bend / ↓ Backroll, towards the end spin with ← / →"
 
-#: scripts/training.gd:284
 msgid "Quer drehen, ▼ halten bis zum Riss, in der Luft loslassen, dann gleich ▲ S-Bend / ▼ Backroll, gegen Ende neigen  drehen"
 msgstr "Turn sideways, hold ▼ until the rip, release in the air, then right away ▲ S-Bend / ▼ Backroll, towards the end tilt to spin"
 
-#: scripts/training.gd:285
 msgid "Das gehaltene ↓ zählt nicht – erst loslassen, dann sofort ↑ oder ↓ drücken: der Trick wird nur ganz am Anfang gewählt."
 msgstr "The held ↓ doesn't count – release first, then press ↑ or ↓ immediately: the trick is chosen only at the very beginning."
 
-#: scripts/training.gd:287
 msgid "Driften"
 msgstr "Drifting"
 
-#: scripts/training.gd:287
 msgid "Kante lösen und gleiten: das Brett dreht frei, die Fahrtrichtung bleibt."
 msgstr "Release the edge and glide: the board spins freely, the riding direction stays."
 
-#: scripts/training.gd:288
 msgid "360 im Drift"
 msgstr "360 in the drift"
 
-#: scripts/training.gd:288
 msgid "360er im Drift"
 msgstr "360s in the drift"
 
-#: scripts/training.gd:291
 msgid "Driften heißt: die Kante lösen. Das Brett liegt flach und greift nicht mehr – Lenken ändert die Fahrtrichtung nicht, nur der Seilzug zieht dich, und das Brett lässt sich frei herumdrehen. Dreh so zwischen den roten Bojen (Ufer bis Endmast) fünf 360er in die eine und fünf in die andere Richtung – gezählt wird jede volle Umdrehung im Drift, höchstens fünf je Richtung."
 msgstr "Drifting means: releasing the edge. The board lies flat and no longer grips – steering doesn't change your direction, only the rope pulls you, and the board can be spun around freely. Between the red buoys (shore to end tower) spin five 360s one way and five the other – every full rotation in the drift counts, at most five per direction."
 
-#: scripts/training.gd:292
 msgid "Strg halten  driften     ← / →  Brett drehen"
 msgstr "Hold Ctrl  drift     ← / →  spin the board"
 
-#: scripts/training.gd:293
 msgid "DRIFT halten  driften     Neigen  Brett drehen"
 msgstr "Hold DRIFT  drift     tilt  spin the board"
 
-#: scripts/training.gd:294
 msgid "Erst fünf in eine Richtung, dann umsteuern – die Strecke reicht nur knapp, also nicht trödeln. Wer den Drift loslässt, verliert die angefangene Umdrehung – und quer greift die Kante hart und bremst."
 msgstr "First five in one direction, then switch – the distance is just enough, so don't dawdle. Release the drift and you lose the rotation you started – and sideways the edge grips hard and brakes."
 
-#: scripts/training.gd:295
 msgid "Wende im Drift"
 msgstr "Turn in the drift"
 
-#: scripts/training.gd:295
 msgid "Die Wende durchgleiten"
 msgstr "Glide through the turn"
 
-#: scripts/training.gd:298
 msgid "Vor der Wende am Endmast mächtig Schwung holen und dann die ganze Wende im Drift durchgleiten – ohne einzusinken. Gemessen: Anteil der Wende, in dem du im Drift gleitest, ohne einzusinken (vom Bremsen des Carriers, bis das Seil in der neuen Richtung wieder zieht)."
 msgstr "Build up loads of momentum before the turn at the end tower and then glide through the whole turn in a drift – without sinking. Measured: share of the turn you glide in the drift without sinking (from the carrier braking until the rope pulls again in the new direction)."
 
-#: scripts/training.gd:299
 msgid "← / →  lenken (Schwung holen)     Strg halten  driften"
 msgstr "← / →  steer (build momentum)     hold Ctrl  drift"
 
-#: scripts/training.gd:300
 msgid "Neigen  lenken (Schwung holen)     DRIFT halten  driften"
 msgstr "Tilt  steer (build momentum)     hold DRIFT  drift"
 
-#: scripts/training.gd:301
 msgid "An der roten Boje weit rauskanten und Tempo aufbauen. Im Drift bremst das Wasser weniger – du gleitest weiter. Ist zu wenig Schwung da, sinkst du ein."
 msgstr "At the red buoy edge out far and build up speed. In the drift the water brakes less – you glide further. Too little momentum and you sink."
 
-#: scripts/training.gd:302
 msgid "Drift nach Feature"
 msgstr "Drift after feature"
 
-#: scripts/training.gd:302
 msgid "Nach dem Feature driften"
 msgstr "Drift after the feature"
 
-#: scripts/training.gd:306
 msgid "Terminal 2, Setup Juli & August: von der Mitte Richtung Steg über ein Feature deiner Wahl und gleich danach driften – mindestens 10 m. Gemessen: der längste Drift, der direkt nach einem Feature beginnt (auch nach dem Sprung davon)."
 msgstr "Terminal 2, setup July & August: from the middle towards the dock, ride over a feature of your choice and drift right after it – at least 10 m. Measured: the longest drift that starts directly after a feature (also after jumping off it)."
 
-#: scripts/training.gd:307
 msgid "Strg schon auf dem Feature halten und danach nicht loslassen"
 msgstr "Hold Ctrl already on the feature and don't let go afterwards"
 
-#: scripts/training.gd:308
 msgid "DRIFT schon auf dem Feature halten und danach nicht loslassen"
 msgstr "Hold DRIFT already on the feature and don't let go afterwards"
 
-#: scripts/training.gd:309
 msgid "Mit Drift darf das Brett beim Abgang auch quer stehen. Der Seilzug zieht dich im Drift zur Seilmitte – vorher weit außen auf das Feature fahren."
 msgstr "With drift the board may also be sideways on the exit. In the drift the rope pulls you towards the middle – hit the feature far out."
 
-#: scripts/training.gd:310
 msgid "Tailpress im Drift"
 msgstr "Tailpress in the drift"
 
-#: scripts/training.gd:313
 msgid "Auf dem Weg zum vorderen Wendepunkt driften und dabei ins Tail drücken: das Brett kippt um das Tail, die Nose steht hoch, die freie Hand streift das Wasser. Du gleitest mit dem ganzen Schwung weiter. Driftest du querer, als es dein Tempo erlaubt (höchstens 86°, nach links wie nach rechts), stürzt du – mit ← / → den Winkel halten. Gemessen: Anteil der Wende im vollen Tailpress (vom Bremsen des Carriers, bis das Seil in der neuen Richtung wieder zieht) – ohne einzusinken. Gold = die ganze Wende."
 msgstr "On the way to the front turning point drift and press into the tail: the board tips over the tail, the nose sticks up, your free hand skims the water. You glide on with all your momentum. Drift further sideways than your speed allows (at most 86°, left as well as right) and you crash – hold the angle with ← / →. Measured: share of the turn in a full tailpress (from the carrier braking until the rope pulls again in the new direction) – without sinking. Gold = the whole turn."
 
-#: scripts/training.gd:314
 msgid "Strg halten  driften     ↓ halten  Tailpress     ← / →  Drift-Winkel halten"
 msgstr "Hold Ctrl  drift     hold ↓  Tailpress     ← / →  hold the drift angle"
 
-#: scripts/training.gd:315
 msgid "DRIFT halten  driften     ▼ halten  Tailpress     Neigen  Winkel halten"
 msgstr "Hold DRIFT  drift     hold ▼  Tailpress     tilt  hold the angle"
 
-#: scripts/training.gd:316
 msgid "Hart rauskanten, im Drift das Brett erst weit quer drehen (um 75°), dann ins Tail drücken – so bremst nichts. Im goldenen Bereich des Bogens (die letzten rund 45° vor der Grenze) bremst der Press gar nicht; querer als 86° reißt es dich um. Den Winkel mit ← / → halten, während dich das Seil um den Carrier schwingt."
 msgstr "Edge out hard, in the drift first turn the board far sideways (about 75°), then press into the tail – that way nothing brakes. In the golden zone of the arc (the last ~45° before the limit) the press doesn't brake at all; further sideways than 86° and you go down. Hold the angle with ← / → while the rope swings you around the carrier."
 
-#: scripts/training.gd:318
 msgid "Transfer"
 msgstr "Transfer"
 
-#: scripts/training.gd:318
 msgid "Von einem Feature auf ein anderes springen."
 msgstr "Jump from one feature onto another."
 
-#: scripts/training.gd:319
 msgid "Klein"
 msgstr "Small"
 
-#: scripts/training.gd:319
 msgid "Pyramid auf Pyramid-Rail"
 msgstr "Pyramid to Pyramid Rail"
 
-#: scripts/training.gd:322
-#: setups/parts.json
 msgid "Pyramid"
 msgstr "Pyramid"
 
-#: scripts/training.gd:322
-#: setups/parts.json
 msgid "A-Frame Rail"
 msgstr "A-Frame Rail"
 
-#: scripts/training.gd:323
 msgid "Erst auf die Pyramid, dann aufs Rail springen"
 msgstr "First onto the Pyramid, then jump onto the rail"
 
-#: scripts/training.gd:325
 msgid "Terminal 2, Setup C: über die Pyramid fahren und oben seitlich auf das A-Frame Rail daneben springen. Gemessen: Sprunghöhe – so hoch wie möglich, aber das Rail noch erwischen."
 msgstr "Terminal 2, setup C: ride over the Pyramid and at the top jump sideways onto the A-Frame Rail next to it. Measured: jump height – as high as possible, but still catch the rail."
 
-#: scripts/training.gd:326
 msgid "Leertaste halten + loslassen  Absprung, in der Luft ← / →  Richtung Rail"
 msgstr "Hold Space + release  pop, in the air ← / →  towards the rail"
 
-#: scripts/training.gd:327
 msgid "SPRUNG halten + loslassen  Absprung, in der Luft neigen  Richtung Rail"
 msgstr "Hold JUMP + release  pop, in the air tilt  towards the rail"
 
-#: scripts/training.gd:328
 msgid "Auf der Pyramid nahe an der Rail-Seite fahren, dann kurz abspringen – das Einloggen zieht dich aufs Rail."
 msgstr "On the Pyramid ride close to the rail side, then pop briefly – the lock-on pulls you onto the rail."
 
-#: scripts/training.gd:329
 msgid "Groß"
 msgstr "Big"
 
-#: scripts/training.gd:329
 msgid "Wedge auf Down Ledge"
 msgstr "Wedge to Down Ledge"
 
-#: scripts/training.gd:332
-#: setups/parts.json
 msgid "Cheese Wedge"
 msgstr "Cheese Wedge"
 
-#: scripts/training.gd:332
-#: scripts/training.gd:342
-#: scripts/training.gd:352
-#: setups/parts.json
 msgid "Down Ledge"
 msgstr "Down Ledge"
 
-#: scripts/training.gd:333
 msgid "Erst über den Wedge, dann auf die Down Ledge springen"
 msgstr "First over the wedge, then jump onto the Down Ledge"
 
-#: scripts/training.gd:335
 msgid "Terminal 1, Setup A: über den Wedge (Kicker-Höhe wie Kicker M) und seitlich hoch auf die Down Ledge springen. Gemessen: Sprunghöhe – so hoch wie möglich, aber die Ledge noch erwischen."
 msgstr "Terminal 1, setup A: over the wedge (kicker height like Kicker M) and jump sideways up onto the Down Ledge. Measured: jump height – as high as possible, but still catch the ledge."
 
-#: scripts/training.gd:336
 msgid "Leertaste halten (auf dem Wedge) + an der Kante loslassen, in der Luft ← / →  Richtung Ledge"
 msgstr "Hold Space (on the wedge) + release at the lip, in the air ← / →  towards the ledge"
 
-#: scripts/training.gd:337
 msgid "SPRUNG halten (auf dem Wedge) + an der Kante loslassen, in der Luft neigen"
 msgstr "Hold JUMP (on the wedge) + release at the lip, in the air tilt"
 
-#: scripts/training.gd:338
 msgid "Die Ledge ist höher als die Kante des Wedges – voll aufladen und kräftig abspringen."
 msgstr "The ledge is higher than the lip of the wedge – charge fully and pop hard."
 
-#: scripts/training.gd:339
 msgid "Curb auf Down Ledge"
 msgstr "Curb to Down Ledge"
 
-#: scripts/training.gd:342
-#: scripts/training.gd:352
-#: setups/parts.json
 msgid "Transition Curb"
 msgstr "Transition Curb"
 
-#: scripts/training.gd:343
-#: scripts/training.gd:353
 msgid "Erst auf die Transition Curb, dann auf die Down Ledge springen"
 msgstr "First onto the Transition Curb, then jump onto the Down Ledge"
 
-#: scripts/training.gd:345
 msgid "Terminal 2, Setup D: mit einem Ollie auf die Transition Curb, darauf hoch und dann auf die Down Ledge daneben springen. Wie du slidest, ist egal. Gemessen: Sprunghöhe von der Curb – so hoch wie möglich, aber die Ledge noch erwischen."
 msgstr "Terminal 2, setup D: ollie onto the Transition Curb, ride up it and then jump onto the Down Ledge next to it. How you slide doesn't matter. Measured: jump height from the curb – as high as possible, but still catch the ledge."
 
-#: scripts/training.gd:346
 msgid "Leertaste: Ollie auf die Curb, auf der Curb nochmal abspringen, in der Luft ← / →"
 msgstr "Space: ollie onto the curb, pop again on the curb, in the air ← / →"
 
-#: scripts/training.gd:347
 msgid "SPRUNG: Ollie auf die Curb, auf der Curb nochmal abspringen, in der Luft neigen"
 msgstr "JUMP: ollie onto the curb, pop again on the curb, in the air tilt"
 
-#: scripts/training.gd:348
 msgid "Auf der Curb ist glattes Plastik – lenken geht nicht. Schon vor dem Ollie auf die richtige Linie gehen."
 msgstr "The curb is slick plastic – no steering. Get on the right line before the ollie."
 
-#: scripts/training.gd:349
 msgid "Special Press"
 msgstr "Special Press"
 
-#: scripts/training.gd:349
 msgid "Curb auf Down Ledge mit Nosepress"
 msgstr "Curb to Down Ledge with nosepress"
 
-#: scripts/training.gd:355
 msgid "Wie Transfer special, aber auf der Down Ledge einen Nosepress halten. Gemessen: Sekunden im Press."
 msgstr "Like Transfer special, but hold a nosepress on the Down Ledge. Measured: seconds in the press."
 
-#: scripts/training.gd:356
 msgid "Auf der Ledge ↑ halten (Nosepress)"
 msgstr "On the ledge hold ↑ (nosepress)"
 
-#: scripts/training.gd:357
 msgid "Auf der Ledge ▲ halten (Nosepress)"
 msgstr "On the ledge hold ▲ (nosepress)"
 
-#: scripts/training.gd:358
 msgid "Erst sauber auf der Ledge landen, dann ↑ drücken – beim Abgang loslassen."
 msgstr "Land cleanly on the ledge first, then press ↑ – release on the exit."
 
-#: scripts/training.gd:362
-#: setups/parts.json
 msgid "Pool"
 msgstr "Pool"
 
-#: scripts/training.gd:362
 msgid "Der 6-Stair Pool: rein ins Becken, die Treppe im Drift, auf den Rand und die Ausgänge."
 msgstr "The 6-Stair Pool: into the basin, the stairs in a drift, onto the coping and the exits."
 
-#: scripts/training.gd:363
 msgid "Pool Drop"
 msgstr "Pool Drop"
 
-#: scripts/training.gd:363
 msgid "Pool Drop – Höhe"
 msgstr "Pool Drop – height"
 
-#: scripts/training.gd:365
-#: scripts/training.gd:373
 msgid "Nicht über die Rampe ins Becken"
 msgstr "Didn't go over the ramp into the basin"
 
-#: scripts/training.gd:367
 msgid "Fahr über die Rampe des Pools und spring ins Becken. Gemessen: höchster Punkt über dem See."
 msgstr "Ride over the pool ramp and jump into the basin. Measured: highest point above the lake."
 
-#: scripts/training.gd:368
 msgid "← / →  lenken     Leertaste halten + an der Kante loslassen  Absprung"
 msgstr "← / →  steer     hold Space + release at the lip  pop"
 
-#: scripts/training.gd:369
 msgid "Neigen  lenken     SPRUNG halten + an der Kante loslassen  Absprung"
 msgstr "Tilt  steer     hold JUMP + release at the lip  pop"
 
-#: scripts/training.gd:370
 msgid "Mittig auf die Rampe zielen, voll aufladen und genau an der Kante loslassen. Nicht zu weit springen – hinter dem Becken kommt die Treppe."
 msgstr "Aim for the middle of the ramp, charge fully and release exactly at the lip. Don't jump too far – the stairs come after the basin."
 
-#: scripts/training.gd:371
 msgid "Pool Drop – Weite"
 msgstr "Pool Drop – distance"
 
-#: scripts/training.gd:375
 msgid "Wie eben, aber so weit wie möglich ins Becken. Gemessen: Weite vom Absprung bis zur Landung im Becken."
 msgstr "Same as before, but as far as possible into the basin. Measured: distance from take-off to landing in the basin."
 
-#: scripts/training.gd:378
 msgid "Mit vollem Tempo und voller Ladung – das Becken ist 15 m lang, die Landung muss im Wasser sein."
 msgstr "With full speed and full charge – the basin is 15 m long, the landing has to be in the water."
 
-#: scripts/training.gd:379
 msgid "Treppe runter"
 msgstr "Stairs down"
 
-#: scripts/training.gd:379
 msgid "Die Treppe im Drift hinunter"
 msgstr "Down the stairs in a drift"
 
-#: scripts/training.gd:381
 msgid "Nicht über die Treppe"
 msgstr "Not over the stairs"
 
-#: scripts/training.gd:383
 msgid "Rein ins Becken, durchfahren und die Treppe am Ende im Drift hinunter in den See. Gemessen: Tempo unten."
 msgstr "Into the basin, ride through and down the stairs at the end into the lake in a drift. Measured: speed at the bottom."
 
-#: scripts/training.gd:384
-#: scripts/training.gd:392
 msgid "Strg (Drift) halten, bevor das Brett die Treppe erreicht"
 msgstr "Hold Ctrl (drift) before the board reaches the stairs"
 
-#: scripts/training.gd:385
-#: scripts/training.gd:393
 msgid "DRIFT halten, bevor das Brett die Treppe erreicht"
 msgstr "Hold DRIFT before the board reaches the stairs"
 
-#: scripts/training.gd:386
 msgid "Ohne Drift ist die Treppe ein Sturz. Gerade auf die Treppe zielen – die Stufen sind glatt, lenken geht dort nicht."
 msgstr "Without drift the stairs are a crash. Aim straight at the stairs – the steps are slick, no steering there."
 
-#: scripts/training.gd:387
 msgid "Treppe hoch"
 msgstr "Stairs up"
 
-#: scripts/training.gd:387
 msgid "Die Treppe im Drift hinauf"
 msgstr "Up the stairs in a drift"
 
-#: scripts/training.gd:389
 msgid "Nicht über die Treppe ins Becken"
 msgstr "Not up the stairs into the basin"
 
-#: scripts/training.gd:391
 msgid "Von hinten zwischen den Ausgängen auf die Treppe zu und im Drift hinauf ins Becken. Gemessen: Tempo oben."
 msgstr "From behind, between the exits, head for the stairs and drift up into the basin. Measured: speed at the top."
 
-#: scripts/training.gd:394
 msgid "Hinauf braucht Schwung: mit vollem Tempo und gespanntem Seil kommen. Im Becken vor der Rampe abspringen, sonst fährt man gegen die Wand."
 msgstr "Going up needs momentum: come in with full speed and a tight rope. In the basin pop off before the ramp, otherwise you hit the wall."
 
-#: scripts/training.gd:395
 msgid "Coping"
 msgstr "Coping"
 
-#: scripts/training.gd:395
 msgid "Auf dem Rand sliden"
 msgstr "Slide the coping"
 
-#: scripts/training.gd:397
-#: setups/parts.json
 msgid "Pool Coping"
 msgstr "Pool Coping"
 
-#: scripts/training.gd:399
 msgid "Fahr außen über die Rampe direkt auf den Rand des Beckens (Coping) und rutsch so weit wie möglich. Gemessen: Meter auf dem Rand."
 msgstr "Ride over the outside of the ramp straight onto the coping of the basin and slide as far as possible. Measured: metres on the coping."
 
-#: scripts/training.gd:400
 msgid "← / →  lenken (auf dem Rand: Boardslide / 50-50)"
 msgstr "← / →  steer (on the coping: Boardslide / 50-50)"
 
-#: scripts/training.gd:401
 msgid "Neigen  lenken (auf dem Rand deutlich neigen: Boardslide / 50-50)"
 msgstr "Tilt  steer (on the coping tilt clearly: Boardslide / 50-50)"
 
-#: scripts/training.gd:402
 msgid "Die Spur genau auf den Rand legen (ganz rechts auf der Rampe). Der Rand ist nur 40 cm breit – das Einloggen hilft."
 msgstr "Put your line exactly onto the coping (far right on the ramp). The coping is only 40 cm wide – the lock-on helps."
 
-#: scripts/training.gd:403
 msgid "Coping to Ledge"
 msgstr "Coping to Ledge"
 
-#: scripts/training.gd:403
 msgid "Rand und Ausgang in einem Zug"
 msgstr "Coping and exit in one go"
 
-#: scripts/training.gd:405
 msgid "Nicht vom Rand auf den Ausgang"
 msgstr "Not from the coping onto the exit"
 
-#: scripts/training.gd:407
 msgid "Auf dem Rand sliden und am Ende über die Safety ohne Absetzen auf die Down Ledge. Gemessen: Meter auf Rand und Ledge zusammen."
 msgstr "Slide the coping and at the end go over the safety onto the Down Ledge without touching down. Measured: metres on coping and ledge together."
 
-#: scripts/training.gd:410
 msgid "Die Safety am Anfang der Ledge wirft dich ein Stück hoch – gerade bleiben, dann landest du wieder auf der Ledge."
 msgstr "The safety at the start of the ledge kicks you up a bit – stay straight, then you land back on the ledge."
 
-#: scripts/training.gd:411
 msgid "Stair Gap"
 msgstr "Stair Gap"
 
-#: scripts/training.gd:411
 msgid "Über die Treppe springen"
 msgstr "Jump over the stairs"
 
-#: scripts/training.gd:413
 msgid "Kein Sprung aus dem Becken über die Treppe"
 msgstr "No jump from the basin over the stairs"
 
-#: scripts/training.gd:415
 msgid "Im Becken Anlauf nehmen und am Ende über die ganze Treppe in den See springen. Gemessen: Weite des Sprungs."
 msgstr "Build up speed in the basin and at the end jump over the whole stairs into the lake. Measured: distance of the jump."
 
-#: scripts/training.gd:416
 msgid "Leertaste halten + am Ende des Beckens loslassen"
 msgstr "Hold Space + release at the end of the basin"
 
-#: scripts/training.gd:417
 msgid "SPRUNG halten + am Ende des Beckens loslassen"
 msgstr "Hold JUMP + release at the end of the basin"
 
-#: scripts/training.gd:418
 msgid "Erst kurz vor der Treppe loslassen. Landest du auf den Stufen, brauchst du Drift."
 msgstr "Release just before the stairs. If you land on the steps you need drift."
 
-#: scripts/training.gd:419
 msgid "Pool Special"
 msgstr "Pool Special"
 
-#: scripts/training.gd:421
 msgid "Pool Drop und Treppe im Drift nicht geschafft"
 msgstr "Didn't make the Pool Drop and stairs in a drift"
 
-#: scripts/training.gd:423
 msgid "Die Pool-Linie in einem Zug: Pool Drop (gern mit Drehung) und dann die Treppe im Drift hinunter – als Kombination. Gemessen: Punkte der Pool-Tricks."
 msgstr "The pool line in one go: Pool Drop (with a spin if you like) and then down the stairs in a drift – as a combo. Measured: points of the pool tricks."
 
-#: scripts/training.gd:424
 msgid "Leertaste  Absprung an der Rampe     ← / →  in der Luft drehen     Strg  Drift auf der Treppe"
 msgstr "Space  pop at the ramp     ← / →  spin in the air     Ctrl  drift on the stairs"
 
-#: scripts/training.gd:425
 msgid "SPRUNG  Absprung an der Rampe     Neigen  in der Luft drehen     DRIFT  auf der Treppe"
 msgstr "JUMP  pop at the ramp     Tilt  spin in the air     DRIFT  on the stairs"
 
-#: scripts/training.gd:426
 msgid "Im Becken läuft die Kombination weiter, auch ohne Drift. Drehungen im Drop bringen mehr Punkte, die Treppe zählt in der Kombination doppelt."
 msgstr "In the pool the combo keeps running, even without a drift. Spins in the drop earn more points, the stairs count double in the combo."
 
-#: scripts/training.gd:427
-#: scripts/training.gd:429
-#: setups/parts.json
 msgid "Donkey Rail"
 msgstr "Donkey Rail"
 
-#: scripts/training.gd:427
 msgid "Ausgang: Donkey Rail"
 msgstr "Exit: Donkey Rail"
 
-#: scripts/training.gd:431
 msgid "Pool B (hinten rechts): links über die Rampe auf den Rand und über die Safety auf das Donkey Rail. Gemessen: Meter auf dem Rail."
 msgstr "Pool B (back right): left over the ramp onto the coping and over the safety onto the Donkey Rail. Measured: metres on the rail."
 
-#: scripts/training.gd:434
 msgid "Erst runter, dann flach: auf dem flachen Stück bremst es nicht mehr, dort ruhig bleiben."
 msgstr "Down first, then flat: on the flat part it no longer brakes, stay calm there."
 
-#: scripts/training.gd:435
-#: scripts/training.gd:437
-#: setups/parts.json
 msgid "Low to High Ledge"
 msgstr "Low to High Ledge"
 
-#: scripts/training.gd:435
 msgid "Ausgang: Low to High Ledge"
 msgstr "Exit: Low to High Ledge"
 
-#: scripts/training.gd:439
 msgid "Pool B: rechts auf den Rand und auf die Low to High Ledge – sie steigt noch an. Gemessen: Meter auf der Ledge."
 msgstr "Pool B: right onto the coping and onto the Low to High Ledge – it keeps rising. Measured: metres on the ledge."
 
-#: scripts/training.gd:442
 msgid "Bergauf kostet Tempo: mit gespanntem Seil auf den Rand kommen. Hinten ist sie 2 m hoch – gerade abspringen."
 msgstr "Uphill costs speed: come onto the coping with a tight rope. At the back it is 2 m high – pop off straight."
 
-#: scripts/training.gd:443
-#: scripts/training.gd:445
-#: setups/parts.json
 msgid "Double Kinked Rail"
 msgstr "Double Kinked Rail"
 
-#: scripts/training.gd:443
 msgid "Ausgang: Double Kinked Rail"
 msgstr "Exit: Double Kinked Rail"
 
-#: scripts/training.gd:447
 msgid "Pool C (links): außen über die Rampe auf den Rand und auf das Double Kinked Rail mit zwei Knicken. Gemessen: Meter auf dem Rail."
 msgstr "Pool C (left): outside over the ramp onto the coping and onto the Double Kinked Rail with two kinks. Measured: metres on the rail."
 
-#: scripts/training.gd:450
 msgid "Außen zieht das Seil dich zur Mitte – auf dem Rand nicht gegenlenken, das Einloggen hält die Spur."
 msgstr "On the outside the rope pulls you towards the middle – don't counter-steer on the coping, the lock-on keeps you on line."
 
-#: scripts/training.gd:451
-#: scripts/training.gd:453
-#: setups/parts.json
 msgid "Flat Down Ledge"
 msgstr "Flat Down Ledge"
 
-#: scripts/training.gd:451
 msgid "Ausgang: Flat Down Ledge"
 msgstr "Exit: Flat Down Ledge"
 
-#: scripts/training.gd:455
 msgid "Pool C: innen (zum Seil hin) auf den Rand und auf die Flat Down Ledge – erst flach, dann abwärts. Gemessen: Meter auf der Ledge."
 msgstr "Pool C: inside (towards the rope) onto the coping and onto the Flat Down Ledge – flat first, then down. Measured: metres on the ledge."
 
-#: scripts/training.gd:458
 msgid "Die innere Seite liegt nah am Seil – das Seil zieht kaum quer, dafür ist die Spur schmal."
 msgstr "The inner side is close to the rope – the rope hardly pulls sideways, but the line is narrow."
 
-#: scripts/training.gd:462
 msgid "Rail to Rail"
 msgstr "Rail to Rail"
 
-#: scripts/training.gd:462
 msgid "Auf dem Slider seitlich auf den Nachbarn hinüberspringen."
 msgstr "Hop sideways from the slider onto its neighbour."
 
-#: scripts/training.gd:463
 msgid "Pipe to Pipe"
 msgstr "Pipe to Pipe"
 
-#: scripts/training.gd:466
 msgid "Rechts stehen zwei Pipes nebeneinander (0,8 m Lücke). Über die Auffahrt auf die äußere, kurze Pipe, dann seitlich auf die innere, lange Pipe hinüberspringen. Gemessen: gerutschte Meter auf der zweiten Pipe – je früher der Transfer, desto mehr."
 msgstr "On the right there are two pipes side by side (0.8 m gap). Ride up the ramp onto the outer, short pipe, then hop sideways onto the inner, long pipe. Measured: metres slid on the second pipe – the earlier the transfer, the more."
 
-#: scripts/training.gd:467
 msgid "Auf der Pipe Leertaste halten, dabei ← (Seite), Leertaste loslassen = Hop"
 msgstr "On the pipe hold Space, press ← (side), release Space = hop"
 
-#: scripts/training.gd:468
 msgid "Auf der Pipe SPRUNG halten, dabei ← (Seite), SPRUNG loslassen = Hop"
 msgstr "On the pipe hold JUMP, press ← (side), release JUMP = hop"
 
-#: scripts/training.gd:469
 msgid "Schon auf der Auffahrt laden, auf der Pipe ← dazu und loslassen. Die Hop-Hilfe zielt auf die Mitte der Nachbar-Pipe. In der Luft dreht ←/→ erst wieder, wenn du es einmal losgelassen hast."
 msgstr "Charge already on the ramp, add ← on the pipe and release. The hop assist aims at the middle of the neighbouring pipe. In the air ←/→ only spins again once you have released it."
 
-#: scripts/training.gd:470
 msgid "Pipe to Pipe to Pipe"
 msgstr "Pipe to Pipe to Pipe"
 
-#: scripts/training.gd:473
 msgid "Links stehen drei Pipes versetzt nebeneinander wie eine Treppe zur Seilmitte. Auf die erste, dann zweimal hinüber: Pipe 1 → Pipe 2 → Pipe 3. Gemessen: gerutschte Meter auf der dritten Pipe."
 msgstr "On the left there are three pipes offset side by side like stairs towards the middle. Onto the first, then across twice: Pipe 1 → Pipe 2 → Pipe 3. Measured: metres slid on the third pipe."
 
-#: scripts/training.gd:474
 msgid "Auf der Pipe Leertaste halten, dabei → (Seite), Leertaste loslassen = Hop – auf Pipe 2 gleich nochmal"
 msgstr "On the pipe hold Space, press → (side), release Space = hop – do it again right away on pipe 2"
 
-#: scripts/training.gd:475
 msgid "Auf der Pipe SPRUNG halten, dabei → (Seite), SPRUNG loslassen = Hop – auf Pipe 2 gleich nochmal"
 msgstr "On the pipe hold JUMP, press → (side), release JUMP = hop – do it again right away on pipe 2"
 
-#: scripts/training.gd:476
 msgid "Pipe 2 ist kurz: sofort nach der Landung wieder laden. Ein kurzer Druck reicht für den Hop – voll aufladen muss man nicht."
 msgstr "Pipe 2 is short: charge again right after landing. A short press is enough for the hop – no need to charge fully."
 
-#: scripts/ui/film_cam.gd:119
 msgid "BOOT"
 msgstr "BOAT"
 
-#: scripts/ui/film_cam.gd:119
 msgid "DROHNE"
 msgstr "DRONE"
 
-#: scripts/ui/mini_rank.gd:154
 msgid ""
 "RANG-\n"
 "LISTE\n"
@@ -2348,220 +1711,153 @@ msgstr ""
 "BOARD\n"
 "OFF"
 
-#: scripts/ui/mini_rank.gd:154
 msgid "KEINE RANGLISTE"
 msgstr "NO LEADERBOARD"
 
-#: scripts/ui/mini_rank.gd:185
-#: scripts/ui/mini_rank.gd:190
-#: scripts/ui/mini_rank.gd:192
-#: scripts/ui/mini_rank.gd:207
 msgid "DU"
 msgstr "YOU"
 
-#: scripts/ui/mini_rank.gd:265
-#: scripts/ui/start_screen.gd:1146
 msgid "RANGLISTE"
 msgstr "LEADERBOARD"
 
-#: scripts/ui/mini_rank.gd:273
 msgid "Noch frei – Platz 1 wartet"
 msgstr "Still free – rank 1 is waiting"
 
-#: scripts/ui/mini_rank.gd:298
 msgid "Neuer Rekord!"
 msgstr "New record!"
 
-#: scripts/ui/mini_rank.gd:300
 msgid "%s überholt!"
 msgstr "%s overtaken!"
 
-#: scripts/ui/mini_rank.gd:300
 msgid "%d überholt!"
 msgstr "%d overtaken!"
 
-#: scripts/ui/mini_rank.gd:366
 msgid "DU · REKORD"
 msgstr "YOU · RECORD"
 
-#: scripts/ui/mini_rank.gd:375
 msgid "dein Rekord"
 msgstr "your record"
 
-#: scripts/ui/mini_rank.gd:379
 msgid "noch %s bis %d."
 msgstr "%s to go to rank %d."
 
-#: scripts/ui/name_field.gd:33
 msgid "dein Name"
 msgstr "your name"
 
-#: scripts/ui/name_field.gd:44
-#: scripts/ui/start_screen.gd:1211
 msgid "Dein Name für die Rangliste (2 bis 16 Zeichen)"
 msgstr "Your name for the leaderboard (2 to 16 characters)"
 
-#: scripts/ui/name_field.gd:73
-#: scripts/ui/start_screen.gd:1495
 msgid "Wird gespeichert …"
 msgstr "Saving …"
 
-#: scripts/ui/pause_menu.gd:47
 msgid "PAUSE"
 msgstr "PAUSE"
 
-#: scripts/ui/pause_menu.gd:52
 msgid "Weiter  (Esc)"
 msgstr "Continue  (Esc)"
 
-#: scripts/ui/pause_menu.gd:53
-#: scripts/ui/start_screen.gd:285
-#: scripts/ui/touch_pad.gd:108
 msgid "Einstellungen"
 msgstr "Settings"
 
-#: scripts/ui/pause_menu.gd:54
-#: scripts/ui/touch_pad.gd:108
 msgid "Hilfe ein/aus"
 msgstr "Help on/off"
 
-#: scripts/ui/pause_menu.gd:55
-#: scripts/ui/pause_menu.gd:79
-#: scripts/ui/start_screen.gd:932
 msgid "Nächster Titel"
 msgstr "Next track"
 
-#: scripts/ui/pause_menu.gd:58
-#: scripts/ui/task_panel.gd:156
-#: scripts/ui/touch_pad.gd:109
 msgid "Startseite"
 msgstr "Home screen"
 
-#: scripts/ui/setup_editor.gd:206
-#: scripts/ui/task_panel.gd:250
 msgid "Zurück"
 msgstr "Back"
 
-#: scripts/ui/setup_editor.gd:209
 msgid "SETUP-EDITOR"
 msgstr "SETUP EDITOR"
 
-#: scripts/ui/setup_editor.gd:214
 msgid "Name des Setups"
 msgstr "Setup name"
 
-#: scripts/ui/setup_editor.gd:227
 msgid "Terminal 2 (Strand)"
 msgstr "Terminal 2 (beach)"
 
-#: scripts/ui/setup_editor.gd:227
 msgid "Terminal 1 (Lounge-Steg)"
 msgstr "Terminal 1 (lounge dock)"
 
-#: scripts/ui/setup_editor.gd:231
 msgid "Rückgängig"
 msgstr "Undo"
 
-#: scripts/ui/setup_editor.gd:232
 msgid "Strg+Z"
 msgstr "Ctrl+Z"
 
-#: scripts/ui/setup_editor.gd:235
 msgid "Wiederholen"
 msgstr "Redo"
 
-#: scripts/ui/setup_editor.gd:236
 msgid "Strg+Y"
 msgstr "Ctrl+Y"
 
-#: scripts/ui/setup_editor.gd:251
 msgid "SPEICHERN"
 msgstr "SAVE"
 
-#: scripts/ui/setup_editor.gd:254
 msgid "SPEICHERN & FAHREN"
 msgstr "SAVE & RIDE"
 
-#: scripts/ui/setup_editor.gd:294
 msgid "Ganze Bahn zeigen"
 msgstr "Show the whole lane"
 
-#: scripts/ui/setup_editor.gd:340
 msgid "Hacks werden beim Öffnen gesammelt …"
 msgstr "Hacks are collected when opening …"
 
-#: scripts/ui/setup_editor.gd:376
 msgid "Antippen stellt das Teil in die Mitte der Karte. Danach ziehen, drehen, Richtung wählen."
 msgstr "Tap to place the part in the middle of the map. Then drag, rotate, choose direction."
 
-#: scripts/ui/setup_editor.gd:407
 msgid "VORLAGE LADEN   (ersetzt beide Terminals)"
 msgstr "LOAD TEMPLATE   (replaces both terminals)"
 
-#: scripts/ui/setup_editor.gd:414
-#: scripts/ui/start_screen.gd:268
 msgid "TERMINAL"
 msgstr "TERMINAL"
 
-#: scripts/ui/setup_editor.gd:418
 msgid "Terminal leeren"
 msgstr "Clear terminal"
 
-#: scripts/ui/setup_editor.gd:426
 msgid "Vom anderen Terminal"
 msgstr "From the other terminal"
 
-#: scripts/ui/setup_editor.gd:428
 msgid "Teile des anderen Terminals hierher kopieren (ersetzt dieses Terminal)"
 msgstr "Copy the parts of the other terminal here (replaces this terminal)"
 
-#: scripts/ui/setup_editor.gd:435
 msgid "JSON   (zum Weitergeben oder für setups/ im Projekt)"
 msgstr "JSON   (to share or for setups/ in the project)"
 
-#: scripts/ui/setup_editor.gd:438
 msgid "Hier ein Setup-JSON einfügen und „Aus Text laden“ drücken"
 msgstr "Paste a setup JSON here and press “Load from text”"
 
-#: scripts/ui/setup_editor.gd:445
-#: scripts/ui/setup_editor.gd:1577
 msgid "Als JSON kopieren"
 msgstr "Copy as JSON"
 
-#: scripts/ui/setup_editor.gd:451
 msgid "JSON in die Zwischenablage kopiert"
 msgstr "JSON copied to the clipboard"
 
-#: scripts/ui/setup_editor.gd:453
 msgid "Aus Text laden"
 msgstr "Load from text"
 
-#: scripts/ui/setup_editor.gd:457
 msgid "Eigenes Setup löschen"
 msgstr "Delete custom setup"
 
-#: scripts/ui/setup_editor.gd:466
 msgid "Leeres Setup"
 msgstr "Empty setup"
 
-#: scripts/ui/setup_editor.gd:512
 msgid "Nicht gespeichert! Nochmal „Zurück“ = trotzdem verlassen (bleibt bis zum Neuladen erhalten)"
 msgstr "Not saved! Press “Back” again = leave anyway (kept until reload)"
 
-#: scripts/ui/setup_editor.gd:522
 msgid "Mein %s"
 msgstr "My %s"
 
-#: scripts/ui/setup_editor.gd:823
 msgid "verschieben   s %+.1f m   x %+.1f m"
 msgstr "move   s %+.1f m   x %+.1f m"
 
-#: scripts/ui/setup_editor.gd:1020
-#: scripts/ui/setup_editor.gd:1040
 msgid "%s eingefügt"
 msgstr "%s inserted"
 
-#: scripts/ui/setup_editor.gd:1183
 msgid ""
 "Nichts ausgewählt. Ein Feature in der Karte antippen (doppelt = ganzer Hack), Umschalt/Strg + Klick wählt mehrere.\n"
 "\n"
@@ -2571,37 +1867,29 @@ msgstr ""
 "\n"
 "Keys: arrows move (Shift 1 m), Q/E rotate, F direction, M mirror, Ctrl+D duplicate, Del delete, Ctrl+Z undo."
 
-#: scripts/ui/setup_editor.gd:1200
 msgid "POSITION ENTLANG DES SEILS  s (m)"
 msgstr "POSITION ALONG THE ROPE  s (m)"
 
-#: scripts/ui/setup_editor.gd:1202
 msgid "SEITLICH  x (m)   + rechts, − links (Blick zum Endmast)"
 msgstr "SIDEWAYS  x (m)   + right, − left (looking towards the end tower)"
 
-#: scripts/ui/setup_editor.gd:1204
 msgid "DREHUNG (Grad)"
 msgstr "ROTATION (degrees)"
 
-#: scripts/ui/setup_editor.gd:1207
 msgid "RICHTUNG (Anfahrt)"
 msgstr "DIRECTION (approach)"
 
-#: scripts/ui/setup_editor.gd:1239
 msgid "%d Teile ausgewählt – sie werden gemeinsam verschoben, gedreht und gespiegelt."
 msgstr "%d parts selected – they are moved, rotated and mirrored together."
 
-#: scripts/ui/setup_editor.gd:1268
 msgid "%d Teil"
 msgid_plural "%d Teile"
 msgstr[0] "%d part"
 msgstr[1] "%d parts"
 
-#: scripts/ui/setup_editor.gd:1374
 msgid "Antippen fügt den Hack in die Mitte der Karte ein (gleiche Anordnung, seitlich wie im Original)."
 msgstr "Tap to insert the hack in the middle of the map (same layout, sideways as in the original)."
 
-#: scripts/ui/setup_editor.gd:1384
 msgid ""
 "%s\n"
 "Im Setup: %s"
@@ -2609,1214 +1897,905 @@ msgstr ""
 "%s\n"
 "In setup: %s"
 
-#: scripts/ui/setup_editor.gd:1401
 msgid "%s: %d Features/Hacks (%d Zeilen), davon %d Hacks.   %s: %d Zeilen."
 msgstr "%s: %d features/hacks (%d rows), of which %d hacks.   %s: %d rows."
 
-#: scripts/ui/setup_editor.gd:1408
 msgid "Achtung: %s bei s = %.0f m liegt außerhalb der Fahrstrecke."
 msgstr "Warning: %s at s = %.0f m is outside the riding lane."
 
-#: scripts/ui/setup_editor.gd:1409
 msgid "Eigenes Setup (gespeichert)"
 msgstr "Custom setup (saved)"
 
-#: scripts/ui/setup_editor.gd:1409
 msgid "Noch nicht gespeichert – „Speichern“ legt ein eigenes Setup an."
 msgstr "Not saved yet – “Save” creates a custom setup."
 
-#: scripts/ui/setup_editor.gd:1413
 msgid "Pflanzen   ·   %s: %s   ·   linke Taste = Pinsel, rechte Taste ziehen = Karte bewegen, Rad / + − = Zoom"
 msgstr "Plants   ·   %s: %s   ·   left button = brush, drag right button = move map, wheel / + − = zoom"
 
-#: scripts/ui/setup_editor.gd:1416
 msgid "%s   ·   %d Teile   ·   Ziehen = verschieben, freie Fläche ziehen = Karte bewegen, Rad / + − = Zoom"
 msgstr "%s   ·   %d parts   ·   drag = move, drag empty area = move map, wheel / + − = zoom"
 
-#: scripts/ui/setup_editor.gd:1445
 msgid "Kein gültiges Setup-JSON (braucht \"T2\" und/oder \"T1\")"
 msgstr "Not a valid setup JSON (needs \"T2\" and/or \"T1\")"
 
-#: scripts/ui/setup_editor.gd:1449
 msgid "Setup aus Text geladen"
 msgstr "Setup loaded from text"
 
-#: scripts/ui/setup_editor.gd:1457
-#: scripts/ui/setup_editor.gd:1723
 msgid "Speichern fehlgeschlagen"
 msgstr "Saving failed"
 
-#: scripts/ui/setup_editor.gd:1463
 msgid "Gespeichert: %s"
 msgstr "Saved: %s"
 
-#: scripts/ui/setup_editor.gd:1478
 msgid "Eigenes Setup gelöscht (bleibt hier zum Weiterbearbeiten)"
 msgstr "Custom setup deleted (stays here for further editing)"
 
-#: scripts/ui/setup_editor.gd:1486
 msgid "Auf dem Luftbild malen. Wo du malst, radierst oder die Automatik zurückholst, übernimmst du die Stelle: dort setzt das Spiel nichts Automatisches mehr (Wiesengras, Schilf, Ufergras bzw. Sträucher und Bäume aus dem Wald) – getrennt für Bodenpflanzen und Gehölze. Rechte Maustaste ziehen = Karte bewegen."
 msgstr "Paint on the aerial photo. Wherever you paint, erase or bring back the automatic planting, you take over that spot: the game no longer places anything automatically there (meadow grass, reeds, shore grass or shrubs and trees from the forest) – separately for ground plants and woody plants. Drag the right mouse button = move map."
 
-#: scripts/ui/setup_editor.gd:1490
 msgid "WERKZEUG"
 msgstr "TOOL"
 
-#: scripts/ui/setup_editor.gd:1510
 msgid "PFLANZE   (Radieren/Automatik wirken auf ihre Ebene)"
 msgstr "PLANT   (erase/automatic affect its layer)"
 
-#: scripts/ui/setup_editor.gd:1525
 msgid "%s: %.1f–%.1f m hoch, Abstand %.1f m – %s"
 msgstr "%s: %.1f–%.1f m high, spacing %.1f m – %s"
 
-#: scripts/ui/setup_editor.gd:1534
 msgid "PINSEL"
 msgstr "BRUSH"
 
-#: scripts/ui/setup_editor.gd:1552
 msgid "DICHTE BEIM MALEN"
 msgstr "PAINT DENSITY"
 
-#: scripts/ui/setup_editor.gd:1571
 msgid "PFLANZEN SPEICHERN"
 msgstr "SAVE PLANTS"
 
-#: scripts/ui/setup_editor.gd:1579
 msgid "Für setups/plants.json im Projekt"
 msgstr "For setups/plants.json in the project"
 
-#: scripts/ui/setup_editor.gd:1582
 msgid "Bepflanzung als JSON in die Zwischenablage kopiert"
 msgstr "Planting copied to the clipboard as JSON"
 
-#: scripts/ui/setup_editor.gd:1584
 msgid "Zurücksetzen"
 msgstr "Reset"
 
-#: scripts/ui/setup_editor.gd:1586
 msgid "Eigene Bepflanzung löschen, wieder die aus dem Spiel"
 msgstr "Delete your own planting, back to the game's"
 
-#: scripts/ui/setup_editor.gd:1593
 msgid "Bepflanzung aus dem Spiel geladen"
 msgstr "Planting loaded from the game"
 
-#: scripts/ui/setup_editor.gd:1612
 msgid "Gemalt: %s"
 msgstr "Painted: %s"
 
-#: scripts/ui/setup_editor.gd:1612
 msgid "noch nichts"
 msgstr "nothing yet"
 
-#: scripts/ui/setup_editor.gd:1613
 msgid "Von Hand gepflegt: %d m² Boden, %d m² Gehölz"
 msgstr "Maintained by hand: %d m² ground, %d m² woody"
 
-#: scripts/ui/setup_editor.gd:1616
 msgid "Ebene der Pflanze: %s"
 msgstr "Layer of the plant: %s"
 
-#: scripts/ui/setup_editor.gd:1618
 msgid "Nicht gespeichert."
 msgstr "Not saved."
 
-#: scripts/ui/setup_editor.gd:1729
 msgid "Bepflanzung gespeichert (%s), im Spiel neu aufgebaut"
 msgstr "Planting saved (%s), rebuilt in the game"
 
-#: scripts/ui/setup_editor.gd:1804
 msgid "links (−x)"
 msgstr "left (−x)"
 
-#: scripts/ui/setup_editor.gd:1806
 msgid "rechts (+x)"
 msgstr "right (+x)"
 
-#: scripts/ui/setup_editor.gd:1861
 msgid "2 Ausgänge (wählbar)"
 msgstr "2 exits (selectable)"
 
-#: scripts/ui/setup_editor.gd:1862
 msgid "Modul: %s"
 msgstr "Module: %s"
 
-#: scripts/ui/setup_editor.gd:1867
-#: scripts/ui/start_screen.gd:1631
 msgid "%s   %.1f × %.1f m, Höhe %.2f m"
 msgstr "%s   %.1f × %.1f m, height %.2f m"
 
-#: scripts/ui/setup_editor.gd:25
 msgid "KICKER & WEDGES"
 msgstr "KICKERS & WEDGES"
 
-#: scripts/ui/setup_editor.gd:26
 msgid "BOXEN, LEDGES & CURBS"
 msgstr "BOXES, LEDGES & CURBS"
 
-#: scripts/ui/setup_editor.gd:27
 msgid "RAILS & PIPES"
 msgstr "RAILS & PIPES"
 
-#: scripts/ui/setup_editor.gd:28
 msgid "MODULE (MEHRERE TEILE)"
 msgstr "MODULES (SEVERAL PARTS)"
 
-#: scripts/ui/setup_editor.gd:29
 msgid "SONSTIGES"
 msgstr "OTHER"
 
-#: scripts/ui/setup_editor.gd:102
 msgid "Malen"
 msgstr "Paint"
 
-#: scripts/ui/setup_editor.gd:102
 msgid "Radieren"
 msgstr "Erase"
 
-#: scripts/ui/setup_editor.gd:102
 msgid "Automatik"
 msgstr "Automatic"
 
-#: scripts/ui/setup_editor.gd:102
 msgid "Schieben"
 msgstr "Pan"
 
-#: scripts/ui/setup_editor.gd:320
 msgid "Teile"
 msgstr "Parts"
 
-#: scripts/ui/setup_editor.gd:320
 msgid "Hacks"
 msgstr "Hacks"
 
-#: scripts/ui/setup_editor.gd:320
 msgid "Auswahl"
 msgstr "Selection"
 
-#: scripts/ui/setup_editor.gd:320
 msgid "Setup"
 msgstr "Setup"
 
-#: scripts/ui/setup_editor.gd:320
 msgid "Pflanzen"
 msgstr "Plants"
 
-#: scripts/ui/setup_editor.gd:1212
 msgid "Zum Endmast  →"
 msgstr "To the end tower  →"
 
-#: scripts/ui/setup_editor.gd:1212
 msgid "←  Zum Steg"
 msgstr "←  To the dock"
 
-#: scripts/ui/setup_editor.gd:1228
 msgid "AUSGANG LINKS (Blick von der Rampe)"
 msgstr "EXIT LEFT (seen from the ramp)"
 
-#: scripts/ui/setup_editor.gd:1228
 msgid "AUSGANG RECHTS (Blick von der Rampe)"
 msgstr "EXIT RIGHT (seen from the ramp)"
 
-#: scripts/ui/setup_editor.gd:1232
 msgid "AUFFAHRT VORNE (m, 0 = ab)"
 msgstr "RAMP FRONT (m, 0 = off)"
 
-#: scripts/ui/setup_editor.gd:1232
 msgid "AUFFAHRT HINTEN (m, 0 = ab)"
 msgstr "RAMP BACK (m, 0 = off)"
 
-#: scripts/ui/setup_editor.gd:1245
 msgid "Drehen +15°  (Q)"
 msgstr "Rotate +15°  (Q)"
 
-#: scripts/ui/setup_editor.gd:1246
 msgid "Drehen −15°  (E)"
 msgstr "Rotate −15°  (E)"
 
-#: scripts/ui/setup_editor.gd:1247
 msgid "Umdrehen  (F)"
 msgstr "Turn around  (F)"
 
-#: scripts/ui/setup_editor.gd:1248
 msgid "Spiegeln  (M)"
 msgstr "Mirror  (M)"
 
-#: scripts/ui/setup_editor.gd:1249
 msgid "Duplizieren"
 msgstr "Duplicate"
 
-#: scripts/ui/setup_editor.gd:1250
 msgid "Ganzen Hack wählen"
 msgstr "Select whole hack"
 
-#: scripts/ui/setup_editor.gd:1251
 msgid "Löschen"
 msgstr "Delete"
 
-#: scripts/ui/setup_editor.gd:1375
 msgid "HACKS"
 msgstr "HACKS"
 
-#: scripts/ui/setup_editor.gd:1375
 msgid "GÄNGIGE KOMBINATIONEN"
 msgstr "COMMON COMBINATIONS"
 
-#: scripts/ui/setup_editor.gd:1503
 msgid "Gewählte Pflanze setzen"
 msgstr "Place the selected plant"
 
-#: scripts/ui/setup_editor.gd:1503
 msgid "Pflanzen der Ebene entfernen (auch die automatischen)"
 msgstr "Remove plants of the layer (including the automatic ones)"
 
-#: scripts/ui/setup_editor.gd:1504
 msgid "Stellen wieder der Automatik überlassen (entfernt Gemaltes der Ebene)"
 msgstr "Hand spots back to the automatic planting (removes painted plants of the layer)"
 
-#: scripts/ui/setup_editor.gd:1504
 msgid "Karte mit dem Finger bewegen"
 msgstr "Move the map with your finger"
 
-#: scripts/ui/setup_editor.gd:1798
 msgid "Startmast"
 msgstr "Start tower"
 
-#: scripts/ui/setup_editor.gd:1798
-#: scripts/ui/setup_editor.gd:1799
 msgid "rote Boje"
 msgstr "red buoy"
 
-#: scripts/ui/setup_editor.gd:1799
 msgid "Endmast"
 msgstr "End tower"
 
-#: scripts/ui/start_screen.gd:160
 msgid "WAKE THE HACK"
 msgstr "WAKE THE HACK"
 
-#: scripts/ui/start_screen.gd:163
 msgid "Wakeport Raunheim"
 msgstr "Wakeport Raunheim"
 
-#: scripts/ui/start_screen.gd:171
 msgid "„%s“"
 msgstr "“%s”"
 
-#: scripts/ui/start_screen.gd:205
 msgid "SPIELMODUS"
 msgstr "GAME MODE"
 
-#: scripts/ui/start_screen.gd:212
 msgid "COMMUNITY CHALLENGE"
 msgstr "COMMUNITY CHALLENGE"
 
-#: scripts/ui/start_screen.gd:217
 msgid "SZENARIO"
 msgstr "SCENARIO"
 
-#: scripts/ui/start_screen.gd:220
 msgid "Zufällig"
 msgstr "Random"
 
-#: scripts/ui/start_screen.gd:233
 msgid "Neues Szenario würfeln  (Z, Gamepad: Share)"
 msgstr "Shuffle a new scenario  (Z, gamepad: Share)"
 
-#: scripts/ui/start_screen.gd:260
 msgid "CHALLENGE"
 msgstr "CHALLENGE"
 
-#: scripts/ui/start_screen.gd:274
 msgid "FEATURE-SETUP"
 msgstr "FEATURE SETUP"
 
-#: scripts/ui/start_screen.gd:289
 msgid "Setup-Editor"
 msgstr "Setup editor"
 
-#: scripts/ui/start_screen.gd:293
 msgid "Erfolge"
 msgstr "Achievements"
 
-#: scripts/ui/start_screen.gd:297
 msgid "Rangliste"
 msgstr "Leaderboard"
 
-#: scripts/ui/start_screen.gd:301
-#: scripts/ui/start_screen.gd:352
 msgid "SPIEL STARTEN"
 msgstr "START GAME"
 
-#: scripts/ui/start_screen.gd:306
 msgid "Kostenlos & Open Source – spendier mir einen Kaffee"
 msgstr "Free & open source – buy me a coffee"
 
-#: scripts/ui/start_screen.gd:352
 msgid "CHALLENGE STARTEN"
 msgstr "START CHALLENGE"
 
-#: scripts/ui/start_screen.gd:365
-#: scripts/ui/task_panel.gd:224
 msgid "Bestwert: %s"
 msgstr "Best: %s"
 
-#: scripts/ui/start_screen.gd:710
 msgid "EINSTELLUNGEN"
 msgstr "SETTINGS"
 
-#: scripts/ui/start_screen.gd:726
 msgid "Spiel"
 msgstr "Game"
 
-#: scripts/ui/start_screen.gd:726
 msgid "Fahrer"
 msgstr "Rider"
 
-#: scripts/ui/start_screen.gd:726
 msgid "Welt"
 msgstr "World"
 
-#: scripts/ui/start_screen.gd:726
 msgid "Technik"
 msgstr "Tech"
 
-#: scripts/ui/start_screen.gd:726
 msgid "Wasser"
 msgstr "Water"
 
-#: scripts/ui/start_screen.gd:757
 msgid "FERTIG"
 msgstr "DONE"
 
-#: scripts/ui/start_screen.gd:765
 msgid "Automatisch (System)"
 msgstr "Automatic (system)"
 
-#: scripts/ui/start_screen.gd:770
 msgid "SPRACHE"
 msgstr "LANGUAGE"
 
-#: scripts/ui/start_screen.gd:777
 msgid "COMPETITION: RUNDENLÄNGE"
 msgstr "COMPETITION: ROUND LENGTH"
 
-#: scripts/ui/start_screen.gd:778
 msgid "HILFEN   (je ausgeschaltete Hilfe +15 % auf alle Tricks)"
 msgstr "ASSISTS   (each assist turned off +15 % on all tricks)"
 
-#: scripts/ui/start_screen.gd:779
 msgid "Auf dem Slider einloggen"
 msgstr "Lock onto sliders"
 
-#: scripts/ui/start_screen.gd:779
-#: scripts/ui/start_screen.gd:780
-#: scripts/ui/start_screen.gd:782
-#: scripts/ui/start_screen.gd:872
 msgid "An"
 msgstr "On"
 
-#: scripts/ui/start_screen.gd:780
 msgid "Überschlag dreht von selbst zu Ende"
 msgstr "Flip finishes by itself"
 
-#: scripts/ui/start_screen.gd:781
 msgid "SEILZUG-GRENZE   (zu viel Zug reißt die Handle aus der Hand; im Spiel G; Aus = keine Rangliste)"
 msgstr "ROPE LIMIT   (too much pull rips the handle out of your hands; in game G; off = no leaderboard)"
 
-#: scripts/ui/start_screen.gd:808
 msgid "BRETT"
 msgstr "BOARD"
 
-#: scripts/ui/start_screen.gd:809
 msgid "STANCE   (Regular: links vorne)"
 msgstr "STANCE   (Regular: left foot forward)"
 
-#: scripts/ui/start_screen.gd:809
 msgid "Regular"
 msgstr "Regular"
 
-#: scripts/ui/start_screen.gd:809
 msgid "Goofy"
 msgstr "Goofy"
 
-#: scripts/ui/start_screen.gd:813
 msgid "HELM"
 msgstr "HELMET"
 
-#: scripts/ui/start_screen.gd:817
+msgid "BINDUNG"
+msgstr "BINDINGS"
+
 msgid "WESTE"
 msgstr "VEST"
 
-#: scripts/ui/start_screen.gd:821
 msgid "HOSE"
 msgstr "PANTS"
 
-#: scripts/ui/start_screen.gd:825
 msgid "OBERTEIL"
 msgstr "TOP"
 
-#: scripts/ui/start_screen.gd:835
 msgid "WETTER   (von Hand, bis zum Neustart; Szenario auf der Startseite)"
 msgstr "WEATHER   (manual, until restart; scenario on the home screen)"
 
-#: scripts/ui/start_screen.gd:836
-#: scripts/ui/start_screen.gd:856
 msgid "DATUM"
 msgstr "DATE"
 
-#: scripts/ui/start_screen.gd:842
-#: scripts/ui/start_screen.gd:857
 msgid "UHRZEIT"
 msgstr "TIME"
 
-#: scripts/ui/start_screen.gd:848
 msgid "Jetzt  (live)"
 msgstr "Now  (live)"
 
-#: scripts/ui/start_screen.gd:849
 msgid "Heute, aktuelle Uhrzeit und Wetter am See"
 msgstr "Today, current time and weather at the lake"
 
-#: scripts/ui/start_screen.gd:863
 msgid "SEILLÄNGE"
 msgstr "ROPE LENGTH"
 
-#: scripts/ui/start_screen.gd:864
 msgid "ANLAGEN-TEMPO"
 msgstr "CABLE SPEED"
 
-#: scripts/ui/start_screen.gd:864
 msgid "%d km/h"
 msgstr "%d km/h"
 
-#: scripts/ui/start_screen.gd:865
 msgid "Seil und Tempo: Standard  (16 m, 30 km/h)"
 msgstr "Rope and speed: default  (16 m, 30 km/h)"
 
-#: scripts/ui/start_screen.gd:871
 msgid "FLUGZEUGE"
 msgstr "AIRPLANES"
 
-#: scripts/ui/start_screen.gd:871
 msgid "Normal"
 msgstr "Normal"
 
-#: scripts/ui/start_screen.gd:871
 msgid "Rush Hour"
 msgstr "Rush hour"
 
-#: scripts/ui/start_screen.gd:872
 msgid "FAHRER AUF DER ANDEREN ANLAGE"
 msgstr "RIDER ON THE OTHER CABLE"
 
-#: scripts/ui/start_screen.gd:873
 msgid "CHALLENGE: FILMTEAM"
 msgstr "CHALLENGE: FILM CREW"
 
-#: scripts/ui/start_screen.gd:873
 msgid "Zufall"
 msgstr "Random"
 
-#: scripts/ui/start_screen.gd:873
 msgid "Boot"
 msgstr "Boat"
 
-#: scripts/ui/start_screen.gd:873
 msgid "Drohne"
 msgstr "Drone"
 
-#: scripts/ui/start_screen.gd:879
 msgid "LAUTSTÄRKE EFFEKTE"
 msgstr "VOLUME EFFECTS"
 
-#: scripts/ui/start_screen.gd:880
 msgid "LAUTSTÄRKE JUBEL"
 msgstr "VOLUME CHEERS"
 
-#: scripts/ui/start_screen.gd:881
 msgid "LAUTSTÄRKE FLUGZEUGE"
 msgstr "VOLUME AIRPLANES"
 
-#: scripts/ui/start_screen.gd:882
 msgid "KAMERA"
 msgstr "CAMERA"
 
-#: scripts/ui/start_screen.gd:883
 msgid "KAMERA-ABSTAND"
 msgstr "CAMERA DISTANCE"
 
-#: scripts/ui/start_screen.gd:885
 msgid "LENKUNG"
 msgstr "STEERING"
 
-#: scripts/ui/start_screen.gd:885
 msgid "Gyro (Handy neigen)"
 msgstr "Gyro (tilt the phone)"
 
-#: scripts/ui/start_screen.gd:885
 msgid "Tasten (Steuerkreuz)"
 msgstr "Buttons (D-pad)"
 
-#: scripts/ui/start_screen.gd:886
 msgid "NEIGUNG ZUM LENKEN"
 msgstr "TILT TO STEER"
 
-#: scripts/ui/start_screen.gd:886
 msgid "Wenig empfindlich"
 msgstr "Low sensitivity"
 
-#: scripts/ui/start_screen.gd:886
 msgid "Sehr empfindlich"
 msgstr "High sensitivity"
 
-#: scripts/ui/start_screen.gd:887
 msgid "NEIGUNG UMKEHREN"
 msgstr "INVERT TILT"
 
-#: scripts/ui/start_screen.gd:887
 msgid "Nein"
 msgstr "No"
 
-#: scripts/ui/start_screen.gd:887
 msgid "Ja"
 msgstr "Yes"
 
-#: scripts/ui/start_screen.gd:892
 msgid "Die Grafikstufe stellt alle Wasser-Effekte passend ein. Einzelne Effekte lassen sich hier an- und ausschalten (wirkt sofort) – weicht etwas von der Stufe ab, steht die Grafik auf „Custom“."
 msgstr "The graphics level sets all water effects to match. Individual effects can be switched on and off here (takes effect immediately) – if something differs from the level, graphics shows “Custom”."
 
-#: scripts/ui/start_screen.gd:898
 msgid "WASSERFARBE"
 msgstr "WATER COLOUR"
 
-#: scripts/ui/start_screen.gd:898
 msgid "Türkis  (bisher)"
 msgstr "Turquoise  (previous)"
 
-#: scripts/ui/start_screen.gd:898
 msgid "Seeblau"
 msgstr "Lake blue"
 
-#: scripts/ui/start_screen.gd:899
 msgid "OBERFLÄCHENSTRUKTUR   (gleitende Kräuselung statt Sinus)"
 msgstr "SURFACE TEXTURE   (gliding ripples instead of sine waves)"
 
-#: scripts/ui/start_screen.gd:900
 msgid "SPIEGELUNG JE NACH BLICKWINKEL   (flach: Himmel, von oben: ins Wasser)"
 msgstr "REFLECTION BY VIEWING ANGLE   (flat: sky, from above: into the water)"
 
-#: scripts/ui/start_screen.gd:901
 msgid "SONNENGLITZERN"
 msgstr "SUN GLITTER"
 
-#: scripts/ui/start_screen.gd:902
 msgid "LICHT DURCH DIE WELLENKÄMME"
 msgstr "LIGHT THROUGH THE WAVE CRESTS"
 
-#: scripts/ui/start_screen.gd:903
 msgid "SCHAUM MIT STRUKTUR   (fleckig, reißt auf)"
 msgstr "TEXTURED FOAM   (patchy, breaks up)"
 
-#: scripts/ui/start_screen.gd:904
 msgid "SPITZE WELLEN   (auch für die Physik)"
 msgstr "SHARP WAVES   (also for the physics)"
 
-#: scripts/ui/start_screen.gd:905
 msgid "MIT WASSERTIEFE   (etwas teurer; Wasser wird dafür transparent gezeichnet)"
 msgstr "WITH WATER DEPTH   (a bit more expensive; the water is drawn transparent for it)"
 
-#: scripts/ui/start_screen.gd:906
 msgid "DURCHSICHT IM FLACHEN"
 msgstr "SEE-THROUGH IN THE SHALLOWS"
 
-#: scripts/ui/start_screen.gd:908
 msgid "ECHTE SPIEGELBILDER   (nur Desktop, teuer; nur wenn die Durchsicht aus ist)"
 msgstr "REAL REFLECTIONS   (desktop only, expensive; only when see-through is off)"
 
-#: scripts/ui/start_screen.gd:914
 msgid "Spiel-Musik: lizenzfreie Titel von Pixabay. Dazu kannst du eigene Titel wählen (MP3, OGG, WAV) – sie bleiben auf diesem Gerät bzw. in diesem Browser gespeichert. Alles läuft gemischt im Hintergrund."
 msgstr "Game music: royalty-free tracks from Pixabay. You can also add your own tracks (MP3, OGG, WAV) – they stay saved on this device or in this browser. Everything plays shuffled in the background."
 
-#: scripts/ui/start_screen.gd:918
 msgid "MUSIK"
 msgstr "MUSIC"
 
-#: scripts/ui/start_screen.gd:919
 msgid "QUELLE"
 msgstr "SOURCE"
 
-#: scripts/ui/start_screen.gd:919
 msgid "Spiel-Musik"
 msgstr "Game music"
 
-#: scripts/ui/start_screen.gd:919
 msgid "Eigene Titel"
 msgstr "Own tracks"
 
-#: scripts/ui/start_screen.gd:919
 msgid "Beides"
 msgstr "Both"
 
-#: scripts/ui/start_screen.gd:921
 msgid "LAUTSTÄRKE MUSIK"
 msgstr "VOLUME MUSIC"
 
-#: scripts/ui/start_screen.gd:930
 msgid "Titel hinzufügen"
 msgstr "Add tracks"
 
-#: scripts/ui/start_screen.gd:934
 msgid "Eigene entfernen"
 msgstr "Remove own"
 
-#: scripts/ui/start_screen.gd:944
 msgid "%d Spiel-Musik, %d eigene"
 msgstr "%d game music, %d own"
 
-#: scripts/ui/start_screen.gd:948
 msgid "lädt: %s"
 msgstr "loading: %s"
 
-#: scripts/ui/start_screen.gd:952
 msgid "Danke für die Spiel-Musik (Pixabay): %s"
 msgstr "Thanks for the game music (Pixabay): %s"
 
-#: scripts/ui/start_screen.gd:957
 msgid "ODER NEBENHER HÖREN, z. B. mit Spotify (dann hier Musik aus)"
 msgstr "OR LISTEN ALONGSIDE, e.g. with Spotify (then turn music off here)"
 
-#: scripts/ui/start_screen.gd:960
 msgid "Skate-Punk bei Spotify"
 msgstr "Skate punk on Spotify"
 
-#: scripts/ui/start_screen.gd:1008
 msgid "GRAFIK   (niedrig = flüssiger, schont den Akku; stellt auch das Wasser ein)"
 msgstr "GRAPHICS   (low = smoother, saves battery; also sets the water)"
 
-#: scripts/ui/start_screen.gd:1024
 msgid "Nr. %d"
 msgstr "No. %d"
 
-#: scripts/ui/start_screen.gd:1078
 msgid "FEATURES & HACKS"
 msgstr "FEATURES & HACKS"
 
-#: scripts/ui/start_screen.gd:1113
 msgid "GEHEIME ERFOLGE"
 msgstr "SECRET ACHIEVEMENTS"
 
-#: scripts/ui/start_screen.gd:1132
 msgid "%d von %d entdeckt – was es gibt, siehst du erst, wenn du es geschafft hast."
 msgstr "%d of %d discovered – you only see what there is once you've done it."
 
-#: scripts/ui/start_screen.gd:1184
 msgid "IN DER RANGLISTE ERSCHEINEN"
 msgstr "SHOW ME ON THE LEADERBOARD"
 
-#: scripts/ui/start_screen.gd:1196
-#: scripts/ui/task_panel.gd:115
 msgid "DEIN NAME"
 msgstr "YOUR NAME"
 
-#: scripts/ui/start_screen.gd:1200
 msgid "ohne Namen: anonym"
 msgstr "no name: anonymous"
 
-#: scripts/ui/start_screen.gd:1217
-#: scripts/ui/task_panel.gd:112
 msgid "Speichern"
 msgstr "Save"
 
-#: scripts/ui/start_screen.gd:1228
 msgid "Wird gelöscht …"
 msgstr "Deleting …"
 
-#: scripts/ui/start_screen.gd:1235
 msgid "Gelöscht: Name und alle deine Einträge."
 msgstr "Deleted: name and all your entries."
 
-#: scripts/ui/start_screen.gd:1262
 msgid "Heads up! Das Game ist noch mitten im Shape – Physik und Punkte werden ständig nachgeschliffen. Darum wird die Rangliste ab und zu gewiped. Kein Stress: einfach neu droppen und wieder ganz nach oben shredden."
 msgstr "Heads up! The game is still being shaped – physics and points get tweaked all the time. That's why the leaderboard gets wiped now and then. No stress: just drop in again and shred your way back to the top."
 
-#: scripts/ui/start_screen.gd:1282
-#: scripts/ui/start_screen.gd:1427
 msgid "Lädt …"
 msgstr "Loading …"
 
-#: scripts/ui/start_screen.gd:1344
 msgid "Challenge"
 msgstr "Challenge"
 
-#: scripts/ui/start_screen.gd:1347
 msgid "Noch keine Einträge"
 msgstr "No entries yet"
 
-#: scripts/ui/start_screen.gd:1417
 msgid "Noch niemand in der Rangliste – fahr den ersten Eintrag!"
 msgstr "Nobody on the leaderboard yet – ride the first entry!"
 
-#: scripts/ui/start_screen.gd:1418
-#: scripts/ui/start_screen.gd:1456
 msgid "Test-Version: eigene Test-Rangliste"
 msgstr "Test version: separate test leaderboard"
 
-#: scripts/ui/start_screen.gd:1448
 msgid "Noch kein Eintrag – fahr den ersten!"
 msgstr "No entry yet – ride the first!"
 
-#: scripts/ui/start_screen.gd:1450
 msgid "%d Fahrer"
 msgid_plural "%d Fahrer"
 msgstr[0] "%d rider"
 msgstr[1] "%d riders"
 
-#: scripts/ui/start_screen.gd:1452
 msgid "Wertung geändert: ältere Ergebnisse stehen in einer früheren Rangliste"
 msgstr "Scoring changed: older results are in an earlier leaderboard"
 
-#: scripts/ui/start_screen.gd:1492
 msgid "Der Name bleibt. Ganz raus: Schalter oben auf Aus (löscht alles)."
 msgstr "The name stays. To leave completely: switch above to Off (deletes everything)."
 
-#: scripts/ui/start_screen.gd:1498
 msgid "Gespeichert. Deine Einträge stehen jetzt unter diesem Namen."
 msgstr "Saved. Your entries are now listed under this name."
 
-#: scripts/ui/start_screen.gd:1511
 msgid "Deine Bestwerte erscheinen öffentlich in der Rangliste – ohne Namen als „Anonym #…“. Gespeichert werden nur Name (falls angegeben), Bestwerte und Datum, dazu eine zufällige Geräte-Nummer als Prüfsumme. Aus = alles löschen."
 msgstr "Your best results appear publicly on the leaderboard – without a name as “Anonym #…”. Only the name (if given), best results and date are stored, plus a random device number as a checksum. Off = delete everything."
 
-#: scripts/ui/start_screen.gd:1514
 msgid "Du erscheinst nicht in der Rangliste, es wird nichts gesendet."
 msgstr "You don't appear on the leaderboard, nothing is sent."
 
-#: scripts/ui/start_screen.gd:1546
 msgid "erreicht am %s"
 msgstr "achieved on %s"
 
-#: scripts/ui/start_screen.gd:1548
 msgid "Geheim"
 msgstr "Secret"
 
-#: scripts/ui/start_screen.gd:1549
 msgid "Noch nicht entdeckt"
 msgstr "Not discovered yet"
 
-#: scripts/ui/start_screen.gd:1633
 msgid "Im Setup: %s"
 msgstr "In setup: %s"
 
-#: scripts/ui/start_screen.gd:32
 msgid "Gelb / Grün"
 msgstr "Yellow / Green"
 
-#: scripts/ui/start_screen.gd:32
 msgid "Weiß / Schwarz"
 msgstr "White / Black"
 
-#: scripts/ui/start_screen.gd:32
 msgid "Blau"
 msgstr "Blue"
 
-#: scripts/ui/start_screen.gd:32
-#: scripts/ui/start_screen.gd:33
 msgid "Orange"
 msgstr "Orange"
 
-#: scripts/ui/start_screen.gd:32
 msgid "Schwarz glänzend"
 msgstr "Glossy black"
 
-#: scripts/ui/start_screen.gd:32
 msgid "Pink / Türkis"
 msgstr "Pink / Turquoise"
 
-#: scripts/ui/start_screen.gd:32
 msgid "Oliv"
 msgstr "Olive"
 
-#: scripts/ui/start_screen.gd:33
-msgid "Salbei"
-msgstr "Sage"
+msgid "Schwarz matt"
+msgstr "Matte black"
 
-#: scripts/ui/start_screen.gd:33
-msgid "Zweifarbig"
-msgstr "Two-tone"
+msgid "Passend zum Brett"
+msgstr "Matching the board"
 
-#: scripts/ui/start_screen.gd:33
-msgid "Grau gerippt"
-msgstr "Ribbed grey"
-
-#: scripts/ui/start_screen.gd:33
-msgid "Petrol"
-msgstr "Petrol"
-
-#: scripts/ui/start_screen.gd:33
-msgid "Raute"
-msgstr "Diamond"
-
-#: scripts/ui/start_screen.gd:33
 msgid "Schwarz"
 msgstr "Black"
 
-#: scripts/ui/start_screen.gd:33
+msgid "Salbei"
+msgstr "Sage"
+
+msgid "Zweifarbig"
+msgstr "Two-tone"
+
+msgid "Grau gerippt"
+msgstr "Ribbed grey"
+
+msgid "Petrol"
+msgstr "Petrol"
+
+msgid "Raute"
+msgstr "Diamond"
+
 msgid "Weiß"
 msgstr "White"
 
-#: scripts/ui/start_screen.gd:33
 msgid "Sticker"
 msgstr "Stickers"
 
-#: scripts/ui/start_screen.gd:34
 msgid "Boardshorts"
 msgstr "Boardshorts"
 
-#: scripts/ui/start_screen.gd:34
 msgid "Boardshorts schwarz"
 msgstr "Boardshorts black"
 
-#: scripts/ui/start_screen.gd:34
 msgid "Lange Hose"
 msgstr "Long pants"
 
-#: scripts/ui/start_screen.gd:34
 msgid "Neopren"
 msgstr "Neoprene"
 
-#: scripts/ui/start_screen.gd:35
 msgid "Nur Weste"
 msgstr "Vest only"
 
-#: scripts/ui/start_screen.gd:35
 msgid "T-Shirt schwarz"
 msgstr "Black T-shirt"
 
-#: scripts/ui/start_screen.gd:35
 msgid "T-Shirt weiß"
 msgstr "White T-shirt"
 
-#: scripts/ui/start_screen.gd:35
 msgid "Hoodie"
 msgstr "Hoodie"
 
-#: scripts/ui/task_panel.gd:120
 msgid "Gespeichert – du stehst jetzt als „%s“ in der Rangliste."
 msgstr "Saved – you are now listed as “%s” on the leaderboard."
 
-#: scripts/ui/task_panel.gd:150
-#: scripts/ui/task_panel.gd:211
 msgid "LOS"
 msgstr "GO"
 
-#: scripts/ui/task_panel.gd:153
-#: scripts/ui/task_panel.gd:309
 msgid "Nächste Challenge"
 msgstr "Next challenge"
 
-#: scripts/ui/task_panel.gd:210
 msgid "Steuerung:"
 msgstr "Controls:"
 
-#: scripts/ui/task_panel.gd:210
 msgid "Tipp:"
 msgstr "Tip:"
 
-#: scripts/ui/task_panel.gd:211
-#: scripts/ui/task_panel.gd:228
-#: scripts/ui/task_panel.gd:249
 msgid "Leertaste"
 msgstr "Space"
 
-#: scripts/ui/task_panel.gd:226
 msgid "Neue Bestleistung!"
 msgstr "New personal best!"
 
-#: scripts/ui/task_panel.gd:228
 msgid "NOCHMAL"
 msgstr "AGAIN"
 
-#: scripts/ui/task_panel.gd:236
 msgid "RUNDE BEENDET"
 msgstr "ROUND OVER"
 
-#: scripts/ui/task_panel.gd:249
 msgid "ERNEUT SPIELEN"
 msgstr "PLAY AGAIN"
 
-#: scripts/ui/task_panel.gd:273
 msgid "Trag deinen Namen ein – sonst stehst du als „Anonym“ in der Rangliste."
 msgstr "Enter your name – otherwise you are listed as “Anonym” on the leaderboard."
 
-#: scripts/ui/touch_pad.gd:89
-#: scripts/ui/touch_pad.gd:230
 msgid "DRIFT"
 msgstr "DRIFT"
 
-#: scripts/ui/touch_pad.gd:92
-#: scripts/ui/touch_pad.gd:225
 msgid "SPRUNG"
 msgstr "JUMP"
 
-#: scripts/ui/touch_pad.gd:225
 msgid "SCHWIMMEN"
 msgstr "SWIM"
 
-#: scripts/ui/touch_pad.gd:108
 msgid "Weiter"
 msgstr "Continue"
 
-#: scripts/ui/touch_pad.gd:108
 msgid "Zurück zum Steg  (−2:00)"
 msgstr "Back to the dock  (−2:00)"
 
-#: scripts/ui/touch_pad.gd:109
 msgid "Ton aus/an"
 msgstr "Sound off/on"
 
-#: scripts/ui/touch_pad.gd:109
 msgid "Szenario würfeln"
 msgstr "Shuffle scenario"
 
-#: scripts/ui/touch_pad.gd:109
 msgid "Seil-Abreißen an/aus  (aus: keine Rangliste)"
 msgstr "Rope rip on/off  (off: no leaderboard)"
 
-#: scripts/weather.gd:14
 msgid "Sonnig"
 msgstr "Sunny"
 
-#: scripts/weather.gd:15
 msgid "Heiter"
 msgstr "Fair"
 
-#: scripts/weather.gd:16
 msgid "Bewölkt"
 msgstr "Cloudy"
 
-#: scripts/weather.gd:17
 msgid "Bedeckt"
 msgstr "Overcast"
 
-#: scripts/weather.gd:18
 msgid "Schauer"
 msgstr "Showers"
 
-#: scripts/weather.gd:19
 msgid "Regen"
 msgstr "Rain"
 
-#: scripts/weather.gd:20
 msgid "Dunst"
 msgstr "Haze"
 
-#: scripts/weather.gd:21
 msgid "Schnee"
 msgstr "Snow"
 
-#: scripts/weather.gd:22
 msgid "Gewitter"
 msgstr "Thunderstorm"
 
-#: scripts/weather.gd:33
 msgid "After Hour Raley Session"
 msgstr "After Hour Raley Session"
 
-#: scripts/weather.gd:34
 msgid "Early Bird Session"
 msgstr "Early Bird Session"
 
-#: scripts/weather.gd:36
 msgid "Hochsommer. Was für eine Hitze"
 msgstr "Midsummer. What a heat"
 
-#: scripts/weather.gd:38
 msgid "Schöne Regen-Session"
 msgstr "Lovely Rain Session"
 
-#: scripts/weather.gd:39
 msgid "Night Session"
 msgstr "Night Session"
 
-#: scripts/weather.gd:40
 msgid "Sonne hinter den Bäumen"
 msgstr "Sun behind the trees"
 
-#: scripts/weather.gd:41
 msgid "Nach dem Schauer"
 msgstr "After the shower"
 
-#: scripts/weather.gd:43
 msgid "Blaue Stunde"
 msgstr "Blue Hour"
 
-#: scripts/weather.gd:44
 msgid "Goldener Oktober"
 msgstr "Golden October"
 
-#: scripts/weather.gd:45
 msgid "Chemtrails, oder Kondensstreifen? ;-)"
 msgstr "Chemtrails, or contrails? ;-)"
 
-#: scripts/weather.gd:47
 msgid "Gewitter – YOLO"
 msgstr "Thunderstorm – YOLO"
 
-#: scripts/weather.gd:48
 msgid "Nikolaus-Session"
 msgstr "St. Nicholas Session"
 
-#: setups/index.json
 msgid "2026 September"
 msgstr "2026 September"
 
-#: setups/index.json
 msgid "Juli & August"
 msgstr "July & August"
 
-#: setups/index.json
 msgid "(Jahr ?)"
 msgstr "(year ?)"
 
-#: setups/index.json
 msgid "Setup A"
 msgstr "Setup A"
 
-#: setups/index.json
 msgid "(Datum ?)"
 msgstr "(date ?)"
 
-#: setups/index.json
 msgid "Setup B"
 msgstr "Setup B"
 
-#: setups/index.json
 msgid "Setup C"
 msgstr "Setup C"
 
-#: setups/index.json
 msgid "Setup D"
 msgstr "Setup D"
 
-#: setups/index.json
 msgid "Setup E"
 msgstr "Setup E"
 
-#: setups/index.json
 msgid "Pool Party"
 msgstr "Pool Party"
 
-#: setups/index.json
 msgid "Utopia"
 msgstr "Utopia"
 
-#: setups/index.json
 msgid "Raildorado"
 msgstr "Raildorado"
 
-#: setups/parts.json
 msgid "Kicker S"
 msgstr "Kicker S"
 
-#: setups/parts.json
 msgid "Spine Kicker"
 msgstr "Spine Kicker"
 
-#: setups/parts.json
 msgid "Pyramid Series"
 msgstr "Pyramid Series"
 
-#: setups/parts.json
 msgid "Ollie Box"
 msgstr "Ollie Box"
 
-#: setups/parts.json
 msgid "Ollie Box 1/2"
 msgstr "Ollie Box 1/2"
 
-#: setups/parts.json
 msgid "Ledge"
 msgstr "Ledge"
 
-#: setups/parts.json
 msgid "Ollie Box Ledge"
 msgstr "Ollie Box Ledge"
 
-#: setups/parts.json
 msgid "Up Rail"
 msgstr "Up Rail"
 
-#: setups/parts.json
 msgid "Transition Rail"
 msgstr "Transition Rail"
 
-#: setups/parts.json
 msgid "1/2 Transition Rail"
 msgstr "1/2 Transition Rail"
 
-#: setups/parts.json
 msgid "Pro Rail"
 msgstr "Pro Rail"
 
-#: setups/parts.json
 msgid "Port Plaza"
 msgstr "Port Plaza"
 
-#: setups/parts.json
 msgid "Plaza Rail"
 msgstr "Plaza Rail"
 
-#: setups/parts.json
 msgid "Plaza Safety"
 msgstr "Plaza Safety"
 
-#: setups/parts.json
 msgid "Plaza Rampe"
 msgstr "Plaza Ramp"
 
-#: setups/parts.json
 msgid "Pipe 1/2"
 msgstr "Pipe 1/2"
 
-#: setups/parts.json
 msgid "Pipe lang"
 msgstr "Long Pipe"
 
-#: setups/parts.json
 msgid "6-Stair Pool"
 msgstr "6-Stair Pool"
 
-#: setups/parts.json
 msgid "Pool Rampe"
 msgstr "Pool Ramp"
 
-#: setups/parts.json
 msgid "Treppe"
 msgstr "Stairs"
 
-#: setups/parts.json
 msgid "Down Rail"
 msgstr "Down Rail"
 
-#: setups/parts.json
 msgid "Low to High Rail"
 msgstr "Low to High Rail"
 
-#: setups/parts.json
 msgid "Double Kinked Ledge"
 msgstr "Double Kinked Ledge"
 
-#: setups/parts.json
 msgid "Flat Down Rail"
 msgstr "Flat Down Rail"
 
-#: setups/parts.json
 msgid "Ball"
 msgstr "Ball"
 
-#: setups/parts.json
 msgid "Bump"
 msgstr "Bump"
 

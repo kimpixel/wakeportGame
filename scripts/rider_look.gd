@@ -49,6 +49,8 @@ var shorts_color := Color(0.15, 0.35, 0.7)    # nur andere Figuren (Cargohose)
 var pants := 0           # GameSettings.PANTS: 0/1 Boardshorts blau/schwarz, 2 lange Hose, 3 Neopren
 var top := 0             # TOPS (0 = nur Weste)
 var _cloth: Array = []   # je Stoff-Material: [ShaderMaterial, Beine?]
+var hide_feet := false   # Füße in Bindungen: Haut/Kleidung an den Fuß-Knochen weglassen (_cut_feet)
+const FOOT_BONES := ["foot_l", "ball_l", "foot_r", "ball_r"]
 
 
 ## Farben für die Auswahl im Menü: [außen, innen].
@@ -86,8 +88,70 @@ func dress(n: Node) -> void:
 func _dress(n: Node) -> void:
 	if n is MeshInstance3D:
 		_dress_mesh(n as MeshInstance3D)
+		if hide_feet:
+			_cut_feet(n as MeshInstance3D)
 	for c in n.get_children():
 		_dress(c)
+
+
+## Füße stecken in den Bindungen: Dreiecke, die ganz an den Fuß-Knochen hängen, weglassen – sonst stoßen Rist,
+## Zehen oder Ferse durch den Schuh (vor allem bei der schmaleren KI-Bindung). Der Knöchel bleibt (im Schaft verdeckt).
+## Gekürztes Mesh je Original-Mesh einmal gebaut und geteilt.
+static var _cut_cache := {}
+
+func _cut_feet(mi: MeshInstance3D) -> void:
+	var full := mi.mesh as ArrayMesh
+	if full == null or mi.skin == null:
+		return
+	if _cut_cache.has(full):
+		mi.mesh = _cut_cache[full]
+		return
+	if _cut_cache.values().has(full):
+		return                     # schon gekürzt
+	var skel := mi.get_node_or_null(mi.skeleton) as Skeleton3D
+	var foot := {}                 # Bind-Index -> Fuß-Knochen?
+	for b in mi.skin.get_bind_count():
+		var bname := String(mi.skin.get_bind_name(b))
+		if bname == "" and skel:
+			bname = skel.get_bone_name(mi.skin.get_bind_bone(b))
+		foot[b] = bname in FOOT_BONES
+	var cut := ArrayMesh.new()
+	var removed := 0
+	for s in full.get_surface_count():
+		var arr := full.surface_get_arrays(s)
+		var fmt := full.surface_get_format(s)
+		var per := 8 if fmt & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS else 4
+		var bones: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+		var weights: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+		if bones.is_empty() or idx.is_empty():
+			cut.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, fmt & ~Mesh.ARRAY_FORMAT_VERTEX)
+			cut.surface_set_material(s, full.surface_get_material(s))
+			continue
+		var in_foot := PackedByteArray()
+		in_foot.resize(bones.size() / per)
+		for v in in_foot.size():
+			var w := 0.0
+			for k in per:
+				if foot.get(bones[v * per + k], false):
+					w += weights[v * per + k]
+			in_foot[v] = 1 if w > 0.5 else 0
+		var keep := PackedInt32Array()
+		for t in range(0, idx.size(), 3):
+			if in_foot[idx[t]] and in_foot[idx[t + 1]] and in_foot[idx[t + 2]]:
+				removed += 1
+				continue
+			keep.append(idx[t])
+			keep.append(idx[t + 1])
+			keep.append(idx[t + 2])
+		arr[Mesh.ARRAY_INDEX] = keep
+		cut.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, fmt & ~Mesh.ARRAY_FORMAT_VERTEX)
+		cut.surface_set_material(s, full.surface_get_material(s))
+	if removed == 0:
+		_cut_cache[full] = full
+		return
+	_cut_cache[full] = cut
+	mi.mesh = cut
 
 
 func _dress_mesh(mi: MeshInstance3D) -> void:

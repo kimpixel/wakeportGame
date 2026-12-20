@@ -125,7 +125,7 @@ Die Haltung wird im Spiel live aus der Physik berechnet, mit einer eigenen IK in
 
 **Einstellungen** (Startseite, sechs Reiter; alles außer Wetter und Uhrzeit wird gespeichert):
 - **Spiel:** Rundenlänge der Competition *Runde 7:30*, *Runde 10:00*, *Runde 15:00* oder *Freies Fahren* (keine Uhr – oben steht „FREI“, kein Zeitende, keine Strafzeit). Hilfen *Auf dem Slider einloggen* und *Überschlag dreht von selbst zu Ende* – jede ausgeschaltete Hilfe gibt +15 % auf alle Tricks. *Seilzug-Grenze* An / Aus (Aus: Handle wird nie aus der Hand gerissen, dann keine Rangliste – weder Competition noch Challenge; im Spiel G).
-- **Fahrer:** Brett aus der Brett-Bibliothek, Stance *Regular* (links vorne) oder *Goofy* (rechts vorne), Helm, Weste (neun Designs wie echte Wakeboard-Westen: Neopren mit gesteppten Kammern, Schulterpasse, zweifarbig, gerippt, Rauten, Sticker-Collage), Hose (Boardshorts blau oder schwarz, weite lange Hose, Neopren) und Oberteil über der Weste (nur Weste, T-Shirt schwarz oder weiß, Hoodie; mit kleinen Logos auf der Brust bzw. großem Druck auf dem Rücken). Rechts daneben eine Vorschau des Fahrers: dreht sich von selbst, drehen mit der Maus, dem rechten Stick oder Q / E. Die Kleidung flattert im Fahrtwind und hängt bei Inverts und im Flug der Schwerkraft nach.
+- **Fahrer:** Brett aus der Brett-Bibliothek, Stance *Regular* (links vorne) oder *Goofy* (rechts vorne), Helm (auch mattschwarz als fertiges 3D-Modell), Bindung (passend zum Brett oder schwarz), Weste (neun Designs wie echte Wakeboard-Westen: Neopren mit gesteppten Kammern, Schulterpasse, zweifarbig, gerippt, Rauten, Sticker-Collage), Hose (Boardshorts blau oder schwarz, weite lange Hose, Neopren) und Oberteil über der Weste (nur Weste, T-Shirt schwarz oder weiß, Hoodie; mit kleinen Logos auf der Brust bzw. großem Druck auf dem Rücken). Rechts daneben eine Vorschau des Fahrers: dreht sich von selbst, drehen mit der Maus, dem rechten Stick oder Q / E. Die Kleidung flattert im Fahrtwind und hängt bei Inverts und im Flug der Schwerkraft nach.
 - **Welt:** Wetter, Datum, Uhrzeit, Jetzt; **Seillänge** (12–22 m, Standard 16) und **Anlagen-Tempo** (16–40 km/h, Standard 30) deiner Anlage (+ / − im Spiel ändert das Tempo ebenfalls); Flugzeuge *Aus / Normal / Rush Hour*; Fahrer auf der anderen Anlage an/aus; **Challenge: Filmteam** *Zufall / Boot / Drohne / Aus*.
 - **Technik:** Grafik *Niedrig / Mittel / Hoch* (Auflösung, Schatten, Baumdichte, Gischt und alle Wasser-Effekte; am Handy Standard *Mittel*; *Custom*, sobald ein Wasser-Effekt von der Stufe abweicht), Lautstärke für Effekte, Jubel und Flugzeuge, Kamera und Kamera-Abstand (Standard 5 m), am Handy Lenkung (Tasten = Steuerkreuz rechts, Standard, oder Gyro = Handy neigen), Neigungs-Empfindlichkeit und Neigung umkehren.
 - **Wasser:** oben dieselbe Grafikstufe (stellt alle Effekte passend ein), Wasserfarbe *Türkis* oder *Seeblau* (Standard) und jeder Wasser-Effekt einzeln an/aus (dann Grafik *Custom*): Oberflächenstruktur, Spiegelung je nach Blickwinkel, Sonnenglitzern, Licht durch die Wellenkämme, Schaum mit Struktur, spitze Wellen, Durchsicht im Flachen, echte Spiegelbilder (nur Desktop, teuer).
@@ -159,6 +159,12 @@ Das Twin-Tip-Board (`scripts/wakeboard.gd`) hat einen nach einem echten Cable-Bo
 
 ```
 blender -b --factory-startup --python tools/board/build_boot.py -- assets/board/boot.glb
+```
+
+Wahlweise gibt es eine schwarze Bindung und einen mattschwarzen Helm als fertige 3D-Modelle: per KI erzeugt (Bildvorlage, dann Bild → 3D mit Rodin, Quellen in `blender/ki_teile/`) und für das Spiel aufbereitet (ausrichten, Größe, Dreiecke reduzieren, Texturen verkleinern; der Helm wird am Kopf des Fahrers eingepasst):
+
+```
+blender -b --factory-startup --python tools/character/prep_ki_teile.py -- helm bindung
 ```
 
 **Foto-Texturen:** Ober- und Unterseite (`assets/board/top.png`, `bottom.png`) sind aus einem Produktfoto ausgeschnitten. Ansicht 0 ist oben, 1 ist unten. Fehlen die Dateien, zeichnet der Shader ein eigenes Design.
