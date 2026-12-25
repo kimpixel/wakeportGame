@@ -41,12 +41,44 @@ func _ready() -> void:
 	_black = Util.mat(Color(0.08, 0.08, 0.09), 0.6)
 	_blue = Util.mat(Color(0.15, 0.45, 0.8), 0.5)
 
-	_build_t2_start()
-	_build_t1_start()
-	_build_tent()
-	_build_models()
-	_build_beach_items()
-	_build_water_items()
+	# Bereich für Bereich bauen und gleich zusammenfassen (was nicht im Bild ist, fällt so weiter als Ganzes weg)
+	_stage(_build_t2_start)
+	_stage(_build_t1_start)
+	_stage(_build_tent)
+	_build_models()                    # Blender-Modell: schon ein Netz je Material
+	_stage(_build_beach_items)
+	_stage(_build_water_items)
+
+
+## Einen Bereich bauen und seine festen Einzelteile zu wenigen Netzen zusammenfassen (MeshMerge): der Strand darf beim
+## Fahren kaum Zeichenaufrufe kosten. Das Boot bekommt eigene Netze (wird ausgeblendet, wenn es unterwegs ist).
+## Für die Blender-Referenz (--export-glb) bleiben die Teile einzeln.
+func _stage(build: Callable) -> void:
+	var before := get_child_count()
+	build.call()
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--export-glb") or arg == "--einzelteile":
+			return
+	var nodes := get_children().slice(before)
+	if boat:
+		MeshMerge.merge(boat, boat.get_children())
+	var skip: Array[Node] = []
+	if boat:
+		skip.append(boat)
+	MeshMerge.merge(self, nodes, skip)
+
+
+## Leihbretter (je ca. 17 Zeichenaufrufe, fast alles Bindungen) nur in der Nähe zeichnen; Bindungen ohne eigenen Schatten.
+const BOARD_RANGE := 90.0
+const BOOT_RANGE := 45.0
+
+func _deco_board(parent: Node3D, bd: Wakeboard) -> void:
+	parent.add_child(bd)
+	for mi: MeshInstance3D in bd.find_children("*", "MeshInstance3D", true, false):
+		var is_board := mi.get_parent() == bd
+		mi.visibility_range_end = BOARD_RANGE if is_board else BOOT_RANGE
+		if not is_board:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 # ---------------------------------------------------------------- Helfer
@@ -426,7 +458,7 @@ func _t2_jetty() -> void:
 	_b(j, Vector3(1.2, 0.015, 2.2), Vector3(0.7, 0.007, 4.2), mat)
 	var bd := BoardLibrary.make(2)                                                       # abgelegtes Brett
 	bd.transform = Transform3D(Basis(Vector3.UP, 0.4), Vector3(0.2, 0.06, 0.5))
-	j.add_child(bd)
+	_deco_board(j, bd)
 
 
 ## Brettständer am Nordende des Startstegs an der Hütte: schwarzer Kasten, Leihbretter in drei Reihen zu je
@@ -445,7 +477,7 @@ func _board_rack() -> void:
 		for col in 2:
 			var bd := BoardLibrary.make(1 + k % maxi(BoardLibrary.count() - 1, 1))
 			bd.transform = Transform3D(tilt, Vector3(0.2, 0.3 + row * 0.45, (col - 0.5) * (bl + 0.04)))
-			rack.add_child(bd)
+			_deco_board(rack, bd)
 			k += 1
 
 ## Hindernis-Abfrage: trifft ein Fahrer (Brett-Radius r) an p einen Steg? Darüber springen geht.
