@@ -562,7 +562,7 @@ func _build_trees() -> void:
 			var tz := z + rng.randf_range(-1.5, 1.5)
 			z += TREE_SPACING
 			iz += 1
-			if not Geo.in_area(tx, tz) or Plants.is_managed("gehoelz", tx, tz):
+			if not Geo.in_area(tx, tz) or Plants.is_managed("gehoelz", tx, tz) or _on_shop(tx, tz, 0.8):
 				continue
 			var ground := Geo.height(tx, tz)
 			if ground < 0.2:
@@ -749,6 +749,23 @@ func _at_beach(x: float, z: float) -> bool:
 	return p.distance_to(Geo.masts["t1_start"]) < 18.0 or p.distance_to(Geo.masts["t2_start"]) < 18.0
 
 
+## Grundriss des Shops mit Terrasse, Gastro-Reihe und Lagercontainern (Modell aus Blender, Beach._build_models),
+## in Hauskoordinaten (x = nach rechts mit Blick auf die Front, y = nach hinten): dort wächst nichts durch den Boden.
+const SHOP_CORNER := Vector2(29.36, 20.16)
+const SHOP_YAW := deg_to_rad(14.0)
+const SHOP_RECTS: Array[Rect2] = [Rect2(-5.5, -3.6, 15.1, 11.3), Rect2(-14.5, 3.5, 9.1, 2.8), Rect2(-7.6, 2.1, 2.2, 1.5),
+	Rect2(9.6, 1.9, 5.1, 6.2)]
+
+
+func _on_shop(x: float, z: float, margin: float) -> bool:
+	var d := Vector2(x, z) - SHOP_CORNER
+	var p := Vector2(d.dot(Vector2(-sin(SHOP_YAW), cos(SHOP_YAW))), d.dot(Vector2(cos(SHOP_YAW), sin(SHOP_YAW))))
+	for r: Rect2 in SHOP_RECTS:
+		if r.grow(margin).has_point(p):
+			return true
+	return false
+
+
 func _chunk_add(chunks: Dictionary, x: float, z: float, art: int, t: Transform3D, c: Color) -> void:
 	var key := Vector3i(floori(x / TREE_CHUNK), floori(z / TREE_CHUNK), art)
 	if not chunks.has(key):
@@ -843,7 +860,7 @@ func _build_grass() -> void:
 				var gz := cell.y * GRASS_SPACING + rng.randf_range(-0.45, 0.45)
 				if not Geo.in_area(gx, gz) or Plants.is_managed("boden", gx, gz):
 					continue
-				if _at_beach(gx, gz):
+				if _at_beach(gx, gz) or _on_shop(gx, gz, 0.4):
 					continue
 				var ground := Geo.height(gx, gz)
 				if ground < 0.25 or ground > 9.0:
