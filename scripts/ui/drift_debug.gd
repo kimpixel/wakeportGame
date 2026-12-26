@@ -63,7 +63,7 @@ func _process(_delta: float) -> void:
 	if not on:
 		return
 	var c := rider.visual_position()
-	c.y = rider.water.height_at(c.x, c.z) + LINE_Y
+	c.y = rider.water.visible_height_at(c.x, c.z) + LINE_Y
 	var v := Vector3(rider.vel.x, 0.0, rider.vel.z)
 	var ty := rider.drift_ref_yaw()                # Bezug: Fahrtrichtung (Nosepress: 180° versetzt)
 	var tv := atan2(-v.x, -v.z)                    # echte Fahrtrichtung (Pfeil)

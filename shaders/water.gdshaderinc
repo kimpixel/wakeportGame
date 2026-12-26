@@ -13,6 +13,11 @@ uniform float sim_time = 0.0;
 uniform vec3 deep_color : source_color = vec3(0.02, 0.15, 0.19);
 uniform vec3 shallow_color : source_color = vec3(0.07, 0.33, 0.35);
 uniform vec3 foam_color : source_color = vec3(0.93, 0.96, 0.97);
+// Blitzeinschläge (nur Optik: Wellen wie strike_ring in water.gd, nicht in der Physik): x, z, Entstehungszeit, Stärke; strike_count = 0 kostet nichts
+uniform int strike_count = 0;
+uniform vec4 strikes[5];
+uniform bool strike_waves = true;   // im Pool-Becken aus
+global uniform float storm;      // Gewitter: dunkles Petrol, rauere Fläche, Regenringe (nur Optik)
 uniform bool use_wake = true;
 uniform vec2 hole_center;       // grobes Gitter: unter dem feinen Gitter absenken
 uniform float hole_half = 0.0;
@@ -46,6 +51,13 @@ const float BOAT_K = 1.25;
 const float BOAT_AMP = 0.32;
 const float BOAT_DECAY = 0.25;
 const float BOAT_LIFE = 8.0;
+const float STRIKE_SPEED = 5.0;
+const float STRIKE_WIDTH = 1.9;
+const float STRIKE_K = 1.15;
+const float STRIKE_DECAY = 0.3;
+const float STRIKE_LIFE = 7.0;
+const vec3 STRIKE_RINGS = vec3(0.5, 0.36, 0.24);
+const float STRIKE_GAP = 1.0;
 
 varying vec3 v_world_normal;
 varying vec3 v_world_pos;
@@ -106,6 +118,26 @@ float surface(vec2 p, float t, out float foam) {
 		foam += w.w * 0.3 * exp(-age * 0.9) * exp(-r * r / (0.6 + age * 1.6));
 		foam += max(ring - 0.15, 0.0) * 1.5;
 	}
+	for (int i = 0; i < (strike_waves ? strike_count : 0); i++) {
+		vec4 s = strikes[i];
+		float age = t - s.z;
+		if (s.w <= 0.0 || age < 0.0 || age > STRIKE_LIFE + 2.0 * STRIKE_GAP) {
+			continue;
+		}
+		float r = distance(p, s.xy);
+		for (int k = 0; k < 3; k++) {
+			float a = age - float(k) * STRIKE_GAP;
+			if (a < 0.0 || a > STRIKE_LIFE) {
+				continue;
+			}
+			float front = STRIKE_SPEED * a;
+			float d = r - front;
+			float env = exp(-d * d / (STRIKE_WIDTH * STRIKE_WIDTH));
+			float decay = (1.0 - exp(-a * 5.0)) * exp(-a * STRIKE_DECAY) / sqrt(1.0 + 0.12 * front)
+				* (1.0 - smoothstep(STRIKE_LIFE - 2.0, STRIKE_LIFE, a));
+			h += s.w * STRIKE_RINGS[k] * env * decay * cos(d * STRIKE_K);
+		}
+	}
 	return h;
 }
 
@@ -133,6 +165,26 @@ vec2 detail_offset(sampler2D tex, vec2 uv) {
 	return t.xy;
 }
 
+// Regentropfen auf dem Wasser: je Zelle ein Ring, der aufgeht und verschwindet (xy = Neigung, z = Helligkeit)
+vec3 rain_rings(vec2 p, float t) {
+	vec3 sum = vec3(0.0);
+	for (int k = 0; k < 2; k++) {
+		vec2 g = p * (k == 0 ? 1.9 : 3.1) + float(k) * 13.7;
+		vec2 c = floor(g);
+		float r1 = fract(sin(dot(mod(c, 289.0), vec2(12.9898, 78.233))) * 43758.5453);
+		float cyc = t * (1.5 + r1) + r1 * 9.0;
+		float age = fract(cyc);
+		float r2 = fract(r1 * 57.31 + floor(cyc) * 0.618);
+		vec2 rel = fract(g) - vec2(0.3 + 0.4 * r2, 0.3 + 0.4 * fract(r2 * 7.7));
+		float r = length(rel);
+		float d = (r - age * 0.3) / 0.045;
+		float ring = exp(-d * d) * (1.0 - age) * smoothstep(0.0, 0.1, age);
+		sum.xy += rel / max(r, 0.02) * d * ring;
+		sum.z += ring * 0.5 + exp(-r * r * 500.0) * smoothstep(0.12, 0.0, age);
+	}
+	return sum;
+}
+
 void fragment() {
 	vec2 p = v_world_pos.xz;
 	float t = sim_time;
@@ -143,7 +195,7 @@ void fragment() {
 		vec2 da = detail_offset(detail_a, p * 0.11 + vec2(t * 0.021, t * 0.013));
 		vec2 db = detail_offset(detail_b, p * 0.27 + vec2(-t * 0.017, t * 0.029));
 		float fade = 1.0 - smoothstep(25.0, 140.0, dist);
-		vec2 off = (da * 0.22 + db * 0.14) * (0.35 + 0.65 * fade);
+		vec2 off = (da * 0.22 + db * 0.14) * (0.35 + 0.65 * fade) * (1.0 + 0.8 * storm);
 		n = normalize(n + vec3(off.x, 0.0, off.y));
 	} else {
 		// alte feine Kräuselung (Sinus)
@@ -153,7 +205,24 @@ void fragment() {
 		) * 0.05;
 		n = normalize(n + vec3(ripple.x, 0.0, ripple.y));
 	}
-	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
+	// Gewitter-Petrol: der Desktop-Renderer beleuchtet viel heller als der im Browser, darum eigene Werte
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	vec3 deep_c = mix(deep_color, vec3(0.004, 0.115, 0.13), storm * 0.95);
+	vec3 shallow_c = mix(shallow_color, vec3(0.02, 0.25, 0.265), storm * 0.95);
+#else
+	vec3 deep_c = mix(deep_color, vec3(0.004, 0.06, 0.072), storm);
+	vec3 shallow_c = mix(shallow_color, vec3(0.015, 0.12, 0.135), storm);
+#endif
+	float drop = 0.0;
+	if (storm > 0.0 && fx_detail && dist < 26.0) {
+		vec3 rr = rain_rings(p, t) * (1.0 - smoothstep(9.0, 26.0, dist)) * storm;
+		n = normalize(n + vec3(rr.x, 0.0, rr.y) * 0.28);
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+		drop = rr.z;
+#else
+		drop = rr.z * 0.22;
+#endif
+	}
 	vec3 to_cam = normalize(CAMERA_POSITION_WORLD - v_world_pos);
 	float facing = clamp(dot(n, to_cam), 0.0, 1.0);
 
@@ -166,11 +235,47 @@ void fragment() {
 		float pattern = nz * 0.65 + nz2 * 0.35;
 		foam = smoothstep(0.25, 0.75, foam * (0.45 + 1.1 * pattern));
 	}
+	// Blitzeinschlag: auf jeder der drei Wellen wandert ein Gischtring mit – vorne eine ausgefranste Kante, nach innen
+	// reißt der Schaum in Streifen ab, die hinter der Welle zurückbleiben. Der Rand leuchtet kurz vom Blitz.
+	vec3 strike_glow = vec3(0.0);
+	for (int i = 0; i < strike_count; i++) {
+		vec4 s = strikes[i];
+		float age = t - s.z;
+		vec2 rel = p - s.xy;
+		float r = length(rel);
+		if (s.w <= 0.0 || age < 0.0 || age > STRIKE_LIFE + 2.0 * STRIKE_GAP || r > STRIKE_SPEED * age + 3.0) {
+			continue;
+		}
+		// Rauschen in Ringkoordinaten (Winkel ganzzahlig gekachelt, feste Stufe: keine Naht)
+		float ang = atan(rel.y, rel.x) / TAU + s.z * 0.37;
+		float lod = clamp(log2(dist * 0.08), 0.0, 4.0);
+		float fray = textureLod(foam_noise, vec2(ang * 3.0, s.z * 0.13), lod).r - 0.5;
+		float fine = textureLod(foam_noise, p * 0.9, lod).r;
+		float clump = textureLod(foam_noise, p * 0.23 + fray * 0.2, lod).r;
+		for (int k = 0; k < 3; k++) {
+			float a = age - float(k) * STRIKE_GAP;
+			if (a < 0.0 || a > STRIKE_LIFE) {
+				continue;
+			}
+			float d = r - STRIKE_SPEED * a - 0.5 - fray * 1.6 - (clump - 0.5) * 1.6;      // > 0 vor der Welle, < 0 dahinter
+			if (d > 1.0 || d < -8.0) {
+				continue;
+			}
+			float power = s.w * (1.0 - 0.2 * float(k)) * (1.0 - smoothstep(2.0, STRIKE_LIFE, a));
+			float band = smoothstep(0.9, -0.6, d) * exp(min(d, 0.0) * 0.36);
+			// Streifen quer zur Welle, laufen langsamer als sie (reißen nach hinten ab)
+			float streak = textureLod(foam_noise, vec2(ang * 7.0 + float(k) * 0.31, (r - a * 2.0) * 0.06), lod).r;
+			float pattern = streak * 0.4 + clump * 0.22 + fine * 0.38;
+			float cut = 0.6 - 0.42 * band * power;
+			foam += smoothstep(cut, cut + 0.42, pattern) * min(band * 1.5, 1.0) * min(power * 1.4, 1.0) * 1.1;
+			strike_glow += vec3(0.75, 0.86, 1.0) * band * exp(-age * 6.0) * 0.8;
+		}
+	}
 	foam = clamp(foam, 0.0, 0.85);
 
 	// Grundfarbe: von oben tief/türkis
 	// Grundfarbe: von oben tiefer, flach geschaut nicht heller als die Mitte (Foto: bis hinten farbig)
-	vec3 col = mix(mix(shallow_color, deep_color, 0.5), deep_color, facing);
+	vec3 col = mix(mix(shallow_c, deep_c, 0.5), deep_c, facing);
 	float spec = 0.5;
 	float rough = 0.04;
 	vec3 emit = vec3(0.0);
@@ -180,7 +285,7 @@ void fragment() {
 		float fres = 0.02 + 0.98 * pow(1.0 - facing, 5.0);
 		// Spiegelbild: Himmel, etwas tiefer/blauer als der Dunst am Horizont (sonst milchig)
 		vec3 refl = sky_color * vec3(0.5, 0.62, 0.78);
-		col = mix(mix(shallow_color, deep_color, 0.55), refl, clamp(fres * 1.0, 0.0, 0.3));
+		col = mix(mix(shallow_c, deep_c, 0.55), refl, clamp(fres * 1.0, 0.0, 0.3));
 		spec = 0.5;            // Glanz am Horizont nicht erhöhen: Himmelsspiegelung macht sonst alles milchig
 		rough = 0.03;
 	}
@@ -188,7 +293,7 @@ void fragment() {
 		// dünne Wellenkämme lassen Licht durch: helleres, grünlicheres Türkis, vor allem gegen die Sonne
 		float crest = smoothstep(0.02, 0.12, v_height);
 		float back = 0.5 + 0.5 * clamp(dot(-to_cam, normalize(vec3(sun_dir.x, 0.0, sun_dir.z))), 0.0, 1.0);
-		emit += shallow_color * 1.4 * crest * back * sun_energy * 0.35;   // Farbe folgt dem Wasser
+		emit += shallow_c * 1.4 * crest * back * sun_energy * 0.35;   // Farbe folgt dem Wasser
 	}
 	if (fx_glitter) {
 		// Sonnenglitzern: winzige Spiegel in der Struktur, die genau zur Sonne zeigen
@@ -214,7 +319,7 @@ void fragment() {
 	if (fx_clear) {
 		// im Flachen durchsichtig und heller, schnell trüber mit der Tiefe (Waldsee)
 		alpha = mix(0.6, 1.0, smoothstep(0.0, 1.0, thick));   // trüber Waldsee: nur am Rand etwas durchsichtig
-		col = mix(shallow_color * 1.15, col, smoothstep(0.0, 1.0, thick));
+		col = mix(shallow_c * 1.15, col, smoothstep(0.0, 1.0, thick));
 	}
 	ALPHA = max(alpha, foam);
 #endif
@@ -224,9 +329,11 @@ void fragment() {
 	float graze = smoothstep(0.55, 0.98, 1.0 - facing);
 	spec *= mix(1.0, 0.18, graze);
 	rough = mix(rough, 0.18, graze);
-	ALBEDO = mix(col, foam_color, foam);
+	ALBEDO = mix(col, foam_color, foam) + vec3(0.10, 0.12, 0.13) * drop;
 	ROUGHNESS = mix(rough, 0.7, foam);
 	SPECULAR = mix(spec, 0.3, foam);
 	METALLIC = 0.0;
-	EMISSION = emit * (1.0 - foam);
+	// im fast lichtlosen Gewitter bekommt der Schaum etwas Streulicht dazu, sonst wird er stumpf grau
+	EMISSION = emit * (1.0 - foam) + strike_glow + foam_color * foam * storm * 0.09;
+	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 }

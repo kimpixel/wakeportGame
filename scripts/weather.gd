@@ -51,6 +51,7 @@ const SCENARIOS := [
 const NIKOLAUS_DAY := 340         # 6. Dezember: im Schnee fahren = geheimer Erfolg "nikolaus"
 const CITY_BEARING := 65.0        # Frankfurt (Stadt + Flughafen) von Raunheim aus: Lichtglocke am Nachthimmel
 const MIST_DENSITY := 0.012       # 1/m: Bodennebel direkt über dem Wasser bei mist = 1 (nach oben dünner, shaders/mist.gdshader)
+const STORM_WIND := Vector3(0.38, 0.0, 0.16)   # Gewitter: Schräglage des Regens (je m Fall, nur Optik)
 const API := "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f&current=weather_code,cloud_cover"
 
 ## Helligkeit für unbeleuchtete Materialien (Leine, Gischt, Regen): 1 am Tag, nachts dunkel – sonst leuchten sie.
@@ -111,6 +112,7 @@ var shadow_splits := 4           # Grafikqualität: Schatten-Kaskaden (2 = jeder
 var env: Environment
 var _sky_mat: ShaderMaterial
 var _rain: CPUParticles3D
+var _sheets: Array[MeshInstance3D] = []   # Regenvorhänge im Gewitter (nah, fern)
 var _snow: CPUParticles3D
 var _fluff: CPUParticles3D        # Pappelflug im Mai (weiße Samenflocken)
 var _drop_mat: StandardMaterial3D
@@ -120,7 +122,7 @@ var _mist_mat: ShaderMaterial
 var _sky_energy := 1.0
 var _amb_energy := 1.0
 var _sun_energy := 1.0
-var _flash := 0.0                 # Blitz: hellt Himmel und Szene kurz auf (flash)
+var _flash := 0.0                 # Blitz: hellt Himmel und Szene kurz auf (flash), Verlauf wie StrikeFx.pulse
 var _flash_t := 0.0
 var _extra := {}                  # Extras des Szenarios (überschreiben das Wetter)
 var _http: HTTPRequest
@@ -173,6 +175,7 @@ func _ready() -> void:
 	_rain.emitting = false
 	add_child(_rain)
 
+	_build_rain_sheets()
 	# Schneeflocken: langsam, taumelnd, weite Sicht nach oben
 	_snow = CPUParticles3D.new()
 	_snow.amount = 700 if _compat else 1800
@@ -432,7 +435,8 @@ func apply() -> void:
 	_sky_mat.set_shader_parameter("rainbow", _val(p, "rainbow"))
 	_sky_mat.set_shader_parameter("trails", _val(p, "trails"))
 	storm = _val(p, "storm")
-	_sky_energy = 1.0 - 0.45 * storm                      # Gewitter: düster
+	_sky_energy = 1.0 - (0.05 if _compat else 0.42) * storm                      # Gewitter: düster
+	RenderingServer.global_shader_parameter_set("storm", storm)
 	_sky_mat.set_shader_parameter("energy", _sky_energy)
 	var dusk := smoothstep(0.3, 1.0, dayf)                # 0 ab Blauer Stunde bis Nacht, 1 am Tag
 	_sky_mat.set_shader_parameter("radiance", lerpf(0.25, 1.0, dusk))
@@ -452,26 +456,28 @@ func apply() -> void:
 	sun.light_color = color
 	sun.light_specular = 0.05 if up < 0.05 else 0.5          # Mond: kaum Glanzflecken auf den nassen Features
 	sun.light_energy = energy * (0.8 if _compat else 1.0)   # Web-Renderer (Compatibility): Wasser sonst grell
+	sun.light_energy *= 1.0 - (0.6 if _compat else 0.88) * storm                   # Gewitter: kaum gerichtetes Licht, Fahrer und Features düster
 	_sun_energy = sun.light_energy
 	sun.shadow_enabled = energy > 0.08 and cloud < 0.85 and shadow_distance > 0.0
 	sun.directional_shadow_max_distance = maxf(shadow_distance, 1.0)
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if shadow_splits == 2 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 
 	# Umgebungslicht: Himmel + neutrales Grau, nachts dunkel, bei Wolken weicher; Schnee hellt auf
-	env.ambient_light_color = Color(0.62, 0.6, 0.55).lerp(Color(0.09, 0.11, 0.2), 1.0 - dayf)
+	env.ambient_light_color = Color(0.62, 0.6, 0.55).lerp(Color(0.09, 0.11, 0.2), 1.0 - dayf).lerp(Color(0.4, 0.49, 0.55) * maxf(dayf, 0.15), storm)   # Gewitter: kühl
 	env.ambient_light_sky_contribution = 0.45
 	env.ambient_light_energy = (lerpf(0.12, 1.0, dayf) * (1.0 + 0.3 * cloud + 0.25 * snow)
-		* (0.7 if _compat else 1.0) * (1.0 - 0.4 * storm))
+		* (0.7 if _compat else 1.0) * (1.0 - (0.35 if _compat else 0.9) * storm))
 	_amb_energy = env.ambient_light_energy
 	env.tonemap_exposure = (0.9 if _compat else 1.0) * lerpf(0.9, 1.0, dayf)
 	# Dunst, Regen und Schnee: kürzere Sicht
 	var hor := Color(0.7, 0.78, 0.88).lerp(Color(0.03, 0.04, 0.07), 1.0 - dayf)
 	hor = hor.lerp(Color(0.55, 0.57, 0.6) * maxf(dayf, 0.06), cloud * 0.7)
 	hor = hor.lerp(Color(0.92, 0.83, 0.66) * maxf(dayf, 0.06), mist * 0.6)   # Morgennebel: hell, warm
+	hor = hor.lerp((Color(0.42, 0.49, 0.53) if _compat else Color(0.27, 0.33, 0.37)) * maxf(dayf, 0.06), storm * 0.85)  # Gewitter: dunkler, bläulicher Regendunst
 	if _compat:
 		hor = hor * 0.75
 	env.fog_light_color = hor
-	env.fog_density = 0.00022 + haze * 0.0045 + rain * 0.002 + snow * 0.002
+	env.fog_density = 0.00022 + haze * 0.0045 + rain * 0.002 + snow * 0.002 + storm * 0.0015
 	env.fog_sun_scatter = (haze * 0.08 + mist * 0.12) * up
 	# Bodennebel über dem Wasser (_build_mist)
 	_mist.visible = mist > 0.0
@@ -480,7 +486,8 @@ func apply() -> void:
 	_mist_mat.set_shader_parameter("sun_color", color * up)
 	_mist_mat.set_shader_parameter("sun_dir", to_sun)
 	# Himmel nur bei Dunst eintrüben (sonst sieht man Wolken, Regenwolken und Abendrot nicht)
-	env.fog_sky_affect = clampf(0.1 + haze * 0.45 + rain * 0.1, 0.0, 1.0)
+	env.fog_sky_affect = clampf(0.1 + haze * 0.45 + rain * 0.1, 0.0, 1.0) * (1.0 - (0.6 if _compat else 0.85) * storm)
+	_storm_rain()
 	_rain.emitting = rain > 0.0
 	var drops := int((900 if _compat else 2500) * clampf(rain * 1.5, 0.3, 1.0))   # Schauer: weniger Tropfen
 	if rain > 0.0 and _rain.amount != drops:
@@ -506,8 +513,9 @@ func apply() -> void:
 	_update_mats()
 
 	# unbeleuchtete Materialien mit dem Licht abdunkeln
-	lum = clampf(lerpf(0.13, 1.0, dayf) * (1.0 - 0.25 * cloud), 0.0, 1.0)
+	lum = clampf(lerpf(0.13, 1.0, dayf) * (1.0 - 0.25 * cloud) * (1.0 - 0.25 * storm), 0.0, 1.0)
 	_drop_mat.albedo_color = Color(0.75 * lum, 0.8 * lum, 0.88 * lum, 0.45)
+	_light_sheets(0.0)
 	_flake_mat.albedo_color = Color(0.95 * lum, 0.96 * lum, lum, 0.9)
 	SpraySheet.set_light(lum)
 	reflect = lerpf(0.12, 1.0, dusk) * (1.0 - 0.3 * cloud)
@@ -517,6 +525,67 @@ func apply() -> void:
 				(pr as ReflectionProbe).intensity = FeaturePart.REFLECT * reflect
 	Spray.set_light(lum)
 	changed.emit()
+
+
+## Zwei Regenvorhänge um die Kamera (Zylinder, rain_sheet.gdshader), nur im Gewitter sichtbar.
+func _build_rain_sheets() -> void:
+	var nz := FastNoiseLite.new()
+	nz.frequency = 0.02
+	var tex := NoiseTexture2D.new()
+	tex.width = 256
+	tex.height = 256
+	tex.seamless = true
+	tex.noise = nz
+	for k in 2:
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = [9.0, 30.0][k]
+		cyl.bottom_radius = cyl.top_radius
+		cyl.height = [36.0, 90.0][k]
+		cyl.cap_top = false
+		cyl.cap_bottom = false
+		cyl.rings = 1
+		cyl.radial_segments = 32
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shaders/rain_sheet.gdshader")
+		m.set_shader_parameter("noise", tex)
+		m.set_shader_parameter("columns", [230.0, 520.0][k])
+		m.set_shader_parameter("streak", [1.5, 3.2][k])
+		m.set_shader_parameter("radius", cyl.top_radius)
+		m.set_shader_parameter("wind", Vector2(STORM_WIND.x, STORM_WIND.z))
+		m.set_shader_parameter("alpha", [0.13, 0.26][k] * (1.0 if _compat else 0.5))
+		m.render_priority = [16, 11][k]                   # über dem (durchsichtigen) Wasser, der nahe zuletzt
+		var mi := MeshInstance3D.new()
+		mi.mesh = cyl
+		mi.material_override = m
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.visible = false
+		add_child(mi)
+		_sheets.append(mi)
+
+
+## Gewitter: Tropfen fallen schräg im Wind und schneller, dazu die Vorhänge; sonst Regen wie immer.
+func _storm_rain() -> void:
+	var on := storm > 0.0
+	for s in _sheets:
+		s.visible = on
+	_rain.direction = Vector3(STORM_WIND.x, -1.0, STORM_WIND.z) if on else Vector3(0.08, -1.0, 0.0)
+	_rain.initial_velocity_min = 17.0 if on else 11.0
+	_rain.initial_velocity_max = 21.0 if on else 13.0
+	_rain.lifetime = 0.75 if on else 1.1
+	_rain.particle_flag_align_y = on
+	(_rain.mesh as BoxMesh).size = Vector3(0.007, 0.38, 0.007) if on and not _compat else Vector3(0.012, 0.45, 0.012)
+	# ganz nahe Tropfen ausblenden, sonst stehen sie als dicke Balken im Bild
+	_drop_mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA if on else BaseMaterial3D.DISTANCE_FADE_DISABLED
+	_drop_mat.distance_fade_min_distance = 1.0
+	_drop_mat.distance_fade_max_distance = 4.0
+
+
+func _light_sheets(f: float) -> void:
+	if storm <= 0.0:
+		return
+	var c := Vector3(0.52, 0.58, 0.63) * lum + Vector3(0.4, 0.45, 0.55) * f
+	for s in _sheets:
+		(s.material_override as ShaderMaterial).set_shader_parameter("tint", c)
 
 
 ## Laub nach Tag im Jahr: ab Ende September gelb/rot, ab November kahl, im April wieder grün.
@@ -538,22 +607,28 @@ func month() -> int:
 	return int(SunCalc._date(year, day)["month"])
 
 
-## Blitz: Himmel und Szene flackern kurz hell auf (Stärke 0..1, nah = 1).
-func flash(strength: float) -> void:
-	_flash = maxf(_flash, strength)
+## Blitz: Himmel und Szene leuchten kurz auf (Stärke 0..1, nah = 1), Wolken am hellsten in Richtung dir (vom
+## Betrachter zum Blitz). Weiche Kurve statt Flackern. Ein schwacher Blitz überschreibt keinen laufenden starken.
+func flash(strength: float, dir := Vector3.UP) -> void:
+	if strength < _flash * StrikeFx.pulse(_flash_t):
+		return
+	_flash = strength
 	_flash_t = 0.0
+	_sky_mat.set_shader_parameter("flash_dir", dir)
 
 
 func _process(delta: float) -> void:
 	if _flash > 0.0:
 		_flash_t += delta
-		var f := _flash * exp(-_flash_t * 9.0) * (0.6 + 0.4 * absf(sin(_flash_t * 55.0)))   # flackert
-		if _flash_t > 0.6:
+		var f := _flash * StrikeFx.pulse(_flash_t)
+		if _flash_t > 1.1:
 			_flash = 0.0
 			f = 0.0
-		_sky_mat.set_shader_parameter("energy", _sky_energy * (1.0 + f * 3.0))
-		env.ambient_light_energy = _amb_energy * (1.0 + f * 6.0)
-		sun.light_energy = _sun_energy + f * 1.5
+		_sky_mat.set_shader_parameter("energy", _sky_energy * (1.0 + f * 0.6))
+		_sky_mat.set_shader_parameter("flash", f)
+		_light_sheets(f)
+		env.ambient_light_energy = _amb_energy * (1.0 + f * (3.5 if _compat else 8.0))
+		sun.light_energy = _sun_energy + f * 0.5
 	_anim_t += delta
 	_sky_mat.set_shader_parameter("t", _anim_t)
 	if _mist.visible:
@@ -567,6 +642,10 @@ func _process(delta: float) -> void:
 	if _rain.emitting or _snow.emitting or _fluff.emitting:
 		var cam := get_viewport().get_camera_3d()
 		if cam:
-			_rain.global_position = cam.global_position + Vector3(0.0, 9.0, 0.0)
+			_rain.global_position = cam.global_position + Vector3(0.0, 9.0, 0.0) - (STORM_WIND * 6.0 if storm > 0.0 else Vector3.ZERO)
+			for s in _sheets:
+				if s.visible:
+					s.global_position = cam.global_position
+					(s.material_override as ShaderMaterial).set_shader_parameter("t", fmod(_anim_t, 600.0))
 			_snow.global_position = cam.global_position + Vector3(0.0, 8.0, 0.0)
 			_fluff.global_position = cam.global_position + Vector3(0.0, 2.0, 0.0)

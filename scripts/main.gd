@@ -29,6 +29,7 @@ extends Node3D
 ##   --hour=H --day=T  Uhrzeit (deutsche Zeit) und Tag im Jahr
 ##   --plane=S[,nah|weit[,start|landung]] Test: sofort ein Jet, S m vor dem See (negativ) bzw. danach; nah = tief über dem See
 ##   --pike-at=SEK     Test: zu dieser Zeit springt der Hecht knapp vor dem Fahrer (Erfolg "fisch")
+##   --blitz-at=S[,DIST[,GRAD]]  Test (mit --scenario=gewitter): Blitz schlägt DIST m voraus ein (Standard 20), GRAD zur Seite
 ##   --sup-at=SEK      Test: ein SUP aus der Seemitte kommt herüber, das rote Boot vertreibt ihn
 ##   --drop-at=S[,x,y,z|,boot]  Test: Fahrer zu dieser Zeit in die Luft setzen (Standard: über den Startsteg, Erfolg "steg";
 ##                     boot = über das rote Boot am Liegeplatz, Erfolg "boot")
@@ -175,6 +176,7 @@ var _view_arg := PackedFloat32Array()
 var _lane_arg := NAN
 var _crash_at := -1.0          # Test: Sturz zu dieser Zeit auslösen
 var _pike_at := -1.0           # Test: Hecht springt zu dieser Zeit knapp vor dem Fahrer
+var _blitz_at := PackedFloat64Array()   # Test: Zeit, Abstand, Winkel (Storm.strike_ahead)
 var _sup_at := -1.0            # Test: ein SUP aus der Seemitte kommt zu dieser Zeit herüber
 var _drop_at := -1.0           # Test: Fahrer zu dieser Zeit an _drop_pos in die Luft setzen
 var _drop_pos := Vector3.INF   # Test: wohin (INF = über den Startsteg)
@@ -1089,6 +1091,7 @@ func _apply_quality(q: int) -> void:
 	q = clampi(q, 0, 2)
 	Spray.set_quality(q)
 	SpraySheet.set_quality(q)
+	StrikeFx.quality = q
 	var vp := get_viewport()
 	vp.scaling_3d_scale = [0.6, 0.8, 1.0][q]
 	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_DISABLED, _msaa_default][q]
@@ -1327,6 +1330,11 @@ func _physics_process(delta: float) -> void:
 	if _crash_at > 0.0 and _elapsed >= _crash_at:
 		_crash_at = -1.0
 		rider.crash("Teststurz")
+	if not _blitz_at.is_empty():
+		storm.auto = false
+	if not _blitz_at.is_empty() and _elapsed >= _blitz_at[0]:
+		storm.strike_ahead(_blitz_at[1] if _blitz_at.size() > 1 else 20.0, deg_to_rad(_blitz_at[2]) if _blitz_at.size() > 2 else 0.0)
+		_blitz_at = PackedFloat64Array()
 	if _pike_at > 0.0 and _elapsed >= _pike_at:
 		_pike_at = -1.0
 		ambient.pike_now()
@@ -2161,6 +2169,8 @@ func _parse_args() -> void:
 				_drop_pos = Vector3.ZERO
 			elif v.size() >= 4:
 				_drop_pos = Vector3(v[1], v[2], v[3])
+		elif arg.begins_with("--blitz-at="):
+			_blitz_at = arg.substr(11).split_floats(",")
 		elif arg.begins_with("--pike-at="):
 			_pike_at = arg.substr(10).to_float()
 		elif arg.begins_with("--erfolg="):

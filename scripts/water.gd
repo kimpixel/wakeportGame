@@ -25,6 +25,14 @@ const BOAT_K := 1.25
 const BOAT_AMP := 0.32
 const BOAT_DECAY := 0.25
 const BOAT_LIFE := 8.0
+# Welle eines Blitzeinschlags: nur sichtbar (visible_height_at), nicht in height_at – gleiche Formel im Shader
+const STRIKE_SPEED := 5.0
+const STRIKE_WIDTH := 1.9
+const STRIKE_K := 1.15
+const STRIKE_DECAY := 0.3
+const STRIKE_LIFE := 7.0
+const STRIKE_RINGS := [0.5, 0.36, 0.24]   # m Höhe der drei Wellen, die nacheinander loslaufen
+const STRIKE_GAP := 1.0                  # s dazwischen
 
 var sim_time := 0.0
 
@@ -49,6 +57,9 @@ var _boat_next := 0
 var _pool_points := PackedVector4Array()
 var _pool_next := 0
 var _no_boat := PackedVector4Array()
+var _strikes := PackedVector4Array([Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4.ZERO])   # Blitzeinschläge (strike)
+var _strike_next := 0
+var _strike_count := 0
 var _boat_timer := 0.0
 const PATCH_SIZE := 160.0          # feines Gitter rund um den Fahrer
 const LAKE_RECT := Rect2(-490.0, -635.0, 595.0, 720.0)   # ganzer See in Spielkoordinaten
@@ -90,6 +101,7 @@ func _ready() -> void:
 	_coarse_material.set_shader_parameter("hole_half", PATCH_SIZE * 0.5 - 1.0)
 	_pool_material = _make_material(compat)
 	_pool_material.set_shader_parameter("boat_points", _no_boat)
+	_pool_material.set_shader_parameter("strike_waves", false)
 	set_color(1)
 
 	# Feines Gitter (Wellen + Heckwelle), folgt dem Fahrer in ganzen Gitterschritten.
@@ -189,6 +201,26 @@ func impact(pos: Vector3, strength: float) -> void:
 	_add_point(pos, strength)
 
 
+## Blitzeinschlag: Kreiswellen, leuchtender Ring und Schaumteppich. Nur gezeichnet: height_at bleibt, die Physik merkt
+## nichts; Fahrer, Bojen, SUPs und Boote heben sich sichtbar mit (visible_height_at).
+func strike(pos: Vector3, strength: float) -> void:
+	_strikes[_strike_next] = Vector4(pos.x, pos.z, sim_time, strength)
+	_strike_next = (_strike_next + 1) % _strikes.size()
+
+
+func _update_strikes() -> void:
+	var n := 0
+	for i in _strikes.size():
+		if _strikes[i].w > 0.0 and sim_time - _strikes[i].z < 10.0:
+			n = i + 1
+	if n == 0 and _strike_count == 0:
+		return
+	_strike_count = n
+	for m: ShaderMaterial in [_material, _coarse_material, _pool_material]:
+		m.set_shader_parameter("strike_count", n)
+		m.set_shader_parameter("strikes", _strikes)
+
+
 ## Neue Kreiswelle: im Pool-Becken in dessen eigene Liste, sonst in die des Sees.
 func _add_point(pos: Vector3, strength: float) -> void:
 	if pool_level(pos.x, pos.z) > FeaturePart.NONE:
@@ -248,6 +280,38 @@ func height_at(x: float, z: float, min_age := 0.0) -> float:
 	return h
 
 
+## Wasserhöhe, wie man sie sieht: height_at plus Wellen der Blitzeinschläge. Nur für die Optik (Lage von Figuren,
+## Bojen, Gischt), nie für Fahrphysik oder Wertung.
+func visible_height_at(x: float, z: float) -> float:
+	return height_at(x, z) + strike_wave(x, z)
+
+
+## Wellen der Blitzeinschläge an (x, z), 0 ohne Gewitter und im Pool-Becken.
+func strike_wave(x: float, z: float) -> float:
+	if _strike_count == 0 or pool_level(x, z) > FeaturePart.NONE:
+		return 0.0
+	var h := 0.0
+	for s: Vector4 in _strikes:
+		var age := sim_time - s.z
+		if s.w <= 0.0 or age < 0.0 or age > STRIKE_LIFE + 2.0 * STRIKE_GAP:
+			continue
+		var r := sqrt((x - s.x) * (x - s.x) + (z - s.y) * (z - s.y))
+		for k in 3:
+			h += strike_ring(r, age - k * STRIKE_GAP, s.w * float(STRIKE_RINGS[k]))
+	return h
+
+
+static func strike_ring(r: float, age: float, strength: float) -> float:
+	if age < 0.0 or age > STRIKE_LIFE:
+		return 0.0
+	var front := STRIKE_SPEED * age
+	var d := r - front
+	var env := exp(-d * d / (STRIKE_WIDTH * STRIKE_WIDTH))
+	var decay := (1.0 - exp(-age * 5.0)) * exp(-age * STRIKE_DECAY) / sqrt(1.0 + 0.12 * front) \
+		* (1.0 - smoothstep(STRIKE_LIFE - 2.0, STRIKE_LIFE, age))
+	return strength * env * decay * cos(d * STRIKE_K)
+
+
 ## Summe der Kreiswellen (Heckwelle, Aufprall) an (x, z).
 func _rings(points: PackedVector4Array, x: float, z: float, min_age: float) -> float:
 	var h := 0.0
@@ -302,6 +366,7 @@ func _process(_delta: float) -> void:
 	for m: ShaderMaterial in [_material, _coarse_material, _pool_material]:
 		m.set_shader_parameter("sim_time", sim_time)
 		m.set_shader_parameter("hole_center", hole)
+	_update_strikes()
 	_material.set_shader_parameter("wake_points", _points)
 	_material.set_shader_parameter("boat_points", _boat_points)
 	_pool_material.set_shader_parameter("wake_points", _pool_points)

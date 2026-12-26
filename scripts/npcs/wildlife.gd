@@ -164,7 +164,7 @@ func _move_grebes(delta: float) -> void:
 					_grebe_surface(g, at)
 		g["at"] = at
 		var n: Node3D = g["node"]
-		var y := water.height_at(at.x, at.y) if water else 0.0
+		var y := water.visible_height_at(at.x, at.y) if water else 0.0
 		n.global_position = Vector3(at.x, y - 0.04, at.y)
 
 
@@ -240,7 +240,7 @@ func _ring(at: Vector2) -> void:
 	mi.material_override = mat
 	mi.top_level = true
 	add_child(mi)
-	var y := water.height_at(at.x, at.y) if water else 0.0
+	var y := water.visible_height_at(at.x, at.y) if water else 0.0
 	mi.global_position = Vector3(at.x, y + 0.01, at.y)
 	mi.scale = Vector3(1, 0.15, 1)
 	var tw := create_tween()
@@ -333,7 +333,7 @@ func _move_swans(delta: float) -> void:
 		var off: Vector2 = s["offset"]
 		var bob := sin(_t * 1.1 + off.y * 2.0) * 0.08
 		var p := Vector3(_swan_at.x, 0.0, _swan_at.y) + side * off.x * lerpf(1.0, 1.2, heart) + fwd * (off.y + bob)
-		p.y = water.height_at(p.x, p.z) - 0.05 if water else 0.0
+		p.y = water.visible_height_at(p.x, p.z) - 0.05 if water else 0.0
 		n.global_position = p
 		var y := yaw
 		if not s["cygnet"]:
