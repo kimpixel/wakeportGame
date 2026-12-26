@@ -81,6 +81,15 @@ msgstr "Bomba"
 msgid "Aus der Luft ins Becken des 6-Stair Pools gestürzt. Platsch!"
 msgstr "Caíste desde el aire en la piscina del 6-Stair Pool. ¡Chof!"
 
+msgid "Pfeile: laufen     Finger ziehen: umsehen     Menü oben links: zurück zur Startseite"
+msgstr "Flechas: andar     Arrastrar el dedo: mirar     Menú arriba a la izquierda: volver al inicio"
+
+msgid "Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite"
+msgstr "Flechas / WASD: andar     Mayús: correr     Espacio: saltar     Ratón (clic): mirar     R: volver al punto de partida     Tab: pantalla de inicio"
+
+msgid "Weiter geht es hier noch nicht."
+msgstr "Por aquí todavía no se puede seguir."
+
 msgid "Zeitung"
 msgstr "Periódico"
 
@@ -627,6 +636,9 @@ msgstr "Árbol caducifolio"
 
 msgid "Kiefer"
 msgstr "Pino"
+
+msgid "Großer Busch"
+msgstr "Arbusto grande"
 
 msgid "Seil aus der Hand gerissen!"
 msgstr "¡La cuerda se te escapó de las manos!"
@@ -2122,6 +2134,12 @@ msgstr "MODO DE JUEGO"
 msgid "COMMUNITY CHALLENGE"
 msgstr "COMMUNITY CHALLENGE"
 
+msgid "AN LAND"
+msgstr "EN TIERRA"
+
+msgid "Strand erkunden"
+msgstr "Explorar la playa"
+
 msgid "SZENARIO"
 msgstr "ESCENARIO"
 
@@ -2154,6 +2172,12 @@ msgstr "Gratis y open source – invítame a un café"
 
 msgid "CHALLENGE STARTEN"
 msgstr "EMPEZAR CHALLENGE"
+
+msgid "STRAND ERKUNDEN"
+msgstr "EXPLORAR LA PLAYA"
+
+msgid "Zu Fuß über den ganzen Strand: Shop und Terrasse, Grillhütte, die Starthütten und Stege beider Terminals. Der Strand wird noch ausgebaut."
+msgstr "A pie por toda la playa: tienda y terraza, caseta de barbacoa, las casetas de salida y los muelles de ambos terminales. La playa se seguirá ampliando."
 
 msgid "Bestwert: %s"
 msgstr "Récord: %s"
@@ -2218,8 +2242,17 @@ msgstr "Goofy"
 msgid "HELM"
 msgstr "CASCO"
 
+msgid "BINDUNG"
+msgstr "FIJACIONES"
+
 msgid "WESTE"
 msgstr "CHALECO"
+
+msgid "HOSE"
+msgstr "PANTALÓN"
+
+msgid "OBERTEIL"
+msgstr "PARTE DE ARRIBA"
 
 msgid "WETTER   (von Hand, bis zum Neustart; Szenario auf der Startseite)"
 msgstr "TIEMPO   (manual, hasta reiniciar; escenario en el inicio)"
@@ -2484,41 +2517,80 @@ msgstr "En el setup: %s"
 msgid "Gelb / Grün"
 msgstr "Amarillo / Verde"
 
-msgid "Weiß / Schwarz"
-msgstr "Blanco / Negro"
+msgid "Rennstreifen"
+msgstr "Franjas de carreras"
 
-msgid "Blau"
-msgstr "Azul"
+msgid "Welle"
+msgstr "Ola"
 
-msgid "Orange"
-msgstr "Naranja"
+msgid "Roter Hecht"
+msgstr "Lucio rojo"
 
-msgid "Schwarz glänzend"
-msgstr "Negro brillante"
+msgid "Höhenlinien"
+msgstr "Curvas de nivel"
 
-msgid "Pink / Türkis"
-msgstr "Rosa / Turquesa"
+msgid "Farbkleckse"
+msgstr "Manchas de pintura"
 
-msgid "Oliv"
-msgstr "Oliva"
+msgid "Camouflage"
+msgstr "Camuflaje"
 
-msgid "Rot"
-msgstr "Rojo"
+msgid "Schwarz matt"
+msgstr "Negro mate"
 
-msgid "Grün"
-msgstr "Verde"
-
-msgid "Gelb"
-msgstr "Amarillo"
-
-msgid "Lila"
-msgstr "Lila"
+msgid "Passend zum Brett"
+msgstr "A juego con la tabla"
 
 msgid "Schwarz"
 msgstr "Negro"
 
+msgid "Salbei"
+msgstr "Salvia"
+
+msgid "Zweifarbig"
+msgstr "Bicolor"
+
+msgid "Grau gerippt"
+msgstr "Gris acanalado"
+
+msgid "Petrol"
+msgstr "Petróleo"
+
+msgid "Raute"
+msgstr "Rombos"
+
+msgid "Orange"
+msgstr "Naranja"
+
 msgid "Weiß"
 msgstr "Blanco"
+
+msgid "Sticker"
+msgstr "Pegatinas"
+
+msgid "Boardshorts"
+msgstr "Bañador"
+
+msgid "Boardshorts schwarz"
+msgstr "Bañador negro"
+
+msgid "Lange Hose"
+msgstr "Pantalón largo"
+
+msgid "Neopren"
+msgstr "Neopreno"
+
+msgid "Nur Weste"
+msgstr "Solo chaleco"
+
+msgid "T-Shirt schwarz"
+msgstr "Camiseta negra"
+
+msgid "T-Shirt weiß"
+msgstr "Camiseta blanca"
+
+msgid "Hoodie"
+msgstr "Sudadera"
 
 msgid "Gespeichert – du stehst jetzt als „%s“ in der Rangliste."
 msgstr "Guardado – ahora apareces en el ranking como «%s»."
@@ -2558,6 +2630,9 @@ msgstr "DRIFT"
 
 msgid "SPRUNG"
 msgstr "SALTO"
+
+msgid "RENNEN"
+msgstr "CORRER"
 
 msgid "SCHWIMMEN"
 msgstr "NADAR"

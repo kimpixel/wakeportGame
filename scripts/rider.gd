@@ -236,7 +236,7 @@ static var NOLLI_ANG := 1.05         # rad: Nolli – Brett kippt um die Nose, T
 const NOLLI_PELVIS := 0.35      # so viel vom Anheben der Brettmitte macht das Becken mit (Rest: Knie ran)
 const DOCK_RALEY_PHASE := 0.6   # Raley Start: so lange (Anteil der Flugzeit) bleibt das Brett quer, dann dreht es zur Landung ein
 
-const START_POS := Vector3(1.7, Lake.DOCK_Y, -10.0)   # auf dem Startsteg vor der T2-Hütte
+const START_POS := Vector3(1.7, Lake.DOCK_Y, -9.1)   # auf dem Startsteg vor der T2-Hütte
 
 var water: Water
 var features: FeatureSet
@@ -264,13 +264,21 @@ var trick_bonus := 1.0          # Profi-Bonus (Hilfen aus)
 var goofy := false              # Stance: Goofy = rechter Fuß vorne
 var start_yaw := 0.0
 var dock_rect := Rect2(Lake.DOCK_MIN, Lake.DOCK_MAX - Lake.DOCK_MIN)
+var dock_run := 0.0          # Sprung-Start: so weit (m) schießt man beim Losreißen über die Stegkante hinaus, siehe Lake.DOCK_RUN
 var mast_b := Vector3(0.0, 0.0, Lake.MAST_B_Z)
-var vest_color := Color(1.0, 0.45, 0.05)
+var vest_color := Color(1.0, 0.45, 0.05)   # andere Figuren (NPC): T-Shirt in dieser Farbe
+var vest_design := 8            # Westen-Design (RiderLook.VEST_DESIGNS)
 ## Realistisches Modell (MakeHuman, siehe tools/character). Leer = einfache Klötzchen-Figur.
 var model_path := "res://assets/characters/rider.glb"
 var shirt_color := Color(0.22, 0.24, 0.28)
 var shorts_color := Color(0.15, 0.35, 0.7)
+var pants := 0                  # Hose (GameSettings.PANTS, siehe RiderLook)
+var top := 0                    # Oberteil (GameSettings.TOPS, RiderLook.TOPS): 0 nur Weste
+var _look := RiderLook.new()    # Kleidung anziehen, Stoff-Shader (Fahrtwind, Schwerkraft)
+var _cloth_vel := Vector3.ZERO  # Geschwindigkeit im letzten Bild (Beschleunigung für den Stoff)
+var _cloth_acc := Vector3.ZERO  # geglättet
 var board_design := 0             # Brett aus der BoardLibrary
+var boots := 0                    # Bindung (Wakeboard.BOOTS)
 var helmet_design := 0            # Helm aus Helmet.DESIGNS
 var is_npc := false
 ## Test/Demo: Autopilot hält diese seitliche Spur (Meter neben dem Seil) und fährt Features direkt an
@@ -453,7 +461,7 @@ func _ready() -> void:
 	_board_pivot.position = Vector3(0.0, BOARD_Y, 0.0)
 	add_child(_board_pivot)
 	# Twin-Tip-Board mit Bindungsschuhen (scripts/wakeboard.gd)
-	_board_pivot.add_child(BoardLibrary.make(board_design))
+	_board_pivot.add_child(BoardLibrary.make(board_design, boots))
 
 	# Fahrer steht seitlich auf dem Brett: Schultern entlang der Brettachse, Brust zeigt nach +X
 	_body_pivot = Node3D.new()
@@ -874,6 +882,8 @@ func in_dock(x: float, z: float) -> bool:
 
 
 func _in_dock(x: float, z: float) -> bool:
+	if _yanked and dock_rect.grow_side(SIDE_TOP, dock_run).has_point(Vector2(x, z)):
+		return true
 	return dock_rect.has_point(Vector2(x, z))
 
 
@@ -1115,7 +1125,7 @@ func _swim(delta: float) -> void:
 		pos = cable.transform * l
 		pos.y = water.height_at(pos.x, pos.z)
 		# Carrier steht schon fast eine Seillänge voraus: das Seil spannt gleich nach dem Anfahren
-		var h := Lake.CABLE_Y - CableSystem.CARRIER_HANG - HANDLE_HEIGHT     # Seilzug rechnet ab Griffhöhe
+		var h := cable.cable_y(l.z) - CableSystem.CARRIER_HANG - HANDLE_HEIGHT     # Seilzug rechnet ab Griffhöhe
 		cable.hold_ahead(l.z, maxf(sqrt(maxf(rope_length * rope_length - h * h, 0.0)) - SKIP_SLACK, 0.0))
 		_free_handle = pos
 		_grab()
@@ -2696,6 +2706,7 @@ func _process(delta: float) -> void:
 			else _lean_roll * (0.35 + 0.45 * _edge_vis) * (1.0 - 0.85 * _release_vis))
 	if _rig:
 		_flex_boots()
+		_step_cloth(delta)
 
 	# Griff, Arme, Seil
 	var anchor := cable.get_anchor_visual()
@@ -2973,38 +2984,33 @@ func _load_model() -> void:
 	_ragdoll.splashed.connect(_body_splash)
 	_ragdoll.hit_feature.connect(func(_at: Vector3, s: float) -> void: body_hit.emit(s))
 	_body_pivot.visible = false
-	_tint_clothes(_human)
-	# Helm am Kopf-Knochen (die Impact-Weste ist das eng anliegende Oberteil, siehe _tint_clothes)
+	_dress()
+	# Helm am Kopf-Knochen
 	_helmet = Helmet.new(helmet_design)
 	_attach_node("head", _helmet)
 
 
-## Kleidung einfärben: T-Shirt als Rashguard, Hose als Boardshorts.
-func _tint_clothes(n: Node) -> void:
-	if n is MeshInstance3D:
-		var mi := n as MeshInstance3D
-		var lname := String(mi.name).to_lower()
-		var tint := Color.WHITE
-		if "shirt" in lname or "top" in lname:
-			tint = vest_color.lerp(Color.BLACK, 0.25)     # Oberteil = Impact-Weste
-		elif "pants" in lname or "shorts" in lname:
-			tint = shorts_color
-		# Impact-Weste (aus dem Charakter-Skript): Aufdruck als Sticker-Collage per Shader
-		for si in mi.mesh.get_surface_count():
-			var sm := mi.mesh.surface_get_material(si)
-			if sm and sm.resource_name.begins_with("vest_print"):
-				var vm := ShaderMaterial.new()
-				vm.shader = load("res://shaders/vest.gdshader")
-				mi.set_surface_override_material(si, vm)
-		if tint != Color.WHITE:
-			for si in mi.mesh.get_surface_count():
-				var m := mi.get_active_material(si)
-				if m is StandardMaterial3D:
-					var d := (m as StandardMaterial3D).duplicate() as StandardMaterial3D
-					d.albedo_color = tint
-					mi.set_surface_override_material(si, d)
-	for c in n.get_children():
-		_tint_clothes(c)
+## Kleidung anziehen (Weste, Hose, Oberteil; andere Figuren: T-Shirt und Hose eingefärbt), siehe RiderLook.
+func _dress() -> void:
+	_look.vest_color = vest_color
+	_look.vest = vest_design
+	_look.shorts_color = shorts_color
+	_look.pants = pants
+	_look.top = top
+	_look.hide_feet = true           # Füße stecken in den Bindungen
+	_look.dress(_human)
+
+
+## Stoff je Bild: Fahrtwind = eigene Geschwindigkeit (kein Wetter-Wind), Beschleunigung geglättet
+## (Absprung drückt den Stoff herunter, im Flug schwebt er), Körperachsen aus dem Skelett.
+func _step_cloth(delta: float) -> void:
+	if not _look.has_cloth() or delta <= 0.0:
+		return
+	var acc := (vel - _cloth_vel) / delta
+	_cloth_vel = vel
+	_cloth_acc = _cloth_acc.lerp(acc.limit_length(40.0), minf(delta * 6.0, 1.0))
+	var axes := RiderLook.body_axes(_rig.skeleton)
+	_look.update_cloth(-vel, _cloth_acc, axes[0], axes[1])
 
 
 ## Hängt einen Knoten an einen Knochen; der Knoten ist in Skelett-Achsen der Ruhepose gebaut
@@ -3713,14 +3719,24 @@ func _apply_backroll_clip(w: float, bar_axis: Vector3) -> Vector3:
 
 ## Brett-Design wechseln (Einstellungen).
 func set_board(id: int) -> void:
-	if id == board_design and _board_pivot and _board_pivot.get_child_count() > 0:
+	_rebuild_board(id, boots)
+
+
+## Bindung wechseln (Einstellungen, Wakeboard.BOOTS).
+func set_boots(id: int) -> void:
+	_rebuild_board(board_design, id)
+
+
+func _rebuild_board(id: int, boot: int) -> void:
+	if id == board_design and boot == boots and _board_pivot and _board_pivot.get_child_count() > 0:
 		return
 	board_design = id
+	boots = boot
 	if _board_pivot == null:
 		return
 	for c in _board_pivot.get_children():
 		c.queue_free()
-	var b := BoardLibrary.make(id)
+	var b := BoardLibrary.make(id, boot)
 	_board_pivot.add_child(b)
 	_board_pivot.move_child(b, 0)
 
@@ -3740,13 +3756,31 @@ func set_helmet(id: int) -> void:
 	parent.add_child(_helmet)
 
 
-## Westenfarbe wechseln (Einstellungen).
-func set_vest(c: Color) -> void:
-	if c == vest_color:
+## Hose wechseln (Einstellungen, GameSettings.PANTS).
+func set_pants(id: int) -> void:
+	if id == pants:
 		return
-	vest_color = c
+	pants = id
 	if _human:
-		_tint_clothes(_human)
+		_dress()
+
+
+## Oberteil wechseln (Einstellungen, GameSettings.TOPS).
+func set_top(id: int) -> void:
+	if id == top:
+		return
+	top = id
+	if _human:
+		_dress()
+
+
+## Weste wechseln (Einstellungen): Farbe, sticker = Sticker-Collage auf dieser Grundfarbe.
+func set_vest(id: int) -> void:
+	if id == vest_design:
+		return
+	vest_design = id
+	if _human:
+		_dress()
 
 
 ## Bindungsschäfte knicken mit den Schienbeinen (links = vorderer Fuß, rechts = hinterer).

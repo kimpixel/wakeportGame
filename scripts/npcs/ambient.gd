@@ -78,6 +78,10 @@ func build() -> void:
 	var models := ["res://assets/characters/guest_m.glb", "res://assets/characters/guest_f.glb"]
 	var i := 0
 	for spot: Dictionary in beach.waiting_spots:
+		# erster Platz (T2-Startsteg, stehend): KI-Figur „Peacock“ mit fertigen Clips
+		if i == 0 and spot["kind"] == "wait_stand" and _build_peacock(spot):
+			i += 1
+			continue
 		var w := Person.new()
 		w.kind = spot["kind"]
 		w.board_design = 1 + i % (BoardLibrary.count() - 1)
@@ -92,6 +96,23 @@ func build() -> void:
 	_build_sups()
 	_build_pike()
 	_build_insects()
+
+
+## Wartender Fahrer als ClipFigure (Animations-Clips statt IK-Posen); jubelt bei großen Tricks des Spielers.
+func _build_peacock(spot: Dictionary) -> bool:
+	var p := ClipFigure.new()
+	p.board_design = 2
+	add_child(p)
+	p.global_position = spot["pos"]
+	var f: Vector3 = spot["face"]
+	p.rotation.y = atan2(f.x, f.z)
+	if not p.setup():
+		p.queue_free()
+		return false
+	if player and player.has_signal("trick_landed"):
+		player.trick_landed.connect(p.on_trick)
+	print("PEACOCK am Steg ", p.global_position, " skala ", p.debug_size())
+	return true
 
 
 ## Jahreszeit und Wetter anwenden (bei jedem Weather.changed): Hecht und SUPs.
@@ -171,6 +192,8 @@ func set_watch(t2_rider: Node3D, t1_rider: Node3D) -> void:
 	for c in get_children():
 		if c is Person and (c as Person).kind.begins_with("wait"):
 			(c as Person).watch = player
+		elif c is ClipFigure:
+			(c as ClipFigure).watch = player
 
 
 # ---------------------------------------------------------------- SUP

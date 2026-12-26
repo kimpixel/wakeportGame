@@ -1,0 +1,60 @@
+{
+  "items": [
+    {
+      "model": "mast_t1",
+      "x": 31.3,
+      "z": 6.305,
+      "y": 1.17,
+      "rot": -0.895,
+      "scale": 1.0,
+      "far_model": "mast_t1_fern",
+      "note": "Mastlage fest (T1 Geodaten, T2 Lake.MAST_T2). Seilhöhe am Mast = y + 10 = 11.17; steht laut Nutzer höher auf dem Gelände, Seil folgt; Masthöhe 6,5 m aus Fotos geschätzt"
+    },
+    {
+      "model": "mast_rolle",
+      "x": 31.3,
+      "z": 6.305,
+      "y": 11.17,
+      "rot": -0.895,
+      "scale": 1.0,
+      "note": "dreht sich um die eigene x-Achse; Seilstränge bei y ± 0.18, x = 0"
+    },
+    {
+      "model": "ankerblock_t1",
+      "x": 33.48,
+      "z": 14.42,
+      "y": 4.407,
+      "rot": -0.895,
+      "scale": 1.0,
+      "note": "Betonblock der Stützseile, direkt am Zaun links neben der Terrasse (Foto); ersetzt die Kiste im Shop-Modell. Seile im Mast-Modell enden genau hier, nicht verschieben"
+    },
+    {
+      "model": "mast_t2",
+      "x": 3.25,
+      "z": 1.4,
+      "y": 0.0,
+      "rot": 0.796,
+      "scale": 1.0,
+      "far_model": "mast_t2_fern",
+      "note": "Mastlage fest (T1 Geodaten, T2 Lake.MAST_T2). Seilhöhe am Mast = y + 10 = 10.00"
+    },
+    {
+      "model": "mast_rolle",
+      "x": 3.25,
+      "z": 1.4,
+      "y": 10.0,
+      "rot": 0.796,
+      "scale": 1.0,
+      "note": "dreht sich um die eigene x-Achse; Seilstränge bei y ± 0.18, x = 0"
+    },
+    {
+      "model": "ankerblock_t2",
+      "x": 3.2,
+      "z": 10.53,
+      "y": 2.15,
+      "rot": 0.795,
+      "scale": 1.0,
+      "note": "Betonblock der Stützseile; Lage aus dem Google-Luftbild. Seile im Mast-Modell enden genau hier, nicht verschieben"
+    }
+  ]
+}

@@ -81,6 +81,15 @@ msgstr "Bomba"
 msgid "Aus der Luft ins Becken des 6-Stair Pools gestürzt. Platsch!"
 msgstr "Caiu do ar na piscina do 6-Stair Pool. Tchibum!"
 
+msgid "Pfeile: laufen     Finger ziehen: umsehen     Menü oben links: zurück zur Startseite"
+msgstr "Setas: andar     Arrastar o dedo: olhar em volta     Menu no canto superior esquerdo: voltar à tela inicial"
+
+msgid "Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite"
+msgstr "Setas / WASD: andar     Shift: correr     Espaço: pular     Mouse (clique): olhar em volta     R: voltar ao começo     Tab: tela inicial"
+
+msgid "Weiter geht es hier noch nicht."
+msgstr "Ainda não dá para ir mais longe por aqui."
+
 msgid "Zeitung"
 msgstr "Jornal"
 
@@ -627,6 +636,9 @@ msgstr "Árvore caducifólia"
 
 msgid "Kiefer"
 msgstr "Pinheiro"
+
+msgid "Großer Busch"
+msgstr "Arbusto grande"
 
 msgid "Seil aus der Hand gerissen!"
 msgstr "Cabo arrancado das mãos!"
@@ -2122,6 +2134,12 @@ msgstr "MODO DE JOGO"
 msgid "COMMUNITY CHALLENGE"
 msgstr "COMMUNITY CHALLENGE"
 
+msgid "AN LAND"
+msgstr "EM TERRA"
+
+msgid "Strand erkunden"
+msgstr "Explorar a praia"
+
 msgid "SZENARIO"
 msgstr "CENÁRIO"
 
@@ -2154,6 +2172,12 @@ msgstr "Grátis e open source – me pague um café"
 
 msgid "CHALLENGE STARTEN"
 msgstr "INICIAR CHALLENGE"
+
+msgid "STRAND ERKUNDEN"
+msgstr "EXPLORAR A PRAIA"
+
+msgid "Zu Fuß über den ganzen Strand: Shop und Terrasse, Grillhütte, die Starthütten und Stege beider Terminals. Der Strand wird noch ausgebaut."
+msgstr "A pé por toda a praia: loja e terraço, cabana de churrasco, as cabanas de largada e os píeres dos dois terminais. A praia ainda está sendo ampliada."
 
 msgid "Bestwert: %s"
 msgstr "Recorde: %s"
@@ -2218,8 +2242,17 @@ msgstr "Goofy"
 msgid "HELM"
 msgstr "CAPACETE"
 
+msgid "BINDUNG"
+msgstr "BOTAS"
+
 msgid "WESTE"
 msgstr "COLETE"
+
+msgid "HOSE"
+msgstr "CALÇA"
+
+msgid "OBERTEIL"
+msgstr "PARTE DE CIMA"
 
 msgid "WETTER   (von Hand, bis zum Neustart; Szenario auf der Startseite)"
 msgstr "TEMPO   (manual, até reiniciar; cenário na tela inicial)"
@@ -2484,41 +2517,80 @@ msgstr "No setup: %s"
 msgid "Gelb / Grün"
 msgstr "Amarelo / Verde"
 
-msgid "Weiß / Schwarz"
-msgstr "Branco / Preto"
+msgid "Rennstreifen"
+msgstr "Faixas de corrida"
 
-msgid "Blau"
-msgstr "Azul"
+msgid "Welle"
+msgstr "Onda"
 
-msgid "Orange"
-msgstr "Laranja"
+msgid "Roter Hecht"
+msgstr "Lúcio vermelho"
 
-msgid "Schwarz glänzend"
-msgstr "Preto brilhante"
+msgid "Höhenlinien"
+msgstr "Curvas de nível"
 
-msgid "Pink / Türkis"
-msgstr "Rosa / Turquesa"
+msgid "Farbkleckse"
+msgstr "Respingos de tinta"
 
-msgid "Oliv"
-msgstr "Oliva"
+msgid "Camouflage"
+msgstr "Camuflagem"
 
-msgid "Rot"
-msgstr "Vermelho"
+msgid "Schwarz matt"
+msgstr "Preto fosco"
 
-msgid "Grün"
-msgstr "Verde"
-
-msgid "Gelb"
-msgstr "Amarelo"
-
-msgid "Lila"
-msgstr "Roxo"
+msgid "Passend zum Brett"
+msgstr "Combinando com a prancha"
 
 msgid "Schwarz"
 msgstr "Preto"
 
+msgid "Salbei"
+msgstr "Sálvia"
+
+msgid "Zweifarbig"
+msgstr "Duas cores"
+
+msgid "Grau gerippt"
+msgstr "Cinza canelado"
+
+msgid "Petrol"
+msgstr "Petróleo"
+
+msgid "Raute"
+msgstr "Losangos"
+
+msgid "Orange"
+msgstr "Laranja"
+
 msgid "Weiß"
 msgstr "Branco"
+
+msgid "Sticker"
+msgstr "Adesivos"
+
+msgid "Boardshorts"
+msgstr "Bermuda"
+
+msgid "Boardshorts schwarz"
+msgstr "Bermuda preta"
+
+msgid "Lange Hose"
+msgstr "Calça comprida"
+
+msgid "Neopren"
+msgstr "Neoprene"
+
+msgid "Nur Weste"
+msgstr "Só colete"
+
+msgid "T-Shirt schwarz"
+msgstr "Camiseta preta"
+
+msgid "T-Shirt weiß"
+msgstr "Camiseta branca"
+
+msgid "Hoodie"
+msgstr "Moletom"
 
 msgid "Gespeichert – du stehst jetzt als „%s“ in der Rangliste."
 msgstr "Salvo – agora você aparece no ranking como “%s”."
@@ -2558,6 +2630,9 @@ msgstr "DRIFT"
 
 msgid "SPRUNG"
 msgstr "PULO"
+
+msgid "RENNEN"
+msgstr "CORRER"
 
 msgid "SCHWIMMEN"
 msgstr "NADAR"

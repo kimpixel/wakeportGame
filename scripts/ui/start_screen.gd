@@ -28,9 +28,12 @@ const ROPE_MAX := 22.0
 const SPEED_MIN := 16.0          # km/h Anlagen-Tempo
 const SPEED_MAX := 40.0
 const KOFI_URL := "https://ko-fi.com/kimpixel"   # Unterstützen (auch in .github/FUNDING.yml und README)
-## Namen in der Auswahl (Reihenfolge wie Helmet.DESIGNS bzw. GameSettings.VESTS; fehlt einer: Nummer)
-const HELMET_NAMES := ["Gelb / Grün", "Weiß / Schwarz", "Blau", "Orange", "Schwarz glänzend", "Pink / Türkis", "Oliv"]  # i18n
-const VEST_NAMES := ["Orange", "Rot", "Blau", "Grün", "Gelb", "Lila", "Schwarz", "Weiß"]  # i18n
+## Namen in der Auswahl (Reihenfolge wie Helmet.DESIGNS bzw. RiderLook.VEST_DESIGNS; fehlt einer: Nummer)
+const HELMET_NAMES := ["Gelb / Grün", "Rennstreifen", "Welle", "Roter Hecht", "Höhenlinien", "Farbkleckse", "Camouflage", "Schwarz matt"]  # i18n
+const BOOT_NAMES := ["Passend zum Brett", "Schwarz"]  # i18n
+const VEST_NAMES := ["Salbei", "Zweifarbig", "Grau gerippt", "Petrol", "Raute", "Orange", "Schwarz", "Weiß", "Sticker"]  # i18n
+const PANTS_NAMES := ["Boardshorts", "Boardshorts schwarz", "Lange Hose", "Neopren"]  # i18n
+const TOP_NAMES := ["Nur Weste", "T-Shirt schwarz", "T-Shirt weiß", "Hoodie"]  # i18n
 
 var features: FeatureSet
 var weather: Weather
@@ -208,6 +211,10 @@ func build(terminals: Array, terminal_names: Array, setup_names: Array) -> void:
 		if m["id"] == Training.COMPETITION:
 			_mode_ids.append("")
 			_mode_select.add_header(tr("COMMUNITY CHALLENGE"))
+	_mode_ids.append("")
+	_mode_select.add_header(tr("AN LAND"))
+	_mode_ids.append(Training.BEACH)
+	_mode_select.add_item(tr("Strand erkunden"))
 	_mode_select.item_selected.connect(func(i: int) -> void: mode_chosen.emit(_mode_ids[i]))
 	left.add_child(_mode_select)
 	# Szenario (Datum, Uhrzeit, Wetter): Standard Zufällig = nach jedem Spiel ein neues
@@ -348,7 +355,12 @@ func refresh_mode(mode_id: String, task_idx: int) -> void:
 	_comp_box.visible = comp
 	_train_box.visible = not comp
 	_start_btn.text = tr("SPIEL STARTEN") if comp else tr("CHALLENGE STARTEN")
-	if not comp:
+	for c: Control in _train_box.get_children():
+		c.visible = mode_id != Training.BEACH or c == _task_info
+	if mode_id == Training.BEACH:            # keine Aufgabe, keine Rangliste
+		_start_btn.text = tr("STRAND ERKUNDEN")
+		_task_info.text = tr("Zu Fuß über den ganzen Strand: Shop und Terrasse, Grillhütte, die Starthütten und Stege beider Terminals. Der Strand wird noch ausgebaut.")
+	elif not comp:
 		var list := Training.tasks(mode_id)
 		_task_select.clear()
 		for i in list.size():
@@ -593,6 +605,10 @@ func _place_mini(size: Vector2, m: float) -> void:
 func _refresh_mini() -> void:
 	if _mini == null or leaderboard == null or not leaderboard.enabled():
 		return
+	_mini.visible = _cur_mode != Training.BEACH
+	if _cur_mode == Training.BEACH:
+		_mini_req += 1
+		return
 	var b := {}
 	var why: Array
 	if _cur_mode == Training.COMPETITION:
@@ -625,6 +641,9 @@ func _refresh_mini() -> void:
 func _fit_popup(p: PanelContainer, size: Vector2) -> void:
 	var w := minf(size.x - 32.0, 760.0)
 	var h := minf(size.y - 32.0, 640.0)
+	if p == _settings:                          # Einstellungen breiter und höher: Platz für die Fahrer-Vorschau
+		w = minf(size.x - 32.0, 1120.0)
+		h = minf(size.y - 32.0, 860.0)
 	if p == _rank_pop:                          # Rangliste: ganzer Bildschirm (Rand 16), damit die Liste Platz hat
 		w = size.x - 32.0
 		h = size.y - 32.0
@@ -780,7 +799,29 @@ func _page_game(p: VBoxContainer) -> void:
 		[tr("An"), tr("Aus")], "grip", [1, 3])
 
 
-func _page_rider(p: VBoxContainer) -> void:
+func _page_rider(page: VBoxContainer) -> void:
+	# Vorschau des Fahrers rechts neben den Auswahlboxen (Handy: darüber), aktualisiert bei jeder Änderung
+	var preview := RiderPreview.new()
+	preview.settings = settings
+	settings.changed.connect(func(_k: String) -> void: preview.refresh())
+	var p := VBoxContainer.new()
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	p.add_theme_constant_override("separation", 10)
+	if mobile:
+		preview.custom_minimum_size = Vector2(0, 440)
+		page.add_child(preview)
+		page.add_child(p)
+	else:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 14)
+		page.add_child(row)
+		row.add_child(p)
+		# groß: etwa so breit wie die Auswahl daneben, mindestens 620 hoch (war 250 × 420, viel zu klein)
+		preview.custom_minimum_size = Vector2(360, 540)
+		preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		preview.size_flags_stretch_ratio = 0.85
+		preview.size_flags_vertical = Control.SIZE_FILL
+		row.add_child(preview)
 	var boards: Array = []
 	for i in BoardLibrary.count():
 		boards.append(tr(BoardLibrary.design(i)["name"]))
@@ -790,10 +831,20 @@ func _page_rider(p: VBoxContainer) -> void:
 	for d: Dictionary in Helmet.DESIGNS:
 		helmets.append([d["left"], d["right"]])
 	_swatch_row(p, tr("HELM"), helmets, "helmet", HELMET_NAMES)
+	_swatch_row(p, tr("BINDUNG"), [[Color(0.35, 0.38, 0.22), Color(0.95, 0.45, 0.1)],
+		[Color(0.07, 0.07, 0.075), Color(0.07, 0.07, 0.075)]], "boots", BOOT_NAMES)
 	var vests: Array = []
-	for c: Color in GameSettings.VESTS:
-		vests.append([c, c])
+	for i in RiderLook.VEST_DESIGNS.size():
+		vests.append(RiderLook.vest_swatch(i))
 	_swatch_row(p, tr("WESTE"), vests, "vest", VEST_NAMES)
+	var pants: Array = []
+	for i in GameSettings.PANTS:
+		pants.append(RiderLook.pants_swatch(i))
+	_swatch_row(p, tr("HOSE"), pants, "pants", PANTS_NAMES)
+	var tops: Array = []
+	for i in GameSettings.TOPS:
+		tops.append(RiderLook.top_swatch(i))
+	_swatch_row(p, tr("OBERTEIL"), tops, "top", TOP_NAMES)
 
 
 func _page_world(p: VBoxContainer) -> void:

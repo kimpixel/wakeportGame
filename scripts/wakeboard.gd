@@ -31,6 +31,18 @@ const DUCK := 0.157            # Bindungswinkel ±9° (Zehen leicht nach außen)
 const ANKLE := 0.12            # Knöchel über der Unterkante der Bindung
 const BOOT_CENTER := 0.063     # Schuhmitte liegt so weit vor dem Knöchel (Schuh 35 cm lang)
 const BOOT_PATH := "res://assets/board/boot.glb"
+## Bindungen zur Auswahl (Einstellung „boots“): 0 = gebauter Schuh in Brettfarben (BOOT_PATH), 1 = KI-Modell schwarz
+## (Rodin, tools/character/prep_ki_teile.py; gleiche Achsen und gleicher Ursprung wie BOOT_PATH, eigene Textur)
+const BOOTS := [BOOT_PATH, "res://assets/board/boot_ki.glb"]
+## Schaftmitte: jedes Schuh-Modell wird beim Laden so verschoben, dass die Mitte seiner Schaft-Öffnung (Querschnitt
+## SHAFT_TOP_FROM..SHAFT_TOP_TO unter dem oberen Rand) genau um das Schienbein steht – egal wie das Modell gebaut ist,
+## gilt automatisch für jede neue Bindung in BOOTS. Nur Optik, Füße/Knöchel bleiben.
+const SHAFT_TOP_FROM := 0.06
+const SHAFT_TO_TOP := 0.02
+## Lage des Schienbeins am Schaftrand gegenüber dem Ursprung (Knöchel), Modellraum (+Z = zur Ferse); vom Nutzer per
+## Auge eingestellt (gebauter Schuh 2 cm nach hinten, KI-Schuh 2,5 cm nach vorne und 1 cm zur Seite = beide mittig)
+const SHIN_AT_RIM := Vector3(0.0, 0.0, 0.017)
+static var _shaft_cache := {}           # Pfad -> Versatz im Modellraum
 
 const NZ := 120
 const NX := 20
@@ -113,8 +125,10 @@ func _init(design: Dictionary = {}) -> void:
 			mat.set_shader_parameter("use_" + side + "_tex", true)
 	mi.material_override = mat
 	add_child(mi)
-	if ResourceLoader.exists(BOOT_PATH):
-		var scene: PackedScene = load(BOOT_PATH)
+	var boot_id := clampi(int(design.get("boots", 0)), 0, BOOTS.size() - 1)
+	var boot_path: String = BOOTS[boot_id]
+	if ResourceLoader.exists(boot_path):
+		var scene: PackedScene = load(boot_path)
 		var panel: Material
 		if design.has("boot_panel"):
 			panel = _boot_mat(design["boot_panel"], 0.75)
@@ -127,15 +141,57 @@ func _init(design: Dictionary = {}) -> void:
 			panel = camo
 		var upper: Material = _boot_mat(design["boot_upper"], 0.7) if design.has("boot_upper") else null
 		var accent: Material = _boot_mat(design["boot_accent"], 0.55) if design.has("boot_accent") else null
+		var shaft := _shaft_offset(boot_path, scene)
 		for front: bool in [true, false]:
 			var boot: Node3D = scene.instantiate()
 			# Schuh-Zehen zeigen im Modell nach -Z; hier zur Brust des Fahrers (+X), plus Duck-Winkel
-			boot.transform = Transform3D(Basis(Vector3.UP, -PI * 0.5 + foot_yaw(front)), boot_origin(front))
+			boot.transform = Transform3D(Basis(Vector3.UP, -PI * 0.5 + foot_yaw(front)), boot_origin(front)) \
+				* Transform3D(Basis.IDENTITY, -shaft)
 			add_child(boot)
 			_style_boot(boot, {"camo": panel, "olive": upper, "orange": accent})
 			var parts: Array[MeshInstance3D] = []
 			_flexible(boot, parts, {})
 			_boots.append({"node": boot, "front": front, "meshes": parts})
+
+
+## Mitte des Schafts eines Schuh-Modells (waagrecht, Modellraum; Ursprung = unter dem Knöchel), je Modell einmal
+## gemessen: Mitte der Ausdehnung aller Punkte im Band unter dem oberen Schaftrand, minus SHIN_AT_RIM.
+static func _shaft_offset(path: String, scene: PackedScene) -> Vector3:
+	if _shaft_cache.has(path):
+		return _shaft_cache[path]
+	var root: Node3D = scene.instantiate()
+	var pts := PackedVector3Array()
+	var stack: Array = [[root, Transform3D.IDENTITY]]
+	while not stack.is_empty():
+		var e: Array = stack.pop_back()
+		var n: Node = e[0]
+		var xf: Transform3D = e[1]
+		if n is Node3D and n != root:
+			xf = xf * (n as Node3D).transform
+		if n is MeshInstance3D and (n as MeshInstance3D).mesh:
+			var m := (n as MeshInstance3D).mesh
+			for si in m.get_surface_count():
+				for v: Vector3 in m.surface_get_arrays(si)[Mesh.ARRAY_VERTEX]:
+					pts.append(xf * v)
+		for c in n.get_children():
+			stack.append([c, xf])
+	root.free()
+	var top := -INF
+	for p in pts:
+		top = maxf(top, p.y)
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for p in pts:
+		if p.y >= top - SHAFT_TOP_FROM and p.y <= top - SHAFT_TO_TOP:
+			lo = Vector2(minf(lo.x, p.x), minf(lo.y, p.z))
+			hi = Vector2(maxf(hi.x, p.x), maxf(hi.y, p.z))
+	var off := Vector3.ZERO
+	if lo.x <= hi.x:
+		var c := (lo + hi) * 0.5
+		off = Vector3(c.x, 0.0, c.y) - SHIN_AT_RIM
+	print("BINDUNG Schaftmitte %s: %.3f / %.3f" % [path.get_file(), off.x, off.z])
+	_shaft_cache[path] = off
+	return off
 
 
 ## Schuh-Material: beidseitig (man sieht oben in den Schaft hinein).
@@ -169,15 +225,22 @@ func _flexible(n: Node, out: Array[MeshInstance3D], done: Dictionary) -> void:
 			var m := mi.get_surface_override_material(i)
 			if m == null:
 				m = mi.mesh.surface_get_material(i)
-			if m is StandardMaterial3D:
+			if m is BaseMaterial3D:      # gebauter Schuh: StandardMaterial3D, KI-Bindung (glTF mit ORM): ORMMaterial3D
 				if not done.has(m):
+					var bm := m as BaseMaterial3D
 					var sm := ShaderMaterial.new()
 					sm.shader = load("res://shaders/boot.gdshader")
-					sm.set_shader_parameter("albedo", m.albedo_color)
-					if m.albedo_texture:
-						sm.set_shader_parameter("albedo_tex", m.albedo_texture)
-					sm.set_shader_parameter("roughness", m.roughness)
-					sm.set_shader_parameter("metallic", m.metallic)
+					sm.set_shader_parameter("albedo", bm.albedo_color)
+					if bm.albedo_texture:
+						sm.set_shader_parameter("albedo_tex", bm.albedo_texture)
+					sm.set_shader_parameter("roughness", bm.roughness)
+					sm.set_shader_parameter("metallic", bm.metallic)
+					if bm.normal_enabled and bm.normal_texture:
+						sm.set_shader_parameter("normal_tex", bm.normal_texture)
+						sm.set_shader_parameter("use_normal", true)
+					if m is ORMMaterial3D and (m as ORMMaterial3D).orm_texture:
+						sm.set_shader_parameter("orm_tex", (m as ORMMaterial3D).orm_texture)
+						sm.set_shader_parameter("use_orm", true)
 					done[m] = sm
 				mi.set_surface_override_material(i, done[m])
 	for c in n.get_children():

@@ -1,10 +1,11 @@
 # Exportiert Shop, Schuppen und T1-Lounge aus blender/modelle/shop_container.blend nach
 # assets/buildings/strand_gebaeude.glb (Spielkoordinaten 1:1). In Blender ausführen, z. B. per Blender MCP:
 # exec(open(r"tools/export_buildings.py", encoding="utf-8").read())
+import os
 import bpy, bmesh, numpy as np
 from mathutils import Vector
 
-OUT = r"C:\projecte\wakeportGame\assets\buildings\strand_gebaeude.glb"
+OUT = os.environ.get("WAKEPORT_OUT", r"C:\projecte\wakeportGame\assets\buildings\strand_gebaeude.glb")
 GROUPS = {"Shop": "Shop_Neu", "Schuppen": "Schuppen_Neu", "Lounge_T1": "Lounge_T1_Neu"}
 MAPPED = {"Shop_Holz_verwittert", "Holz_verwittert_braun"}     # Mapping-Node: UV × (1/4, 1/2)
 

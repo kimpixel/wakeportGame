@@ -1,0 +1,7 @@
+{"items": [
+  {"model": "weste_5", "x": 24.568, "z": 26.965, "rot": 76.1, "scale": 1.0, "y": 6.16, "q": [-0.0549, 0.6151, 0.043, 0.7854], "note": "aus dem Blender-Master"},
+  {"model": "weste_3", "x": 24.392, "z": 24.385, "rot": -103.9, "scale": 1.0, "y": 6.16, "q": [-0.043, -0.7854, -0.0549, 0.6151], "note": "aus dem Blender-Master"},
+  {"model": "weste_5", "x": 15.45, "z": 14.35, "rot": 139.8, "scale": 1.0, "y": 3.948, "q": [-0.2826, 0.6517, 0.6748, 0.2003], "note": "aus dem Blender-Master"},
+  {"model": "weste_3", "x": 18.55, "z": 13.75, "rot": -35.2, "scale": 1.0, "y": 4.288, "q": [-0.6597, -0.2511, -0.1734, 0.6868], "note": "aus dem Blender-Master"},
+  {"model": "weste_8", "x": 17.8, "z": 11.85, "rot": 159.9, "scale": 1.0, "y": 4.191, "q": [0.086, 0.7001, -0.6908, 0.1593], "note": "aus dem Blender-Master"}
+]}

@@ -12,6 +12,7 @@ class_name Plants
 ## Editor direkt dorthin (dann committen), in exportierten Versionen nach user://plants.json.
 
 const FILE := "res://setups/plants.json"
+const STRAND_FILE := "res://setups/plants_strand.json"   # schreibt tools/export_strand.ps1
 const USER_FILE := "user://plants.json"
 const CELL := 2.0            # m Raster der von Hand gepflegten Stellen
 const LAYERS := ["boden", "gehoelz"]
@@ -33,6 +34,8 @@ const SPECIES := [
 		"ground": [0.2, 30.0], "r": 0.3, "color": Color(0.45, 0.65, 0.15)},
 	{"id": "kiefer", "name": "Kiefer", "layer": "gehoelz", "spacing": 5.0, "h": [8.0, 18.0],  # i18n
 		"ground": [0.2, 30.0], "r": 0.22, "color": Color(0.12, 0.38, 0.2)},
+	{"id": "busch", "name": "Großer Busch", "layer": "gehoelz", "spacing": 3.0, "h": [2.4, 4.0],  # i18n
+		"ground": [-0.2, 20.0], "r": 0.6, "color": Color(0.55, 0.65, 0.15)},
 ]
 
 # Automatik am Ufer
@@ -41,6 +44,7 @@ const AUTO_GRID := 3.0         # m Grobraster (Höhen, Abstand zum Ufer)
 const LANE_FREE := 26.0        # m um die Seile: kein Schilf (Fahrbereich, Wenden)
 const DOCK_FREE := 30.0        # m um die Startmasten: nichts (Strand, Stege)
 
+static var strand: Array = []  # im Blender-Master gesetzt (STRAND_FILE), der Editor zeigt und speichert sie nicht
 static var hand := {}          # Vector2i (Zelle) -> Array von [art, x, z, höhe, yaw]
 static var managed := {"boden": {}, "gehoelz": {}}   # Ebene -> {Vector2i: true}
 static var _loaded := false
@@ -59,6 +63,18 @@ static func ensure_loaded() -> void:
 	if FileAccess.file_exists(file):
 		d = JSON.parse_string(FileAccess.get_file_as_string(file))
 	from_data(d if d is Dictionary else {})
+	strand.clear()
+	if FileAccess.file_exists(STRAND_FILE):
+		var s: Variant = JSON.parse_string(FileAccess.get_file_as_string(STRAND_FILE))
+		if s is Dictionary:
+			for e: Array in (s as Dictionary)["plants"]:
+				if not species(str(e[0])).is_empty():
+					strand.append(e)
+
+
+## Alles, was von Hand gesetzt ist: im Editor gemalt und im Blender-Master gesetzt.
+static func placed() -> Array:
+	return hand_list() + strand
 
 
 static func species(id: String) -> Dictionary:

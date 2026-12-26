@@ -1,0 +1,22 @@
+{"items": [
+  {"model": "plastikstuhl_gruen", "x": 27.424, "z": 15.235, "rot": -98.0, "scale": 1.0, "y": 4.78, "note": "shop3.png, Tisch vorne links; Ecke und Farbe sicher, Lage geschätzt"},
+  {"model": "plastikstuhl_gruen", "x": 27.89, "z": 16.011, "rot": -19.0, "scale": 1.0, "y": 4.78, "note": "shop3.png, Tisch vorne links; Ecke und Farbe sicher, Lage geschätzt"},
+  {"model": "plastikstuhl_gruen", "x": 28.7, "z": 15.533, "rot": 73.0, "scale": 1.0, "y": 4.78, "note": "shop3.png, Tisch vorne links; Ecke und Farbe sicher, Lage geschätzt"},
+  {"model": "plastikstuhl_gruen", "x": 28.251, "z": 14.73, "rot": 158.0, "scale": 1.0, "y": 4.78, "note": "shop3.png, Tisch vorne links; Ecke und Farbe sicher, Lage geschätzt"},
+  {"model": "plastikstuhl_schwarz", "x": 26.674, "z": 18.161, "rot": -114.0, "scale": 1.0, "y": 4.78, "note": "shop3.png, Tisch vorne rechts; Ecke und Farbe sicher, Lage geschätzt"},
+  {"model": "plastikstuhl_schwarz", "x": 27.186, "z": 18.958, "rot": -5.0, "scale": 1.0, "y": 4.78, "note": "shop3.png, Tisch vorne rechts; Ecke und Farbe sicher, Lage geschätzt"},
+  {"model": "plastikstuhl_schwarz", "x": 27.928, "z": 18.463, "rot": 80.0, "scale": 1.0, "y": 4.78, "note": "shop3.png, Tisch vorne rechts; Ecke und Farbe sicher, Lage geschätzt"},
+  {"model": "plastikstuhl_schwarz", "x": 27.445, "z": 17.714, "rot": 173.0, "scale": 1.0, "y": 4.78, "note": "shop3.png, Tisch vorne rechts; Ecke und Farbe sicher, Lage geschätzt"},
+  {"model": "plastikstuhl_schwarz", "x": 30.366, "z": 15.917, "rot": -112.0, "scale": 1.0, "y": 4.78, "note": "shop3.png, Tisch hinten links; Ecke und Farbe sicher, Lage geschätzt"},
+  {"model": "plastikstuhl_schwarz", "x": 30.828, "z": 16.754, "rot": -24.0, "scale": 1.0, "y": 4.78, "note": "shop3.png, Tisch hinten links; Ecke und Farbe sicher, Lage geschätzt"},
+  {"model": "plastikstuhl_schwarz", "x": 31.625, "z": 16.242, "rot": 85.0, "scale": 1.0, "y": 4.78, "note": "shop3.png, Tisch hinten links; Ecke und Farbe sicher, Lage geschätzt"},
+  {"model": "plastikstuhl_schwarz", "x": 31.13, "z": 15.5, "rot": 170.0, "scale": 1.0, "y": 4.78, "note": "shop3.png, Tisch hinten links; Ecke und Farbe sicher, Lage geschätzt"},
+  {"model": "plastikstuhl_gruen", "x": 29.641, "z": 18.952, "rot": -97.0, "scale": 1.0, "y": 4.78, "note": "shop3.png, Tisch hinten rechts; Ecke und Farbe sicher, Lage geschätzt"},
+  {"model": "plastikstuhl_gruen", "x": 30.131, "z": 19.713, "rot": -8.0, "scale": 1.0, "y": 4.78, "note": "shop3.png, Tisch hinten rechts; Ecke und Farbe sicher, Lage geschätzt"},
+  {"model": "plastikstuhl_gruen", "x": 30.907, "z": 19.247, "rot": 71.0, "scale": 1.0, "y": 4.78, "note": "shop3.png, Tisch hinten rechts; Ecke und Farbe sicher, Lage geschätzt"},
+  {"model": "plastikstuhl_gruen", "x": 30.428, "z": 18.437, "rot": 163.0, "scale": 1.0, "y": 4.78, "note": "shop3.png, Tisch hinten rechts; Ecke und Farbe sicher, Lage geschätzt"},
+  {"model": "glastisch", "x": 28.059, "z": 15.373, "rot": -14.0, "scale": 1.0, "y": 4.78, "note": "shop3.png, Tisch vorne links; Ecke sicher, Lage geschätzt"},
+  {"model": "glastisch", "x": 27.319, "z": 18.342, "rot": -14.0, "scale": 1.0, "y": 4.78, "note": "shop3.png, Tisch vorne rechts; Ecke sicher, Lage geschätzt"},
+  {"model": "glastisch", "x": 31.009, "z": 16.109, "rot": -14.0, "scale": 1.0, "y": 4.78, "note": "shop3.png, Tisch hinten links; Ecke sicher, Lage geschätzt"},
+  {"model": "glastisch", "x": 30.269, "z": 19.078, "rot": -14.0, "scale": 1.0, "y": 4.78, "note": "shop3.png, Tisch hinten rechts; Ecke sicher, Lage geschätzt"}
+]}

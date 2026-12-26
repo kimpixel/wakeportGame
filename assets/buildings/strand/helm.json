@@ -1,0 +1,8 @@
+{"items": [
+  {"model": "helm_7", "x": 2.115, "z": -1.574, "rot": 34.1, "scale": 1.0, "y": 1.932, "q": [0.9517, 0.0976, -0.2855, 0.0565], "note": "aus dem Blender-Master"},
+  {"model": "helm_5_haengend", "x": 24.535, "z": 26.956, "rot": 76.1, "scale": 1.0, "y": 5.12, "q": [0.7862, 0.0323, -0.6157, 0.0412], "note": "aus dem Blender-Master"},
+  {"model": "helm_0_haengend", "x": 24.425, "z": 24.394, "rot": -103.9, "scale": 1.0, "y": 5.12, "q": [0.6157, -0.0412, 0.7862, 0.0323], "note": "aus dem Blender-Master"},
+  {"model": "helm_0", "x": 16.3, "z": 13.1, "rot": 115.5, "scale": 1.0, "y": 4.172, "q": [0.5271, 0.0142, -0.8442, 0.0962], "note": "aus dem Blender-Master"},
+  {"model": "helm_2", "x": 16.72, "z": 13.02, "rot": -165.8, "scale": 1.0, "y": 4.221, "q": [0.1174, -0.0691, 0.9875, 0.0795], "note": "aus dem Blender-Master"},
+  {"model": "helm_5", "x": 14.8, "z": 13.55, "rot": 78.3, "scale": 1.0, "y": 4.009, "q": [0.7748, -0.0948, -0.6251, 0.0013], "note": "aus dem Blender-Master"}
+]}

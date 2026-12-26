@@ -1,0 +1,628 @@
+class_name BeachWalk
+extends Node3D
+## Strand-Modus: zu Fuß über den ganzen Strand (Shop, Grillhütte, T2-Hütte, Stege, T1-Lounge). Alles hier (Figur, Kollision, Details)
+## entsteht erst in enter() und verschwindet in leave() wieder – beim Wakeboarden kostet der Modus also nichts.
+##  * Kollision: Netze des Strands (Shop, Zelte, Palmen …) plus ein Stück Gelände, eigene Ebene LAYER
+##  * Details, die man nur aus der Nähe sieht, gehören in _build_details() (nicht in Beach)
+##  * Figur: der eigene Fahrer mit seinem Aussehen, Gehen/Rennen per IK
+## Steuerung: ←↑↓→ / linker Stick laufen (relativ zur Kamera), Leertaste springen, Umschalt/Strg (Handy: RENNEN) rennen,
+## Maus / rechter Stick / Finger ziehen = umsehen, Mausrad = Abstand. Die Kamera zieht beim Laufen von selbst nach.
+## Test: --strand[=u,w[,GRAD]] (Hauskoordinaten, siehe house(); Blickrichtung 0 = +z an Land, 90 = +x, 180 = zum See)
+## oder --strand-weg=x,z;x,z;… (Spielkoordinaten ablaufen, Ausgabe WEG), dazu --hold=pitch_front@1-3; Ausgabe STRAND.
+
+const LAYER := 1 << 12
+const MODEL := "res://assets/characters/rider.glb"
+const WALK := 1.7                    # m/s
+const RUN := 4.2
+const ACCEL := 12.0
+const TURN := 10.0                   # Figur dreht sich zur Laufrichtung (1/s)
+const JUMP := 3.6                    # m/s (ca. 65 cm hoch)
+const STEP_UP := 0.45                # so hohe Stufen steigt man einfach hinauf (Terrasse)
+const RADIUS := 0.24
+const TALL := 1.8
+const AREA := Rect2(-14.0, -34.0, 62.0, 88.0)   # hier (Spiel-x/z) darf man laufen
+const SHORE := 0.05                  # tiefer liegendes Gelände = Wasser, dort ist Schluss
+const START := Vector2(2.2, -9.5)    # Hauskoordinaten: auf dem Sand vor der Terrasse
+const EYE := 1.42
+const BODY := 0.95                   # Figur nur hier etwas kleiner: 1,76 m statt 1,85 m (wirkte neben den Möbeln zu groß)
+const FOV := 50.0                    # eng und dafür weiter weg: sonst wirkt alles hinter der Figur zu klein
+const CAM_MIN := 1.6
+const CAM_MAX := 8.0
+const CAM_BACK := 1.2                # s nach dem Umsehen, bis die Kamera wieder nachzieht
+
+var active := false
+var game: Node3D                     # main.gd
+var mobile: MobileInput
+
+var _body: CharacterBody3D
+var _fig: Node3D
+var _rig: HumanRig
+var _look := RiderLook.new()
+var _cam: Camera3D
+var _ui: CanvasLayer
+var _hint: Label
+var _hint_t := 0.0
+var test_path: Array[Vector2] = []   # nur Test (--strand-weg): Spiel-x/z, erster Punkt = Start, dann der Reihe nach hinlaufen
+var _test_t := 0.0
+var test_yaw := NAN                  # nur Test (--strand=u,w,GRAD)
+var _yaw := 0.0                      # Blickrichtung der Kamera
+var _pitch := -0.16
+var _dist := 4.6
+var _dist_now := 4.6
+var _idle := 9.0
+var _phase := 0.0
+var _speed := 0.0                    # geglättetes Tempo für die Schritte
+var _t := 0.0
+var _air := 0.0
+var _log := 0.0
+
+
+## Hauskoordinaten des Shops -> Spiel (u = nach rechts mit Blick auf die Front, w = nach hinten); Gegenstück zu Terrain._on_shop.
+static func house(u: float, w: float) -> Vector2:
+	var s := sin(Terrain.SHOP_YAW)
+	var c := cos(Terrain.SHOP_YAW)
+	return Terrain.SHOP_CORNER + Vector2(-u * s + w * c, u * c + w * s)
+
+
+## Richtung in Hauskoordinaten -> Spiel.
+static func house_dir(u: float, w: float) -> Vector3:
+	var d := house(u, w) - house(0.0, 0.0)
+	return Vector3(d.x, 0.0, d.y).normalized()
+
+
+func enter(at := START) -> void:
+	leave()
+	active = true
+	_build_collision()
+	_build_details()
+	_build_tracks()
+	_build_figure()
+	_cam = Camera3D.new()
+	_cam.fov = FOV
+	_cam.near = 0.08
+	_cam.far = 3000.0
+	add_child(_cam)
+	_build_hint()
+	respawn(at)
+	if not is_nan(test_yaw):
+		_yaw = test_yaw
+		_fig.rotation.y = _yaw
+	if not test_path.is_empty():
+		var p: Vector2 = test_path.pop_front()
+		_body.position = Vector3(p.x, _floor_at(p.x, p.y) + 0.05, p.y)
+	_cam.current = true
+
+
+## Alles wieder abbauen.
+func leave() -> void:
+	active = false
+	for n in get_children():
+		n.queue_free()
+	_body = null
+	_rig = null
+	_cam = null
+	_prints = null
+	_track_mat = null
+
+
+## Zurück an den Startplatz (Blick auf den Shop).
+func respawn(at := START) -> void:
+	var p := house(at.x, at.y)
+	_body.position = Vector3(p.x, _floor_at(p.x, p.y) + 0.05, p.y)
+	_body.velocity = Vector3.ZERO
+	var d := house_dir(0.0, 1.0)
+	_yaw = atan2(d.x, d.z)
+	_fig.rotation.y = _yaw
+	_pitch = -0.16
+	_dist_now = _dist
+
+
+# ---------------------------------------------------------------- Aufbau
+
+func _build_collision() -> void:
+	var solid := StaticBody3D.new()
+	solid.collision_layer = LAYER
+	solid.collision_mask = 0
+	add_child(solid)
+	for mi: MeshInstance3D in (game.beach as Beach).find_children("*", "MeshInstance3D", true, false):
+		var box := mi.global_transform * mi.get_aabb()
+		if not Rect2(box.position.x, box.position.z, box.size.x, box.size.z).intersects(AREA) or mi.skin != null \
+				or (mi.get_parent() is Wakeboard and mi.get_aabb().get_longest_axis_size() < 1.0) or _on_boot(mi) \
+				or mi.has_meta(BeachProps.FAR) or mi.has_meta(BeachProps.NO_COLLIDE):
+			continue
+		var shape := mi.mesh.create_trimesh_shape()
+		if shape == null:
+			continue
+		shape.backface_collision = true
+		var col := CollisionShape3D.new()
+		col.shape = shape
+		solid.add_child(col)
+		col.global_transform = mi.global_transform
+	for foot in BeachProps.trunks:        # Palmen: nur der Stamm
+		var cyl := CylinderShape3D.new()
+		cyl.radius = BeachProps.TRUNK_R
+		cyl.height = 2.4
+		var tc := CollisionShape3D.new()
+		tc.shape = cyl
+		tc.position = foot + Vector3(0.0, 1.2, 0.0)
+		solid.add_child(tc)
+	# Gelände rundherum (gleiche Höhen wie die Grafik), Raster 0,5 m wie am geformten Ufer
+	var verts := PackedVector3Array()
+	var row := int(AREA.size.x) * 2 + 13
+	var rows := int(AREA.size.y) * 2 + 13
+	for iz in rows:
+		for ix in row:
+			var x := AREA.position.x + ix * 0.5 - 3.0
+			var z := AREA.position.y + iz * 0.5 - 3.0
+			verts.append(Vector3(x, Geo.height(x, z), z))
+	var faces := PackedVector3Array()
+	for iz in rows - 1:
+		for ix in row - 1:
+			var i := iz * row + ix
+			for k: int in [i, i + 1, i + row, i + 1, i + row + 1, i + row]:
+				faces.append(verts[k])
+	var ground := ConcavePolygonShape3D.new()
+	ground.set_faces(faces)
+	ground.backface_collision = true
+	var gc := CollisionShape3D.new()
+	gc.shape = ground
+	solid.add_child(gc)
+
+
+## Bindungen der Leihbretter: viele Dreiecke, für die Kollision unwichtig (das Brett selbst bleibt).
+func _on_boot(mi: Node) -> bool:
+	var p := mi.get_parent()
+	return p != null and not p is Wakeboard and p.get_parent() is Wakeboard
+
+
+## Kleinkram für die Nähe, nur in diesem Modus (nach Fotos, nichts dazuerfinden).
+func _build_details() -> void:
+	# Gang mit den Umkleiden: am Ende lehnen zwei Bretter am Zaun (Foto „shop-rechte seite-innen“)
+	var back := house_dir(0.0, 1.0)
+	var side := house_dir(1.0, 0.0)
+	for k in 2:
+		var p := house(8.72 + k * 0.52, 7.42)
+		var bd := BoardLibrary.make(1 + k)
+		# Brettlänge nach oben, leicht an den Zaun gelehnt, Bindungen nach vorne
+		var up := (Vector3.UP + back * 0.12).normalized()
+		var front := side.cross(up).normalized()
+		if front.dot(back) > 0.0:
+			front = -front
+		bd.transform = Transform3D(Basis(front.cross(up), front, up), Vector3(p.x, DECK_Y + Wakeboard.LENGTH * 0.5, p.y))
+		add_child(bd)
+
+
+# ---------------------------------------------------------------- Spuren im Sand
+
+const TRACK_STEP := 0.25             # m, Punktabstand der Reifenspuren
+const PRINTS := 120                  # so viele eigene Fußabdrücke gleichzeitig
+const PRINT_LIFE := 50.0             # s, bis einer ganz verweht ist
+
+var _track_mat: ShaderMaterial
+var _prints: MultiMesh
+var _print_age := PackedFloat32Array()
+var _print_next := 0
+var _print_t := 0.0
+var _foot_down := {"l": true, "r": true}
+
+
+## Reifenprofil entlang der in Blender gezeichneten Linien (die platt gefahrene Fahrbahn selbst steckt im Gelände-Shader).
+func _build_tracks() -> void:
+	var terrain: Terrain = game.terrain
+	_track_mat = terrain.track_material()
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var count := 0
+	for line: Dictionary in terrain.tracks.get("lines", []):
+		var pts := PackedVector2Array()
+		for k in range(0, (line["p"] as Array).size(), 2):
+			pts.append(Vector2(line["p"][k], line["p"][k + 1]))
+		if pts.size() < 3:
+			continue
+		var power: float = line["kraft"]
+		if line["art"] == "auto":
+			for side: float in [-0.76, 0.76]:
+				count = _add_track(st, pts, side, 0.25, Vector2(0.0, 0.5), 1.0, power, count)
+		elif line["art"] == "fahrrad":
+			count = _add_track(st, pts, 0.0, 0.08, Vector2(0.5, 0.75), 0.5, power, count)
+	if count > 0:
+		var mi := MeshInstance3D.new()
+		mi.mesh = st.commit()
+		mi.material_override = _track_mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+	# eigene Fußabdrücke
+	var quad := SurfaceTool.new()
+	quad.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for c: Array in [[-0.1, -0.2], [0.1, -0.2], [0.1, 0.2], [-0.1, -0.2], [0.1, 0.2], [-0.1, 0.2]]:
+		quad.set_normal(Vector3.UP)
+		quad.set_tangent(Plane(1, 0, 0, 1))
+		quad.set_uv(Vector2(0.875 + c[0] * 1.24, 0.5 - c[1] * 2.48))
+		quad.set_color(Color.WHITE)
+		quad.add_vertex(Vector3(c[0], 0.0, c[1]))
+	_prints = MultiMesh.new()
+	_prints.transform_format = MultiMesh.TRANSFORM_3D
+	_prints.use_colors = true
+	_prints.mesh = quad.commit()
+	_prints.instance_count = PRINTS
+	_print_age.resize(PRINTS)
+	_print_age.fill(PRINT_LIFE)
+	_print_next = 0
+	for i in PRINTS:
+		_prints.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), Vector3(0, -50, 0)))
+		_prints.set_instance_color(i, Color(1, 1, 1, 0))
+	var mm := MultiMeshInstance3D.new()
+	mm.multimesh = _prints
+	mm.material_override = _track_mat
+	mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mm.custom_aabb = AABB(Vector3(AREA.position.x, -2.0, AREA.position.y), Vector3(AREA.size.x, 20.0, AREA.size.y))
+	add_child(mm)
+
+
+## Ein Rad: schmales Netz auf dem Gelände, side = Versatz quer, half = halbe Breite, u = Streifen in spuren.png, length = m je Kachel.
+func _add_track(st: SurfaceTool, pts: PackedVector2Array, side: float, half: float, u: Vector2, length: float, power: float, first: int) -> int:
+	var n := pts.size()
+	var way := 0.0
+	for i in n:
+		var dir := (pts[mini(i + 1, n - 1)] - pts[maxi(i - 1, 0)]).normalized()
+		var across := Vector2(-dir.y, dir.x)
+		if i > 0:
+			way += pts[i].distance_to(pts[i - 1])
+		var a := power * minf(1.0, minf(i, n - 1 - i) * TRACK_STEP / 2.0)       # läuft an den Enden aus
+		a *= 0.72 + 0.28 * sin(way * 0.9 + side * 5.0) * sin(way * 0.37 + 1.0)    # mal deutlicher, mal verweht
+		for k: int in 2:
+			var p := pts[i] + across * (side + (half if k == 1 else -half))
+			var e := 0.5
+			st.set_normal(Vector3(Geo.height(p.x - e, p.y) - Geo.height(p.x + e, p.y), 2.0 * e, Geo.height(p.x, p.y - e) - Geo.height(p.x, p.y + e)).normalized())
+			st.set_tangent(Plane(across.x, 0.0, across.y, 1.0))
+			st.set_uv(Vector2(lerpf(u.x, u.y, 0.01 + 0.98 * k), way / length))
+			st.set_color(Color(1, 1, 1, a))
+			st.add_vertex(Vector3(p.x, Geo.height(p.x, p.y) + 0.008, p.y))
+	for i in n - 1:
+		var q := first + i * 2
+		for k: int in [q, q + 2, q + 1, q + 1, q + 2, q + 3]:
+			st.add_index(k)
+	return first + n * 2
+
+
+## Fuß setzt auf: Abdruck, wenn man auf dem Gelände steht (nicht auf Terrasse oder Steg). Neben dem Sand zeigt der Shader nichts.
+func _add_print(foot: Vector3, left: bool) -> void:
+	var h := Geo.height(foot.x, foot.z)
+	if _prints == null or absf(_body.position.y - Geo.height(_body.position.x, _body.position.z)) > 0.12:
+		return
+	var up := Vector3(Geo.height(foot.x - 0.3, foot.z) - Geo.height(foot.x + 0.3, foot.z), 0.6, Geo.height(foot.x, foot.z - 0.3) - Geo.height(foot.x, foot.z + 0.3)).normalized()
+	var ahead := Vector3(sin(_fig.rotation.y), 0.0, cos(_fig.rotation.y))
+	var right := up.cross(ahead).normalized()
+	var i := _print_next
+	_print_next = (i + 1) % PRINTS
+	_print_age[i] = 0.0
+	# spuren.png zeigt den rechten Fuß, links gespiegelt (right zeigt zur linken Hand); Rot der Farbe = Richtung für den Shader
+	_prints.set_instance_transform(i, Transform3D(Basis(right * (1.0 if left else -1.0), up, right.cross(up)), Vector3(foot.x, h + 0.012, foot.z)))
+	_prints.set_instance_color(i, Color(1.0 if left else 0.0, 1, 1, 1))
+
+
+func _fade_prints(delta: float) -> void:
+	_print_t += delta
+	if _prints == null or _print_t < 0.2:
+		return
+	for i in PRINTS:
+		if _print_age[i] < PRINT_LIFE:
+			_print_age[i] += _print_t
+			_prints.set_instance_color(i, Color(_prints.get_instance_color(i).r, 1, 1, 1.0 - smoothstep(PRINT_LIFE * 0.3, PRINT_LIFE, _print_age[i])))
+	_print_t = 0.0
+
+
+const DECK_Y := 4.78                 # Oberkante der Terrasse
+
+
+func _build_figure() -> void:
+	_body = CharacterBody3D.new()
+	_body.collision_layer = 0
+	_body.collision_mask = LAYER
+	_body.floor_max_angle = deg_to_rad(50.0)
+	_body.floor_snap_length = 0.3
+	var cap := CapsuleShape3D.new()
+	cap.radius = RADIUS
+	cap.height = TALL
+	var col := CollisionShape3D.new()
+	col.shape = cap
+	col.position.y = TALL * 0.5
+	_body.add_child(col)
+	add_child(_body)
+	_fig = Node3D.new()
+	_fig.scale = Vector3.ONE * BODY
+	_body.add_child(_fig)
+	if not ResourceLoader.exists(MODEL):
+		return
+	var human: Node3D = (load(MODEL) as PackedScene).instantiate()
+	_fig.add_child(human)
+	_rig = HumanRig.new(HumanRig.find_skeleton(human))
+	var s: GameSettings = game.settings
+	_look.vest = clampi(int(s.get_v("vest")), 0, RiderLook.VEST_DESIGNS.size() - 1)
+	_look.pants = clampi(int(s.get_v("pants")), 0, GameSettings.PANTS - 1)
+	_look.top = clampi(int(s.get_v("top")), 0, GameSettings.TOPS - 1)
+	_look.dress(human)
+	var att := BoneAttachment3D.new()
+	att.bone_name = "head"
+	_rig.skeleton.add_child(att)
+	var helmet := Helmet.new(int(s.get_v("helmet")))
+	helmet.transform = Transform3D(_rig.rest_global("head").basis.orthonormalized().inverse(), Vector3.ZERO)
+	att.add_child(helmet)
+
+
+## Aussehen in den Einstellungen geändert: Figur neu bauen, Platz behalten.
+func refresh_look() -> void:
+	if not active:
+		return
+	var at := _body.position
+	var yaw := _fig.rotation.y
+	_body.queue_free()
+	_build_figure()
+	_body.position = at
+	_fig.rotation.y = yaw
+
+
+func _build_hint() -> void:
+	_ui = CanvasLayer.new()
+	add_child(_ui)
+	_hint = Label.new()
+	_hint.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_hint.offset_bottom = -24.0
+	_hint.offset_left = 24.0
+	_hint.offset_right = -24.0
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_hint.add_theme_font_size_override("font_size", 20)
+	_hint.add_theme_constant_override("outline_size", 8)
+	_hint.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	_ui.add_child(_hint)
+	if mobile and mobile.active:             # Tasten liegen unten: Hinweis nach oben
+		_hint.set_anchors_preset(Control.PRESET_TOP_WIDE)
+		_hint.grow_vertical = Control.GROW_DIRECTION_END
+		_hint.offset_top = 24.0
+		_hint.offset_left = 130.0
+	show_help()
+
+
+func show_help() -> void:
+	if mobile and mobile.active:
+		_say(tr("Pfeile: laufen     Finger ziehen: umsehen     Menü oben links: zurück zur Startseite"), 8.0)
+	else:
+		_say(tr("Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite"), 10.0)
+
+
+func toggle_help() -> void:
+	if _hint_t > 0.0:
+		_hint_t = 0.0
+	else:
+		show_help()
+
+
+func _say(text: String, sec: float) -> void:
+	_hint.text = text
+	_hint_t = sec
+
+
+# ---------------------------------------------------------------- Bewegung
+
+## Höhe des Bodens (Gelände oder Terrasse) an einer Stelle.
+func _floor_at(x: float, z: float) -> float:
+	var y := Geo.height(x, z)
+	for r: Rect2 in Terrain.SHOP_RECTS:
+		var d := Vector2(x, z) - Terrain.SHOP_CORNER
+		var p := Vector2(d.dot(Vector2(-sin(Terrain.SHOP_YAW), cos(Terrain.SHOP_YAW))), d.dot(Vector2(cos(Terrain.SHOP_YAW), sin(Terrain.SHOP_YAW))))
+		if r.has_point(p):
+			y = maxf(y, DECK_Y)
+	return y
+
+
+func _physics_process(delta: float) -> void:
+	if not active:
+		return
+	var stick := Input.get_vector("steer_left", "steer_right", "pitch_front", "pitch_back")
+	var fwd := Vector3(sin(_yaw), 0.0, cos(_yaw))
+	var right := Vector3(-fwd.z, 0.0, fwd.x)
+	var dir := (fwd * -stick.y + right * stick.x).limit_length(1.0)
+	if not test_path.is_empty():
+		dir = _test_dir(delta)
+	var run := Input.is_action_pressed("release") or Input.is_physical_key_pressed(KEY_SHIFT)
+	var want := _bounded(dir * (RUN if run else WALK), delta)
+	var v := _body.velocity
+	var h := Vector3(v.x, 0.0, v.z).lerp(want, 1.0 - exp(-ACCEL * delta))
+	var ground := _body.is_on_floor()
+	_air = 0.0 if ground else _air + delta
+	if ground and Input.is_action_just_pressed("jump"):
+		v.y = JUMP
+		_body.floor_snap_length = 0.0
+	elif ground:
+		v.y = 0.0
+		_body.floor_snap_length = 0.3
+	else:
+		v.y -= 9.81 * delta
+	_body.velocity = Vector3(h.x, v.y, h.z)
+	if ground and v.y <= 0.0:
+		_step_up(h * delta)
+	_body.move_and_slide()
+	var real := _body.get_real_velocity()
+	_speed = lerpf(_speed, Vector2(real.x, real.z).length(), 1.0 - exp(-12.0 * delta))
+	if h.length() > 0.2:
+		_fig.rotation.y = lerp_angle(_fig.rotation.y, atan2(h.x, h.z), 1.0 - exp(-TURN * delta))
+	if _body.position.y < Geo.height(_body.position.x, _body.position.z) - 1.0:
+		respawn()                            # durch den Boden gefallen (sollte nicht vorkommen)
+	_log += delta
+	if _log >= 0.5 and game._quit_after > 0.0:
+		_log = 0.0
+		var d := Vector2(_body.position.x, _body.position.z) - Terrain.SHOP_CORNER
+		print("STRAND x=%.2f z=%.2f u=%.2f w=%.2f y=%.2f v=%.1f boden=%s" % [_body.position.x, _body.position.z, d.dot(Vector2(-sin(Terrain.SHOP_YAW), cos(Terrain.SHOP_YAW))),
+			d.dot(Vector2(cos(Terrain.SHOP_YAW), sin(Terrain.SHOP_YAW))), _body.position.y, _speed, ground])
+
+
+## Test: Richtung zum nächsten Wegpunkt; Ausgabe WEG erreicht / hängt (nach 12 s) mit Ort und Höhe.
+func _test_dir(delta: float) -> Vector3:
+	_test_t += delta
+	var p := _body.position
+	var to: Vector2 = test_path[0] - Vector2(p.x, p.z)
+	if to.length() < 0.3 or _test_t > 12.0:
+		print("WEG %s %s bei x=%.2f y=%.2f z=%.2f" % ["erreicht" if to.length() < 0.3 else "HÄNGT vor", test_path[0], p.x, p.y, p.z])
+		test_path.pop_front()
+		_test_t = 0.0
+	return Vector3(to.x, 0.0, to.y).normalized()
+
+
+## Am Rand des Bereichs und am Wasser ist Schluss: man gleitet daran entlang bzw. bleibt stehen. Stege trägt es.
+func _bounded(v: Vector3, delta: float) -> Vector3:
+	if v.length() < 0.05:
+		return v
+	var p := _body.position
+	var next := p + v * delta * 4.0
+	var rim := AREA.grow(-1.0)
+	if not rim.has_point(Vector2(next.x, next.z)):
+		if (next.x < rim.position.x and v.x < 0.0) or (next.x > rim.end.x and v.x > 0.0):
+			v.x = 0.0
+		if (next.z < rim.position.y and v.z < 0.0) or (next.z > rim.end.y and v.z > 0.0):
+			v.z = 0.0
+		_say(tr("Weiter geht es hier noch nicht."), 2.0)
+	for turn: float in [0.0, 0.7, -0.7, 1.3, -1.3]:
+		var w := v.rotated(Vector3.UP, turn) * cos(turn)
+		if w.length() < 0.05 or _dry(p, w, delta):
+			return w
+	return Vector3.ZERO
+
+
+## Ist in dieser Richtung gleich noch Land oder ein Steg?
+func _dry(p: Vector3, v: Vector3, delta: float) -> bool:
+	var at := p + v.normalized() * maxf(0.3, v.length() * delta)
+	var h := Geo.height(at.x, at.z)
+	if h >= SHORE:
+		return true
+	var ray := PhysicsRayQueryParameters3D.create(Vector3(at.x, p.y + STEP_UP + 0.1, at.z), Vector3(at.x, SHORE, at.z), LAYER)
+	ray.hit_back_faces = true
+	if not get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
+		return true
+	return h > Geo.height(p.x, p.z) and Geo.height(p.x, p.z) < SHORE and p.y < SHORE     # im Flachen: zurück an Land
+
+
+## Niedrige Stufe voraus: Körper hinaufheben, wenn oben Platz und wieder Boden ist.
+func _step_up(motion: Vector3) -> void:
+	if motion.length() < 0.001:
+		return
+	var from := _body.global_transform
+	if not _body.test_move(from, motion):
+		return
+	var up := Vector3.UP * STEP_UP
+	if _body.test_move(from, up):
+		return
+	var fwd := motion.normalized() * maxf(motion.length(), 0.08)
+	var high := from.translated(up)
+	if _body.test_move(high, fwd):
+		return
+	var hit := KinematicCollision3D.new()
+	if not _body.test_move(high.translated(fwd), -up, hit) or hit.get_normal().y < 0.7:
+		return
+	var rise := STEP_UP + hit.get_travel().y
+	if rise > 0.02:
+		_body.global_position += Vector3.UP * (rise + 0.01) + fwd
+
+
+# ---------------------------------------------------------------- Kamera und Haltung
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not active:
+		return
+	var mb := event as InputEventMouseButton
+	if mb and mb.pressed:
+		if mb.button_index == MOUSE_BUTTON_WHEEL_UP:
+			_dist = maxf(_dist - 0.4, CAM_MIN)
+		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			_dist = minf(_dist + 0.4, CAM_MAX)
+		elif mb.button_index == MOUSE_BUTTON_LEFT and not (mobile and mobile.active):
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		return
+	var mm := event as InputEventMouseMotion
+	if mm and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		_turn_view(mm.relative.x * 0.004, mm.relative.y * 0.003)
+	var drag := event as InputEventScreenDrag
+	if drag and mobile and not mobile.holds_pad(drag.index):
+		var k := 3.0 / maxf(minf(get_viewport().get_visible_rect().size.x, get_viewport().get_visible_rect().size.y), 1.0)
+		_turn_view(drag.relative.x * k, drag.relative.y * k * 0.7)
+
+
+func _turn_view(dx: float, dy: float) -> void:
+	_yaw -= dx
+	_pitch = clampf(_pitch - dy, -1.1, 0.5)
+	_idle = 0.0
+
+
+func _process(delta: float) -> void:
+	if not active:
+		return
+	_t += delta
+	var look := Input.get_vector("cam_left", "cam_right", "cam_up", "cam_down")
+	if look.length() > 0.1:
+		_turn_view(look.x * 2.5 * delta, look.y * 1.5 * delta)
+	_idle += delta
+	# beim Laufen zieht die Kamera langsam hinter die Figur (nicht, wenn man auf sie zuläuft)
+	if _idle > CAM_BACK and _speed > 0.4:
+		var off := angle_difference(_yaw, _fig.rotation.y)
+		if absf(off) < 2.4:
+			_yaw += off * (1.0 - exp(-delta * 1.1))
+	_place_cam(delta)
+	_pose(delta)
+	_fade_prints(delta)
+	_hint_t = maxf(_hint_t - delta, 0.0)
+	_hint.modulate.a = clampf(_hint_t, 0.0, 1.0)
+
+
+func _place_cam(delta: float) -> void:
+	var eye := _body.global_position + Vector3.UP * EYE
+	var view := Vector3(sin(_yaw) * cos(_pitch), sin(_pitch), cos(_yaw) * cos(_pitch))
+	# Wand im Weg: Kamera heran, sonst schaut man durchs Haus
+	var ball := SphereShape3D.new()
+	ball.radius = 0.16
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = ball
+	q.transform = Transform3D(Basis.IDENTITY, eye)
+	q.motion = -view * _dist
+	q.collision_mask = LAYER
+	var free := get_world_3d().direct_space_state.cast_motion(q)
+	var room := _dist * (free[0] if free.size() > 0 else 1.0)
+	_dist_now = room if room < _dist_now else lerpf(_dist_now, room, 1.0 - exp(-delta * 4.0))
+	_cam.look_at_from_position(eye - view * maxf(_dist_now, 0.05), eye + view, Vector3.UP)
+	_fig.visible = _dist_now > 0.7           # ganz nah: durch die Augen der Figur
+
+
+## Gehen/Rennen: Fuß am Boden wandert genau mit dem Tempo nach hinten (rutscht nicht), Arme schwingen gegengleich.
+func _pose(delta: float) -> void:
+	if _rig == null:
+		return
+	var walk := clampf(_speed / 0.8, 0.0, 1.0)
+	var run := clampf((_speed - WALK) / (RUN - WALK), 0.0, 1.0)
+	var stride := lerpf(0.33, 0.62, run) * lerpf(0.5, 1.0, walk)
+	_phase = fposmod(_phase + delta * _speed / BODY * PI / (2.0 * stride), TAU)
+	var air := clampf((_air - 0.12) * 6.0, 0.0, 1.0)
+	_rig.begin()
+	var pelvis := _rig.rest_global("pelvis").origin
+	pelvis.y -= 0.025 + walk * lerpf(0.03, 0.07, run) * absf(cos(_phase)) + 0.03 * run
+	pelvis.x += sin(_t * 0.7) * 0.01 * (1.0 - walk)
+	_rig.set_pelvis(pelvis, Basis(Vector3.RIGHT, 0.04 * walk + 0.14 * run))
+	for side: String in ["l", "r"]:
+		var sx := 1.0 if side == "l" else -1.0
+		var ph := _phase + (0.0 if side == "l" else PI)
+		var foot := _rig.rest_global("foot_" + side).origin
+		var ankle := foot.y
+		foot.z -= walk * stride * cos(ph)
+		foot.y += walk * lerpf(0.09, 0.24, run) * maxf(0.0, sin(ph))
+		var down := sin(ph) <= 0.0 and air < 0.01
+		if down and not _foot_down[side] and walk > 0.3:
+			_add_print(_fig.global_transform * Vector3(foot.x, 0.0, foot.z + 0.05), side == "l")
+		_foot_down[side] = down
+		foot = foot.lerp(Vector3(foot.x, ankle + (0.22 if side == "l" else 0.1), (0.12 if side == "l" else -0.1)), air)
+		_rig.leg(side, foot, foot + Vector3(0.0, 0.5, 1.0))
+		var sh := _rig.global_pose("upperarm_" + side).origin
+		var swing := walk * lerpf(0.16, 0.3, run) * cos(ph)
+		var hand := sh + Vector3(sx * lerpf(0.1, 0.04, run), lerpf(-0.52, -0.3, run), 0.06 + 0.16 * run + swing)
+		_rig.arm(side, hand, sh + Vector3(sx * 0.2, -0.25, -0.5))
+	if _look.has_cloth():
+		var axes := RiderLook.body_axes(_rig.skeleton)
+		_look.update_cloth(-_body.velocity, Vector3.ZERO, axes[0], axes[1])

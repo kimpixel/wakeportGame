@@ -81,6 +81,15 @@ msgstr "Bombe"
 msgid "Aus der Luft ins Becken des 6-Stair Pools gestürzt. Platsch!"
 msgstr "Tombé des airs dans le bassin du 6-Stair Pool. Plouf !"
 
+msgid "Pfeile: laufen     Finger ziehen: umsehen     Menü oben links: zurück zur Startseite"
+msgstr "Flèches : marcher     Glisser le doigt : regarder     Menu en haut à gauche : retour à l’accueil"
+
+msgid "Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite"
+msgstr "Flèches / WASD : marcher     Maj : courir     Espace : sauter     Souris (clic) : regarder     R : retour au départ     Tab : accueil"
+
+msgid "Weiter geht es hier noch nicht."
+msgstr "On ne peut pas encore aller plus loin."
+
 msgid "Zeitung"
 msgstr "Journal"
 
@@ -627,6 +636,9 @@ msgstr "Feuillu"
 
 msgid "Kiefer"
 msgstr "Pin"
+
+msgid "Großer Busch"
+msgstr "Grand buisson"
 
 msgid "Seil aus der Hand gerissen!"
 msgstr "Câble arraché des mains !"
@@ -2122,6 +2134,12 @@ msgstr "MODE DE JEU"
 msgid "COMMUNITY CHALLENGE"
 msgstr "COMMUNITY CHALLENGE"
 
+msgid "AN LAND"
+msgstr "À TERRE"
+
+msgid "Strand erkunden"
+msgstr "Explorer la plage"
+
 msgid "SZENARIO"
 msgstr "SCÉNARIO"
 
@@ -2154,6 +2172,12 @@ msgstr "Gratuit & open source – offre-moi un café"
 
 msgid "CHALLENGE STARTEN"
 msgstr "LANCER LE CHALLENGE"
+
+msgid "STRAND ERKUNDEN"
+msgstr "EXPLORER LA PLAGE"
+
+msgid "Zu Fuß über den ganzen Strand: Shop und Terrasse, Grillhütte, die Starthütten und Stege beider Terminals. Der Strand wird noch ausgebaut."
+msgstr "À pied sur toute la plage : boutique et terrasse, cabane à grillades, cabanes de départ et pontons des deux terminaux. La plage est encore en cours d'aménagement."
 
 msgid "Bestwert: %s"
 msgstr "Record : %s"
@@ -2218,8 +2242,17 @@ msgstr "Goofy"
 msgid "HELM"
 msgstr "CASQUE"
 
+msgid "BINDUNG"
+msgstr "FIXATIONS"
+
 msgid "WESTE"
 msgstr "GILET"
+
+msgid "HOSE"
+msgstr "PANTALON"
+
+msgid "OBERTEIL"
+msgstr "HAUT"
 
 msgid "WETTER   (von Hand, bis zum Neustart; Szenario auf der Startseite)"
 msgstr "MÉTÉO   (manuelle, jusqu'au redémarrage ; scénario sur l'accueil)"
@@ -2484,41 +2517,80 @@ msgstr "Dans le setup : %s"
 msgid "Gelb / Grün"
 msgstr "Jaune / Vert"
 
-msgid "Weiß / Schwarz"
-msgstr "Blanc / Noir"
+msgid "Rennstreifen"
+msgstr "Bandes de course"
 
-msgid "Blau"
-msgstr "Bleu"
+msgid "Welle"
+msgstr "Vague"
 
-msgid "Orange"
-msgstr "Orange"
+msgid "Roter Hecht"
+msgstr "Brochet rouge"
 
-msgid "Schwarz glänzend"
-msgstr "Noir brillant"
+msgid "Höhenlinien"
+msgstr "Courbes de niveau"
 
-msgid "Pink / Türkis"
-msgstr "Rose / Turquoise"
+msgid "Farbkleckse"
+msgstr "Taches de peinture"
 
-msgid "Oliv"
-msgstr "Olive"
+msgid "Camouflage"
+msgstr "Camouflage"
 
-msgid "Rot"
-msgstr "Rouge"
+msgid "Schwarz matt"
+msgstr "Noir mat"
 
-msgid "Grün"
-msgstr "Vert"
-
-msgid "Gelb"
-msgstr "Jaune"
-
-msgid "Lila"
-msgstr "Violet"
+msgid "Passend zum Brett"
+msgstr "Assorties à la planche"
 
 msgid "Schwarz"
 msgstr "Noir"
 
+msgid "Salbei"
+msgstr "Sauge"
+
+msgid "Zweifarbig"
+msgstr "Bicolore"
+
+msgid "Grau gerippt"
+msgstr "Gris côtelé"
+
+msgid "Petrol"
+msgstr "Pétrole"
+
+msgid "Raute"
+msgstr "Losanges"
+
+msgid "Orange"
+msgstr "Orange"
+
 msgid "Weiß"
 msgstr "Blanc"
+
+msgid "Sticker"
+msgstr "Autocollants"
+
+msgid "Boardshorts"
+msgstr "Boardshort"
+
+msgid "Boardshorts schwarz"
+msgstr "Boardshort noir"
+
+msgid "Lange Hose"
+msgstr "Pantalon long"
+
+msgid "Neopren"
+msgstr "Néoprène"
+
+msgid "Nur Weste"
+msgstr "Gilet seul"
+
+msgid "T-Shirt schwarz"
+msgstr "T-shirt noir"
+
+msgid "T-Shirt weiß"
+msgstr "T-shirt blanc"
+
+msgid "Hoodie"
+msgstr "Sweat à capuche"
 
 msgid "Gespeichert – du stehst jetzt als „%s“ in der Rangliste."
 msgstr "Enregistré – tu apparais maintenant au classement en tant que « %s »."
@@ -2558,6 +2630,9 @@ msgstr "DRIFT"
 
 msgid "SPRUNG"
 msgstr "SAUT"
+
+msgid "RENNEN"
+msgstr "COURIR"
 
 msgid "SCHWIMMEN"
 msgstr "NAGER"

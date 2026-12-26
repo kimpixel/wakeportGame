@@ -9,3 +9,6 @@ server/node_modules/
 server/.wrangler/
 server/.dev.vars
 blender/referenz/
+# Blender-Master des Strands (groß, nur lokal)
+blender/master/
+__pycache__/

@@ -9,7 +9,7 @@
 Nachgebaut ist der **Wakeport am Raunheimer Waldsee** (Hessen). **Auf der Startseite wählst du, an welcher Anlage du fährst: T2 oder T1.** An der anderen fährt ein NPC (blaue Weste) mit Sprüngen und 180ern. An beiden Startstegen steht ein Steuermann mit der gelben Fernsteuerung; der Jubel kommt immer aus dem Startblock deiner Anlage.
 
 - Der Startmast steht am Strand (echte Koordinaten), der Endmast rund 233 m weiter draußen im See (T1: 240 m). Die Endmasten stehen 35 m weiter draußen als in den Geodaten, damit zwischen Features und Wendebojen genug Platz ist (`Lake.END_EXTEND`).
-- Ein Stahlseil ist als Schlaufe um zwei Rollen (Ø 30 cm) oben an den A-förmigen Gittermasten gespannt.
+- Ein Stahlseil ist als Schlaufe um zwei Rollen (Ø 30 cm) oben an den A-förmigen Gittermasten gespannt. Der Ufermast von T1 steht höher auf dem Gelände, dort hängt das Seil gut einen Meter höher.
 - Ein **Carrier** sitzt fest auf einem der beiden Stränge. Der Motor kehrt an jedem Ende die Richtung um, so wird der Fahrer hin und her gezogen.
 - Gelände, Ufer, Wald und Luftbild stammen aus den offenen Geodaten Hessens. Den Strandbereich mit den Hütten habe ich nach Fotos nachgebaut.
 - Dichter Mischwald aus Laubbäumen und Kiefern, am Ufer ein geschlossener Waldmantel bis zum Wasser (Kronen mit Blattkarten, in der Ferne vereinfacht). Das Gras am Ufer stammt aus [SimpleGrassTextured](https://github.com/IcterusGames/SimpleGrassTextured) von IcterusGames (MIT, Textur CC0), siehe `assets/grass/`.
@@ -126,7 +126,7 @@ Die Haltung wird im Spiel live aus der Physik berechnet, mit einer eigenen IK in
 
 **Einstellungen** (Startseite, sechs Reiter; alles außer Wetter und Uhrzeit wird gespeichert):
 - **Spiel:** Rundenlänge der Competition *Runde 7:30*, *Runde 10:00*, *Runde 15:00* oder *Freies Fahren* (keine Uhr – oben steht „FREI“, kein Zeitende, keine Strafzeit). Hilfen *Auf dem Slider einloggen* und *Überschlag dreht von selbst zu Ende* – jede ausgeschaltete Hilfe gibt +15 % auf alle Tricks. *Seilzug-Grenze* An / Aus (Aus: Handle wird nie aus der Hand gerissen, dann keine Rangliste – weder Competition noch Challenge; im Spiel G).
-- **Fahrer:** Brett aus der Brett-Bibliothek, Stance *Regular* (links vorne) oder *Goofy* (rechts vorne), Helm und Westenfarbe.
+- **Fahrer:** Brett aus der Brett-Bibliothek, Stance *Regular* (links vorne) oder *Goofy* (rechts vorne), Helm (acht Designs), Bindung (passend zum Brett oder schwarz), Weste (neun Designs wie echte Wakeboard-Westen: Neopren mit gesteppten Kammern, Schulterpasse, zweifarbig, gerippt, Rauten, Sticker-Collage), Hose (Boardshorts blau oder schwarz, weite lange Hose, Neopren) und Oberteil über der Weste (nur Weste, T-Shirt schwarz oder weiß, Hoodie; mit kleinen Logos auf der Brust bzw. großem Druck auf dem Rücken). Rechts daneben eine Vorschau des Fahrers: dreht sich von selbst, drehen mit der Maus, dem rechten Stick oder Q / E. Die Kleidung flattert im Fahrtwind und hängt bei Inverts und im Flug der Schwerkraft nach.
 - **Welt:** Wetter, Datum, Uhrzeit, Jetzt; **Seillänge** (12–22 m, Standard 16) und **Anlagen-Tempo** (16–40 km/h, Standard 30) deiner Anlage (+ / − im Spiel ändert das Tempo ebenfalls); Flugzeuge *Aus / Normal / Rush Hour*; Fahrer auf der anderen Anlage an/aus; **Challenge: Filmteam** *Zufall / Boot / Drohne / Aus*.
 - **Technik:** Grafik *Niedrig / Mittel / Hoch* (Auflösung, Schatten, Baumdichte, Gischt und alle Wasser-Effekte; am Handy Standard *Mittel*; *Custom*, sobald ein Wasser-Effekt von der Stufe abweicht), Lautstärke für Effekte, Jubel und Flugzeuge, Kamera und Kamera-Abstand (Standard 5 m), am Handy Lenkung (Tasten = Steuerkreuz rechts, Standard, oder Gyro = Handy neigen), Neigungs-Empfindlichkeit und Neigung umkehren.
 - **Wasser:** oben dieselbe Grafikstufe (stellt alle Effekte passend ein), Wasserfarbe *Türkis* oder *Seeblau* (Standard) und jeder Wasser-Effekt einzeln an/aus (dann Grafik *Custom*): Oberflächenstruktur, Spiegelung je nach Blickwinkel, Sonnenglitzern, Licht durch die Wellenkämme, Schaum mit Struktur, spitze Wellen, Durchsicht im Flachen, echte Spiegelbilder (nur Desktop, teuer).
@@ -144,6 +144,7 @@ Die Haltung wird im Spiel live aus der Physik berechnet, mit einer eigenen IK in
   - **Rail to Rail** (2) auf einem eigenen Setup: auf dem Slider Leertaste halten, dabei ←/→, loslassen = seitlich auf die Nachbar-Pipe springen. **Pipe to Pipe** (rechts zwei Pipes nebeneinander, 0,8 m Lücke: von der äußeren, kurzen auf die innere, lange) und **Pipe to Pipe to Pipe** (links drei versetzte Pipes wie eine Treppe zur Seilmitte, zweimal hinüber). Gemessen werden die gerutschten Meter auf der letzten Pipe – je früher der Transfer, desto mehr. Wer zwischendurch ins Wasser kommt, hat keinen Wert.
   - **Transfer** (4) auf den echten Setups: Klein (Terminal 2, Setup C: von der Pyramid aufs A-Frame Rail), Groß (Terminal 1, Setup A: vom Wedge auf die Down Ledge), Special (Terminal 2, Setup D: Ollie auf die Transition Curb, von dort auf die Down Ledge), Special Press (dasselbe mit Nosepress auf der Ledge, Sekunden im Press). Klein, Groß und Special messen die **Sprunghöhe** (höchster Punkt im Flug vom Start-Feature aufs Ziel): so hoch wie möglich abspringen und den Slider trotzdem noch erwischen. Gezählt wird nur, wer auf dem Start-Feature fährt, von dort abspringt und aus der Luft aufs Ziel kommt – das Ziel von vorne anzufahren oder aus dem Wasser seitlich draufzuspringen zählt nicht.
   - **Pool** (12) am 6-Stair Pool auf einem eigenen Setup mit drei Pools: Pool Drop (Höhe und Weite), Treppe runter und Treppe hoch im Drift (Tempo), Coping (Meter auf dem Rand), Coping to Ledge (Rand und Ausgang in einem Zug), Stair Gap (Weite), Pool Special (Pool Drop und Treppe als Kombination, Punkte) und die Ausgangs-Serie: Donkey Rail, Low to High Ledge, Double Kinked Rail, Flat Down Ledge (Meter auf dem Ausgang).
+- **Strand erkunden** (unter *An Land*): zu Fuß über den ganzen Strand: Shop mit Terrasse und Gang zu den Umkleiden, Grillhütte, Starthütte und Stege von Terminal 2, Lounge mit Treppe und Steg von Terminal 1. Pfeile / WASD laufen, Umschalt rennen, Leertaste springen, Maus umsehen (Klick fängt sie), Mausrad Abstand, R zurück zum Anfang, Tab Startseite; Gamepad: linker Stick laufen, Kreuz springen, Kreis rennen, rechter Stick umsehen; Handy: Pfeiltasten, SPRUNG, RENNEN, Finger ziehen zum Umsehen. Keine Uhr, keine Punkte, keine Rangliste.
 - **Jeder Start beginnt mit einem Countdown 3 – 2 – 1 – GO**, angesagt auf Englisch („three, two, one, go“). In der Competition fährt die Anlage bei GO los (auch nach R zurück zum Steg); in den Challenges steht das Spiel bis GO.
 - **Geheime Erfolge** (Taste *Erfolge* auf der Startseite): eine Liste mit 12 ausgegrauten Einträgen. Was es gibt, steht erst da, wenn man es geschafft hat – im Spiel kommt dann die Meldung „Geheimer Erfolg freigeschaltet“. Bleibt im Browser bzw. auf dem Gerät gespeichert.
 - **Rangliste** (Taste *Rangliste* auf der Startseite): die besten Fahrer der gewählten Challenge bzw. Competition (je Terminal, Setup und Rundenlänge), dein eigener Platz ist hervorgehoben. Oben in der Auswahl stehen alle Disziplinen, in denen schon jemand eingetragen ist (vorgewählt ist das gewählte Spiel). Deine Bestwerte kommen automatisch hinein, ohne Namen als **„Anonym #…“**; speicherst du dort – oder direkt im Ergebnisfenster nach einem gewerteten Versuch bzw. einer Runde – einen **Namen**, stehen alle deine Einträge unter diesem Namen. Der Platz steht im Ergebnisfenster bzw. unter dem Titel. Mit Seilzug-Grenze Aus gibt es keine Rangliste. Competition zählt nur mit 30 km/h und 16 m Seil, nicht im Freien Fahren und nicht auf eigenen Setups. Ändert sich eine Challenge oder ein Setup, beginnt deren Rangliste neu. Schalter *In der Rangliste erscheinen* auf Aus löscht Name und alle Einträge und sendet nichts mehr. Oben im Fenster wählst du Competition oder Challenge, dann Rundenlänge bzw. Modus, dann die Disziplin. Auf der Startseite steht rechts unten die kurze Rangliste zu deiner aktuellen Auswahl (wenn Platz ist). Im Spiel steht rechts in der Mitte eine **kurze Rangliste**: die ersten drei und deine Position mit den Nachbarn – in der Competition wandert „DU“ live mit deinen Punkten nach oben (darunter: wie viel noch bis zum nächsten Platz; wen du überholst, steht kurz oben), dein bisheriger Rekord steht mit Platz und einer Raute in der Liste – knackst du ihn, verschmelzen beide und „DU“ wird gold. Schmal am Rand (Punkte klein unter dem Namen), am Handy hochkant nur die Plätze. Gilt keine Rangliste (Freies Fahren, Seilzug-Grenze aus, anderes Tempo/Seil, eigenes Setup), steht dort stattdessen warum. Server: [server/README.md](server/README.md).
@@ -160,6 +161,19 @@ Das Twin-Tip-Board (`scripts/wakeboard.gd`) hat einen nach einem echten Cable-Bo
 
 ```
 blender -b --factory-startup --python tools/board/build_boot.py -- assets/board/boot.glb
+```
+
+Wahlweise gibt es eine schwarze Bindung als fertiges 3D-Modell: per KI erzeugt (Bildvorlage, dann Bild → 3D mit Rodin, Quellen in `blender/ki_teile/`) und für das Spiel aufbereitet (ausrichten, Größe, Dreiecke reduzieren, Texturen verkleinern):
+
+```
+blender -b --factory-startup --python tools/character/prep_ki_teile.py -- bindung
+```
+
+**Helm:** eine Form für alle Figuren (`assets/characters/helmet.glb`, am Kopf des Fahrers gebaut), die Designs sind nur Farben und Muster im Shader `shaders/helmet.gdshader` (Liste in `scripts/helmet.gd`); das Motiv vom „Roten Hecht“ ist eine eigene Zeichnung:
+
+```
+blender -b --factory-startup --python tools/character/build_helm.py -- . assets/characters/helmet.glb
+node tools/character/build_helm_motiv.js
 ```
 
 **Foto-Texturen:** Ober- und Unterseite (`assets/board/top.png`, `bottom.png`) sind aus einem Produktfoto ausgeschnitten. Ansicht 0 ist oben, 1 ist unten. Fehlen die Dateien, zeichnet der Shader ein eigenes Design.
@@ -201,6 +215,9 @@ node fetch_geodata.mjs
 | `scripts/geo.gd` | Lädt die Geodaten und rechnet zwischen echten Koordinaten und Spielkoordinaten um |
 | `scripts/terrain.gd`, `shaders/terrain.gdshader` | Gelände mit Luftbild und Wald |
 | `scripts/beach.gd` | Strandbereich (Hütten, Stege, Hauptgebäude, Palmen …) |
+| `tools/export_strand.ps1` | übernimmt den Strand aus dem Blender-Master ins Spiel |
+| `scripts/beach_props.gd` | Strand-Objekte aus Blender (Stühle, Palmen, Ufermasten, Mülltonnen, Picknicktische, Grillhütte) |
+| `scripts/beach_walk.gd` | Strand-Modus: zu Fuß über den Strand (Figur, Kollision, Kamera) |
 | `tools/fetch_geodata.mjs` | Lädt und bereitet die Geodaten auf |
 | `scripts/main.gd` | Szenenaufbau, Eingabe, Spielablauf (Runde, Strafzeiten, Wenden), Startseite, Test-Argumente |
 | `scripts/training.gd`, `scripts/challenge.gd` | Challenges: Aufgaben und Medaillen-Schwellen, Ablauf eines Versuchs |

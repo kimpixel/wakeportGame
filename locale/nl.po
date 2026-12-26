@@ -81,6 +81,15 @@ msgstr "Bommetje"
 msgid "Aus der Luft ins Becken des 6-Stair Pools gestürzt. Platsch!"
 msgstr "Vanuit de lucht in het bassin van de 6-Stair Pool gestort. Plons!"
 
+msgid "Pfeile: laufen     Finger ziehen: umsehen     Menü oben links: zurück zur Startseite"
+msgstr "Pijlen: lopen     Vinger slepen: rondkijken     Menu linksboven: terug naar het startscherm"
+
+msgid "Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite"
+msgstr "Pijlen / WASD: lopen     Shift: rennen     Spatie: springen     Muis (klik): rondkijken     R: terug naar het begin     Tab: startscherm"
+
+msgid "Weiter geht es hier noch nicht."
+msgstr "Verder kun je hier nog niet."
+
 msgid "Zeitung"
 msgstr "Krant"
 
@@ -627,6 +636,9 @@ msgstr "Loofboom"
 
 msgid "Kiefer"
 msgstr "Den"
+
+msgid "Großer Busch"
+msgstr "Grote struik"
 
 msgid "Seil aus der Hand gerissen!"
 msgstr "Lijn uit je handen gerukt!"
@@ -2122,6 +2134,12 @@ msgstr "SPELMODUS"
 msgid "COMMUNITY CHALLENGE"
 msgstr "COMMUNITY CHALLENGE"
 
+msgid "AN LAND"
+msgstr "AAN LAND"
+
+msgid "Strand erkunden"
+msgstr "Strand verkennen"
+
 msgid "SZENARIO"
 msgstr "SCENARIO"
 
@@ -2154,6 +2172,12 @@ msgstr "Gratis & open source – trakteer me op een koffie"
 
 msgid "CHALLENGE STARTEN"
 msgstr "CHALLENGE STARTEN"
+
+msgid "STRAND ERKUNDEN"
+msgstr "STRAND VERKENNEN"
+
+msgid "Zu Fuß über den ganzen Strand: Shop und Terrasse, Grillhütte, die Starthütten und Stege beider Terminals. Der Strand wird noch ausgebaut."
+msgstr "Te voet over het hele strand: shop en terras, barbecuehut, de starthutten en steigers van beide terminals. Het strand wordt nog uitgebreid."
 
 msgid "Bestwert: %s"
 msgstr "Beste: %s"
@@ -2218,8 +2242,17 @@ msgstr "Goofy"
 msgid "HELM"
 msgstr "HELM"
 
+msgid "BINDUNG"
+msgstr "BINDINGEN"
+
 msgid "WESTE"
 msgstr "VEST"
+
+msgid "HOSE"
+msgstr "BROEK"
+
+msgid "OBERTEIL"
+msgstr "BOVENSTUK"
 
 msgid "WETTER   (von Hand, bis zum Neustart; Szenario auf der Startseite)"
 msgstr "WEER   (handmatig, tot herstart; scenario op het startscherm)"
@@ -2484,41 +2517,80 @@ msgstr "In setup: %s"
 msgid "Gelb / Grün"
 msgstr "Geel / Groen"
 
-msgid "Weiß / Schwarz"
-msgstr "Wit / Zwart"
+msgid "Rennstreifen"
+msgstr "Racestrepen"
 
-msgid "Blau"
-msgstr "Blauw"
+msgid "Welle"
+msgstr "Golf"
 
-msgid "Orange"
-msgstr "Oranje"
+msgid "Roter Hecht"
+msgstr "Rode snoek"
 
-msgid "Schwarz glänzend"
-msgstr "Glanzend zwart"
+msgid "Höhenlinien"
+msgstr "Hoogtelijnen"
 
-msgid "Pink / Türkis"
-msgstr "Roze / Turquoise"
+msgid "Farbkleckse"
+msgstr "Verfspatten"
 
-msgid "Oliv"
-msgstr "Olijf"
+msgid "Camouflage"
+msgstr "Camouflage"
 
-msgid "Rot"
-msgstr "Rood"
+msgid "Schwarz matt"
+msgstr "Mat zwart"
 
-msgid "Grün"
-msgstr "Groen"
-
-msgid "Gelb"
-msgstr "Geel"
-
-msgid "Lila"
-msgstr "Paars"
+msgid "Passend zum Brett"
+msgstr "Passend bij het board"
 
 msgid "Schwarz"
 msgstr "Zwart"
 
+msgid "Salbei"
+msgstr "Salie"
+
+msgid "Zweifarbig"
+msgstr "Tweekleurig"
+
+msgid "Grau gerippt"
+msgstr "Grijs geribd"
+
+msgid "Petrol"
+msgstr "Petrol"
+
+msgid "Raute"
+msgstr "Ruit"
+
+msgid "Orange"
+msgstr "Oranje"
+
 msgid "Weiß"
 msgstr "Wit"
+
+msgid "Sticker"
+msgstr "Stickers"
+
+msgid "Boardshorts"
+msgstr "Boardshort"
+
+msgid "Boardshorts schwarz"
+msgstr "Boardshort zwart"
+
+msgid "Lange Hose"
+msgstr "Lange broek"
+
+msgid "Neopren"
+msgstr "Neopreen"
+
+msgid "Nur Weste"
+msgstr "Alleen vest"
+
+msgid "T-Shirt schwarz"
+msgstr "T-shirt zwart"
+
+msgid "T-Shirt weiß"
+msgstr "T-shirt wit"
+
+msgid "Hoodie"
+msgstr "Hoodie"
 
 msgid "Gespeichert – du stehst jetzt als „%s“ in der Rangliste."
 msgstr "Opgeslagen – je staat nu als „%s” in de ranglijst."
@@ -2558,6 +2630,9 @@ msgstr "DRIFT"
 
 msgid "SPRUNG"
 msgstr "SPRONG"
+
+msgid "RENNEN"
+msgstr "RENNEN"
 
 msgid "SCHWIMMEN"
 msgstr "ZWEMMEN"

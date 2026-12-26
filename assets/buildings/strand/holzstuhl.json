@@ -1,0 +1,16 @@
+{"items": [
+  {"model": "Bank_2", "x": 13.7, "z": 24.1, "rot": 66.2, "scale": 1.2, "note": "shop2.png/stühle.png/grillhütte.png; Lage auf ca. 1 m"},
+  {"model": "Bank_2", "x": 18.5, "z": 25.7, "rot": 60.1, "scale": 1.2, "note": "shop2.png, beim Schirm; Lage auf ca. 1,5 m"},
+  {"model": "Bank_2", "x": 14.6, "z": 3.0, "rot": 6.1, "scale": 1.2, "note": "t2-mast-von-hinten.png, Reihe am Seil-Geländer; geschätzt"},
+  {"model": "Bank_3", "x": 15.2, "z": 21.1, "rot": 60.2, "scale": 1.2, "note": "shop2.png, an der Palme; Lage auf ca. 1 m"},
+  {"model": "Bank_4", "x": 21.22, "z": 21.79, "rot": 76.0, "scale": 1.2, "note": "shop.png/shop2.png; Lage auf ca. 1 m"},
+  {"model": "Holztisch", "x": 24.61, "z": 14.39, "rot": 80.0, "scale": 1.2, "note": "shop2.png, links vor dem Shop; Lage ca. 1,5 m genau, neben die Pagodenzelte gerückt"},
+  {"model": "Holztisch", "x": 10.6, "z": 2.9, "rot": 14.3, "scale": 1.2, "note": "t2-mast-von-hinten.png, Reihe am Seil-Geländer; geschätzt"},
+  {"model": "Stuhl", "x": 24.36, "z": 15.41, "rot": 78.0, "scale": 1.2, "note": "shop2.png, links der Palme; Lage ca. 1,5 m genau, neben die Pagodenzelte gerückt"},
+  {"model": "Stuhl", "x": 24.12, "z": 16.38, "rot": 76.0, "scale": 1.2, "note": "shop.png/shop2.png, links der Palme; Lage ca. 1,5 m genau, neben die Pagodenzelte gerückt"},
+  {"model": "Stuhl", "x": 20.74, "z": 23.32, "rot": 79.0, "scale": 1.2, "note": "shop.png/shop2.png; Lage auf ca. 1 m"},
+  {"model": "Stuhl", "x": 17.97, "z": 26.72, "rot": 60.1, "scale": 1.2, "note": "shop2.png, neben der Bank beim Schirm; Lage auf ca. 1,5 m"},
+  {"model": "Stuhl", "x": 11.65, "z": 2.8, "rot": 8.3, "scale": 1.2, "note": "t2-mast-von-hinten.png, Reihe am Seil-Geländer; geschätzt"},
+  {"model": "Stuhl", "x": 12.75, "z": 2.9, "rot": 4.3, "scale": 1.2, "note": "t2-mast-von-hinten.png, Reihe am Seil-Geländer; geschätzt"},
+  {"model": "Stuhl_HelleFront", "x": 21.64, "z": 20.14, "rot": 72.0, "scale": 1.2, "note": "shop.png/shop2.png, neue helle Frontbohle; Lage auf ca. 1 m"}
+]}

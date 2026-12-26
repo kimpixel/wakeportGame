@@ -1,0 +1,6 @@
+{"items": [
+  {"model": "muelltonne_holz", "x": 28.65, "z": 20.45, "rot": 76.0, "scale": 1.0, "y": 4.78, "note": "Shop links neben dem linken Fenster (u 0.45, w -0.62); shop.png, shop3.png, shop4.png, shop6.png; sicher, auf ca. 20 cm geschätzt"},
+  {"model": "muelltonne_holz", "x": 27.07, "z": 26.8, "rot": 76.0, "scale": 1.0, "y": 4.78, "note": "Shop rechte vordere Hausecke (u 7.0, w -0.62); shop.png, shop5.png; sicher, auf ca. 20 cm geschätzt"},
+  {"model": "muelltonne_holz", "x": 29.4, "z": -4.4, "rot": 52.3, "scale": 1.0, "note": "T1, landseitig vor dem linken Eckpfosten der Lounge; Foto des Nutzers (Bild 1); T1 vom Nutzer bestätigt, genauer Abstand geschätzt"},
+  {"model": "muelltonne_holz", "x": 7.231, "z": -1.465, "rot": 173.4, "scale": 1.0, "note": "aus dem Blender-Master"}
+]}

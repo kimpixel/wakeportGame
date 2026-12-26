@@ -1,7 +1,8 @@
 class_name CableSystem
 extends Node3D
 ## 2-Mast-Anlage: Das Stahlseil ist als geschlossene Schlaufe um zwei Rollen (Ø 30 cm)
-## gespannt – eine oben auf dem Ufermast, eine oben auf dem Mast in der Seemitte.
+## gespannt – eine oben auf dem Ufermast (Modell in BeachProps), eine oben auf dem Mast in der Seemitte.
+## Die Rollen stehen senkrecht: ein Strang oben, einer unten; am unteren hängt der Carrier.
 ## Der Schlitten (Carrier) sitzt fest auf EINEM Strang. Der Motor kehrt die Laufrichtung
 ## an jedem Ende um, dadurch pendelt der Carrier hin und her. Am Carrier hängt das Zugseil.
 
@@ -13,10 +14,13 @@ const FETCH_SPEED := 2.5
 
 const CARRIER_HANG := 0.45                # Zugseil hängt so weit unter dem Stahlseil
 const MARKER_COUNT := 12
+const STRAND := 0.18                      # Stränge so weit über/unter der Rollenmitte (nur Optik)
 
 ## Geometrie im lokalen Raum der Anlage (Seil entlang -z). Vor add_child() setzen.
 var mast_a_z := Lake.MAST_A_Z
 var mast_b_z := Lake.MAST_B_Z
+var shore_back := 0.0                     # Ufermast steht so viel weiter hinten als mast_a_z (Bezugspunkt der Bahn, T2)
+var shore_y := Lake.CABLE_Y               # Seilhöhe am Ufermast (T1 höher); am Endmast immer Lake.CABLE_Y
 var start_z := -19.0                      # Parkposition des Carriers beim Start (Seil noch locker)
 var turn_a_z := -22.0                     # Wendepunkt vor dem Ufer (Platz zum Ausschwingen)
 var turn_b_z := Lake.MAST_B_Z + 22.0      # Wendepunkt vor dem Endmast
@@ -59,6 +63,15 @@ func place_between(a: Vector3, b: Vector3) -> void:
 	turn_b_z = mast_b_z + 22.0
 
 
+## Wie place_between, aber die Bahn bleibt `length` lang ab dem Endmast: der Ufermast steht um den Rest dahinter.
+func place_from_end(a: Vector3, b: Vector3, length: float) -> void:
+	place_between(a, b)
+	shore_back = -mast_b_z - length
+	position = b + (a - b).normalized() * length
+	mast_b_z = -length
+	turn_b_z = mast_b_z + 22.0
+
+
 func _ready() -> void:
 	s = start_z
 	_prev_s = s
@@ -67,21 +80,20 @@ func _ready() -> void:
 	var galv := Util.mat(Color(0.72, 0.74, 0.76), 0.45)   # verzinkter Gittermast
 	galv.metallic = 0.6
 
-	var ga := global_position
-	var ground_a := Geo.height(ga.x, ga.z) if Geo.in_area(ga.x, ga.z) else 0.5
-	_build_mast(mast_a_z, maxf(ground_a, 0.0), galv, steel, false)
-	_build_mast(mast_b_z, -1.0, galv, steel, true)
+	_add_pulley(mast_a_z + shore_back)
+	_build_lake_mast(mast_b_z, galv)
+	_add_pulley(mast_b_z)
 
-	# Die zwei Stränge der Stahlseil-Schlaufe (tangential an den Rollen)
+	# Die zwei Stränge der Stahlseil-Schlaufe (oben und unten an den Rollen)
 	for side: float in [-1.0, 1.0]:
-		var x := side * Lake.PULLEY_RADIUS
-		Util.beam(self, Vector3(x, Lake.CABLE_Y, mast_a_z), Vector3(x, Lake.CABLE_Y, mast_b_z), 0.03, steel)
+		var off := side * STRAND
+		Util.beam(self, Vector3(0.0, shore_y + off, mast_a_z + shore_back), Vector3(0.0, Lake.CABLE_Y + off, mast_b_z), 0.03, steel)
 
 	# Carrier
 	_carrier = Node3D.new()
 	add_child(_carrier)
 	Util.box(_carrier, Vector3(0.2, 0.24, 0.7), Vector3(0.0, -0.05, 0.0), Util.mat(Color(0.95, 0.75, 0.1), 0.5))
-	Util.beam(_carrier, Vector3(0.0, -0.15, 0.0), Vector3(0.0, -CARRIER_HANG, 0.0), 0.025, steel)
+	Util.beam(_carrier, Vector3(0.0, -0.15, 0.0), Vector3(0.0, STRAND - CARRIER_HANG, 0.0), 0.025, steel)
 
 	# Markierungen auf beiden Strängen machen die Laufrichtung der Schlaufe sichtbar
 	var mk := Util.mat(Color(0.9, 0.15, 0.1), 0.5)
@@ -90,9 +102,8 @@ func _ready() -> void:
 		_markers_b.append(Util.box(self, Vector3(0.09, 0.09, 0.35), Vector3.ZERO, mk))
 
 
-## A-förmiger Gittermast wie am Wakeport: zwei Leiter-Beine, oben die Rolle.
-## Endmast im See steht auf einer kleinen Plattform über Pfählen.
-func _build_mast(z: float, base_y: float, galv: Material, steel: Material, in_lake: bool) -> void:
+## Endmast im See: A-förmiger Gittermast (zwei Leiter-Beine) auf einer kleinen Plattform über Pfählen.
+func _build_lake_mast(z: float, galv: Material) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var tube := CylinderMesh.new()
@@ -101,8 +112,8 @@ func _build_mast(z: float, base_y: float, galv: Material, steel: Material, in_la
 	tube.height = 1.0
 	tube.radial_segments = 6
 	tube.rings = 1
-	var top_y := Lake.CABLE_Y - 0.25
-	var foot_y := 0.45 if in_lake else base_y
+	var top_y := Lake.CABLE_Y - 0.35
+	var foot_y := 0.45
 	for side: float in [-1.0, 1.0]:
 		var foot := Vector3(side * 2.3, foot_y, z)
 		var top := Vector3(side * 0.28, top_y, z)
@@ -125,37 +136,37 @@ func _build_mast(z: float, base_y: float, galv: Material, steel: Material, in_la
 		var y := lerpf(foot_y, top_y, t)
 		var half := lerpf(2.3, 0.28, t)
 		st.append_from(tube, 0, Util.beam_transform(Vector3(-half, y, z), Vector3(half, y, z), 0.04))
-	# Kopfplatte
+	# Kopfplatte und Halter der Rolle
 	st.append_from(tube, 0, Util.beam_transform(Vector3(-0.45, top_y, z), Vector3(0.45, top_y, z), 0.09))
-	if in_lake:
-		# Plattform + Pfähle
-		for px: float in [-2.5, 2.5]:
-			for pz: float in [-1.2, 1.2]:
-				st.append_from(tube, 0, Util.beam_transform(Vector3(px, -3.0, z + pz), Vector3(px, 0.4, z + pz), 0.18))
+	for px: float in [-0.17, 0.17]:
+		st.append_from(tube, 0, Util.beam_transform(Vector3(px, top_y, z), Vector3(px, Lake.CABLE_Y + 0.28, z), 0.035))
+	# Plattform + Pfähle
+	for px: float in [-2.5, 2.5]:
+		for pz: float in [-1.2, 1.2]:
+			st.append_from(tube, 0, Util.beam_transform(Vector3(px, -3.0, z + pz), Vector3(px, 0.4, z + pz), 0.18))
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	mi.material_override = galv
 	add_child(mi)
-	if in_lake:
-		Util.box(self, Vector3(5.8, 0.15, 3.2), Vector3(0.0, 0.45, z), Util.mat(Color(0.5, 0.42, 0.32)))
+	Util.box(self, Vector3(5.8, 0.15, 3.2), Vector3(0.0, 0.45, z), Util.mat(Color(0.5, 0.42, 0.32)))
 
-	# Rolle mit senkrechter Achse – das Seil läuft außen herum
+	Util.box(self, Vector3(0.45, 0.06, 0.45), Vector3(0.0, Lake.CABLE_Y + 0.3, z), galv)
+	# Signallampe oben (orange, wie auf den Fotos)
+	Util.box(self, Vector3(0.25, 0.3, 0.25), Vector3(0.0, Lake.CABLE_Y + 0.48, z), Util.mat(Color(1.0, 0.45, 0.1), 0.5))
+
+
+## Gelbe Umlenkrolle (Modell aus BeachProps), Achse quer zum Seil.
+func _add_pulley(z: float) -> void:
 	var pulley := MeshInstance3D.new()
-	var c := CylinderMesh.new()
-	c.top_radius = Lake.PULLEY_RADIUS + 0.02
-	c.bottom_radius = Lake.PULLEY_RADIUS + 0.02
-	c.height = 0.08
-	c.radial_segments = 16
-	pulley.mesh = c
-	pulley.material_override = steel
-	pulley.position = Vector3(0.0, Lake.CABLE_Y, z)
+	pulley.mesh = BeachProps.load_meshes("mast").get("mast_rolle")
+	pulley.position = Vector3(0.0, cable_y(z), z)
 	add_child(pulley)
 	_pulleys.append(pulley)
-	# Speiche, damit man das Drehen der Rolle sieht
-	Util.box(pulley, Vector3(0.3, 0.1, 0.04), Vector3.ZERO, Util.mat(Color(0.9, 0.15, 0.1)))
-	Util.box(self, Vector3(0.45, 0.06, 0.45), Vector3(0.0, Lake.CABLE_Y + 0.12, z), galv)
-	# Signallampe oben (orange, wie auf den Fotos)
-	Util.box(self, Vector3(0.25, 0.3, 0.25), Vector3(0.0, Lake.CABLE_Y + 0.3, z), Util.mat(Color(1.0, 0.45, 0.1), 0.5))
+
+
+## Höhe des Stahlseils (Rollenmitte) an der Stelle z (lokal): gerade vom Ufermast zum Endmast.
+func cable_y(z: float) -> float:
+	return lerpf(shore_y, Lake.CABLE_Y, clampf((mast_a_z + shore_back - z) / (mast_a_z + shore_back - mast_b_z), 0.0, 1.0))
 
 
 func start() -> void:
@@ -322,13 +333,13 @@ func _remaining() -> float:
 
 ## Aufhängepunkt des Zugseils (Physik), in Weltkoordinaten.
 func get_anchor() -> Vector3:
-	return transform * Vector3(Lake.PULLEY_RADIUS, Lake.CABLE_Y - CARRIER_HANG, s)
+	return transform * Vector3(Lake.PULLEY_RADIUS, cable_y(s) - CARRIER_HANG, s)
 
 
 ## Interpolierter Aufhängepunkt für die Grafik.
 func get_anchor_visual() -> Vector3:
 	var vs := lerpf(_prev_s, s, Engine.get_physics_interpolation_fraction())
-	return transform * Vector3(Lake.PULLEY_RADIUS, Lake.CABLE_Y - CARRIER_HANG, vs)
+	return transform * Vector3(0.0, cable_y(vs) - CARRIER_HANG, vs)
 
 
 ## Geschwindigkeit (Welt) -> Anteil entlang der Seilrichtung dieser Anlage (lokales z).
@@ -337,7 +348,7 @@ func local_vz(world_vel: Vector3) -> float:
 
 
 func get_velocity() -> Vector3:
-	return transform.basis * Vector3(0.0, 0.0, v)
+	return transform.basis * Vector3(0.0, v * (shore_y - Lake.CABLE_Y) / (mast_a_z - mast_b_z), v)
 
 
 func state_text() -> String:
@@ -357,11 +368,13 @@ func _process(_delta: float) -> void:
 	var frac := Engine.get_physics_interpolation_fraction()
 	var cs := lerpf(_prev_s, s, frac)
 	var travel := lerpf(_prev_travel, cable_travel, frac)
-	_carrier.position = Vector3(Lake.PULLEY_RADIUS, Lake.CABLE_Y, cs)
+	_carrier.position = Vector3(0.0, cable_y(cs) - STRAND, cs)
 	var length := mast_a_z - mast_b_z
 	for i in MARKER_COUNT:
 		var base := i * length / MARKER_COUNT
-		_markers_a[i].position = Vector3(Lake.PULLEY_RADIUS, Lake.CABLE_Y, mast_b_z + fposmod(travel + base, length))
-		_markers_b[i].position = Vector3(-Lake.PULLEY_RADIUS, Lake.CABLE_Y, mast_b_z + fposmod(-travel + base, length))
+		var za := mast_b_z + fposmod(travel + base, length)
+		var zb := mast_b_z + fposmod(-travel + base, length)
+		_markers_a[i].position = Vector3(0.0, cable_y(za) - STRAND, za)
+		_markers_b[i].position = Vector3(0.0, cable_y(zb) + STRAND, zb)
 	for p in _pulleys:
-		p.rotation.y = travel / Lake.PULLEY_RADIUS
+		p.rotation.x = -travel / STRAND
