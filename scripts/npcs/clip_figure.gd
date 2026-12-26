@@ -1,11 +1,11 @@
 class_name ClipFigure
 extends Node3D
 ## Nebenfigur mit fertigen Animations-Clips (KI-Modell, gerigged mit Meshy, UE5-Skelett), statt Posen per IK.
-## Erste Figur: „Peacock“ (assets/characters/peacock.glb) wartet auf dem T2-Startsteg: steht meist ruhig,
+## Erste Figur: „Beachcock“ (assets/characters/beachcock_clips.glb) wartet auf dem T2-Startsteg: steht meist ruhig,
 ## schaut sich um, redet, winkt ab und zu; bei einem großen Trick des Spielers (ab Sfx.CHEER_MIN) jubelt er.
 ## Der Knoten steht auf dem Boden, das Modell schaut nach lokal +Z.
 
-const MODEL := "res://assets/characters/peacock.glb"
+const MODEL := "res://assets/characters/beachcock_clips.glb"
 const HEIGHT := 1.97                 # Zielgröße mit Helm (m) wie der Spieler-Fahrer; das Modell wird beim Laden darauf skaliert
 ## Modell schmaler machen (Breite, Tiefe): Meshy-Figur war im Verhältnis zur Größe ca. 12 % breiter und an
 ## Bauch/Hüfte 15–30 % tiefer als der Spieler-Fahrer (gemessen an den Rumpf-Querschnitten), wirkte klobig

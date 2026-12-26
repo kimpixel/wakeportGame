@@ -11,6 +11,11 @@ const TURN_SPEED := 2.4          # rad/s mit Stick / Tasten
 const WIND := Vector3(-7.0, 0.0, 0.0)   # Fahrer fährt nach +X (Brust zur Kamera in der Startansicht)
 const MODEL := "res://assets/characters/rider.glb"
 
+const DIST_MIN := 0.6            # ganz nah: Kopf füllt das Bild
+const DIST_MAX := 5.0
+const AIM_BODY := 0.85           # Blickpunkt weit weg: Körpermitte …
+const AIM_HEAD := 1.68           # … beim Heranzoomen zum Kopf (Höhe über dem Brett)
+
 var settings: GameSettings
 var _vp: SubViewport
 var _cam: Camera3D
@@ -54,6 +59,11 @@ func _ready() -> void:
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 12.0
 	_vp.add_child(sun)
+	var fill := DirectionalLight3D.new()          # schwaches Gegenlicht: sonst ist der Rücken eine Fläche ohne Falten
+	fill.rotation = Vector3(deg_to_rad(-25.0), deg_to_rad(200.0), 0.0)
+	fill.light_energy = 0.45
+	fill.light_specular = 0.3
+	_vp.add_child(fill)
 	# Wasserfläche (Scheibe), damit das Brett nicht in der Luft hängt
 	var water := MeshInstance3D.new()
 	var disc := CylinderMesh.new()
@@ -118,15 +128,25 @@ func refresh() -> void:
 	_pose()
 
 
-## Steht locker in den Bindungen: Knie leicht gebeugt, Schultern und Arme wie beim Stehen am Strand (StandPose), mit Leerlauf.
+## Steht gerade in den Bindungen (Beine fast gestreckt, nicht in den Knien), Schultern und Arme wie beim Stehen am Strand (StandPose), mit Leerlauf.
 func _pose() -> void:
 	var skel := _rig.skeleton
 	_rig.begin()
 	var to_skel := skel.global_transform.affine_inverse()
 	StandPose.apply(_rig, _time, 0.3)
 	var pelvis := _rig.global_pose("pelvis")
-	_rig.set_global("pelvis", Transform3D(pelvis.basis, pelvis.origin + Vector3(0.0, -0.05, 0.0)))
 	var bx := _board.transform
+	# Becken so hoch, dass die Beine zu den Bindungen (breiter als in der Ruhelage) gerade noch gestreckt reichen
+	var drop := 0.0
+	for side: String in ["l", "r"]:
+		var hip := _rig.global_pose("thigh_" + side).origin
+		var ankle := to_skel * (bx * Wakeboard.ankle_local(side == "l"))
+		var calf := _rig.rest_global("calf_" + side).origin
+		var reach := 0.985 * (calf.distance_to(_rig.rest_global("thigh_" + side).origin) + calf.distance_to(_rig.rest_global("foot_" + side).origin))
+		var away := Vector2(hip.x - ankle.x, hip.z - ankle.z).length()
+		if reach > away:
+			drop = maxf(drop, hip.y - ankle.y - sqrt(reach * reach - away * away))
+	_rig.set_global("pelvis", Transform3D(pelvis.basis, pelvis.origin - Vector3(0.0, drop, 0.0)))
 	for side: String in ["l", "r"]:
 		var front := side == "l"
 		var s := 1.0 if front else -1.0
@@ -149,9 +169,13 @@ func _gui_input(event: InputEvent) -> void:
 			_dragging = mb.pressed
 			_idle = 0.0
 		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_UP:
-			_dist = maxf(_dist / 1.1, 1.6)
+			_dist = maxf(_dist / 1.1, DIST_MIN)
 		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			_dist = minf(_dist * 1.1, 5.0)
+			_dist = minf(_dist * 1.1, DIST_MAX)
+		_update_cam()
+		accept_event()
+	elif event is InputEventMagnifyGesture:      # Trackpad: zwei Finger
+		_dist = clampf(_dist / (event as InputEventMagnifyGesture).factor, DIST_MIN, DIST_MAX)
 		_update_cam()
 		accept_event()
 	elif event is InputEventMouseMotion and _dragging:
@@ -198,6 +222,7 @@ func _process(delta: float) -> void:
 func _update_cam() -> void:
 	if _cam == null:
 		return
-	var target := Vector3(0.0, 0.85, 0.0)
+	# je näher, desto höher der Blickpunkt: ganz nah sieht man den Kopf (sonst blieb man an der Hüfte hängen)
+	var target := Vector3(0.0, lerpf(AIM_BODY, AIM_HEAD, smoothstep(2.6, DIST_MIN + 0.2, _dist)), 0.0)
 	var off := Vector3(sin(_yaw) * cos(_pitch), sin(_pitch), cos(_yaw) * cos(_pitch)) * _dist
 	_cam.look_at_from_position(target + off, target, Vector3.UP)

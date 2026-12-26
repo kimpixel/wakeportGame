@@ -41,6 +41,7 @@ var _ride := false                   # rechnet mit der Figur mit: Tempo wirkt nu
 var _at := Vector3.ZERO
 var _row_bone: Array = []            # je Schlauch und Reihe der Knochen, dem sie folgt
 var _gap: Array = GAP
+const LONGSLEEVE_FROM := 1.04        # m: Longsleeve bewegt sich nur unterhalb der Weste (deren Unterkante, Ruhelage)
 static var _garments := {}           # Netz -> [Netz mit Schlauch-Koordinaten, Zuordnung für _read]
 
 
@@ -126,12 +127,12 @@ func _read(v: PackedVector3Array, uv2: PackedVector2Array) -> void:
 
 # ---------------------------------------------------------------- Kleidung des Fahrers
 
-## Ein Kleidungsstück des Fahrers (boardshorts, trousers_long, top_tee, top_hoodie); mat = Material mit cloth.gdshader.
+## Ein Kleidungsstück des Fahrers (boardshorts, trousers_long, top_tee, top_hoodie, top_longsleeve, top_shirt); mat = Material mit cloth.gdshader.
 ## Schlauch-Koordinaten werden hier aus der Form berechnet und stehen im Netz in CUSTOM0 (UV2 = wie lose, bleibt). null = nicht geeignet.
 static func garment(rig: HumanRig, mi: MeshInstance3D, mat: ShaderMaterial) -> ClothSim:
 	var kind := String(mi.name).to_lower()
 	var pants := "boardshorts" in kind or "trousers_long" in kind
-	if not pants and not kind in ["top_tee", "top_hoodie"]:
+	if not pants and not kind in ["top_tee", "top_hoodie", "top_longsleeve", "top_shirt"]:
 		return null
 	if not _garments.has(mi.mesh):
 		var made := _map(rig, mi.mesh as ArrayMesh, kind)
@@ -180,7 +181,8 @@ static func _map(rig: HumanRig, mesh: ArrayMesh, kind: String) -> Array:
 			for i in v.size():
 				if uv[i].x > 15.0:
 					cuff = maxf(cuff, (Vector3(absf(v[i].x), v[i].y, v[i].z) - sh).dot(arm))
-	var short := kind != "top_hoodie"          # lange Ärmel mit Bündchen liegen an: bleiben bei der Näherung im Shader
+	var fixed := LONGSLEEVE_FROM if kind == "top_longsleeve" else 1.28
+	var short := kind in ["top_tee", "top_shirt"]          # lange Ärmel mit Bündchen liegen an: bleiben bei der Näherung im Shader
 	for s in verts.size():
 		var arr: Array = verts[s]
 		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
@@ -207,7 +209,7 @@ static func _map(rig: HumanRig, mesh: ArrayMesh, kind: String) -> Array:
 				a = atan2(r.z, r.dot(arm.cross(Vector3.BACK)))
 				own = 1.0 if short else 0.0
 			else:
-				y = (1.28 - p.y) / (1.28 - low)
+				y = (fixed - p.y) / (fixed - low)
 				a = _angle(p, _axis(rig, ["neck_01", "spine_02", "pelvis"], p.y))
 			y = clampf(y, 0.0, 1.0)
 			var c := Vector2(tube + 0.01 + 0.98 * fposmod(a / TAU, 1.0), y)

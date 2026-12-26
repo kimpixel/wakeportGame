@@ -2592,6 +2592,12 @@ msgstr "Camiseta blanca"
 msgid "Hoodie"
 msgstr "Sudadera"
 
+msgid "Longsleeve unter Weste"
+msgstr "Manga larga bajo el chaleco"
+
+msgid "Funktionsshirt"
+msgstr "Camiseta técnica"
+
 msgid "Gespeichert – du stehst jetzt als „%s“ in der Rangliste."
 msgstr "Guardado – ahora apareces en el ranking como «%s»."
 

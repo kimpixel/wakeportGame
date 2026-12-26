@@ -78,8 +78,8 @@ func build() -> void:
 	var models := ["res://assets/characters/guest_m.glb", "res://assets/characters/guest_f.glb"]
 	var i := 0
 	for spot: Dictionary in beach.waiting_spots:
-		# erster Platz (T2-Startsteg, stehend): KI-Figur „Peacock“ mit fertigen Clips
-		if i == 0 and spot["kind"] == "wait_stand" and _build_peacock(spot):
+		# erster Platz (T2-Startsteg, stehend): KI-Figur „Beachcock“ mit fertigen Clips
+		if i == 0 and spot["kind"] == "wait_stand" and _build_beachcock(spot):
 			i += 1
 			continue
 		var w := Person.new()
@@ -99,7 +99,7 @@ func build() -> void:
 
 
 ## Wartender Fahrer als ClipFigure (Animations-Clips statt IK-Posen); jubelt bei großen Tricks des Spielers.
-func _build_peacock(spot: Dictionary) -> bool:
+func _build_beachcock(spot: Dictionary) -> bool:
 	var p := ClipFigure.new()
 	p.board_design = 2
 	add_child(p)
@@ -111,7 +111,7 @@ func _build_peacock(spot: Dictionary) -> bool:
 		return false
 	if player and player.has_signal("trick_landed"):
 		player.trick_landed.connect(p.on_trick)
-	print("PEACOCK am Steg ", p.global_position, " skala ", p.debug_size())
+	print("BEACHCOCK am Steg ", p.global_position, " skala ", p.debug_size())
 	return true
 
 

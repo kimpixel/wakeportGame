@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bw7srh13dhhr3"
-path="res://.godot/imported/peacock_texture_diffuse.png-3f8d658ab17666a1c4ab9a7b994421e6.ctex"
+uid="uid://bogk5gyiwrf7x"
+path="res://.godot/imported/beachcock_clips_texture_diffuse.png-139e4ecbd74a6b183f68588fbd93375b.ctex"
 metadata={
 "vram_texture": false
 }
@@ -13,8 +13,8 @@ generator_parameters={
 
 [deps]
 
-source_file="res://assets/characters/peacock_texture_diffuse.png"
-dest_files=["res://.godot/imported/peacock_texture_diffuse.png-3f8d658ab17666a1c4ab9a7b994421e6.ctex"]
+source_file="res://assets/characters/beachcock_clips_texture_diffuse.png"
+dest_files=["res://.godot/imported/beachcock_clips_texture_diffuse.png-139e4ecbd74a6b183f68588fbd93375b.ctex"]
 
 [params]
 

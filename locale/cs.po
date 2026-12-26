@@ -2598,6 +2598,12 @@ msgstr "Tričko bílé"
 msgid "Hoodie"
 msgstr "Mikina"
 
+msgid "Longsleeve unter Weste"
+msgstr "Dlouhý rukáv pod vestou"
+
+msgid "Funktionsshirt"
+msgstr "Funkční triko"
+
 msgid "Gespeichert – du stehst jetzt als „%s“ in der Rangliste."
 msgstr "Uloženo – v žebříčku jsi teď jako „%s“."
 
