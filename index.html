@@ -143,10 +143,10 @@ body {
 		if (!document.hidden && !allRunning()) listen();
 	});
 })();
-/* Alte Version aus dem Cache? Der Web-Build ersetzt 298-f7139ba und legt build.txt daneben. Weicht die
+/* Alte Version aus dem Cache? Der Web-Build ersetzt 299-c13924a und legt build.txt daneben. Weicht die
    aktuelle Build-Nummer ab, einmal mit ?v=<neu> neu laden (neue Adresse = am Cache vorbei). */
 (function () {
-	var id = '298-f7139ba';
+	var id = '299-c13924a';
 	if (id.indexOf('__') === 0 || !window.fetch) return;
 	fetch('build.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) {
 		return r.ok ? r.text() : '';
@@ -179,9 +179,9 @@ body {
 			<div id="status-notice"></div>
 		</div>
 
-		<script src="index.js?v=298-f7139ba"></script>
+		<script src="index.js?v=299-c13924a"></script>
 		<script>
-const GODOT_CONFIG = {"mainPack":"index-298-f7139ba.pck","args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index-298-f7139ba.pck":42482160,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"mainPack":"index-299-c13924a.pck","args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index-299-c13924a.pck":41788616,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
