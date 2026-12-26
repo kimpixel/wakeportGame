@@ -13,6 +13,9 @@ uniform float sim_time = 0.0;
 uniform vec3 deep_color : source_color = vec3(0.02, 0.15, 0.19);
 uniform vec3 shallow_color : source_color = vec3(0.07, 0.33, 0.35);
 uniform vec3 foam_color : source_color = vec3(0.93, 0.96, 0.97);
+// Blitzeinschläge (nur Optik, keine Höhe): x, z, Entstehungszeit, Stärke; strike_count = 0 kostet nichts
+uniform int strike_count = 0;
+uniform vec4 strikes[5];
 uniform bool use_wake = true;
 uniform vec2 hole_center;       // grobes Gitter: unter dem feinen Gitter absenken
 uniform float hole_half = 0.0;
@@ -153,7 +156,6 @@ void fragment() {
 		) * 0.05;
 		n = normalize(n + vec3(ripple.x, 0.0, ripple.y));
 	}
-	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	vec3 to_cam = normalize(CAMERA_POSITION_WORLD - v_world_pos);
 	float facing = clamp(dot(n, to_cam), 0.0, 1.0);
 
@@ -165,6 +167,33 @@ void fragment() {
 		float nz2 = texture(foam_noise, p * 1.1 - vec2(t * 0.05, t * 0.04)).r;
 		float pattern = nz * 0.65 + nz2 * 0.35;
 		foam = smoothstep(0.25, 0.75, foam * (0.45 + 1.1 * pattern));
+	}
+	// Blitzeinschlag: leuchtender Ring läuft nach außen, dahinter ein Schaumteppich, der langsam zerreißt
+	vec3 strike_glow = vec3(0.0);
+	for (int i = 0; i < strike_count; i++) {
+		vec4 s = strikes[i];
+		float age = t - s.z;
+		vec2 rel = p - s.xy;
+		float r = length(rel);
+		if (s.w <= 0.0 || age < 0.0 || age > 10.0 || r > 34.0) {
+			continue;
+		}
+		float front = 1.0 + 26.0 * (1.0 - exp(-age * 0.8));
+		float dr = r - front;
+		float ring = exp(-dr * dr / (0.25 + age * 0.9)) * exp(-age * 1.1) * s.w;
+		n = normalize(n + vec3(rel.x, 0.0, rel.y) / max(r, 0.1) * dr * ring * -0.5);
+		strike_glow += vec3(0.75, 0.86, 1.0) * ring * exp(-age * 5.0) * 2.2;
+		// Netz aus feinen Schaumfäden: schmale Bänder um den Mittelwert des Rauschens, grob verschoben
+		vec2 warp = (texture(detail_a, p * 0.07 + vec2(t * 0.01)).rg - 0.5) * 1.6;
+		float web = 1.0 - abs(texture(foam_noise, (p + warp) * 0.2).r * 2.0 - 1.0) * 1.7;
+		float lace = web * 0.5 + texture(foam_noise, p * 0.8 - vec2(t * 0.03, 0.0)).r * 0.35
+			+ texture(foam_noise, p * 2.6).r * 0.15;
+		float patch_r = 2.5 + 9.0 * (1.0 - exp(-age * 1.3));
+		float carpet = (1.0 - smoothstep(patch_r * 0.35, patch_r, r)) * (1.0 - smoothstep(0.5, 9.5, age)) * s.w;
+		// je älter, desto weniger Schaum bleibt vom Muster stehen (Netz mit Löchern)
+		foam += smoothstep(0.75 - 0.55 * carpet, 1.05 - 0.4 * carpet, lace) * min(carpet * 1.6, 1.0)
+			* (0.45 + 0.55 * exp(-age * 0.5)) * (0.55 + 0.6 * texture(foam_noise, p * 1.7).r);
+		foam += ring * smoothstep(0.3, 0.6, lace) * 0.8;
 	}
 	foam = clamp(foam, 0.0, 0.85);
 
@@ -228,5 +257,6 @@ void fragment() {
 	ROUGHNESS = mix(rough, 0.7, foam);
 	SPECULAR = mix(spec, 0.3, foam);
 	METALLIC = 0.0;
-	EMISSION = emit * (1.0 - foam);
+	EMISSION = emit * (1.0 - foam) + strike_glow;
+	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 }

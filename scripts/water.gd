@@ -49,6 +49,9 @@ var _boat_next := 0
 var _pool_points := PackedVector4Array()
 var _pool_next := 0
 var _no_boat := PackedVector4Array()
+var _strikes := PackedVector4Array([Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4.ZERO])   # Blitzeinschläge (strike)
+var _strike_next := 0
+var _strike_count := 0
 var _boat_timer := 0.0
 const PATCH_SIZE := 160.0          # feines Gitter rund um den Fahrer
 const LAKE_RECT := Rect2(-490.0, -635.0, 595.0, 720.0)   # ganzer See in Spielkoordinaten
@@ -189,6 +192,25 @@ func impact(pos: Vector3, strength: float) -> void:
 	_add_point(pos, strength)
 
 
+## Blitzeinschlag: leuchtender Ring und Schaumteppich, nur gezeichnet (height_at bleibt, die Physik merkt nichts).
+func strike(pos: Vector3, strength: float) -> void:
+	_strikes[_strike_next] = Vector4(pos.x, pos.z, sim_time, strength)
+	_strike_next = (_strike_next + 1) % _strikes.size()
+
+
+func _update_strikes() -> void:
+	var n := 0
+	for i in _strikes.size():
+		if _strikes[i].w > 0.0 and sim_time - _strikes[i].z < 10.0:
+			n = i + 1
+	if n == 0 and _strike_count == 0:
+		return
+	_strike_count = n
+	for m: ShaderMaterial in [_material, _coarse_material, _pool_material]:
+		m.set_shader_parameter("strike_count", n)
+		m.set_shader_parameter("strikes", _strikes)
+
+
 ## Neue Kreiswelle: im Pool-Becken in dessen eigene Liste, sonst in die des Sees.
 func _add_point(pos: Vector3, strength: float) -> void:
 	if pool_level(pos.x, pos.z) > FeaturePart.NONE:
@@ -302,6 +324,7 @@ func _process(_delta: float) -> void:
 	for m: ShaderMaterial in [_material, _coarse_material, _pool_material]:
 		m.set_shader_parameter("sim_time", sim_time)
 		m.set_shader_parameter("hole_center", hole)
+	_update_strikes()
 	_material.set_shader_parameter("wake_points", _points)
 	_material.set_shader_parameter("boat_points", _boat_points)
 	_pool_material.set_shader_parameter("wake_points", _pool_points)

@@ -120,7 +120,7 @@ var _mist_mat: ShaderMaterial
 var _sky_energy := 1.0
 var _amb_energy := 1.0
 var _sun_energy := 1.0
-var _flash := 0.0                 # Blitz: hellt Himmel und Szene kurz auf (flash)
+var _flash := 0.0                 # Blitz: hellt Himmel und Szene kurz auf (flash), Verlauf wie StrikeFx.pulse
 var _flash_t := 0.0
 var _extra := {}                  # Extras des Szenarios (überschreiben das Wetter)
 var _http: HTTPRequest
@@ -538,22 +538,27 @@ func month() -> int:
 	return int(SunCalc._date(year, day)["month"])
 
 
-## Blitz: Himmel und Szene flackern kurz hell auf (Stärke 0..1, nah = 1).
-func flash(strength: float) -> void:
-	_flash = maxf(_flash, strength)
+## Blitz: Himmel und Szene leuchten kurz auf (Stärke 0..1, nah = 1), Wolken am hellsten in Richtung dir (vom
+## Betrachter zum Blitz). Weiche Kurve statt Flackern. Ein schwacher Blitz überschreibt keinen laufenden starken.
+func flash(strength: float, dir := Vector3.UP) -> void:
+	if strength < _flash * StrikeFx.pulse(_flash_t):
+		return
+	_flash = strength
 	_flash_t = 0.0
+	_sky_mat.set_shader_parameter("flash_dir", dir)
 
 
 func _process(delta: float) -> void:
 	if _flash > 0.0:
 		_flash_t += delta
-		var f := _flash * exp(-_flash_t * 9.0) * (0.6 + 0.4 * absf(sin(_flash_t * 55.0)))   # flackert
-		if _flash_t > 0.6:
+		var f := _flash * StrikeFx.pulse(_flash_t)
+		if _flash_t > 1.1:
 			_flash = 0.0
 			f = 0.0
-		_sky_mat.set_shader_parameter("energy", _sky_energy * (1.0 + f * 3.0))
-		env.ambient_light_energy = _amb_energy * (1.0 + f * 6.0)
-		sun.light_energy = _sun_energy + f * 1.5
+		_sky_mat.set_shader_parameter("energy", _sky_energy * (1.0 + f * 0.6))
+		_sky_mat.set_shader_parameter("flash", f)
+		env.ambient_light_energy = _amb_energy * (1.0 + f * 2.5)
+		sun.light_energy = _sun_energy + f * 0.5
 	_anim_t += delta
 	_sky_mat.set_shader_parameter("t", _anim_t)
 	if _mist.visible:

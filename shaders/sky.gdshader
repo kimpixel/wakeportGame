@@ -15,6 +15,8 @@ uniform float rainbow = 0.0;      // Regenbogen (gegenüber der Sonne, 42°)
 uniform float trails = 0.0;       // Kondensstreifen
 uniform float energy = 1.0;       // Helligkeit (Browser-Renderer etwas dunkler)
 uniform float radiance = 1.0;     // nur Spiegelungen/Umgebungslicht (nachts gedämpft, sonst glänzen helle Flächen)
+uniform vec3 flash_dir = vec3(0.0, 1.0, 0.0);  // zum Blitz in den Wolken
+uniform float flash = 0.0;        // Blitz 0..1: Wolken leuchten um diese Richtung von innen
 uniform float t = 0.0;            // Zeit für den Wolkenzug
 
 // Hash ohne sin (sin mit großen Werten ist auf der GPU ungenau: Wolken bekamen kantige Facetten)
@@ -191,6 +193,11 @@ void sky() {
 		cc *= mix(0.05, 1.0, day);
 		cc += vec3(0.05, 0.03, 0.015) * night * (0.4 + 0.6 * city) * glow_h * 2.0;   // von unten orange angestrahlt
 		col = mix(col, cc, cover * 0.95);
+		if (flash > 0.0) {
+			float near = max(dot(d, normalize(flash_dir)), 0.0);
+			float lit_f = 0.12 + 0.5 * pow(near, 3.0) + 1.1 * pow(near, 22.0);
+			col += vec3(0.62, 0.7, 1.0) * flash * lit_f * mix(0.35, 1.3, body);
+		}
 	}
 	// Regenbogen: Hauptbogen 40,5..42,5° um den Gegenpunkt der Sonne (rot außen), schwacher Nebenbogen verkehrt
 	if (rainbow > 0.0 && h > -0.01) {

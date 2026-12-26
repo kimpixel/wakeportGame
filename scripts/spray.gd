@@ -6,6 +6,7 @@ extends RefCounted
 ## graublau). Die Textur erzeugt das Spiel selbst. Der zusammenhängende Gischt-Vorhang ist SpraySheet.
 
 static var _mat: StandardMaterial3D
+static var _tex: ImageTexture             # auch für StrikeFx (Wassersäulen, Dampf)
 ## Grafikstufe (Niedrig, Mittel, Hoch): Anteil der Tropfen, gesetzt in main.gd _apply_quality
 static var quality := 2
 const AMOUNT_Q := [0.35, 0.6, 1.0]
@@ -68,7 +69,7 @@ static func _material() -> StandardMaterial3D:
 	_mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	_mat.billboard_keep_scale = true
 	_mat.vertex_color_use_as_albedo = true
-	_mat.albedo_texture = _texture()
+	_mat.albedo_texture = texture()
 	_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_mat.render_priority = 10                  # nach dem (transparenten) Wasser zeichnen, sonst deckt es die Tropfen zu
 	_mat.roughness = 0.6
@@ -94,7 +95,9 @@ static func _mat_quality() -> void:
 
 
 ## Textur: runder weicher Fleck, durch Rauschen wolkig ausgefranst.
-static func _texture() -> ImageTexture:
+static func texture() -> ImageTexture:
+	if _tex:
+		return _tex
 	var size := 64
 	var nz := FastNoiseLite.new()
 	nz.noise_type = FastNoiseLite.TYPE_SIMPLEX
@@ -109,4 +112,5 @@ static func _texture() -> ImageTexture:
 			var a := clampf((1.0 - smoothstep(0.2, 1.0, d)) * (0.35 + 0.65 * n), 0.0, 1.0)
 			img.set_pixel(x, y, Color(1.0, 1.0, 1.0, a))
 	img.generate_mipmaps()
-	return ImageTexture.create_from_image(img)
+	_tex = ImageTexture.create_from_image(img)
+	return _tex
