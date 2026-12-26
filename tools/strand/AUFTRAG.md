@@ -1,7 +1,7 @@
 # Strand-Objekte: gemeinsame Regeln für die Einzelsessions
 
 > **Seit 25.12.2026 ist `blender/master/strand_master.blend` (Haupt-Checkout) die Vorlage.** Fertige Objekte werden dort
-> verschoben und umgebaut und mit `tools/export_strand.ps1` übernommen. Die Regeln hier gelten nur noch für ganz neue Modelle
+> verschoben und umgebaut und mit `tools/export_strand.ps1` übernommen. Ablauf: `BLENDER.md`. Die Regeln hier gelten nur noch für ganz neue Modelle
 > aus einer eigenen Session; die Steuer-Session setzt sie danach in den Master ein.
 
 Jede Session baut **ein** Objekt (NAME steht in ihrem Auftrag) und legt seine Positionen fest. Die Steuer-Session baut die

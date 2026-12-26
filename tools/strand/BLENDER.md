@@ -1,0 +1,129 @@
+# Arbeiten mit Blender: Anleitung für Sessions
+
+Der Strand wird **in Blender gebaut und positioniert**, nicht in Godot (Entscheidung des Nutzers). Diese Datei beschreibt den Ablauf.
+Was der Master im Einzelnen enthält (Boden, Spuren, Pflanzen, Ausrüstung …), steht in `CLAUDE.md` in der Zeile `strand_master.blend`.
+
+```
+strand_master.blend ── speichern ── export_strand.ps1 ── assets/, setups/ ── --import ── testen ── „passt so“ ── main
+   (Vorlage, lokal)                                        (im Git)
+```
+
+## Was liegt wo
+
+| Datei | Inhalt | Im Git |
+|---|---|---|
+| `C:/projecte/wakeportGame/blender/master/strand_master.blend` | **Vorlage des Strands**, gibt es nur einmal (Haupt-Checkout, auch für Worktrees) | nein, privat gesichert |
+| `blender/master/*_vor_*.blend`, `*.blend1` | Sicherungen vor größeren Umbauten, Blenders eigene Vorversion | nein |
+| `blender/modelle/` | Shop-Arbeitsszene, `google_oben.webp` (nur Malvorlage, **nie veröffentlichen**), `npc/` (Rohdaten der Figuren) | nein, privat gesichert |
+| `blender/referenz/` | Referenz-Szene aus dem Spiel, jederzeit neu erzeugbar | nein |
+| `fotos/` | Fotos des Nutzers | nein, privat gesichert |
+| `blender/*.blend`, `blender/*.fbx` | Posen und Mocap des Fahrers | ja |
+| `tools/strand/*.py` | Bauskripte und Werkzeuge | ja |
+| `assets/buildings/strand/`, `assets/buildings/strand_gebaeude.glb`, `assets/geo/`, `setups/plants_strand.json` | Ergebnis des Exports, das lädt das Spiel | ja |
+
+Das Repo ist **öffentlich**: keine Fotos, kein Google-Bild, keine Rohdaten hineinlegen.
+
+## Sicherung
+
+Master, `blender/modelle/` und Fotos liegen zusätzlich im **privaten** Repo `kimpixel/wakeport-quellen` (Git LFS, lokal `C:/projecte/wakeport-quellen`):
+
+```powershell
+.\tools\sicherung.ps1 "Was sich geändert hat"
+```
+
+- **Wann:** nach jedem „passt so“ zum Strand (Master vorher speichern) und vor großen Umbauten. `-Pruefen` zeigt nur, was neu ist.
+- Der Commit nennt den Spielstand. Alten Master holen: siehe Kopf von `tools/sicherung.ps1`; nie ungefragt über den Master des Nutzers kopieren.
+- LFS ist auf 10 GiB begrenzt, jeder geänderte Master zählt mit ca. 65 MB: nicht nach jeder Kleinigkeit sichern.
+- **Rohdaten nie nur im Worktree lassen**, der wird irgendwann gelöscht: nach `blender/modelle/THEMA/` im Haupt-Checkout legen.
+- Zwischenstände von Code: Branches `wip/…` im privaten Repo.
+
+## Regeln
+
+1. **Lage und Modelle nie von Hand in JSON oder glb ändern.** Der nächste Export überschreibt es. Immer im Master ändern.
+2. **Nur eine Session gleichzeitig am Master.** Der Nutzer hat ihn meist offen, das Blender-MCP steuert genau diese eine Szene.
+3. **Nichts zurücksetzen, was der Nutzer verschoben oder gemalt hat.** Bauskripte ersetzen Netze, die Lage vorhandener Objekte bleibt.
+4. Masten, Seilrollen, Betonblöcke und T2-Startsteg sind fest (Seil und Physik hängen daran).
+5. Das Google-Bild ist nur Vorlage zum Malen und Ausrichten.
+6. Beim Fahren darf der Strand kaum etwas kosten (Budget in `CLAUDE.md`, Zeile `scripts/beach.gd`).
+7. `tools/export_reference.ps1` nur auf Wunsch ausführen (überschreibt die Referenz-Szene).
+
+## Ändern im offenen Master (Blender-MCP)
+
+Der übliche Weg, der Nutzer sieht das Ergebnis sofort.
+
+1. **Erst prüfen**, im selben Aufruf wie die Änderung: Datei ist `strand_master.blend`, Modus `OBJECT`, kein laufendes Werkzeug. Sonst
+   abbrechen und den Nutzer bitten, es zu beenden.
+
+   ```python
+   assert bpy.data.filepath.endswith("strand_master.blend") and bpy.context.mode == "OBJECT"
+   assert not any(len(w.modal_operators) for w in bpy.context.window_manager.windows)
+   ```
+2. **Vor dem Ersetzen eines Netzes** nachsehen, ob es noch das unveränderte ist: `mesh_hash(me) == me["hash"]` (`master.py`). Wenn nicht,
+   hat jemand daran gebaut: den Nutzer fragen.
+3. Ändern. Kleines direkt, wiederholbare Modelle als Bauskript `tools/strand/build_NAME.py`.
+4. **Abschließen**, sonst nimmt Strg+Z des Nutzers die Änderung unbemerkt mit zurück. Das Speichern sichert auch offene Änderungen des
+   Nutzers mit:
+
+   ```python
+   bpy.ops.ed.undo_push(message="Was geändert wurde")
+   bpy.ops.wm.save_mainfile()
+   ```
+
+**Große Umbauten** (viele Netze, Materialien, Vorlagen) an einer Kopie im Hintergrund machen (`blender -b KOPIE --python …`). Die Datei erst
+tauschen, wenn Blender zu ist und sich der Master seit dem Kopieren nicht geändert hat. Vorher `tools/sicherung.ps1`
+ausführen.
+
+**Bauskripte im offenen Blender ausführen:** Text mit `exec` laden; `__name__` nicht auf `__main__` setzen, wenn nur einzelne Funktionen
+gebraucht werden. Umgebungsvariablen stehen im Kopf des Skripts (meist `WAKEPORT_ROOT` = Projektordner).
+
+## Neues Objekt
+
+1. Fotos des Nutzers ansehen (`fotos/wakeport/beach/`), Maße ableiten, Fehlendes nachfragen. Nichts dazuerfinden.
+2. Bauskript schreiben (Vorbild `build_flaggen.py`, `build_starthaus_t2.py`): echte Meter, Ursprung am Boden, Texturen klein halten.
+3. Im Master in `Strand_Objekte/Neu_ART` ablegen. Eine neue Untergruppe `Neu_xyz` ist eine neue Art, das Spiel findet sie selbst.
+4. Dünne Flächen mit Schrift (Fahnen, Schilder) je Seite eine eigene Fläche geben und das Material einseitig machen
+   (`use_backface_culling`), sonst ist die Rückseite spiegelverkehrt.
+
+Baut eine **eigene Session** ein Modell, gilt zusätzlich `AUFTRAG.md`. Figuren: `tools/character/npc/ANLEITUNG.md`.
+
+## Koordinaten
+
+Blender X = Spiel-x, Blender Y = **−**Spiel-z, Blender Z = Höhe, alles in Metern. Ursprung = alter T2-Mastpunkt, der See liegt in Blender bei +Y.
+Drehung um Blender-Z = `rot` in den JSON-Dateien. Bis 25 cm über oder unter dem Boden setzt das Spiel die Höhe selbst.
+
+## Ins Spiel übernehmen
+
+Im Projektordner (auch im Worktree, das Skript findet den Master im Haupt-Checkout). Übernommen wird der **gespeicherte** Stand.
+
+```powershell
+.\tools\export_strand.ps1 -Pruefen
+```
+
+```powershell
+.\tools\export_strand.ps1
+```
+
+- `-Pruefen` zeigt nur, was sich ändern würde. Tauchen Objekte auf, die niemand angefasst hat: nachfragen, nicht übernehmen.
+- Jede Zeile `MASTER WARNUNG` klären. „`mast_t2` wurde verschoben“ heißt meist: alter Stand nach Strg+Z.
+- „`absperrung_seile` ist neu oder umgebaut“ steht immer da und ist harmlos.
+- Danach `Godot --headless --path . --import`.
+- Bekommt ein Bild einen neuen Namen, bleibt die alte Datei in `assets/buildings/strand/` liegen: löschen, wenn nichts mehr darauf zeigt.
+
+## Testen
+
+```bash
+# Laufen: erreicht die Figur die Punkte? (Log WEG erreicht / HÄNGT vor)
+Godot --headless --path . --fixed-fps 120 -- --strand --strand-weg="x,z;x,z" --set=music=false --quit=30
+# Ansehen (nur zur eigenen Kontrolle), Kamera und Ziel in Spielkoordinaten
+Godot --path . --rendering-method gl_compatibility --resolution 640x480 --fixed-fps 30 -- --autotest --set=music=false --view=x,y,z,lx,ly,lz --shot=BILD.png --shot-time=1.5
+```
+
+Dazu ein kurzer Fahr-Test (`--autotest --quit=20`). Den Nutzer selbst testen lassen und **erst nach „passt so“** committen und pushen: das
+Bauskript zusammen mit den exportierten Dateien, nur die eigenen Dateien. `.import`-Dateien, die Godot nur neu geschrieben hat, weglassen.
+
+## Wenn etwas schiefgeht
+
+- **Blender abgestürzt:** Der letzte gespeicherte Stand ist `strand_master.blend`, der davor `.blend1`; Autosave liegt im Temp-Ordner (Datei > Recover).
+- **Leiste „Strand“ fehlt** (Taste N): Beim Öffnen Skripte erlauben oder den Text `strand_panel.py` im Texteditor ausführen. Nach Änderungen an
+  `tools/strand/strand_panel.py` den Text im Master ebenfalls ersetzen, er liegt dort als Kopie.
+- **Bild fehlt (rosa):** Fotos, Google-Bild und Luftbilder sind nur verlinkt, nicht eingepackt; sie müssen an ihrem Platz im Haupt-Checkout liegen.
