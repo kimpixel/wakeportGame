@@ -323,6 +323,10 @@ func _dress_mesh(mi: MeshInstance3D) -> void:
 	elif "neoprene" in lname:
 		mi.visible = pants == 3
 		cloth = {"albedo": NEOPRENE_COLOR, "legs": true, "flutter": 0.0, "roughness": 0.45, "specular": 0.55, "folds": 0.35}
+	elif lname.begins_with("leute_shirt"):           # Leute am See (build_leute.py): Farben je Figur
+		cloth = {"albedo": vest_color, "legs": false, "roughness": 0.85, "wind_amp": 0.02, "sag": 0.03, "folds": 1.15}
+	elif lname.begins_with("leute_shorts"):
+		cloth = {"albedo": shorts_color, "legs": true, "folds": 1.0}
 	elif lname.begins_with("top_"):
 		var t: Dictionary = TOPS[clampi(top, 0, TOPS.size() - 1)]
 		mi.visible = lname in t.get("meshes", [])

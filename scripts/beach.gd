@@ -125,25 +125,23 @@ func _build_t2_start() -> void:
 	_operator("T2", [hw.call(Vector3(0.0, 0.0, 0.95)), hw.call(Vector3(1.65, 0.0, 0.95)), hw.call(Vector3(2.7, 0.0, 0.95)),
 		hw.call(Vector3(2.75, 0.0, 1.47)), hw.call(Vector3(2.75, JETTY_Y - HUT_DECK_Y, 2.35)),
 		Vector3(5.36, 0.49, -7.51), Vector3(3.71, 0.42, -8.15), Vector3(3.2, Lake.DOCK_Y, -8.75)], people)    # übers Trittbrett
+	var east2 := Vector3(Geo.rel_to_game(1, 0).x - Geo.rel_to_game(0, 0).x, 0.0, Geo.rel_to_game(1, 0).y - Geo.rel_to_game(0, 0).y).normalized()
+	waiting_spots.append({"pos": Vector3(0.1, Lake.DOCK_Y, -9.15), "face": east2, "kind": "wait_stand"})
 	# Gäste auf der Bank vor dem Raum – je nach Session 0 bis 3
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
-	var shirts := [Color(0.9, 0.3, 0.2), Color(0.2, 0.5, 0.85), Color(0.95, 0.85, 0.2), Color(0.3, 0.7, 0.4)]
 	var guests := rng.randi_range(0, 3)
 	for gi in guests:
 		var gz := -0.45 - gi * 0.8
-		var at := Vector3(1.21, BENCH_H, gz)
-		var model := "res://assets/characters/guest_f.glb" if gi % 2 == 0 else "res://assets/characters/guest_m.glb"
-		if not _human_figure(hut, model, at, true):
-			_person(hut, at, shirts[gi], true)
+		waiting_spots.append({"pos": hw.call(Vector3(1.26, 0.0, gz)), "face": hut.global_basis.x, "kind": "bench", "seat": BENCH_H + 0.12,
+			"talk": 0.0 if guests < 2 else (1.0 if gi == 0 else -1.0)})
 		people.append({"pos": hut.global_transform * Vector3(1.36, 1.15, gz), "pitch": rng.randf_range(1.0, 1.35)})
 
 	_boards_and_helmets()
 	_dock_obstacles()
-	var east2 := Vector3(Geo.rel_to_game(1, 0).x - Geo.rel_to_game(0, 0).x, 0.0, Geo.rel_to_game(1, 0).y - Geo.rel_to_game(0, 0).y).normalized()
-	waiting_spots.append({"pos": Vector3(0.1, Lake.DOCK_Y, -9.15), "face": east2, "kind": "wait_stand"})
 	# sitzende Fahrerin an der Seekante des weißen Stegs Richtung T1 (erstes Modul), Beine zum See
-	waiting_spots.append({"pos": Vector3(7.24, 0.07, -10.32), "face": Vector3(-0.2313, 0.0, -0.9729), "kind": "wait_sit"})
+	waiting_spots.append({"pos": Vector3(7.24, 0.07, -10.32), "face": Vector3(-0.2313, 0.0, -0.9729), "kind": "wait_sit",
+		"who": "f", "seat": 0.165, "feet_wet": true})      # der Steg ist gewölbt (Kante 7 cm, Mitte 16 cm hoch): sie sitzt etwas weiter innen
 
 
 ## Bretter (am Ständer, auf dem Holzsteg, auf der Bank im Starthaus) und Helme: Lage aus dem Blender-Master, hier stehen die
@@ -205,66 +203,6 @@ func _operator(terminal: String, path: Array[Vector3], crowd: Array[Dictionary])
 	operator_paths[terminal] = path
 	crowd.append({"pos": path[1] + Vector3(0, 1.6, 0), "pitch": 0.92})
 
-
-## Realistische Figur (MakeHuman), schaut in lokale +X-Richtung (aufs Wasser).
-## sitting: sitzt auf Höhe base.y (Bank), Hände auf den Oberschenkeln;
-## sonst stehend, Hände bei hands_at (z. B. an der Fernsteuerung).
-func _human_figure(parent: Node3D, path: String, base: Vector3, sitting: bool, hands_at := Vector3.INF, hand_spread := 0.06) -> bool:
-	if not ResourceLoader.exists(path):
-		return false
-	var fig: Node3D = (load(path) as PackedScene).instantiate()
-	fig.rotation.y = PI * 0.5                       # Modell schaut nach +Z -> lokal +X
-	fig.position = Vector3(base.x, 0.0, base.z) if sitting else base
-	parent.add_child(fig)
-	var skel := HumanRig.find_skeleton(fig)
-	if skel == null:
-		return false
-	var rig := HumanRig.new(skel)
-	var w := func(local: Vector3) -> Vector3: return rig.to_skel(parent.global_transform * local)
-	var fwd := Vector3(1, 0, 0)                     # Blickrichtung im Hütten-Raum
-	if sitting:
-		var pelvis := Vector3(base.x + 0.05, base.y + 0.12, base.z)
-		rig.set_pelvis(w.call(pelvis), Basis.IDENTITY)
-		rig.bend_spine(Quaternion(Vector3(0, 0, 1), 0.0))
-		for side: String in ["l", "r"]:
-			var dz := -0.12 if side == "l" else 0.12
-			var foot := Vector3(base.x + 0.5, 0.09, base.z + dz * 1.4)
-			rig.leg(side, w.call(foot), w.call(pelvis + fwd * 1.2 + Vector3(0, 0.6, dz)))
-			var hand := pelvis + fwd * 0.32 + Vector3(0, 0.12, dz * 1.3)
-			rig.arm(side, w.call(hand), w.call(pelvis + Vector3(-0.2, 0.2, dz * 4.0)))
-	else:
-		var rest_pelvis := rig.rest_global("pelvis").origin
-		rig.set_pelvis(rest_pelvis, Basis.IDENTITY)
-		if hands_at != Vector3.INF:
-			for side: String in ["l", "r"]:
-				# beide Hände umgreifen die Enden (Faust wie am Griff), Daumen zur Mitte
-				var dz := -hand_spread if side == "l" else hand_spread
-				var grip_at := hands_at + Vector3(0.0, 0.0, dz)
-				var to_center: Vector3 = rig.skeleton.global_transform.basis.inverse() * (parent.global_basis * Vector3(0, 0, -signf(dz)))
-				rig.grip(side, w.call(grip_at), to_center, w.call(base + Vector3(-0.1, 0.9, dz * 6.0)))
-	rig.look_at(w.call(base + fwd * 20.0 + Vector3(0, 1.5, 0)), 0.6)
-	return true
-
-
-## Einfache Figur, schaut in lokale +X-Richtung (aufs Wasser). sitting: sitzt auf Höhe base.y.
-## hands_at: optionaler Punkt, an dem beide Hände etwas halten (lokal).
-func _person(parent: Node3D, base: Vector3, shirt: Color, sitting: bool, hands_at := Vector3.INF) -> void:
-	var skin := Util.mat(Color(0.88, 0.68, 0.52))
-	var pants := Util.mat(Color(0.2, 0.22, 0.3))
-	var hip := base + Vector3(0, 0.0 if sitting else 0.85, 0)
-	for side: float in [-0.12, 0.12]:
-		if sitting:
-			Util.beam(parent, hip + Vector3(0.05, 0.05, side), hip + Vector3(0.45, 0.05, side), 0.07, pants)
-			Util.beam(parent, hip + Vector3(0.45, 0.05, side), Vector3(base.x + 0.5, base.y - 0.45, base.z + side), 0.06, pants)
-		else:
-			Util.beam(parent, Vector3(base.x, base.y, base.z + side), hip + Vector3(0, 0, side), 0.07, pants)
-	_b(parent, Vector3(0.24, 0.6, 0.4), hip + Vector3(0, 0.33, 0), Util.mat(shirt))
-	Util.sphere(parent, 0.12, hip + Vector3(0, 0.78, 0), skin)
-	for side: float in [-0.24, 0.24]:
-		var hand := hip + Vector3(0.25 if not sitting else 0.2, 0.2, side * 1.1)
-		if hands_at != Vector3.INF:
-			hand = hands_at + Vector3(-0.03, -0.05, signf(side) * 0.07)
-		Util.beam(parent, hip + Vector3(0, 0.6, side), hand, 0.045, skin)
 
 
 # ---------------------------------------------------------------- T1-Start

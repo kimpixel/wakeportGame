@@ -99,7 +99,7 @@ Eintrag in `PEOPLE` in `scripts/npcs/beach_people.gd` (Wege, Plätze, Haltung; F
 ./Godot_v4.7.2-stable_win64_console.exe --headless --path . --fixed-fps 60 -- --strand=1,-9 --set=music=false --quit=20
 ```
 
-Von selbst dabei: Gehen/Rennen, Stehen mit kleinen Bewegungen, Blick zum Spieler, Ausweichen, Kollision, Stoffsimulation in der Nähe, Name über dem Kopf.
+Von selbst dabei: Gehen/Rennen, Stehen mit kleinen Bewegungen, Blick zum Spieler, Ausweichen, Kollision, Stoffsimulation in der Nähe. Über den Köpfen steht kein Name (Nutzervorgabe).
 Mitcommitten: `NAME.glb`, die von Godot herausgezogenen Texturen `NAME_NAME_*.png/.jpg` und deren `.import`-Dateien.
 
 ## Animation

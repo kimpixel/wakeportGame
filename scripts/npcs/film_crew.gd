@@ -114,7 +114,7 @@ func build() -> void:
 	add_child(_pilot)
 	_pilot.global_position = Vector3(Lake.DOCK_MAX.x - 0.45, Lake.DOCK_Y, Lake.DOCK_MIN.y + 0.45)   # vordere Ecke, neben den Wartenden
 	_pilot.rotation.y = PI
-	if not _pilot.setup("res://assets/characters/operator.glb"):
+	if not _pilot.setup("res://assets/characters/guest_m2.glb"):
 		_pilot.queue_free()
 		_pilot = null
 	else:

@@ -59,7 +59,6 @@ func apply_season(w: Weather) -> void:
 
 func _build() -> void:
 	_built = true
-	var models := ["res://assets/characters/guest_f.glb", "res://assets/characters/guest_m.glb"]
 	# Bereiche (Spielkoordinaten x, z): Badebereich nördlich der Bojenkette und seeseitig hinter der T2-Bahn
 	var areas := [_rel_rect(Vector2(18.0, 48.0), Vector2(60.0, 75.0)), Rect2(-70.0, -200.0, 45.0, 120.0)]
 	for i in FLOATERS[2]:
@@ -73,15 +72,17 @@ func _build() -> void:
 		_build_float(node, ring, COLORS[i % COLORS.size()])
 		var p := Person.new()
 		p.kind = "ring" if ring else "float"
+		if not ring:
+			p.position.z += 0.45                              # Kopf aufs Kissen (Knoten = Füße)
 		node.add_child(p)
-		if not p.setup(models[i % 2]):
+		if not p.setup(Person.next_model()):
 			p.queue_free()
 		node.visible = false
 		node.rotation.y = randf() * TAU
 		var dozer := i == 1                  # liegt seeseitig und treibt ab und zu bis an die Bahn
 		_floaters.append({"node": node, "at": at, "goal": at, "area": area, "wet": 0.0, "cool": 0.0, "dozer": dozer,
 			"timer": randf_range(30.0, 90.0)})
-	_build_lawn(models)
+	_build_lawn()
 
 
 ## Rechteck im Spiel aus zwei Ecken in (dE, dN) relativ zum T2-Startmast.
@@ -130,7 +131,7 @@ func _build_float(node: Node3D, ring: bool, col: Color) -> void:
 
 
 ## Liegewiese am Badestrand (Nordufer): Land nahe am Wasser, ohne Bäume, flach.
-func _build_lawn(models: Array) -> void:
+func _build_lawn() -> void:
 	_lawn = Node3D.new()
 	add_child(_lawn)
 	var spots: Array[Vector3] = []
@@ -166,8 +167,9 @@ func _build_lawn(models: Array) -> void:
 				add_child(p)
 				p.global_position = s + Vector3(0, 0.03, 0)
 				p.rotation.y = yaw
+				p.global_position += p.global_basis.z * 0.87      # Knoten = Füße: so liegt der Körper mittig auf dem Handtuch
 				p.set_meta("towel", i)
-				if p.setup(models[i % 2]):
+				if p.setup(Person.next_model()):
 					_sunbathers.append(p)
 				else:
 					p.queue_free()

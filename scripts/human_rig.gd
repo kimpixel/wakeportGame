@@ -235,6 +235,22 @@ func grip(side: String, grip_point: Vector3, toward_center: Vector3, elbow_pole:
 			rotate_global(tb, Quaternion(ax.normalized(), THUMB_CURL[k]))
 
 
+## Hand ausrichten (nach arm()): Finger in Richtung fingers, Handfläche nach palm; curl = Finger gebeugt (rad je Glied).
+func lay_hand(side: String, fingers: Vector3, palm: Vector3, curl := 0.2) -> void:
+	var s := 1.0 if side == "l" else -1.0
+	var hand := "hand_" + side
+	var rh := rest_global(hand)
+	var f_rest := (rest_global("middle_01_" + side).origin - rh.origin).normalized()
+	var a_rest := rest_global("index_01_" + side).origin - rest_global("pinky_01_" + side).origin
+	var f_new := fingers.normalized()
+	var p_new := (palm - f_new * palm.dot(f_new)).normalized()
+	set_end_basis(hand, _frame_rot(f_rest, a_rest, f_new, p_new.cross(f_new) * s) * rh.basis)
+	var axis := f_new.cross(p_new).normalized()
+	for finger: String in ["index", "middle", "ring", "pinky"]:
+		for k in 3:
+			rotate_global("%s_0%d_%s" % [finger, k + 1, side], Quaternion(axis, curl))
+
+
 ## Vorwärtsrichtung des Kopfes in Knochen-Koordinaten (aus der Ruhepose: Figur schaut nach +Z).
 func _local_forward(bone_name: String) -> Vector3:
 	return rest_global(bone_name).basis.inverse() * Vector3(0, 0, 1)
