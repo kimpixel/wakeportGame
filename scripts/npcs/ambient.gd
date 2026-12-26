@@ -74,37 +74,48 @@ func build() -> void:
 		var op := Person.new()
 		op.kind = "operator"
 		op.path = beach.operator_paths[t]
+		op.shirt_color = Color(0.86, 0.86, 0.84) if t == "T2" else Color(0.16, 0.24, 0.30)
+		op.shorts_color = Color(0.13, 0.15, 0.19)
 		add_child(op)
 		if op.setup("res://assets/characters/operator.glb"):
 			_operators[t] = op
+			_cheers(op)
 		else:
 			op.queue_free()
-	var models := ["res://assets/characters/guest_m.glb", "res://assets/characters/guest_f.glb"]
 	var i := 0
 	for spot: Dictionary in beach.waiting_spots:
 		var w := Person.new()
 		w.kind = spot["kind"]
 		w.board_design = 1 + i % (BoardLibrary.count() - 1)
 		w.helmet_design = [3, 1, 5, 4, 6][i % 5]
-		var model: String = models[i % models.size()]
+		w.seat = spot.get("seat", w.seat)
+		w.feet_wet = spot.get("feet_wet", false)
+		w.talk_side = spot.get("talk", 0.0)
+		var model := Person.next_model(spot.get("who", ""))
 		# erster Platz (T2-Startsteg, stehend): „Beachcock“
 		if i == 0 and spot["kind"] == "wait_stand":
 			model = "res://assets/characters/rider.glb"
 			w.board_design = BEACHCOCK["board"]
 			w.helmet_design = BEACHCOCK["helmet"]
 			w.outfit = BEACHCOCK
-			if player and player.has_signal("trick_landed"):
-				player.trick_landed.connect(w.on_trick)
 		add_child(w)
 		w.global_position = spot["pos"]
 		var f: Vector3 = spot["face"]
 		w.rotation.y = atan2(f.x, f.z)
-		if not w.setup(model):
+		if w.setup(model):
+			_cheers(w)
+		else:
 			w.queue_free()
 		i += 1
 	_build_sups()
 	_build_pike()
 	_build_insects()
+
+
+## Jubelt bei großen Tricks des Spielers mit.
+func _cheers(p: Person) -> void:
+	if player:
+		player.trick_landed.connect(p.on_trick)
 
 
 ## Jahreszeit und Wetter anwenden (bei jedem Weather.changed): Hecht und SUPs.
@@ -151,7 +162,6 @@ func apply_season(w: Weather) -> void:
 ## Hitzetag: zusätzliche Paddler auf Runden im Badebereich und seeseitig hinter der Bahn (erst bei Bedarf geladen).
 func _build_extra_sups() -> void:
 	_sup_extra_built = true
-	var models := ["res://assets/characters/guest_m.glb", "res://assets/characters/guest_f.glb"]
 	var loops := [[Vector2(36.0, 70.0), Vector2(10.0, 5.0), 1.0, 0.7], [Vector2(24.0, 50.0), Vector2(8.0, 4.0), 2.0, 0.65],
 		[Vector2(110.0, 42.0), Vector2(16.0, 8.0), 0.5, 0.6], [Vector2(55.0, 74.0), Vector2(9.0, 5.0), 3.0, 0.7]]
 	for k in mini(loops.size(), SUP_EXTRA[2]):
@@ -165,7 +175,7 @@ func _build_extra_sups() -> void:
 				pts.append(Vector3(g.x, 0.0, g.y))
 		if pts.size() < 8:
 			continue
-		var p := _sup_person(models[k % 2])
+		var p := _sup_person(Person.next_model())
 		if p:
 			_sups.append({"person": p, "path": pts, "s": float(l[2]) / TAU * pts.size(), "speed": l[3], "wet": 0.0, "cool": 0.0})
 
@@ -182,14 +192,13 @@ func set_watch(t2_rider: Node3D, t1_rider: Node3D) -> void:
 	if _operators.has("T1"):
 		_operators["T1"].watch = t1_rider
 	for c in get_children():
-		if c is Person and (c as Person).kind.begins_with("wait"):
+		if c is Person and ((c as Person).kind.begins_with("wait") or (c as Person).kind == "bench"):
 			(c as Person).watch = player
 
 
 # ---------------------------------------------------------------- SUP
 
 func _build_sups() -> void:
-	var models := ["res://assets/characters/guest_f.glb", "res://assets/characters/guest_m.glb"]
 	# zwei Paddler auf einer großen Runde im Badebereich (Wasser nördlich der Bojenkette)
 	var loops := [[Vector2(30.0, 58.0), Vector2(16.0, 7.0), 0.0, 0.75], [Vector2(46.0, 66.0), Vector2(12.0, 6.0), PI, 0.6]]
 	for k in loops.size():
@@ -203,13 +212,13 @@ func _build_sups() -> void:
 				pts.append(Vector3(g.x, 0.0, g.y))
 		if pts.size() < 8:
 			continue
-		var p := _sup_person(models[k])
+		var p := _sup_person(Person.next_model())
 		if p:
 			_sups.append({"person": p, "path": pts, "s": float(l[2]) / TAU * pts.size(), "speed": l[3], "wet": 0.0, "cool": 0.0})
 	# zwei in der Seemitte: paddeln frei herum; ab und zu kommt einer zur Bahn von T2 herüber
 	# (zwischen den Bahnen ist SUP verboten) – dann fährt das rote Boot raus und schickt ihn zurück
 	for k in 2:
-		var p := _sup_person(models[1 - k])
+		var p := _sup_person(Person.next_model())
 		if p:
 			var at := SUP_CENTER + Vector2(randf_range(-12.0, 12.0), randf_range(-20.0, 20.0))
 			_sups.append({"person": p, "free": true, "at": at, "goal": at, "state": "roam",

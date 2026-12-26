@@ -1,7 +1,7 @@
 class_name BeachPeople
 extends Node3D
 ## Figuren am Strand (nur im Strand-Modus, BeachWalk baut sie in enter() auf und in leave() wieder ab):
-## Schnelli rennt barfuß über den Sand, Ava spaziert, Cliff erklärt Flippy etwas. In der Nähe steht der Name über dem Kopf.
+## Schnelli rennt barfuß über den Sand, Ava spaziert, Cliff erklärt Flippy etwas. Kein Name über dem Kopf (Nutzervorgabe).
 ## Modelle: assets/characters/npc/NAME.glb (MakeHuman-Skelett wie der Fahrer, eigene Größe), Gehen/Rennen aus dem Clip von BeachWalk.
 
 const DIR := "res://assets/characters/npc/"
@@ -10,12 +10,11 @@ const DIR := "res://assets/characters/npc/"
 ## Steht: at = Platz, face = Punkt, zu dem man schaut; hip = linke Hand in der Hüfte, talk = erklärt mit der rechten Hand, nod = nickt zu.
 ## scale = Größe, lift = Höhe über dem Boden (Schlappen).
 const PEOPLE := [
-	{"id": "schnelli", "name": "Schnelli", "scale": 1.05, "speed": 3.6, "way": [Vector2(-5, -8.3), Vector2(1, -8.5), Vector2(6, -8.6), Vector2(6.3, -10.4), Vector2(1, -10.7), Vector2(-5, -10.4)], "wait": Vector2(1.5, 4.0), "every": 5},
-	{"id": "ava", "name": "Ava", "scale": 1.04, "speed": 1.25, "way": [Vector2(13, -11.3), Vector2(3, -12.0), Vector2(-7, -12.6), Vector2(3, -11.7)], "wait": Vector2(4.0, 9.0), "every": 1},
-	{"id": "cliff", "name": "Cliff", "scale": 1.0, "at": Vector2(4.0, -5.0), "face": Vector2(5.3, -5.5), "lift": 0.016, "hip": true, "talk": true},
-	{"id": "flippy", "name": "Flippy", "scale": 1.0, "at": Vector2(5.3, -5.5), "face": Vector2(4.0, -5.0), "hip": true, "nod": true},
+	{"id": "schnelli", "scale": 1.05, "speed": 3.6, "way": [Vector2(-5, -8.3), Vector2(1, -8.5), Vector2(6, -8.6), Vector2(6.3, -10.4), Vector2(1, -10.7), Vector2(-5, -10.4)], "wait": Vector2(1.5, 4.0), "every": 5},
+	{"id": "ava", "scale": 1.04, "speed": 1.25, "way": [Vector2(13, -11.3), Vector2(3, -12.0), Vector2(-7, -12.6), Vector2(3, -11.7)], "wait": Vector2(4.0, 9.0), "every": 1},
+	{"id": "cliff", "scale": 1.0, "at": Vector2(4.0, -5.0), "face": Vector2(5.3, -5.5), "lift": 0.016, "hip": true, "talk": true},
+	{"id": "flippy", "scale": 1.0, "at": Vector2(5.3, -5.5), "face": Vector2(4.0, -5.0), "hip": true, "nod": true},
 ]
-const NAME_DIST := 7.0               # m, ab hier steht der Name über dem Kopf
 const PASS := 1.15                   # m: in diesem Bogen laufen sie um den Spieler herum
 const SEE_AHEAD := 3.2               # m: so früh weichen sie aus
 const LOOK_DIST := 5.0               # m, ab hier schauen sie den Spieler an
@@ -50,14 +49,6 @@ func setup(w: BeachWalk, hip: float) -> void:
 		col.shape = cap
 		col.position.y = tall * 0.5
 		fig.add_child(col)
-		var tag := Label3D.new()
-		tag.text = d["name"]
-		tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		tag.font_size = 48
-		tag.pixel_size = 0.0022
-		tag.outline_size = 12
-		tag.position.y = tall + 0.2
-		fig.add_child(tag)
 		var at: Vector2 = d["at"] if d.has("at") else (d["way"] as Array)[0]
 		var p := BeachWalk.house(at.x, at.y)
 		fig.position = Vector3(p.x, walk._floor_at(p.x, p.y), p.y)
@@ -65,7 +56,7 @@ func setup(w: BeachWalk, hip: float) -> void:
 		var q := BeachWalk.house(to.x, to.y) - p
 		fig.rotation.y = atan2(q.x, q.y)
 		var cloth := ClothSim.new(rig, model)
-		_all.append({"cloth": cloth, "d": d, "fig": fig, "rig": rig, "tag": tag, "next": 1, "v": 0.0, "cycle": randf(), "wait": 0.0, "t": randf() * 20.0,
+		_all.append({"cloth": cloth, "d": d, "fig": fig, "rig": rig, "next": 1, "v": 0.0, "cycle": randf(), "wait": 0.0, "t": randf() * 20.0,
 			"look": 0.0, "side": 0.0, "seed": randf() * 40.0, "k": rig.rest_global("pelvis").origin.y / ref_hip,
 			"arm": rig.rest_global("upperarm_l").origin.distance_to(rig.rest_global("lowerarm_l").origin) + rig.rest_global("lowerarm_l").origin.distance_to(rig.rest_global("hand_l").origin)})
 
@@ -80,10 +71,6 @@ func _process(delta: float) -> void:
 			_go(s, delta, me)
 		var fig: Node3D = s["fig"]
 		var dist := fig.position.distance_to(me)
-		var tag: Label3D = s["tag"]
-		tag.visible = dist < NAME_DIST
-		tag.modulate.a = clampf((NAME_DIST - dist) * 1.5, 0.0, 1.0)
-		tag.outline_modulate.a = tag.modulate.a * 0.6
 		_pose(s, delta, me, dist)
 		(s["cloth"] as ClothSim).step(delta, dist)
 
