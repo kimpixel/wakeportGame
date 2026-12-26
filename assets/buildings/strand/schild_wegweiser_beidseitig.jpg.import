@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cd10elnqqp8e2"
-path="res://.godot/imported/schild_wegweiser.jpg-0f46afd62581d202306acdeaae72f327.ctex"
+uid="uid://cx4b30sr85rg4"
+path="res://.godot/imported/schild_wegweiser_beidseitig.jpg-cca05724f7458df5c7b2ca8d7cc004a8.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "3f1c1d164245776ef3379383dec25fff"
+"md5": "a6588e5e81d557328e4aa0a12c61ec43"
 }
 
 [deps]
 
-source_file="res://assets/buildings/strand/schild_wegweiser.jpg"
-dest_files=["res://.godot/imported/schild_wegweiser.jpg-0f46afd62581d202306acdeaae72f327.ctex"]
+source_file="res://assets/buildings/strand/schild_wegweiser_beidseitig.jpg"
+dest_files=["res://.godot/imported/schild_wegweiser_beidseitig.jpg-cca05724f7458df5c7b2ca8d7cc004a8.ctex"]
 
 [params]
 
