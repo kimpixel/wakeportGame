@@ -72,6 +72,10 @@ Ledge, „cheesewedge“ = Cheese Wedge, „Transitionrail“ = Transition Rail.
 - „passt so“ = Freigabe, dann commit.
 - **Im Worktree** (nicht auf main): vor jedem Push auf die Freigabe des Nutzers warten (er testet über den
   Button im Band), erst dann pushen.
+- **Neue Objekte (Blender-Import): Wind immer mitbeachten** (Nutzervorgabe). Hat das Objekt etwas Bewegliches (Stoff, Plane, Fahne, Seil,
+  Blätter, Schirm, Lampions …), gehört es gleich beim Import an den Wetter-Wind (`Weather.wind` / Shader-Parameter `wind_now`), nicht
+  erst später: bei Flaute (Hochsommer) ruhig, im Gewitter kräftig. Starres (Holz, Beton, Masten) bleibt fest. Ablauf und Vorlagen:
+  `tools/strand/BLENDER.md`, Abschnitt „Wind“.
 - README.md und die Hilfe im HUD (`scripts/hud.gd`, `HELP`/`HELP_MOBILE`) bei Steuerungs- und
   Regeländerungen mitpflegen.
 - **Sprachen**: Das Spiel gibt es auf Deutsch, Englisch, Französisch, Spanisch, Niederländisch, Polnisch, Tschechisch
