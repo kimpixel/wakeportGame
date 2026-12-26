@@ -119,7 +119,8 @@ Hängendes kommen gleich beim Import an den Wetter-Wind, Starres (Holz, Beton, M
 - **Im Master** das Objekt in Ruhelage bauen (Flaute). Bewegliches bekommt ein **eigenes Material** mit klarem Namen (z. B. `Plane_…`),
   damit das Spiel es vom starren Teil trennen kann. Wellen macht der Shader, nicht das Modell.
 - **Im Spiel** (`scripts/beach_props.gd`): Art in `KINDS` eintragen und das bewegliche Teil als eigenes Netz mit Wind-Shader bauen.
-  Vorlagen: Fahnen `_build_flags` + `flag.gdshader`, Palmen `_build_palms` + `palm.gdshader`. Befestigte Kanten
+  Vorlagen: Fahnen `_build_flags` + `flag.gdshader`, Palmen `_build_palms` + `palm.gdshader`, Zeltplane
+  `_build_tarp` + `tarp.gdshader`, Wimpel- und Lichterketten `_build_garlands` + `garland.gdshader`. Befestigte Kanten
   (Mast, Rahmen, Stiel) bewegen sich nicht.
 - **Nur Optik:** keine Wirkung auf Kollision, Wasser oder Fahrt. Für alle Exemplare zusammen ein Netz (Zeichenaufrufe beim Fahren).
 - **Prüfen** mit `--scenario=hochsommer` (fast still) und `--scenario=gewitter` (kräftig), je zwei Bilder kurz nacheinander.
