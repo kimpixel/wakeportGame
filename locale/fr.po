@@ -81,6 +81,15 @@ msgstr "Bombe"
 msgid "Aus der Luft ins Becken des 6-Stair Pools gestürzt. Platsch!"
 msgstr "Tombé des airs dans le bassin du 6-Stair Pool. Plouf !"
 
+msgid "Pfeile: laufen     Finger ziehen: umsehen     Menü oben links: zurück zur Startseite"
+msgstr "Flèches : marcher     Glisser le doigt : regarder     Menu en haut à gauche : retour à l’accueil"
+
+msgid "Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite"
+msgstr "Flèches / WASD : marcher     Maj : courir     Espace : sauter     Souris (clic) : regarder     R : retour au départ     Tab : accueil"
+
+msgid "Weiter geht es hier noch nicht."
+msgstr "On ne peut pas encore aller plus loin."
+
 msgid "Zeitung"
 msgstr "Journal"
 
@@ -627,6 +636,9 @@ msgstr "Feuillu"
 
 msgid "Kiefer"
 msgstr "Pin"
+
+msgid "Großer Busch"
+msgstr "Grand buisson"
 
 msgid "Seil aus der Hand gerissen!"
 msgstr "Câble arraché des mains !"
@@ -2122,6 +2134,12 @@ msgstr "MODE DE JEU"
 msgid "COMMUNITY CHALLENGE"
 msgstr "COMMUNITY CHALLENGE"
 
+msgid "AN LAND"
+msgstr "À TERRE"
+
+msgid "Strand erkunden"
+msgstr "Explorer la plage"
+
 msgid "SZENARIO"
 msgstr "SCÉNARIO"
 
@@ -2154,6 +2172,12 @@ msgstr "Gratuit & open source – offre-moi un café"
 
 msgid "CHALLENGE STARTEN"
 msgstr "LANCER LE CHALLENGE"
+
+msgid "STRAND ERKUNDEN"
+msgstr "EXPLORER LA PLAGE"
+
+msgid "Zu Fuß über den ganzen Strand: Shop und Terrasse, Grillhütte, die Starthütten und Stege beider Terminals. Der Strand wird noch ausgebaut."
+msgstr "À pied sur toute la plage : boutique et terrasse, cabane à grillades, cabanes de départ et pontons des deux terminaux. La plage est encore en cours d'aménagement."
 
 msgid "Bestwert: %s"
 msgstr "Record : %s"
@@ -2603,6 +2627,9 @@ msgstr "DRIFT"
 
 msgid "SPRUNG"
 msgstr "SAUT"
+
+msgid "RENNEN"
+msgstr "COURIR"
 
 msgid "SCHWIMMEN"
 msgstr "NAGER"

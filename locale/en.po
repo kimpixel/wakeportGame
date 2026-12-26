@@ -81,6 +81,15 @@ msgstr "Cannonball"
 msgid "Aus der Luft ins Becken des 6-Stair Pools gestürzt. Platsch!"
 msgstr "Crashed from the air into the basin of the 6-Stair Pool. Splash!"
 
+msgid "Pfeile: laufen     Finger ziehen: umsehen     Menü oben links: zurück zur Startseite"
+msgstr "Arrows: walk     Drag a finger: look around     Menu top left: back to the home screen"
+
+msgid "Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite"
+msgstr "Arrows / WASD: walk     Shift: run     Space: jump     Mouse (click): look around     R: back to the start     Tab: home screen"
+
+msgid "Weiter geht es hier noch nicht."
+msgstr "You can't go any further here yet."
+
 msgid "Zeitung"
 msgstr "Newspaper"
 
@@ -627,6 +636,9 @@ msgstr "Deciduous tree"
 
 msgid "Kiefer"
 msgstr "Pine"
+
+msgid "Großer Busch"
+msgstr "Large bush"
 
 msgid "Seil aus der Hand gerissen!"
 msgstr "Rope ripped out of your hands!"
@@ -2122,6 +2134,12 @@ msgstr "GAME MODE"
 msgid "COMMUNITY CHALLENGE"
 msgstr "COMMUNITY CHALLENGE"
 
+msgid "AN LAND"
+msgstr "ON LAND"
+
+msgid "Strand erkunden"
+msgstr "Explore the beach"
+
 msgid "SZENARIO"
 msgstr "SCENARIO"
 
@@ -2154,6 +2172,12 @@ msgstr "Free & open source – buy me a coffee"
 
 msgid "CHALLENGE STARTEN"
 msgstr "START CHALLENGE"
+
+msgid "STRAND ERKUNDEN"
+msgstr "EXPLORE THE BEACH"
+
+msgid "Zu Fuß über den ganzen Strand: Shop und Terrasse, Grillhütte, die Starthütten und Stege beider Terminals. Der Strand wird noch ausgebaut."
+msgstr "On foot across the whole beach: shop and terrace, barbecue hut, the start huts and docks of both terminals. The beach is still being expanded."
 
 msgid "Bestwert: %s"
 msgstr "Best: %s"
@@ -2603,6 +2627,9 @@ msgstr "DRIFT"
 
 msgid "SPRUNG"
 msgstr "JUMP"
+
+msgid "RENNEN"
+msgstr "RUN"
 
 msgid "SCHWIMMEN"
 msgstr "SWIM"

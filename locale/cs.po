@@ -81,6 +81,15 @@ msgstr "Bomba"
 msgid "Aus der Luft ins Becken des 6-Stair Pools gestürzt. Platsch!"
 msgstr "Spadl jsi ze vzduchu do bazénu 6-Stair Poolu. Žbluňk!"
 
+msgid "Pfeile: laufen     Finger ziehen: umsehen     Menü oben links: zurück zur Startseite"
+msgstr "Šipky: chůze     Tažení prstem: rozhlížení     Menu vlevo nahoře: zpět na úvodní obrazovku"
+
+msgid "Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite"
+msgstr "Šipky / WASD: chůze     Shift: běh     Mezerník: skok     Myš (klik): rozhlížení     R: zpět na začátek     Tab: úvodní obrazovka"
+
+msgid "Weiter geht es hier noch nicht."
+msgstr "Dál to tady zatím nejde."
+
 msgid "Zeitung"
 msgstr "Noviny"
 
@@ -628,6 +637,9 @@ msgstr "Listnatý strom"
 
 msgid "Kiefer"
 msgstr "Borovice"
+
+msgid "Großer Busch"
+msgstr "Velký keř"
 
 msgid "Seil aus der Hand gerissen!"
 msgstr "Lano vytrženo z rukou!"
@@ -2127,6 +2139,12 @@ msgstr "HERNÍ REŽIM"
 msgid "COMMUNITY CHALLENGE"
 msgstr "COMMUNITY CHALLENGE"
 
+msgid "AN LAND"
+msgstr "NA SOUŠI"
+
+msgid "Strand erkunden"
+msgstr "Prozkoumat pláž"
+
 msgid "SZENARIO"
 msgstr "SCÉNÁŘ"
 
@@ -2159,6 +2177,12 @@ msgstr "Zdarma a open source – kup mi kafe"
 
 msgid "CHALLENGE STARTEN"
 msgstr "SPUSTIT CHALLENGE"
+
+msgid "STRAND ERKUNDEN"
+msgstr "PROZKOUMAT PLÁŽ"
+
+msgid "Zu Fuß über den ganzen Strand: Shop und Terrasse, Grillhütte, die Starthütten und Stege beider Terminals. Der Strand wird noch ausgebaut."
+msgstr "Pěšky po celé pláži: obchod a terasa, grilovací chata, startovní chaty a mola obou terminálů. Pláž se ještě rozšiřuje."
 
 msgid "Bestwert: %s"
 msgstr "Rekord: %s"
@@ -2609,6 +2633,9 @@ msgstr "DRIFT"
 
 msgid "SPRUNG"
 msgstr "SKOK"
+
+msgid "RENNEN"
+msgstr "BĚH"
 
 msgid "SCHWIMMEN"
 msgstr "PLAVAT"

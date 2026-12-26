@@ -27,11 +27,22 @@ const DESIGNS := [
 	{"left": Color(0.07, 0.07, 0.075), "right": Color(0.07, 0.07, 0.075), "model": "res://assets/characters/helmet_ki.glb"},
 ]
 
+## Kinnriemen: am Kopf (Standard), abgelegt = offen und schlaff (Helm liegt auf der Oberseite), aufgehängt = geschlossen
+## nach unten straff, der Helm hängt mit der Oberseite nach unten daran.
+enum Strap { WORN, LOOSE, HANGING }
+
 var design := 0
 
 
-func _init(design_id := 0) -> void:
+## Helm am Strand nach Modellname aus dem Blender-Master: "helm_3" abgelegt, "helm_3_haengend" aufgehängt.
+static func for_beach(model: String) -> Helmet:
+	return Helmet.new(int(model.get_slice("_", 1)), Strap.HANGING if model.ends_with("_haengend") else Strap.LOOSE)
+
+
+func _init(design_id := 0, strap := Strap.WORN) -> void:
 	design = posmod(design_id, DESIGNS.size())
+	if strap != Strap.WORN:
+		_soft_strap(strap)
 	var model: String = DESIGNS[design].get("model", "")
 	if model != "" and ResourceLoader.exists(model):
 		add_child((load(model) as PackedScene).instantiate())   # schon in Kopf-Knochen-Achsen (Ursprung = Knochen)
@@ -63,11 +74,82 @@ func _init(design_id := 0) -> void:
 		pad.rotation = Vector3(0.25, 0.0, side * 0.12)
 		pad.scale = Vector3(0.022, 0.085, 0.075)
 		add_child(pad)
+		if strap != Strap.WORN:
+			continue
 		# Kinnriemen: vom Ohrpolster unter das Kinn
 		var a := CENTER + Vector3(side * 0.09, -0.12, 0.01)
 		var chin := Vector3(side * 0.02, -0.085, 0.105)
 		Util.beam(self, a, chin, 0.006, black)
-	Util.beam(self, Vector3(0.02, -0.085, 0.105), Vector3(-0.02, -0.085, 0.105), 0.007, black)
+	if strap == Strap.WORN:
+		Util.beam(self, Vector3(0.02, -0.085, 0.105), Vector3(-0.02, -0.085, 0.105), 0.007, black)
+
+
+## Weiches Gurtband. Der Helm steht dabei auf dem Kopf, Schwerkraft zeigt also zur Oberseite (+Y).
+func _soft_strap(strap: Strap) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	if strap == Strap.HANGING:
+		_band(st, [Vector3(0.094, 0.0, 0.03), Vector3(0.09, -0.06, 0.032), Vector3(0.066, -0.135, 0.035), Vector3(0.05, -0.152, 0.035),
+			Vector3(0.0, -0.155, 0.035), Vector3(-0.05, -0.152, 0.035), Vector3(-0.066, -0.135, 0.035), Vector3(-0.09, -0.06, 0.032),
+			Vector3(-0.094, 0.0, 0.03)], Vector3.BACK)
+		_buckle(st, Vector3(0.079, -0.098, 0.034), Vector3(-0.3, -1.0, 0.0))
+	else:
+		# eine Seite fällt in den Helm und liegt innen auf, die andere hängt außen über den Rand
+		_band(st, [Vector3(0.094, 0.0, 0.03), Vector3(0.09, -0.045, 0.032), Vector3(0.076, -0.058, 0.036), Vector3(0.064, -0.03, 0.04),
+			Vector3(0.07, 0.04, 0.046), Vector3(0.072, 0.1, 0.05), Vector3(0.05, 0.142, 0.056), Vector3(0.018, 0.158, 0.05)], Vector3.BACK)
+		_buckle(st, Vector3(0.018, 0.156, 0.05), Vector3(-1.0, 0.15, -0.2))
+		_band(st, [Vector3(-0.094, 0.0, 0.03), Vector3(-0.1, -0.045, 0.034), Vector3(-0.112, -0.058, 0.038), Vector3(-0.123, -0.035, 0.043),
+			Vector3(-0.124, 0.02, 0.05), Vector3(-0.123, 0.06, 0.058), Vector3(-0.119, 0.085, 0.064)], Vector3.BACK)
+		_buckle(st, Vector3(-0.119, 0.088, 0.065), Vector3(0.1, 1.0, 0.2))
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = Util.mat(Color(0.05, 0.05, 0.055), 0.8)
+	add_child(mi)
+
+
+## Flaches Band (18 mm breit in Richtung wide, 2 mm dick) weich durch die Punkte.
+static func _band(st: SurfaceTool, pts: Array[Vector3], wide: Vector3) -> void:
+	var line: Array[Vector3] = []
+	for i in pts.size() - 1:
+		for k in 5:
+			line.append(pts[i].cubic_interpolate(pts[i + 1], pts[maxi(i - 1, 0)], pts[mini(i + 2, pts.size() - 1)], k / 5.0))
+	line.append(pts[-1])
+	var rings: Array[PackedVector3Array] = []
+	for i in line.size():
+		var t := (line[mini(i + 1, line.size() - 1)] - line[maxi(i - 1, 0)]).normalized()
+		var n := t.cross(wide).normalized()
+		var w := n.cross(t).normalized() * 0.009
+		n *= 0.001
+		rings.append(PackedVector3Array([line[i] - w - n, line[i] + w - n, line[i] + w + n, line[i] - w + n]))
+	_tube(st, rings)
+
+
+static func _buckle(st: SurfaceTool, at: Vector3, along: Vector3) -> void:
+	var t := along.normalized()
+	var n := t.cross(Vector3.BACK).normalized()
+	var w := n.cross(t).normalized() * 0.012
+	n *= 0.004
+	var rings: Array[PackedVector3Array] = []
+	for d: float in [-0.018, 0.018]:
+		var p := at + t * d
+		rings.append(PackedVector3Array([p - w - n, p + w - n, p + w + n, p - w + n]))
+	_tube(st, rings)
+
+
+static func _tube(st: SurfaceTool, rings: Array[PackedVector3Array]) -> void:
+	st.set_smooth_group(-1)
+	for i in rings.size() - 1:
+		for k in 4:
+			var a := rings[i][k]
+			var b := rings[i][(k + 1) % 4]
+			var c := rings[i + 1][(k + 1) % 4]
+			var d := rings[i + 1][k]
+			for p: Vector3 in [a, c, b, a, d, c]:
+				st.add_vertex(p)
+	for e: PackedVector3Array in [rings[0], PackedVector3Array([rings[-1][3], rings[-1][2], rings[-1][1], rings[-1][0]])]:
+		for k: int in [0, 1, 2, 0, 2, 3]:
+			st.add_vertex(e[k])
 
 
 ## Rand der Schale (y relativ zu CENTER) abhängig vom Winkel rundherum (0 = vorne):

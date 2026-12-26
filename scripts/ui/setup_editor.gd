@@ -569,7 +569,7 @@ func _build_lane() -> void:
 		c.free()
 	var real: CableSystem = host.cable_of[_terminal]
 	var off: float = host.s_offset.get(_terminal, 0.0)
-	var a := -off
+	var a := -off - real.shore_back
 	var b := real.mast_a_z - real.mast_b_z - off
 	var ta := real.mast_a_z - real.turn_a_z - off
 	var tb := real.mast_a_z - real.turn_b_z - off

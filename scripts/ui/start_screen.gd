@@ -211,6 +211,10 @@ func build(terminals: Array, terminal_names: Array, setup_names: Array) -> void:
 		if m["id"] == Training.COMPETITION:
 			_mode_ids.append("")
 			_mode_select.add_header(tr("COMMUNITY CHALLENGE"))
+	_mode_ids.append("")
+	_mode_select.add_header(tr("AN LAND"))
+	_mode_ids.append(Training.BEACH)
+	_mode_select.add_item(tr("Strand erkunden"))
 	_mode_select.item_selected.connect(func(i: int) -> void: mode_chosen.emit(_mode_ids[i]))
 	left.add_child(_mode_select)
 	# Szenario (Datum, Uhrzeit, Wetter): Standard Zufällig = nach jedem Spiel ein neues
@@ -351,7 +355,12 @@ func refresh_mode(mode_id: String, task_idx: int) -> void:
 	_comp_box.visible = comp
 	_train_box.visible = not comp
 	_start_btn.text = tr("SPIEL STARTEN") if comp else tr("CHALLENGE STARTEN")
-	if not comp:
+	for c: Control in _train_box.get_children():
+		c.visible = mode_id != Training.BEACH or c == _task_info
+	if mode_id == Training.BEACH:            # keine Aufgabe, keine Rangliste
+		_start_btn.text = tr("STRAND ERKUNDEN")
+		_task_info.text = tr("Zu Fuß über den ganzen Strand: Shop und Terrasse, Grillhütte, die Starthütten und Stege beider Terminals. Der Strand wird noch ausgebaut.")
+	elif not comp:
 		var list := Training.tasks(mode_id)
 		_task_select.clear()
 		for i in list.size():
@@ -595,6 +604,10 @@ func _place_mini(size: Vector2, m: float) -> void:
 ## bzw. den Hinweis, warum dort keine Rangliste gilt.
 func _refresh_mini() -> void:
 	if _mini == null or leaderboard == null or not leaderboard.enabled():
+		return
+	_mini.visible = _cur_mode != Training.BEACH
+	if _cur_mode == Training.BEACH:
+		_mini_req += 1
 		return
 	var b := {}
 	var why: Array

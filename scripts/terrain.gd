@@ -19,9 +19,18 @@ const TRUNKS := 100      # Stämme: Schlüssel TRUNKS + Kronenart (gleiche Reihe
 const PLANT_CHUNK := 64.0    # Kacheln der Uferpflanzen (Schilf, Ufergras)
 const SHORE_RANGE := {"schilf": 150.0, "ufergras": 110.0}   # Sichtweite (Shader lässt es vorher wegschrumpfen)
 
+const STAIN_COLOR := Color(0.93, 0.85, 0.74)      # Verfärbung im Sand (Faktor auf die Sandfarbe)
+const HOLLOW_COLOR := Color(0.95, 0.90, 0.84)     # dunkle Mulden im Sand sind etwas wärmer
+const SAND_COLOR := Color(0.83, 0.773, 0.676)   # wie sand_color im Gelände-Shader (sRGB)
+const GRASS_COLOR := Color(0.36, 0.45, 0.2)       # gemaltes Gras: grün
+const DRY_COLOR := Color(0.58, 0.55, 0.33)        # … und trocken
+const EARTH_COLOR := Color(0.46, 0.36, 0.26)      # gemalte Erde
+
 var _material: ShaderMaterial
+var tracks := {}              # Spuren am Strand (strand_spuren.json): rect, lines = gezeichnete Linien für BeachWalk
 var _dop_image: Image
 var _dop_core: Image   # feines Luftbild um die Anlagen (für das Gras)
+var _sand: Image       # gemalter Strandboden (Blender-Master), r = Sand (keine automatischen Pflanzen), g = Gras, b = Erde
 var _veg: Array[MultiMeshInstance3D] = []        # alle Pflanzen-MultiMeshes (Neuaufbau)
 var _density: Array[MultiMeshInstance3D] = []    # werden je Grafikstufe ausgedünnt
 var _tree_near: Array[MultiMeshInstance3D] = []  # Kronen mit Blattkarten (bis FAR_RANGE)
@@ -38,6 +47,24 @@ func _ready() -> void:
 	var wide: Texture2D = load(Geo.DIR + "dop_wide.jpg")
 	_material.set_shader_parameter("dop_wide", wide)
 	_material.set_shader_parameter("dop_core", load(Geo.DIR + "dop_core.jpg"))
+	_material.set_shader_parameter("sand_mask", load(Geo.DIR + "sand_maske.png"))
+	_material.set_shader_parameter("sand_tex", load(Geo.DIR + "sand.jpg"))
+	_material.set_shader_parameter("tritt_tex", load(Geo.DIR + "sand_tritt.jpg"))
+	if FileAccess.file_exists(Geo.DIR + "strand_spuren.json"):
+		tracks = JSON.parse_string(FileAccess.get_file_as_string(Geo.DIR + "strand_spuren.json"))
+		_material.set_shader_parameter("spur_karte", load(Geo.DIR + "strand_spuren.png"))
+		var sr: Array = tracks["rect"]
+		_material.set_shader_parameter("spur_rect", Vector4(sr[0], sr[1], sr[2], sr[3]))
+	for k: Array in [["stain_color", STAIN_COLOR], ["hollow_color", HOLLOW_COLOR]]:
+		var sc2: Color = k[1] if compat else (k[1] as Color).srgb_to_linear()
+		_material.set_shader_parameter(k[0], Vector3(sc2.r, sc2.g, sc2.b))
+	# Compatibility liefert das Luftbild nicht linear (daher auch brightness): Sand im selben Farbraum
+	var sc := SAND_COLOR if compat else SAND_COLOR.srgb_to_linear()
+	_material.set_shader_parameter("sand_color", Vector3(sc.r, sc.g, sc.b))
+	_material.set_shader_parameter("meadow_tex", load(Geo.DIR + "wiese.jpg"))
+	for k: Array in [["grass_color", GRASS_COLOR], ["dry_color", DRY_COLOR], ["earth_color", EARTH_COLOR]]:
+		var c: Color = k[1] if compat else (k[1] as Color).srgb_to_linear()
+		_material.set_shader_parameter(k[0], Vector3(c.r, c.g, c.b))
 	_material.set_shader_parameter("area_rect", Vector4(Geo.area.position.x, Geo.area.position.y, Geo.area.end.x, Geo.area.end.y))
 	_material.set_shader_parameter("core_rect", Vector4(Geo.core.position.x, Geo.core.position.y, Geo.core.end.x, Geo.core.end.y))
 	_material.set_shader_parameter("dir_u", Geo.dir_u)
@@ -58,16 +85,28 @@ func _ready() -> void:
 		print("Terrain gebaut in %d ms, %d Pflanzen-Instanzen (%d MultiMeshes)" % [Time.get_ticks_msec() - t0, n, _veg.size()])
 
 
+## Boden-Material mit zusätzlichem Relief für Reifenprofil und Fußabdrücke (Strand-Modus, terrain_spur.gdshader).
+func track_material() -> ShaderMaterial:
+	var m: ShaderMaterial = _material.duplicate()
+	m.shader = load("res://shaders/terrain_spur.gdshader")
+	m.set_shader_parameter("spur_tex", load(Geo.DIR + "spuren.png"))
+	return m
+
+
 ## Wald, Gras und Uferpflanzen (Automatik + von Hand gemalt, siehe Plants).
 func _build_vegetation() -> void:
 	Plants.ensure_loaded()
 	_dop_core = (load(Geo.DIR + "dop_core.jpg") as Texture2D).get_image()
 	if _dop_core and _dop_core.is_compressed():
 		_dop_core.decompress()
+	_sand = (load(Geo.DIR + "sand_maske.png") as Texture2D).get_image()
+	if _sand and _sand.is_compressed():
+		_sand.decompress()
 	_build_trees()
 	_build_grass()
 	_build_shore()
 	_dop_core = null
+	_sand = null
 	_water_cache.clear()
 
 
@@ -106,7 +145,23 @@ func _build_terrain() -> void:
 			var step := 1.0 if d < 130.0 else (2.0 if d < 320.0 else 4.0)
 			if Geo.height(center.x, center.y) < -3.0 and d > 60.0:
 				step = maxf(step, 4.0)   # tiefer Seegrund ist ohnehin verdeckt
+			if _is_shaped(x0, z0):
+				step = 0.5
 			_build_chunk(x0, z0, step)
+
+
+## Liegt hier von Hand geformter Strandboden (Geo.fix_rect)? Dort feineres Netz, sonst wird die Steilkante rund.
+func _is_shaped(x0: float, z0: float) -> bool:
+	if not Geo.fix_rect.has_area():
+		return false
+	var box := Rect2(x0, z0, CHUNK, CHUNK)
+	var f := Geo.fix_rect
+	for i in 5:
+		for j in 5:
+			var p := f.position + f.size * Vector2(i, j) / 4.0
+			if box.has_point(Geo.rel_to_game(p.x, p.y)):
+				return true
+	return false
 
 
 func _build_chunk(x0: float, z0: float, step: float) -> void:
@@ -213,9 +268,29 @@ func _build_far_ground(compat: bool) -> void:
 
 # ---------------------------------------------------------------- Wald
 
+## Liegt hier gemalter Sand? Zählt wie Sand im Luftbild (kein Gras, keine Bäume). Am weichen Rand wechselt es von Stelle
+## zu Stelle, damit einzelne Büschel in den Sand hineinwachsen.
+func _on_sand(r: Vector2) -> bool:
+	return _painted(r).r > 0.3 + 0.5 * fposmod(sin(r.x * 12.9898 + r.y * 78.233) * 4375.85, 1.0)
+
+
+## Gemalter Boden an der Stelle: r = Sand, g = Gras, b = Erde (0..1, am Rand weich).
+func _painted(r: Vector2) -> Color:
+	if _sand == null or not Geo.core.has_point(r):
+		return Color(0, 0, 0)
+	var px := int((r.x - Geo.core.position.x) / Geo.core.size.x * _sand.get_width())
+	var py := int((Geo.core.end.y - r.y) / Geo.core.size.y * _sand.get_height())
+	return _sand.get_pixel(clampi(px, 0, _sand.get_width() - 1), clampi(py, 0, _sand.get_height() - 1))
+
+
 ## Farbe aus dem feinen Luftbild, außerhalb davon aus dem groben.
 func _dop_color_fine(x: float, z: float) -> Color:
 	var r := Geo.game_to_rel(x, z)
+	if _on_sand(r):
+		return SAND_COLOR
+	var pt := _painted(r)
+	if pt.g > 0.5 or pt.b > 0.5:
+		return GRASS_COLOR if pt.g > pt.b else EARTH_COLOR
 	if _dop_core == null or not Geo.core.has_point(r):
 		return _dop_color(x, z)
 	var px := int((r.x - Geo.core.position.x) / Geo.core.size.x * _dop_core.get_width())
@@ -227,6 +302,8 @@ func _dop_color(x: float, z: float) -> Color:
 	if _dop_image == null:
 		return Color(0.25, 0.4, 0.2)
 	var r := Geo.game_to_rel(x, z)
+	if _on_sand(r):
+		return SAND_COLOR
 	var px := int((r.x - Geo.area.position.x) / Geo.area.size.x * _dop_image.get_width())
 	var py := int((Geo.area.end.y - r.y) / Geo.area.size.y * _dop_image.get_height())
 	return _dop_image.get_pixel(clampi(px, 0, _dop_image.get_width() - 1), clampi(py, 0, _dop_image.get_height() - 1))
@@ -601,7 +678,7 @@ func _build_trees() -> void:
 		if e[0] == "strauch" and not Plants.is_managed("gehoelz", e[1], e[2]):
 			rng.seed = Plants.mix(int(e[1] * 100.0), int(e[2] * 100.0), 5)
 			_add_shrub(chunks, rng, e[1], e[2], Geo.height(e[1], e[2]), e[3], _dop_color(e[1], e[2]))
-	for e: Array in Plants.hand_list():
+	for e: Array in Plants.placed():
 		if Plants.layer_of(e[0]) != "gehoelz":
 			continue
 		rng.seed = Plants.mix(int(e[1] * 100.0), int(e[2] * 100.0), 5)
@@ -612,6 +689,8 @@ func _build_trees() -> void:
 		match e[0]:
 			"strauch":
 				_add_shrub(chunks, rng, e[1], e[2], ground, e[3], col)
+			"busch":
+				_add_bush(chunks, rng, e[1], e[2], ground, e[3], e[4])
 			"kiefer":
 				_add_tree(chunks, rng, e[1], e[2], ground, e[3], col, 0, _near_water(e[1], e[2], 14.0))
 			_:
@@ -667,6 +746,23 @@ func _add_shrub(chunks: Dictionary, rng: RandomNumberGenerator, x: float, z: flo
 	var g := maxf(ground, 0.0)
 	_chunk_add(chunks, x, z, kind, Transform3D(basis, Vector3(x, g + h * 0.45, z)), tint)
 	_chunk_add(chunks, x, z, TRUNKS + kind, Transform3D(Basis.from_scale(Vector3(0.05, 0.4, 0.05)), Vector3(x, g + 0.2, z)), Color(0.3, 0.27, 0.22))
+
+
+## Großer runder Busch (Weide am Ufer, Foto): gelbgrün, dicht bis zum Boden. Teile wie in tools/strand/pflanzen_vorlagen.py:
+## Winkel, Abstand, Höhe der Mitte, Radius, Höhe (Anteile von h).
+const BUSH_PARTS := [[0.0, 0.0, 0.54, 0.48, 0.92], [0.4, 0.27, 0.32, 0.36, 0.66], [2.5, 0.27, 0.34, 0.36, 0.7], [4.6, 0.25, 0.3, 0.38, 0.62]]
+
+
+func _add_bush(chunks: Dictionary, rng: RandomNumberGenerator, x: float, z: float, ground: float, h: float, yaw: float) -> void:
+	var tint := Color(0.4, 0.48, 0.11) * rng.randf_range(0.9, 1.1)
+	var g := maxf(ground, -0.1)
+	for p: Array in BUSH_PARTS:
+		var a: float = p[0] + yaw
+		var pos := Vector3(x + cos(a) * p[1] * h, g + p[2] * h, z - sin(a) * p[1] * h)
+		var basis := Basis.from_scale(Vector3(p[3], p[4], p[3]) * h).rotated(Vector3.UP, a)
+		var kind := VARIANTS + rng.randi_range(0, VARIANTS - 1)
+		_chunk_add(chunks, x, z, kind, Transform3D(basis, pos), tint)
+		_chunk_add(chunks, x, z, TRUNKS + kind, Transform3D(Basis.from_scale(Vector3(0.05, 0.4, 0.05)), Vector3(pos.x, g + 0.2, pos.z)), Color(0.3, 0.27, 0.22))
 
 
 ## Ein Baum: Krone (Art 0 Kiefer, 1 Laubbaum, 2 Fichte) und Stamm. edge = Waldrand am Wasser:
@@ -763,7 +859,13 @@ func _on_shop(x: float, z: float, margin: float) -> bool:
 	for r: Rect2 in SHOP_RECTS:
 		if r.grow(margin).has_point(p):
 			return true
-	return false
+	return _hut_rect.grow(margin).has_point(Vector2(x - HUT_POS.x, z - HUT_POS.y).rotated(HUT_YAW))
+
+
+## Grillhütte (assets/buildings/strand/grillhuette.json), Grundriss in ihren eigenen Achsen
+const HUT_POS := Vector2(13.22, 36.57)
+const HUT_YAW := deg_to_rad(-28.0)
+const _hut_rect := Rect2(-1.97, -5.22, 3.69, 10.42)
 
 
 func _chunk_add(chunks: Dictionary, x: float, z: float, art: int, t: Transform3D, c: Color) -> void:
@@ -860,7 +962,8 @@ func _build_grass() -> void:
 				var gz := cell.y * GRASS_SPACING + rng.randf_range(-0.45, 0.45)
 				if not Geo.in_area(gx, gz) or Plants.is_managed("boden", gx, gz):
 					continue
-				if _at_beach(gx, gz) or _on_shop(gx, gz, 0.4):
+				# auf gemaltem Gras wächst das Wiesengras auch am Strand
+				if (_at_beach(gx, gz) and _painted(Geo.game_to_rel(gx, gz)).g < 0.5) or _on_shop(gx, gz, 0.4):
 					continue
 				var ground := Geo.height(gx, gz)
 				if ground < 0.25 or ground > 9.0:
@@ -887,7 +990,7 @@ func _build_grass() -> void:
 				chunks[key][1].append(tint)
 			s += GRASS_SPACING
 	# von Hand gemaltes Wiesengras
-	for e: Array in Plants.hand_list():
+	for e: Array in Plants.placed():
 		if e[0] != "gras":
 			continue
 		var gx: float = e[1]
@@ -940,7 +1043,7 @@ func _build_shore() -> void:
 	for e: Array in Plants.auto_shore(_dop_color_fine):
 		if SHORE_RANGE.has(e[0]) and not Plants.is_managed("boden", e[1], e[2]):
 			all.append(e)
-	for e: Array in Plants.hand_list():
+	for e: Array in Plants.placed():
 		if SHORE_RANGE.has(e[0]):
 			rng.seed = Plants.mix(int(e[1] * 100.0), int(e[2] * 100.0), 5)
 			all.append([e[0], e[1], e[2], e[3], e[4], rng.randf_range(0.8, 1.1)])

@@ -1,0 +1,4 @@
+{"items": [
+  {"model": "schild_badenverboten", "x": -3.08, "z": 4.61, "rot": 60.6, "scale": 1.0, "note": "aus dem Blender-Master"},
+  {"model": "schild_wegweiser", "x": 19.4, "z": 21.1, "rot": -90.0, "scale": 1.0, "note": "aus dem Blender-Master"}
+]}

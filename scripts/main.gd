@@ -47,6 +47,7 @@ extends Node3D
 ##   --hitbox          Fangzonen der Slider zeigen (im Spiel: F3)
 ##   --set=NAME=WERT   Test: Einstellung setzen (ohne zu speichern), z. B. --set=goofy=true
 ##   --music=DATEI[,…] Test: Musik aus diesen Dateien (nichts kopiert; eigene Titel werden im Test nie gespielt)
+##   --strand[=u,w]    Strand-Modus (BeachWalk) direkt starten, wahlweise an Hauskoordinaten des Shops; laufen mit --hold=pitch_front@1-3
 ##   --mode=ID[:N]     Spielmodus (wende, kicker, slider, raley, sprungstart, drift, transfer) mit Aufgabe N (ab 1) direkt starten;
 ##                     mit --go=SEK: Aufgaben-Fenster zu dieser Zeit bestätigen; --mode-auto: Autopilot fährt
 
@@ -96,6 +97,8 @@ const RECOVERY_DELAY := 5.0     # s: so lange sieht man erst den Sturz, bevor da
 var _msaa_default := Viewport.MSAA_DISABLED
 var _touch_started := false     # dieser Finger hat die Anlage gestartet (kein Sprung)
 # Spielmodi (Training): Competition = Runde auf Zeit, sonst Aufgaben mit Medaillen (Challenge)
+var walk := BeachWalk.new()              # Strand-Modus (zu Fuß), nur aktiv, wenn gewählt
+var _strand_arg := Vector2.INF   # Test --strand[=u,w]: gleich in den Strand-Modus
 var game_mode := Training.COMPETITION
 var _task_idx := 0
 var challenge: Challenge
@@ -216,11 +219,13 @@ func _ready() -> void:
 	water.sun = weather.sun
 	water.env = weather.env
 	cable = CableSystem.new()
+	cable.place_from_end(Lake.MAST_T2, Vector3(0.0, 0.0, Lake.MAST_B_Z), -Lake.MAST_B_Z)
 	add_child(cable)
 	cable.turn_a_z = -28.0          # Ufer-Wende T2: 6 m weiter draußen (mehr Abstand zum Ufer)
 	# Nachbaranlage T1 mit einem NPC-Fahrer (startet vom T1-Schwimmsteg)
 	cable_t1 = CableSystem.new()
 	cable_t1.place_between(Geo.masts["t1_start"], Geo.masts["t1_end"])
+	cable_t1.shore_y = Lake.CABLE_Y + Lake.CABLE_T1_RAISE
 	var dc := Geo.rel_to_game(21.9, -29.5)
 	var npc_start := Vector3(dc.x + 1.5, Lake.DOCK_T1_Y, dc.y)
 	var npc_local_z := (cable_t1.transform.affine_inverse() * npc_start).z
@@ -272,7 +277,7 @@ func _ready() -> void:
 	npc.helmet_design = 2
 	add_child(npc)
 	# Startplätze beider Anlagen (Startsteg, Blickrichtung, Steg-Fläche, Endmast)
-	_start["T2"] = {"pos": Rider.START_POS, "yaw": 0.0, "dock": Rect2(Lake.DOCK_MIN, Lake.DOCK_MAX - Lake.DOCK_MIN),
+	_start["T2"] = {"pos": Rider.START_POS, "yaw": 0.0, "dock": Rect2(Lake.DOCK_MIN, Lake.DOCK_MAX - Lake.DOCK_MIN), "run": Lake.DOCK_RUN,
 		"mast_b": Vector3(0.0, 0.0, Lake.MAST_B_Z)}
 	_start["T1"] = {"pos": npc_start, "yaw": cable_t1.rotation.y, "dock": Rect2(dc.x - 3.5, dc.y - 2.2, 7.0, 4.4),
 		"mast_b": Geo.masts["t1_end"]}
@@ -458,12 +463,15 @@ func _ready() -> void:
 	leaderboard = Leaderboard.new()
 	add_child(leaderboard)
 	_apply_terminal(_initial_terminal())
+	walk.game = self
+	walk.mobile = mobile
+	add_child(walk)
 	_build_start_screen()
 	# Pause (Esc): Spiel anhalten, Fenster mit Weiter / Hilfe / Startseite
 	pause_menu = PauseMenu.new()
 	pause_menu.music = music
-	pause_menu.can_pause = func() -> bool: return not start_screen.visible and hud.visible 		and not task_panel.is_open() and not round_panel.is_open() and not hud._count.visible
-	pause_menu.help_pressed.connect(hud.toggle_help)
+	pause_menu.can_pause = func() -> bool: return not start_screen.visible and (hud.visible or walk.active) and not task_panel.is_open() and not round_panel.is_open() and not hud._count.visible
+	pause_menu.help_pressed.connect(func() -> void: walk.toggle_help() if walk.active else hud.toggle_help())
 	pause_menu.settings_pressed.connect(_open_settings_ingame.bind("pause"))
 	start_screen.ingame_closed.connect(_close_settings_ingame)
 	pause_menu.home_pressed.connect(_open_start_screen)
@@ -514,7 +522,7 @@ func _ready() -> void:
 	# Gamepad: Vibration und Lichtleiste (Farbe des Seilzugs)
 	var pad_fx := PadFx.new()
 	pad_fx.rider = rider
-	pad_fx.active = func() -> bool: return not start_screen.visible and not get_tree().paused
+	pad_fx.active = func() -> bool: return not start_screen.visible and not walk.active and not get_tree().paused
 	add_child(pad_fx)
 	if _quit_after > 0.0 and _mode_arg != "":   # Spielmodi stehen im Ergebnis-Fenster: Zeit inkl. Pause
 		get_tree().create_timer(_quit_after + 3.0, true).timeout.connect(get_tree().quit)
@@ -555,6 +563,9 @@ func _ready() -> void:
 			pc.start()
 	if _export_path != "":
 		_export_scene.call_deferred()
+		return
+	if _strand_arg != Vector2.INF:
+		_enter_beach(_strand_arg)
 		return
 	# Das Spiel beginnt mit dem Startbildschirm (Testläufe gehen direkt ins Spiel)
 	if not _screen_arg and not _no_screen and not _test_log and _shot_path == "" and _view_arg.is_empty() and _closeup == Vector3.INF and _mode_arg == "":
@@ -677,6 +688,7 @@ var _autopilot_before := false
 
 func _open_start_screen() -> void:
 	get_tree().paused = false
+	_leave_beach()
 	_round_over = false
 	round_panel.close()
 	_leave_training()
@@ -724,6 +736,11 @@ func _shuffle_scenario() -> void:
 
 ## "Spiel starten": Competition beginnt direkt mit Countdown, die Spielmodi mit ihrer Aufgabe.
 func _on_start_pressed() -> void:
+	if game_mode == Training.BEACH:
+		Analytics.count("start/strand")
+		_close_start_screen()
+		_enter_beach()
+		return
 	_remember_game()
 	_count_start()
 	_close_start_screen()
@@ -731,6 +748,29 @@ func _on_start_pressed() -> void:
 		_countdown_start()
 	else:
 		_enter_training()
+
+
+## Strand-Modus: zu Fuß am Shop (BeachWalk). Der eigene Fahrer verschwindet vom Steg, seine Anlage steht still; der NPC
+## auf der anderen Anlage und das Leben am See laufen weiter.
+func _enter_beach(at := BeachWalk.START) -> void:
+	_session = false
+	_finishing = false
+	hud.visible = false
+	rider.visible = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if touch_pad:
+		touch_pad.set_walk(true)
+	walk.enter(at)
+
+
+func _leave_beach() -> void:
+	if not walk.active:
+		return
+	walk.leave()
+	rider.visible = true
+	if touch_pad:
+		touch_pad.set_walk(false)
+		_apply_setting("steer")
 
 
 ## Competition: 3 – 2 – 1 – GO, dann fährt die Anlage los (Runde beginnt).
@@ -936,6 +976,8 @@ func _set_cam_dist(d: float) -> void:
 
 ## Eine Einstellung anwenden (beim Start alle, danach bei jeder Änderung).
 func _apply_setting(key: String) -> void:
+	if walk.active and key in ["vest", "pants", "top", "helmet"]:
+		walk.refresh_look()
 	var v: Variant = settings.get_v(key)
 	match key:
 		"lang":
@@ -1082,6 +1124,7 @@ func _place_rider(r: Rider, c: CableSystem, s: Dictionary) -> void:
 	r.start_pos = s["pos"]
 	r.start_yaw = s["yaw"]
 	r.dock_rect = s["dock"]
+	r.dock_run = s.get("run", 0.0)
 	r.mast_b = s["mast_b"]
 	r.forget_features()
 	r.reset()
@@ -1141,7 +1184,7 @@ func _select_setup(idx: int, force := false) -> void:
 ## Finger auf den Bildschirm: steht die Anlage, startet sie; nach einem Sturz heißt
 ## Halten schwimmen. Gesprungen wird am Handy nur mit der SPRUNG-Taste.
 func _on_touch_down() -> void:
-	if start_screen.visible:
+	if start_screen.visible or walk.active:
 		return
 	if challenge.active or _counting:
 		return
@@ -1186,8 +1229,14 @@ func _on_pad_menu(id: String) -> void:
 		"settings":
 			_open_settings_ingame("pad")
 		"help":
+			if walk.active:
+				walk.toggle_help()
+				return
 			hud.toggle_help()
 		"reset":
+			if walk.active:
+				walk.respawn()
+				return
 			if challenge.active:
 				challenge.start_attempt()
 				return
@@ -1228,22 +1277,24 @@ func _check_buoy(r: Rider) -> void:
 
 func _physics_process(delta: float) -> void:
 	water.step(delta)
-	pc.step(delta, pc.local_vz(rider.vel) if rider.attached else 0.0, rider.rope_slack())
+	if not walk.active:
+		pc.step(delta, pc.local_vz(rider.vel) if rider.attached else 0.0, rider.rope_slack())
 	if _npc_on:
 		nc.step(delta, nc.local_vz(npc.vel) if npc.attached else 0.0, npc.rope_slack())
 		npc.step(delta)
 		_check_buoy(npc)
 		_recover(npc, nc, delta)
-	rider.step(delta)
-	if not is_nan(_load_arg):
-		rider._load = _load_arg            # Test: Sprung so weit aufgeladen (nur Haltung)
-	_check_buoy(rider)
-	_check_boat()
-	_track_turn()
-	_recover(rider, pc, delta)
+	if not walk.active:                    # Strand-Modus: der eigene Fahrer ist zu Fuß unterwegs
+		rider.step(delta)
+		if not is_nan(_load_arg):
+			rider._load = _load_arg        # Test: Sprung so weit aufgeladen (nur Haltung)
+		_check_buoy(rider)
+		_check_boat()
+		_track_turn()
+		_recover(rider, pc, delta)
 
-	_step_session(delta)
-	_step_mini_rank(delta)
+		_step_session(delta)
+		_step_mini_rank(delta)
 	_elapsed += delta
 	for i in _touch_at.size():
 		var t := _touch_at[i]
@@ -1637,6 +1688,8 @@ func _take_shot() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if walk.active and _beach_input(event):
+		return
 	if event.is_action_pressed("shuffle") and not start_screen.visible:
 		_shuffle_scenario()
 	elif event.is_action_pressed("settings"):
@@ -1674,6 +1727,19 @@ func _unhandled_input(event: InputEvent) -> void:
 		hud.toggle_help()
 	elif event.is_action_pressed("overview"):
 		_open_start_screen()
+
+
+## Strand-Modus: nur R (Anfang) und H (Hilfe) wirken anders, Szenario/Einstellungen/Startseite wie sonst,
+## alles, was zur Anlage oder zum Fahren gehört, gar nicht. true = erledigt.
+func _beach_input(event: InputEvent) -> bool:
+	if event.is_action_pressed("reset"):
+		walk.respawn()
+	elif event.is_action_pressed("help"):
+		walk.toggle_help()
+	for a: String in ["shuffle", "settings", "overview"]:
+		if event.is_action_pressed(a):
+			return false
+	return true
 
 
 ## Wertet eine Wende aus: beginnt, wenn der Carrier zur Wende bremst, endet, wenn er
@@ -1838,7 +1904,7 @@ func _bind(action: String, physical_keys: Array, buttons: Array, axes: Array, lo
 
 ## Geheimen Erfolg freischalten (nur im Spiel, nicht hinter der Startseite) und melden.
 func _unlock_achievement(id: String) -> void:
-	if start_screen and start_screen.visible:
+	if (start_screen and start_screen.visible) or walk.active:
 		return
 	if Achievements.unlock(id):
 		hud.show_achievement(tr(Achievements.get_def(id)["name"]))
@@ -2085,6 +2151,16 @@ func _parse_args() -> void:
 			_hop_n = ha[1].to_int() if ha.size() > 1 else 99
 		elif arg == "--passive":
 			_passive_arg = true
+		elif arg == "--strand" or arg.begins_with("--strand="):
+			var sa := arg.substr(9).split_floats(",") if arg.length() > 9 else PackedFloat64Array()
+			_strand_arg = Vector2(sa[0], sa[1]) if sa.size() >= 2 else BeachWalk.START
+			if sa.size() > 2:
+				walk.test_yaw = deg_to_rad(sa[2])
+		elif arg.begins_with("--strand-weg="):
+			for part in arg.substr(13).split(";"):
+				var wp := part.split_floats(",")
+				walk.test_path.append(Vector2(wp[0], wp[1]))
+			_strand_arg = BeachWalk.START
 		elif arg == "--no-screen":
 			_no_screen = true
 		elif arg == "--screen" or arg.begins_with("--screen="):

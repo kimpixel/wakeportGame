@@ -81,6 +81,15 @@ msgstr "Bommetje"
 msgid "Aus der Luft ins Becken des 6-Stair Pools gestürzt. Platsch!"
 msgstr "Vanuit de lucht in het bassin van de 6-Stair Pool gestort. Plons!"
 
+msgid "Pfeile: laufen     Finger ziehen: umsehen     Menü oben links: zurück zur Startseite"
+msgstr "Pijlen: lopen     Vinger slepen: rondkijken     Menu linksboven: terug naar het startscherm"
+
+msgid "Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite"
+msgstr "Pijlen / WASD: lopen     Shift: rennen     Spatie: springen     Muis (klik): rondkijken     R: terug naar het begin     Tab: startscherm"
+
+msgid "Weiter geht es hier noch nicht."
+msgstr "Verder kun je hier nog niet."
+
 msgid "Zeitung"
 msgstr "Krant"
 
@@ -627,6 +636,9 @@ msgstr "Loofboom"
 
 msgid "Kiefer"
 msgstr "Den"
+
+msgid "Großer Busch"
+msgstr "Grote struik"
 
 msgid "Seil aus der Hand gerissen!"
 msgstr "Lijn uit je handen gerukt!"
@@ -2122,6 +2134,12 @@ msgstr "SPELMODUS"
 msgid "COMMUNITY CHALLENGE"
 msgstr "COMMUNITY CHALLENGE"
 
+msgid "AN LAND"
+msgstr "AAN LAND"
+
+msgid "Strand erkunden"
+msgstr "Strand verkennen"
+
 msgid "SZENARIO"
 msgstr "SCENARIO"
 
@@ -2154,6 +2172,12 @@ msgstr "Gratis & open source – trakteer me op een koffie"
 
 msgid "CHALLENGE STARTEN"
 msgstr "CHALLENGE STARTEN"
+
+msgid "STRAND ERKUNDEN"
+msgstr "STRAND VERKENNEN"
+
+msgid "Zu Fuß über den ganzen Strand: Shop und Terrasse, Grillhütte, die Starthütten und Stege beider Terminals. Der Strand wird noch ausgebaut."
+msgstr "Te voet over het hele strand: shop en terras, barbecuehut, de starthutten en steigers van beide terminals. Het strand wordt nog uitgebreid."
 
 msgid "Bestwert: %s"
 msgstr "Beste: %s"
@@ -2603,6 +2627,9 @@ msgstr "DRIFT"
 
 msgid "SPRUNG"
 msgstr "SPRONG"
+
+msgid "RENNEN"
+msgstr "RENNEN"
 
 msgid "SCHWIMMEN"
 msgstr "ZWEMMEN"

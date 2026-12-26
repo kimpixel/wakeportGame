@@ -1,0 +1,22 @@
+{"items": [
+  {"model": "brett_1", "x": 0.985, "z": -7.82, "rot": 90.0, "scale": 1.0, "y": 0.67, "q": [-0.3954, 0.5862, -0.3954, 0.5862], "note": "aus dem Blender-Master"},
+  {"model": "brett_2", "x": 2.515, "z": -7.82, "rot": 90.0, "scale": 1.0, "y": 0.67, "q": [-0.3954, 0.5862, -0.3954, 0.5862], "note": "aus dem Blender-Master"},
+  {"model": "brett_3", "x": 0.985, "z": -7.82, "rot": 90.0, "scale": 1.0, "y": 1.12, "q": [-0.3954, 0.5862, -0.3954, 0.5862], "note": "aus dem Blender-Master"},
+  {"model": "brett_4", "x": 2.515, "z": -7.82, "rot": 90.0, "scale": 1.0, "y": 1.12, "q": [-0.3954, 0.5862, -0.3954, 0.5862], "note": "aus dem Blender-Master"},
+  {"model": "brett_1", "x": 0.985, "z": -7.82, "rot": 90.0, "scale": 1.0, "y": 1.57, "q": [-0.3954, 0.5862, -0.3954, 0.5862], "note": "aus dem Blender-Master"},
+  {"model": "brett_2", "x": 2.515, "z": -7.82, "rot": 90.0, "scale": 1.0, "y": 1.57, "q": [-0.3954, 0.5862, -0.3954, 0.5862], "note": "aus dem Blender-Master"},
+  {"model": "brett_2", "x": 6.7, "z": -7.2, "rot": 19.8, "scale": 1.0, "y": 0.425, "note": "aus dem Blender-Master"},
+  {"model": "brett_3", "x": 0.918, "z": -1.653, "rot": 85.8, "scale": 1.0, "y": 1.785, "note": "aus dem Blender-Master"},
+  {"model": "brett_1", "x": 24.892, "z": 25.148, "rot": 166.1, "scale": 1.0, "y": 6.733, "q": [0.1115, -0.0462, -0.9171, 0.3799], "note": "aus dem Blender-Master"},
+  {"model": "brett_3", "x": 24.892, "z": 25.148, "rot": 166.1, "scale": 1.0, "y": 6.193, "q": [0.1115, -0.0462, -0.9171, 0.3799], "note": "aus dem Blender-Master"},
+  {"model": "brett_4", "x": 24.892, "z": 25.148, "rot": 166.1, "scale": 1.0, "y": 5.653, "q": [0.1115, -0.0462, -0.9171, 0.3799], "note": "aus dem Blender-Master"},
+  {"model": "brett_0", "x": 24.068, "z": 26.212, "rot": 166.1, "scale": 1.0, "y": 6.732, "q": [-0.1115, -0.0462, 0.9171, 0.3799], "note": "aus dem Blender-Master"},
+  {"model": "brett_2", "x": 24.068, "z": 26.212, "rot": 166.1, "scale": 1.0, "y": 6.192, "q": [-0.1115, -0.0462, 0.9171, 0.3799], "note": "aus dem Blender-Master"},
+  {"model": "brett_1", "x": 24.068, "z": 26.212, "rot": 166.1, "scale": 1.0, "y": 5.652, "q": [-0.1115, -0.0462, 0.9171, 0.3799], "note": "aus dem Blender-Master"},
+  {"model": "brett_2", "x": 15.38, "z": 12.9, "rot": 12.1, "scale": 1.0, "y": 3.868, "q": [-0.0157, 0.1044, 0.0526, 0.993], "note": "aus dem Blender-Master"},
+  {"model": "brett_4", "x": 16.55, "z": 12.45, "rot": 78.1, "scale": 1.0, "y": 4.009, "q": [-0.0407, 0.628, 0.049, 0.7756], "note": "aus dem Blender-Master"},
+  {"model": "brett_0", "x": 17.75, "z": 13.15, "rot": -22.1, "scale": 1.0, "y": 4.154, "q": [0.0087, -0.1905, 0.0589, 0.9799], "note": "aus dem Blender-Master"},
+  {"model": "brett_1", "x": 16.6, "z": 13.75, "rot": 101.0, "scale": 1.0, "y": 4.263, "q": [-0.4691, -0.4296, 0.569, 0.5212], "note": "aus dem Blender-Master"},
+  {"model": "brett_3", "x": 23.462, "z": 2.091, "rot": 14.9, "scale": 1.0, "y": 4.94, "q": [0.5687, 0.1064, -0.0745, 0.8122], "note": "aus dem Blender-Master"},
+  {"model": "brett_0", "x": 11.647, "z": 2.547, "rot": -80.8, "scale": 1.0, "y": 3.401, "q": [0.0871, -0.6488, -0.0097, 0.7559], "note": "aus dem Blender-Master"}
+]}

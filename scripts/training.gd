@@ -28,6 +28,7 @@ extends RefCounted
 ##            stance "5050"/"bs" (überwiegend), press "nose"/"tail" (mehr als die halbe Slide-Zeit)
 
 const COMPETITION := "competition"
+const BEACH := "strand"          # Strand-Modus (BeachWalk): steht in der Modus-Auswahl, hat aber keine Aufgaben
 const MEDALS := ["", "Bronze", "Silber", "Gold"]  # i18n
 const MEDAL_COLORS := [Color(1, 1, 1, 0.25), Color(0.80, 0.50, 0.25), Color(0.80, 0.82, 0.86), Color(1.0, 0.80, 0.20)]
 

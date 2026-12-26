@@ -79,6 +79,73 @@ static func top_swatch(id: int) -> Array:
 	return [TOPS[id]["color"], TOPS[id]["color"]]
 
 
+## Einzelne Weste zum Hinlegen/Aufhängen am Strand: dieselbe wie am Fahrer (Design = VEST_DESIGNS), aber ohne Körper
+## darin: flach zusammengefallen. Ursprung mittig unten am Saum, +Y = oben, +Z = vorne (Reißverschluss).
+const VEST_FLAT := 0.032      # m, halbe Dicke der flachen Weste
+const VEST_WIDER := 1.22      # so viel breiter wird der flache Rumpf (die Schultern kaum)
+static var _vest_mesh: Mesh
+
+static func make_vest(id: int) -> Node3D:
+	if _vest_mesh == null:
+		var fig := (load("res://assets/characters/rider.glb") as PackedScene).instantiate()
+		_vest_mesh = _flat_vest((fig.find_child("vest", true, false) as MeshInstance3D).mesh)
+		fig.free()
+	var n := Node3D.new()
+	var mi := MeshInstance3D.new()
+	mi.name = "vest"
+	mi.mesh = _vest_mesh
+	n.add_child(mi)
+	var look := RiderLook.new()
+	look.vest = id
+	look._dress_mesh(mi)
+	return n
+
+
+## Weste flach drücken: je Höhe die Mitte zwischen Bauch und Rücken suchen und die Tiefe auf VEST_FLAT stauchen, dafür
+## wird der Rumpf breiter; leichte Wellen, damit sie weich aussieht.
+static func _flat_vest(full: Mesh) -> ArrayMesh:
+	const BINS := 24
+	var box := full.get_aabb()
+	var lo := PackedFloat32Array()
+	var hi := PackedFloat32Array()
+	lo.resize(BINS)
+	hi.resize(BINS)
+	lo.fill(INF)
+	hi.fill(-INF)
+	for s in full.get_surface_count():
+		for p: Vector3 in full.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
+			var b := clampi(int((p.y - box.position.y) / box.size.y * BINS), 0, BINS - 1)
+			lo[b] = minf(lo[b], p.z)
+			hi[b] = maxf(hi[b], p.z)
+	var at := func(arr: PackedFloat32Array, t: float) -> float:      # weich zwischen den Höhen
+		var f := clampf(t * BINS - 0.5, 0.0, BINS - 1.0)
+		return lerpf(arr[int(f)], arr[mini(int(f) + 1, BINS - 1)], f - floorf(f))
+	var out := ArrayMesh.new()
+	for s in full.get_surface_count():
+		var arr := full.surface_get_arrays(s)
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+		for i in v.size():
+			var p := v[i]
+			var y := p.y - box.position.y
+			var a: float = at.call(lo, y / box.size.y)
+			var b: float = at.call(hi, y / box.size.y)
+			var squeeze := minf(1.0, VEST_FLAT / maxf((b - a) * 0.5, 0.001))
+			var wide := lerpf(VEST_WIDER, 1.03, smoothstep(0.26, 0.5, y))
+			var x := (p.x - box.get_center().x) * wide
+			v[i] = Vector3(x, y, (p.z - (a + b) * 0.5) * squeeze + 0.006 * sin(x * 13.0 + 0.8) * sin(y * 11.0 + 0.5))
+			n[i] = Vector3(n[i].x / wide, n[i].y, n[i].z / squeeze).normalized()
+		var flat := []
+		flat.resize(Mesh.ARRAY_MAX)
+		flat[Mesh.ARRAY_VERTEX] = v
+		flat[Mesh.ARRAY_NORMAL] = n
+		flat[Mesh.ARRAY_TEX_UV] = arr[Mesh.ARRAY_TEX_UV]
+		flat[Mesh.ARRAY_INDEX] = arr[Mesh.ARRAY_INDEX]
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, flat)
+		out.surface_set_material(s, full.surface_get_material(s))
+	return out
+
+
 ## Alles unter n anziehen (nach jeder Änderung erneut aufrufen).
 func dress(n: Node) -> void:
 	_cloth.clear()

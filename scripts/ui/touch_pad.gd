@@ -21,6 +21,7 @@ var _menu: Control
 var _menu_box: VBoxContainer
 var _scale := 1.0
 var _steer_buttons := false   # Lenkung über das Steuerkreuz statt Neigung
+var _walk := false            # Strand-Modus: SPRINGEN / RENNEN statt SPRUNG / DRIFT
 var hud: Hud                  # ☰ sitzt unter dessen Leiste
 
 
@@ -218,8 +219,19 @@ func set_steer_buttons(on: bool) -> void:
 		_layout()
 
 
+## Strand-Modus: Steuerkreuz zum Laufen, DRIFT heißt RENNEN.
+func set_walk(on: bool) -> void:
+	_walk = on
+	set_steer_buttons(on)
+	_buttons[2].text = tr("RENNEN") if on else tr("DRIFT")
+	_buttons[2].font_size = 22 if on else 26
+	_buttons[2].queue_redraw()
+
+
 ## Im Wasser nach einem Sturz: SPRUNG heißt SCHWIMMEN, DRIFT heißt SKIP (sofort weiter).
 func set_swim(on: bool) -> void:
+	if _walk:
+		return
 	var jump: PadButton = _buttons[4]
 	var drift: PadButton = _buttons[2]
 	var jt := tr("SCHWIMMEN") if on else tr("SPRUNG")

@@ -81,6 +81,15 @@ msgstr "Bomba"
 msgid "Aus der Luft ins Becken des 6-Stair Pools gestürzt. Platsch!"
 msgstr "Spadłeś z powietrza do basenu 6-Stair Pool. Plusk!"
 
+msgid "Pfeile: laufen     Finger ziehen: umsehen     Menü oben links: zurück zur Startseite"
+msgstr "Strzałki: chodzenie     Przeciągnij palcem: rozglądanie     Menu u góry po lewej: ekran startowy"
+
+msgid "Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite"
+msgstr "Strzałki / WASD: chodzenie     Shift: bieg     Spacja: skok     Mysz (klik): rozglądanie     R: powrót na początek     Tab: ekran startowy"
+
+msgid "Weiter geht es hier noch nicht."
+msgstr "Dalej jeszcze nie można przejść."
+
 msgid "Zeitung"
 msgstr "Gazeta"
 
@@ -628,6 +637,9 @@ msgstr "Drzewo liściaste"
 
 msgid "Kiefer"
 msgstr "Sosna"
+
+msgid "Großer Busch"
+msgstr "Duży krzew"
 
 msgid "Seil aus der Hand gerissen!"
 msgstr "Lina wyrwana z rąk!"
@@ -2127,6 +2139,12 @@ msgstr "TRYB GRY"
 msgid "COMMUNITY CHALLENGE"
 msgstr "COMMUNITY CHALLENGE"
 
+msgid "AN LAND"
+msgstr "NA LĄDZIE"
+
+msgid "Strand erkunden"
+msgstr "Zwiedzaj plażę"
+
 msgid "SZENARIO"
 msgstr "SCENARIUSZ"
 
@@ -2159,6 +2177,12 @@ msgstr "Darmowe i open source – postaw mi kawę"
 
 msgid "CHALLENGE STARTEN"
 msgstr "START CHALLENGE"
+
+msgid "STRAND ERKUNDEN"
+msgstr "ZWIEDZAJ PLAŻĘ"
+
+msgid "Zu Fuß über den ganzen Strand: Shop und Terrasse, Grillhütte, die Starthütten und Stege beider Terminals. Der Strand wird noch ausgebaut."
+msgstr "Pieszo po całej plaży: sklep i taras, chata grillowa, budki startowe i pomosty obu terminali. Plaża będzie jeszcze rozbudowywana."
 
 msgid "Bestwert: %s"
 msgstr "Rekord: %s"
@@ -2609,6 +2633,9 @@ msgstr "DRIFT"
 
 msgid "SPRUNG"
 msgstr "SKOK"
+
+msgid "RENNEN"
+msgstr "BIEG"
 
 msgid "SCHWIMMEN"
 msgstr "PŁYŃ"

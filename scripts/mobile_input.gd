@@ -164,6 +164,11 @@ func _pad_touch(t: InputEventScreenTouch) -> bool:
 	return true
 
 
+## Liegt dieser Finger auf einer virtuellen Taste? (Strand-Modus: alle anderen drehen die Kamera)
+func holds_pad(index: int) -> bool:
+	return _on_pad.has(index)
+
+
 ## Alle vom Pad gehaltenen Aktionen loslassen (z. B. beim Öffnen der Startseite).
 func release_pad() -> void:
 	for b: TouchPad.PadButton in _on_pad.values():

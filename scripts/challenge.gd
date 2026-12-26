@@ -213,7 +213,7 @@ func _place() -> void:
 	var x: float = st.get("x", 0.0)
 	var speed := Training.SPEED / 3.6
 	var z_r := c.mast_a_z - s_r
-	var dy := Lake.CABLE_Y - CableSystem.CARRIER_HANG - Rider.HANDLE_HEIGHT
+	var dy := c.cable_y(z_r) - CableSystem.CARRIER_HANG - Rider.HANDLE_HEIGHT
 	var horiz := sqrt(maxf(r.rope_length * r.rope_length - dy * dy, 4.0)) - 0.3
 	var dx := x - Lake.PULLEY_RADIUS
 	var dz := sqrt(maxf(horiz * horiz - dx * dx, 1.0))

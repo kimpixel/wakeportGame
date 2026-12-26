@@ -21,6 +21,11 @@ static var _canopy := PackedByteArray()
 static var _cw := 0
 static var _ch := 0
 static var _loaded := false
+# Von Hand geformter Strandboden (Blender-Master, tools/strand/master.py): Unterschied zu den Geodaten in m, feines Raster
+static var fix_rect := Rect2()           # relativ zum Ursprung (dE, dN), leer = nichts geformt
+static var _fix := PackedFloat32Array()
+static var _fix_w := 0
+static var _fix_step := 0.5
 
 
 static func ensure_loaded() -> void:
@@ -55,6 +60,13 @@ static func ensure_loaded() -> void:
 		masts[t + "_end"] = sb + (sb - sa).normalized() * Lake.END_EXTEND
 	_terrain = FileAccess.get_file_as_bytes(DIR + "terrain.bin")
 	_canopy = FileAccess.get_file_as_bytes(DIR + "canopy.bin")
+	if FileAccess.file_exists(DIR + "strand_hoehe.json"):
+		var f: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + "strand_hoehe.json"))
+		_fix_w = int(f["w"])
+		_fix_step = f["raster"]
+		for v: float in f["mm"]:
+			_fix.append(v * 0.001)
+		fix_rect = Rect2(core.position + Vector2(f["c0"], f["r0"]) * _fix_step, Vector2(_fix_w - 1, int(f["h"]) - 1) * _fix_step)
 
 
 ## UTM (absolut) -> Spiel (x, z)
@@ -83,7 +95,20 @@ static func height(x: float, z: float) -> float:
 	var r := game_to_rel(x, z)
 	var fc := r.x - area.position.x - 0.5
 	var fr := area.end.y - r.y - 0.5
-	return _bilinear_u16(fc, fr)
+	var h := _bilinear_u16(fc, fr)
+	if fix_rect.has_point(r):
+		h += _fixed(r)
+	return h
+
+
+## Unterschied durch den geformten Strandboden; Zeilen von Süden nach Norden.
+static func _fixed(r: Vector2) -> float:
+	var p := (r - fix_rect.position) / _fix_step
+	var c := mini(int(p.x), _fix_w - 2)
+	var i := int(p.y) * _fix_w + c
+	if i + _fix_w + 1 >= _fix.size():
+		return 0.0
+	return lerpf(lerpf(_fix[i], _fix[i + 1], p.x - c), lerpf(_fix[i + _fix_w], _fix[i + _fix_w + 1], p.x - c), p.y - int(p.y))
 
 
 ## Vegetations-/Objekthöhe über dem Gelände (Meter).

@@ -219,7 +219,7 @@ static var NOLLI_ANG := 1.05         # rad: Nolli – Brett kippt um die Nose, T
 const NOLLI_PELVIS := 0.35      # so viel vom Anheben der Brettmitte macht das Becken mit (Rest: Knie ran)
 const DOCK_RALEY_PHASE := 0.6   # Raley Start: so lange (Anteil der Flugzeit) bleibt das Brett quer, dann dreht es zur Landung ein
 
-const START_POS := Vector3(1.7, Lake.DOCK_Y, -10.0)   # auf dem Startsteg vor der T2-Hütte
+const START_POS := Vector3(1.7, Lake.DOCK_Y, -9.1)   # auf dem Startsteg vor der T2-Hütte
 
 var water: Water
 var features: FeatureSet
@@ -247,6 +247,7 @@ var trick_bonus := 1.0          # Profi-Bonus (Hilfen aus)
 var goofy := false              # Stance: Goofy = rechter Fuß vorne
 var start_yaw := 0.0
 var dock_rect := Rect2(Lake.DOCK_MIN, Lake.DOCK_MAX - Lake.DOCK_MIN)
+var dock_run := 0.0          # Sprung-Start: so weit (m) schießt man beim Losreißen über die Stegkante hinaus, siehe Lake.DOCK_RUN
 var mast_b := Vector3(0.0, 0.0, Lake.MAST_B_Z)
 var vest_color := Color(1.0, 0.45, 0.05)   # andere Figuren (NPC): T-Shirt in dieser Farbe
 var vest_design := 8            # Westen-Design (RiderLook.VEST_DESIGNS)
@@ -851,6 +852,8 @@ func in_dock(x: float, z: float) -> bool:
 
 
 func _in_dock(x: float, z: float) -> bool:
+	if _yanked and dock_rect.grow_side(SIDE_TOP, dock_run).has_point(Vector2(x, z)):
+		return true
 	return dock_rect.has_point(Vector2(x, z))
 
 
@@ -1070,7 +1073,7 @@ func _swim(delta: float) -> void:
 		pos = cable.transform * l
 		pos.y = water.height_at(pos.x, pos.z)
 		# Carrier steht schon fast eine Seillänge voraus: das Seil spannt gleich nach dem Anfahren
-		var h := Lake.CABLE_Y - CableSystem.CARRIER_HANG - HANDLE_HEIGHT     # Seilzug rechnet ab Griffhöhe
+		var h := cable.cable_y(l.z) - CableSystem.CARRIER_HANG - HANDLE_HEIGHT     # Seilzug rechnet ab Griffhöhe
 		cable.hold_ahead(l.z, maxf(sqrt(maxf(rope_length * rope_length - h * h, 0.0)) - SKIP_SLACK, 0.0))
 		_free_handle = pos
 		_grab()

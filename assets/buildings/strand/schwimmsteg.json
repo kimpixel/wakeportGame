@@ -1,0 +1,10 @@
+{"items": [
+  {"model": "steg_modul", "x": 7.895, "z": -9.85, "rot": 13.4, "scale": 1.0, "y": 0.0, "note": "T2 nach T1, Modul 1/5; Lage aus Luftbild (Sat 1) und Fotos, auf ca. 0,3 m"},
+  {"model": "steg_modul", "x": 13.733, "z": -11.238, "rot": 13.4, "scale": 1.0, "y": 0.0, "note": "T2 nach T1, Modul 2/5; Lage aus Luftbild (Sat 1) und Fotos, auf ca. 0,3 m"},
+  {"model": "steg_modul", "x": 19.57, "z": -12.625, "rot": 13.4, "scale": 1.0, "y": 0.0, "note": "T2 nach T1, Modul 3/5; Lage aus Luftbild (Sat 1) und Fotos, auf ca. 0,3 m"},
+  {"model": "steg_modul", "x": 25.407, "z": -14.012, "rot": 13.4, "scale": 1.0, "y": 0.0, "note": "T2 nach T1, Modul 4/5; Lage aus Luftbild (Sat 1) und Fotos, auf ca. 0,3 m"},
+  {"model": "steg_modul", "x": 31.245, "z": -15.4, "rot": 13.4, "scale": 1.0, "y": 0.0, "note": "T2 nach T1, Modul 5/5; Lage aus Luftbild (Sat 1) und Fotos, auf ca. 0,3 m"},
+  {"model": "steg_modul", "x": -3.44, "z": -9.85, "rot": -11.8, "scale": 1.0, "y": 0.0, "note": "links neben T2, Modul 1/1; Lage aus Luftbild (Sat 1) und Fotos, auf ca. 0,3 m"},
+  {"model": "steg_modul", "x": -15.037, "z": 7.966, "rot": -11.3, "scale": 1.0, "y": 0.0, "note": "Ufer am Badebereich, Modul 1/2; Lage aus Luftbild (Sat 1) und Fotos, auf ca. 0,3 m"},
+  {"model": "steg_modul", "x": -9.153, "z": 9.144, "rot": -11.3, "scale": 1.0, "y": 0.0, "note": "Ufer am Badebereich, Modul 2/2; Lage aus Luftbild (Sat 1) und Fotos, auf ca. 0,3 m"}
+]}

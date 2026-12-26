@@ -1,0 +1,11 @@
+{"items": [
+	{"model": "palme_mittel", "x": 30.1, "z": 12.9, "rot": 35.0, "scale": 1.04, "note": "E: ca. 1,7 m neben der Terrasse (Nutzer: 1-2 m), sicher; Höhe ca. 3,0 m geschätzt (seit dem Schrägluftbild gewachsen)"},
+	{"model": "palme_gross", "x": 22.0, "z": 8.9, "rot": 110.0, "scale": 0.99, "note": "vor den Tischen östlich der Terrasse; Schrägluftbild vom Nutzer, Lage auf ca. 1-2 m gerechnet"},
+	{"model": "palme_schlank", "x": 20.6, "z": 16.4, "rot": 0.0, "scale": 1.0, "note": "vor der Terrasse, im alten Bild ca. 1 m hoch, laut Nutzer jetzt normal groß (Höhe geschätzt); Schrägluftbild vom Nutzer, Lage auf ca. 1-2 m gerechnet"},
+	{"model": "palme_gross", "x": 11.6, "z": 9.4, "rot": 250.0, "scale": 1.04, "note": "Strandmitte bei der Bank; Schrägluftbild vom Nutzer, Lage auf ca. 1-2 m gerechnet"},
+	{"model": "palme_gross", "x": 14.0, "z": 28.3, "rot": 300.0, "scale": 1.04, "note": "B: vor der Grillhütte, sicher (Nutzer, Luftbild)"},
+	{"model": "palme_gross", "x": 10.4, "z": 20.2, "rot": 180.0, "scale": 1.06, "note": "hinter dem Mast; Schrägluftbild vom Nutzer, Lage auf ca. 1-2 m gerechnet"},
+	{"model": "palme_mittel", "x": 4.5, "z": 12.6, "rot": 200.0, "scale": 0.97, "note": "A: hinter der Holzkiste, sicher (Nutzer, Luftbild); Höhe ca. 2,8 m geschätzt (seit dem Schrägluftbild gewachsen)"},
+	{"model": "palme_mittel", "x": 12.6, "z": 1.8, "rot": 80.0, "scale": 0.90, "note": "D: Strandrand am Seil-Geländer, neben der T2-Hütte; Nutzer (Luftbild-Pfeil, Foto von 2 Palmen am Ufer); Höhe ca. 2,6 m geschätzt"},
+	{"model": "palme_mittel", "x": 17.4, "z": 1.3, "rot": 270.0, "scale": 1.15, "note": "F: Strandrand am Seil-Geländer, südlich von D, höher als D; Nutzer (Luftbild-Pfeil, Foto); Höhe ca. 3,3 m geschätzt"}
+]}
