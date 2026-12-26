@@ -330,7 +330,7 @@ func _pose_stand() -> void:
 		_rig.blend_from(from, 1.0 - smoothstep(0.0, 0.35, _cheer_len - _cheer) * smoothstep(0.0, 0.5, _cheer))
 	if _look:
 		var axes := RiderLook.body_axes(_rig.skeleton)
-		_look.update_cloth(ClothSim.gust(_t), Vector3.ZERO, axes[0], axes[1])
+		_look.update_cloth(ClothSim.air(), Vector3.ZERO, axes[0], axes[1])
 
 
 ## Jubeln (Signal Rider.trick_landed): erst ab Sfx.CHEER_MIN Punkten.
