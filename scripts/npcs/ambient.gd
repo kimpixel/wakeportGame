@@ -65,6 +65,10 @@ var _sup_extra_built := false
 var _weather: Weather
 
 
+## „Beachcock“ wartet am T2-Steg: der Fahrer aus dem Baukasten (RiderLook), ganz in Schwarz. Weitere solche Figuren: eigene Tabelle.
+const BEACHCOCK := {"board": 2, "helmet": 7, "top": 5, "pants": 1, "vest": 6}
+
+
 func build() -> void:
 	for t: String in beach.operator_paths:
 		var op := Person.new()
@@ -78,41 +82,29 @@ func build() -> void:
 	var models := ["res://assets/characters/guest_m.glb", "res://assets/characters/guest_f.glb"]
 	var i := 0
 	for spot: Dictionary in beach.waiting_spots:
-		# erster Platz (T2-Startsteg, stehend): KI-Figur „Beachcock“ mit fertigen Clips
-		if i == 0 and spot["kind"] == "wait_stand" and _build_beachcock(spot):
-			i += 1
-			continue
 		var w := Person.new()
 		w.kind = spot["kind"]
 		w.board_design = 1 + i % (BoardLibrary.count() - 1)
 		w.helmet_design = [3, 1, 5, 4, 6][i % 5]
+		var model: String = models[i % models.size()]
+		# erster Platz (T2-Startsteg, stehend): „Beachcock“
+		if i == 0 and spot["kind"] == "wait_stand":
+			model = "res://assets/characters/rider.glb"
+			w.board_design = BEACHCOCK["board"]
+			w.helmet_design = BEACHCOCK["helmet"]
+			w.outfit = BEACHCOCK
+			if player and player.has_signal("trick_landed"):
+				player.trick_landed.connect(w.on_trick)
 		add_child(w)
 		w.global_position = spot["pos"]
 		var f: Vector3 = spot["face"]
 		w.rotation.y = atan2(f.x, f.z)
-		if not w.setup(models[i % models.size()]):
+		if not w.setup(model):
 			w.queue_free()
 		i += 1
 	_build_sups()
 	_build_pike()
 	_build_insects()
-
-
-## Wartender Fahrer als ClipFigure (Animations-Clips statt IK-Posen); jubelt bei großen Tricks des Spielers.
-func _build_beachcock(spot: Dictionary) -> bool:
-	var p := ClipFigure.new()
-	p.board_design = 2
-	add_child(p)
-	p.global_position = spot["pos"]
-	var f: Vector3 = spot["face"]
-	p.rotation.y = atan2(f.x, f.z)
-	if not p.setup():
-		p.queue_free()
-		return false
-	if player and player.has_signal("trick_landed"):
-		player.trick_landed.connect(p.on_trick)
-	print("BEACHCOCK am Steg ", p.global_position, " skala ", p.debug_size())
-	return true
 
 
 ## Jahreszeit und Wetter anwenden (bei jedem Weather.changed): Hecht und SUPs.
@@ -192,8 +184,6 @@ func set_watch(t2_rider: Node3D, t1_rider: Node3D) -> void:
 	for c in get_children():
 		if c is Person and (c as Person).kind.begins_with("wait"):
 			(c as Person).watch = player
-		elif c is ClipFigure:
-			(c as ClipFigure).watch = player
 
 
 # ---------------------------------------------------------------- SUP
