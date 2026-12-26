@@ -409,7 +409,7 @@ func _place_boat(_delta: float) -> void:
 	# Bug hebt sich mit Tempo, legt sich leicht in die Kurve, schaukelt ein wenig
 	var pitch := 0.07 * clampf(_bv / 6.0, 0.0, 1.0) + sin(_t * 1.7) * 0.012
 	var roll := -_bturn * 0.12 + sin(_t * 1.3 + 0.7) * 0.015
-	var h: float = game.water.height_at(p.x, p.z) if game.water else 0.0
+	var h: float = game.water.visible_height_at(p.x, p.z) if game.water else 0.0
 	boat.global_transform = Transform3D(Basis.from_euler(Vector3(pitch, yaw, roll), EULER_ORDER_YXZ),
 		Vector3(p.x, h + 0.03 + sin(_t * 1.1) * 0.02 - 0.02 * clampf(_bv / 6.0, 0.0, 1.0), p.z))
 	_spray.emitting = _bv > 2.0

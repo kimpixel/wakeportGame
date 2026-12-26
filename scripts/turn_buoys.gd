@@ -77,4 +77,4 @@ func _process(delta: float) -> void:
 		_dip_v[i] += (-60.0 * _dip[i] - 7.0 * _dip_v[i]) * delta
 		_dip[i] = clampf(_dip[i] + _dip_v[i] * delta, -DUNK, 0.15)
 		var b := _floats[i]
-		b.position.y = water.height_at(b.position.x, b.position.z) + _dip[i]
+		b.position.y = water.visible_height_at(b.position.x, b.position.z) + _dip[i]

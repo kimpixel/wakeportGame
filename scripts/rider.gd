@@ -892,7 +892,7 @@ func horizontal_speed() -> float:
 
 
 func visual_position() -> Vector3:
-	return _prev_pos.lerp(pos, Engine.get_physics_interpolation_fraction()) + _catch_offset()
+	return _prev_pos.lerp(pos, Engine.get_physics_interpolation_fraction()) + _catch_offset() + Vector3.UP * _wave_lift
 
 
 ## Brett ist ein Twin-Tip: liefert target oder target+180°, je nachdem was näher liegt.
@@ -2329,6 +2329,25 @@ func _catch_glide(_delta: float) -> bool:
 	return true
 
 
+var _wave_lift := 0.0                # m: Figur hebt sich mit den Wellen der Blitzeinschläge (nur Optik, pos bleibt)
+var _wave_on := 0.0                  # 0 in der Luft/auf Features … 1 auf dem Wasser
+
+
+## Blitzwellen: die Figur schaukelt sichtbar mit, die Fahrphysik (pos, Seilzug, Absprung) merkt nichts davon.
+func _step_wave_lift(delta: float) -> void:
+	var on := mode != Mode.AIR and mode != Mode.CRASHED and not is_sliding() and not _in_dock(pos.x, pos.z) \
+		and _obstacle_height(pos.x, pos.z) < pos.y - 0.05
+	_wave_on = move_toward(_wave_on, 1.0 if on else 0.0, delta * 5.0)
+	var h := 0.0
+	if _wave_on > 0.0:
+		# Mitte und beide Enden: das Brett liegt auf dem Kamm, statt hineinzuschneiden
+		var f := forward() * 0.6
+		h = water.strike_wave(pos.x, pos.z)
+		if h != 0.0:
+			h = maxf(h, maxf(water.strike_wave(pos.x + f.x, pos.z + f.z), water.strike_wave(pos.x - f.x, pos.z - f.z)))
+	_wave_lift = h * smoothstep(0.0, 1.0, _wave_on)
+
+
 ## Optischer Versatz der Figur beim Hineingleiten (Welt), läuft zur Slide-Linie aus.
 func _catch_offset() -> Vector3:
 	if _cv_t < 0.0:
@@ -2539,7 +2558,8 @@ func _check_bounds() -> void:
 
 func _process(delta: float) -> void:
 	var frac := Engine.get_physics_interpolation_fraction()
-	var vpos := _prev_pos.lerp(pos, frac) + _catch_offset()   # Fang: Figur gleitet noch sichtbar auf den Slider
+	_step_wave_lift(delta)
+	var vpos := _prev_pos.lerp(pos, frac) + _catch_offset() + Vector3.UP * _wave_lift   # Fang: Figur gleitet noch sichtbar auf den Slider
 	position = vpos
 	basis = Basis(Vector3.UP, lerp_angle(_prev_yaw, yaw, frac))
 
@@ -2820,7 +2840,7 @@ func _update_dpress_spray(speed: float) -> void:
 		return
 	var travel := Vector3(vel.x, 0.0, vel.z).normalized()
 	var at := press_tip
-	at.y = water.height_at(at.x, at.z) + 0.03
+	at.y = water.visible_height_at(at.x, at.z) + 0.03
 	_dspray.global_transform = Transform3D(Basis.IDENTITY, at)
 	var w := clampf(absf(_dpress_vis), 0.0, 1.0) * (0.5 + 0.5 * sin(absf(dpress_angle))) * clampf(speed / 8.0, 0.3, 1.5)
 	_dspray.direction = (travel * 0.6 + Vector3.UP * 1.3).normalized()
@@ -2868,7 +2888,7 @@ func _update_spray(speed: float) -> void:
 	# Lage: an der Kante auf der Gischtseite, etwas hinter der Brettmitte, knapp über dem Wasser
 	var board := _board_pivot.global_position
 	var at := board + side * 0.2 - travel * 0.25
-	at.y = water.height_at(at.x, at.z) + 0.03
+	at.y = water.visible_height_at(at.x, at.z) + 0.03
 	# Ausrichtung: lokales X = zur Gischtseite, Z = entlang der Kante
 	var bx := side
 	var bz := bx.cross(Vector3.UP).normalized()
@@ -2886,7 +2906,7 @@ func _update_spray(speed: float) -> void:
 	# Hauptgischt: von der gegenüberliegenden Kante zur Seilseite, viel höher, weiter und dichter
 	# (bei vollem Druck ca. 7 m/s unter 60° -> gut 4 m weit, fast 2 m hoch)
 	var main_at := board - side * 0.2   # Kantenmitte; die Wand setzt über die ganze Kante an
-	main_at.y = water.height_at(main_at.x, main_at.z) + 0.03
+	main_at.y = water.visible_height_at(main_at.x, main_at.z) + 0.03
 	var mx := -side
 	var mz := mx.cross(Vector3.UP).normalized()
 	_spray_main.global_transform = Transform3D(Basis(mx, Vector3.UP, mz), main_at)
@@ -3126,7 +3146,7 @@ func _air_phase() -> float:
 ## (Ollie ca. 4–5 m/s, großer Kicker bis 9 m/s).
 func _land_splash(fall: float, vh: Vector3) -> void:
 	var k := clampf((fall - 2.0) / 7.0, 0.0, 1.0)
-	var at := Vector3(pos.x, water.height_at(pos.x, pos.z) + 0.02, pos.z)
+	var at := Vector3(pos.x, water.visible_height_at(pos.x, pos.z) + 0.02, pos.z)
 	_land_spray.global_position = at
 	_land_spray.initial_velocity_min = 1.2 + 2.5 * k
 	_land_spray.initial_velocity_max = 2.5 + 5.0 * k
@@ -3327,7 +3347,7 @@ func _pose_body_with_board(pelvis_world: Vector3, body_up: Vector3, face: Vector
 ## Schwimmen in Bauchlage (Kraulen), Knie gebeugt: das Brett an den Füßen hinten oben.
 func _pose_swim() -> void:
 	var f := forward()
-	var wy := water.height_at(pos.x, pos.z)
+	var wy := water.visible_height_at(pos.x, pos.z)
 	var ph := _swim_phase
 	var pelvis := Vector3(pos.x, wy - 0.1 + 0.02 * sin(ph * 2.0), pos.z)
 	var body_up := f + Vector3.UP * 0.15                      # Kopf etwas aus dem Wasser
@@ -3362,7 +3382,7 @@ func _pose_swim() -> void:
 func _pose_deep_water() -> void:
 	var f := Vector3(rope_dir.x, 0.0, rope_dir.z)
 	f = f.normalized() if f.length() > 0.1 else forward()
-	var wy := water.height_at(pos.x, pos.z)
+	var wy := water.visible_height_at(pos.x, pos.z)
 	var a := 1.0                                               # zurückgelehnt (rad)
 	var body_up := Vector3.UP * cos(a) - f * sin(a)
 	var face := f * cos(a) + Vector3.UP * sin(a)
@@ -3481,7 +3501,7 @@ func _pose_drift_press_arms(handle_pos: Vector3, bar_axis: Vector3) -> Vector3:
 		skel_inv * (sh_hold + Vector3.DOWN * 0.5 - along * 0.3 + chest * 0.1))
 	# freie Hand: hinter dem Becken am gedrückten Ende ins Wasser
 	var wet := pelvis + along * 0.6 - chest * 0.2
-	wet.y = water.height_at(wet.x, wet.z) + 0.02
+	wet.y = water.visible_height_at(wet.x, wet.z) + 0.02
 	_rig.arm(drag, skel_inv * wet, skel_inv * (sh_drag - chest * 0.6 + Vector3.UP * 0.2))
 	_rig.blend_from(before, 1.0 - w)
 	return handle_pos.lerp(grip + to_c * 0.1, w)

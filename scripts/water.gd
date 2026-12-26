@@ -25,6 +25,14 @@ const BOAT_K := 1.25
 const BOAT_AMP := 0.32
 const BOAT_DECAY := 0.25
 const BOAT_LIFE := 8.0
+# Welle eines Blitzeinschlags: nur sichtbar (visible_height_at), nicht in height_at – gleiche Formel im Shader
+const STRIKE_SPEED := 5.0
+const STRIKE_WIDTH := 1.9
+const STRIKE_K := 1.15
+const STRIKE_DECAY := 0.3
+const STRIKE_LIFE := 7.0
+const STRIKE_RINGS := [0.5, 0.36, 0.24]   # m Höhe der drei Wellen, die nacheinander loslaufen
+const STRIKE_GAP := 1.0                  # s dazwischen
 
 var sim_time := 0.0
 
@@ -93,6 +101,7 @@ func _ready() -> void:
 	_coarse_material.set_shader_parameter("hole_half", PATCH_SIZE * 0.5 - 1.0)
 	_pool_material = _make_material(compat)
 	_pool_material.set_shader_parameter("boat_points", _no_boat)
+	_pool_material.set_shader_parameter("strike_waves", false)
 	set_color(1)
 
 	# Feines Gitter (Wellen + Heckwelle), folgt dem Fahrer in ganzen Gitterschritten.
@@ -192,7 +201,8 @@ func impact(pos: Vector3, strength: float) -> void:
 	_add_point(pos, strength)
 
 
-## Blitzeinschlag: leuchtender Ring und Schaumteppich, nur gezeichnet (height_at bleibt, die Physik merkt nichts).
+## Blitzeinschlag: Kreiswellen, leuchtender Ring und Schaumteppich. Nur gezeichnet: height_at bleibt, die Physik merkt
+## nichts; Fahrer, Bojen, SUPs und Boote heben sich sichtbar mit (visible_height_at).
 func strike(pos: Vector3, strength: float) -> void:
 	_strikes[_strike_next] = Vector4(pos.x, pos.z, sim_time, strength)
 	_strike_next = (_strike_next + 1) % _strikes.size()
@@ -268,6 +278,38 @@ func height_at(x: float, z: float, min_age := 0.0) -> float:
 		var dz := z - p.y
 		h += boat_ring(sqrt(dx * dx + dz * dz), age, p.w)
 	return h
+
+
+## Wasserhöhe, wie man sie sieht: height_at plus Wellen der Blitzeinschläge. Nur für die Optik (Lage von Figuren,
+## Bojen, Gischt), nie für Fahrphysik oder Wertung.
+func visible_height_at(x: float, z: float) -> float:
+	return height_at(x, z) + strike_wave(x, z)
+
+
+## Wellen der Blitzeinschläge an (x, z), 0 ohne Gewitter und im Pool-Becken.
+func strike_wave(x: float, z: float) -> float:
+	if _strike_count == 0 or pool_level(x, z) > FeaturePart.NONE:
+		return 0.0
+	var h := 0.0
+	for s: Vector4 in _strikes:
+		var age := sim_time - s.z
+		if s.w <= 0.0 or age < 0.0 or age > STRIKE_LIFE + 2.0 * STRIKE_GAP:
+			continue
+		var r := sqrt((x - s.x) * (x - s.x) + (z - s.y) * (z - s.y))
+		for k in 3:
+			h += strike_ring(r, age - k * STRIKE_GAP, s.w * float(STRIKE_RINGS[k]))
+	return h
+
+
+static func strike_ring(r: float, age: float, strength: float) -> float:
+	if age < 0.0 or age > STRIKE_LIFE:
+		return 0.0
+	var front := STRIKE_SPEED * age
+	var d := r - front
+	var env := exp(-d * d / (STRIKE_WIDTH * STRIKE_WIDTH))
+	var decay := (1.0 - exp(-age * 5.0)) * exp(-age * STRIKE_DECAY) / sqrt(1.0 + 0.12 * front) \
+		* (1.0 - smoothstep(STRIKE_LIFE - 2.0, STRIKE_LIFE, age))
+	return strength * env * decay * cos(d * STRIKE_K)
 
 
 ## Summe der Kreiswellen (Heckwelle, Aufprall) an (x, z).

@@ -215,7 +215,7 @@ func _process(delta: float) -> void:
 		at += step
 		f["at"] = at
 		var node: Node3D = f["node"]
-		var y := water.height_at(at.x, at.y)
+		var y := water.visible_height_at(at.x, at.y)
 		node.global_position = Vector3(at.x, y, at.y)
 		node.rotation.y += delta * 0.03 * sin(_t * 0.1 + i)
 		# nass gespritzt: Matratze schaukelt

@@ -199,7 +199,7 @@ func _process(delta: float) -> void:
 			zoom = lerpf(lerpf(1.0, SLIDE_ZOOM, _slide_k), press_zoom, _press_k)
 		var offset := Basis(Vector3.UP, _yaw + _off_yaw) * Basis(Vector3.RIGHT, pitch) * Vector3(0.0, 0.0, distance * zoom)
 		var cam_pos := focus + offset
-		var ground := maxf(water.height_at(cam_pos.x, cam_pos.z), Geo.height(cam_pos.x, cam_pos.z))
+		var ground := maxf(water.visible_height_at(cam_pos.x, cam_pos.z), Geo.height(cam_pos.x, cam_pos.z))
 		cam_pos.y = maxf(cam_pos.y, ground + 0.6)
 		global_position = cam_pos
 		look_at(focus + Vector3(0.0, 0.3, 0.0), Vector3.UP)

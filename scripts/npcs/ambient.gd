@@ -259,7 +259,7 @@ func _move_sups(delta: float) -> void:
 			var b := pts[(i + 1) % n]
 			pos = a.lerp(b, s - i)
 			d = b - a
-		pos.y = water.height_at(pos.x, pos.z)
+		pos.y = water.visible_height_at(pos.x, pos.z)
 		p.global_position = pos
 		if d.length() > 0.01:
 			p.rotation.y = lerp_angle(p.rotation.y, atan2(d.x, d.z), clampf(delta * 1.5, 0.0, 1.0))

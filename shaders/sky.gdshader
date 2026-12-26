@@ -17,6 +17,7 @@ uniform float energy = 1.0;       // Helligkeit (Browser-Renderer etwas dunkler)
 uniform float radiance = 1.0;     // nur Spiegelungen/Umgebungslicht (nachts gedämpft, sonst glänzen helle Flächen)
 uniform vec3 flash_dir = vec3(0.0, 1.0, 0.0);  // zum Blitz in den Wolken
 uniform float flash = 0.0;        // Blitz 0..1: Wolken leuchten um diese Richtung von innen
+global uniform float storm;       // Gewitter: schwere Wolkenmassen, heller Streifen am Horizont
 uniform float t = 0.0;            // Zeit für den Wolkenzug
 
 // Hash ohne sin (sin mit großen Werten ist auf der GPU ungenau: Wolken bekamen kantige Facetten)
@@ -176,7 +177,30 @@ void sky() {
 		col = mix(col, tc, clamp(acc, 0.0, 1.0) * trails * fade);
 	}
 	// Wolken: Ebene hoch über dem See, ziehen langsam (bei Regen schneller)
-	if (h > 0.0) {
+	if (storm > 0.5 && h > 0.0) {
+		// Gewitter: tief hängende, verwirbelte Massen mit fast schwarzen Unterseiten; am Horizont reißt es auf,
+		// davor hängen Regenfahnen
+		vec2 uv = d.xz / (h + 0.26) * 0.95 + vec2(t * 0.012, t * 0.005);
+		vec2 q = vec2(n2(uv * 1.3), n2(uv * 1.3 + 7.3)) * 1.5;
+		float big = fbm(uv * 0.9 + q * 0.7);
+		float fine = fbm(uv * 2.6 + q * 1.4 - vec2(t * 0.008, 0.0));
+		float lump = smoothstep(0.3, 0.68, big * 0.62 + fine * 0.38);
+		vec3 sc = mix(vec3(0.085, 0.11, 0.14), vec3(0.46, 0.52, 0.57), lump * lump);
+		float ang = atan(d.z, d.x);
+		float gap = smoothstep(0.2, 0.05, h + (big - 0.5) * 0.12);
+		float veil = n2(vec2(ang * 11.0 + h * 9.0, 3.0)) * 0.6 + n2(vec2(ang * 31.0 + h * 26.0, 8.0)) * 0.4;
+		sc = mix(sc, vec3(0.72, 0.79, 0.81) * (0.55 + 0.45 * veil), gap * 0.9);
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+		sc = pow(sc, vec3(1.7)) * 1.75;      // Desktop: kräftigerer Kontrast, sonst flau
+#endif
+		sc *= mix(0.05, 1.0, day);
+		col = sc;
+		if (flash > 0.0) {
+			float near = max(dot(d, normalize(flash_dir)), 0.0);
+			float lit_f = 0.12 + 0.5 * pow(near, 3.0) + 1.1 * pow(near, 22.0);
+			col += vec3(0.62, 0.7, 1.0) * flash * lit_f * mix(0.3, 1.4, lump);
+		}
+	} else if (h > 0.0) {
 		vec2 uv = d.xz / (h + 0.08) * 0.9 + vec2(t * 0.004, t * 0.0015) * (1.0 + 2.0 * rain);
 		float n = fbm(uv * 1.6);
 		float cover = smoothstep(1.0 - cloud * 0.85 - 0.12, 1.15 - cloud * 0.85, n + 0.2 * cloud);
@@ -193,11 +217,6 @@ void sky() {
 		cc *= mix(0.05, 1.0, day);
 		cc += vec3(0.05, 0.03, 0.015) * night * (0.4 + 0.6 * city) * glow_h * 2.0;   // von unten orange angestrahlt
 		col = mix(col, cc, cover * 0.95);
-		if (flash > 0.0) {
-			float near = max(dot(d, normalize(flash_dir)), 0.0);
-			float lit_f = 0.12 + 0.5 * pow(near, 3.0) + 1.1 * pow(near, 22.0);
-			col += vec3(0.62, 0.7, 1.0) * flash * lit_f * mix(0.35, 1.3, body);
-		}
 	}
 	// Regenbogen: Hauptbogen 40,5..42,5° um den Gegenpunkt der Sonne (rot außen), schwacher Nebenbogen verkehrt
 	if (rainbow > 0.0 && h > -0.01) {
