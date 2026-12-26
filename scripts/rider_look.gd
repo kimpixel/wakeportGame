@@ -49,6 +49,11 @@ var shorts_color := Color(0.15, 0.35, 0.7)    # nur andere Figuren (Cargohose)
 var pants := 0           # GameSettings.PANTS: 0/1 Boardshorts blau/schwarz, 2 lange Hose, 3 Neopren
 var top := 0             # TOPS (0 = nur Weste)
 var _cloth: Array = []   # je Stoff-Material: [ShaderMaterial, Beine?]
+## TEST neue Haut (KI-Textur, kurze aufgemalte Haare): 1 = neu, 0 = bisher; live im F4-Panel, Reiter „Haut (Test)“
+static var SKIN_NEW := 1.0
+static var _skin_mats := {}
+var _skin_nodes: Array[MeshInstance3D] = []
+var _skin_shown := -1.0
 var hide_feet := false   # Füße in Bindungen: Haut/Kleidung an den Fuß-Knochen weglassen (_cut_feet)
 const FOOT_BONES := ["foot_l", "ball_l", "foot_r", "ball_r"]
 
@@ -149,7 +154,47 @@ static func _flat_vest(full: Mesh) -> ArrayMesh:
 ## Alles unter n anziehen (nach jeder Änderung erneut aufrufen).
 func dress(n: Node) -> void:
 	_cloth.clear()
+	_skin_nodes.clear()
 	_dress(n)
+	_apply_skin()
+
+
+## TEST: Haut und Augen der Standardfigur tauschen, Haar- und Brauen-Netz weglassen (beides steckt in der neuen Textur).
+func _apply_skin() -> void:
+	_skin_shown = SKIN_NEW
+	var on := SKIN_NEW >= 0.5
+	for mi in _skin_nodes:
+		if not is_instance_valid(mi):
+			continue
+		var mname := String(mi.mesh.surface_get_material(0).resource_name)
+		if mname.begins_with("rider.short02") or mname.begins_with("rider.eyebrow"):
+			mi.visible = not on
+		else:
+			mi.set_surface_override_material(0, _skin_mat(mname.begins_with("rider.low-poly")) if on else null)
+
+
+## Handy 1K, Web 2K, beide nur Farbe; Desktop 2K mit feiner Hautstruktur und Rauheit.
+static func _skin_mat(eye: bool) -> StandardMaterial3D:
+	if _skin_mats.has(eye):
+		return _skin_mats[eye]
+	const DIR := "res://assets/characters/haut_neu_"
+	var m := StandardMaterial3D.new()
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	if eye:
+		m.albedo_texture = load(DIR + "auge.jpg")
+		m.roughness = 0.25
+	else:
+		var phone := OS.has_feature("web_android") or OS.has_feature("web_ios") or OS.has_feature("mobile")
+		m.albedo_texture = load(DIR + ("1k.jpg" if phone else "2k.jpg"))
+		m.roughness = 0.55
+		if not phone and not OS.has_feature("web"):
+			m.normal_enabled = true
+			m.normal_texture = load(DIR + "normal.jpg")
+			m.normal_scale = 0.35
+			m.roughness = 1.0
+			m.roughness_texture = load(DIR + "rau.jpg")
+	_skin_mats[eye] = m
+	return m
 
 
 func _dress(n: Node) -> void:
@@ -222,6 +267,11 @@ func _cut_feet(mi: MeshInstance3D) -> void:
 
 
 func _dress_mesh(mi: MeshInstance3D) -> void:
+	var mat0 := mi.mesh.surface_get_material(0) if mi.mesh and mi.mesh.get_surface_count() > 0 else null
+	if mat0:
+		for p: String in ["rider.body", "rider.low-poly", "rider.short02", "rider.eyebrow"]:
+			if mat0.resource_name.begins_with(p):
+				_skin_nodes.append(mi)
 	var lname := String(mi.name).to_lower()
 	# Hose/Oberteil zur Auswahl; Unterschenkel-Haut nur zu den Boardshorts, sonst steckt sie in der Hose
 	var cloth := {}
@@ -304,6 +354,8 @@ func has_cloth() -> bool:
 ## Je Bild: wind = Luft relativ zur Figur (Welt, m/s), accel = Beschleunigung der Figur (Welt, m/s²),
 ## torso_up / legs_up = Achsen von Rumpf bzw. Oberschenkeln (Welt, Knie -> Hüfte).
 func update_cloth(wind: Vector3, accel: Vector3, torso_up: Vector3, legs_up: Vector3) -> void:
+	if _skin_shown != SKIN_NEW:
+		_apply_skin()
 	var g := (Vector3(0.0, -G, 0.0) - accel) / G
 	for e: Array in _cloth:
 		var m: ShaderMaterial = e[0]

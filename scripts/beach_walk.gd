@@ -51,6 +51,12 @@ var _dist := 4.6
 var _dist_now := 4.6
 var _idle := 9.0
 var _phase := 0.0
+## TEST Gehen/Rennen aus Bewegungsdaten (Meshy, assets/poses/gang.json): 1 = neu, 0 = bisher; F4-Panel „Haut (Test)“
+static var GAIT_NEW := 1.0
+static var PEOPLE_ON := 1.0
+const GAIT_FILE := "res://assets/poses/gang.json"
+static var _gait_data := {}
+var _cycle := 0.0                    # Stelle im Schrittzyklus 0..1, 0 = linker Fuß ganz vorne
 var _speed := 0.0                    # geglättetes Tempo für die Schritte
 var _t := 0.0
 var _air := 0.0
@@ -77,6 +83,7 @@ func enter(at := START) -> void:
 	_build_details()
 	_build_tracks()
 	_build_figure()
+	_build_people()
 	_cam = Camera3D.new()
 	_cam.fov = FOV
 	_cam.near = 0.08
@@ -350,6 +357,15 @@ func _build_figure() -> void:
 	att.add_child(helmet)
 
 
+## Test: Schnelli, Ava, Cliff und Flippy (F4 „Haut (Test)“: PEOPLE_ON 0 = aus, gilt beim nächsten Betreten).
+func _build_people() -> void:
+	if PEOPLE_ON < 0.5 or _rig == null:
+		return
+	var people := BeachPeople.new()
+	add_child(people)
+	people.setup(self, _rig.rest_global("pelvis").origin.y)
+
+
 ## Aussehen in den Einstellungen geändert: Figur neu bauen, Platz behalten.
 func refresh_look() -> void:
 	if not active:
@@ -592,12 +608,84 @@ func _place_cam(delta: float) -> void:
 	_fig.visible = _dist_now > 0.7           # ganz nah: durch die Augen der Figur
 
 
+static func _load_gait() -> bool:
+	if _gait_data.is_empty():
+		var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string(GAIT_FILE))
+		if not raw is Dictionary:
+			GAIT_NEW = 0.0
+			return false
+		for n: String in raw:
+			var frames: Array = []
+			for fr: Dictionary in raw[n]["frames"]:
+				var bones := {}
+				for b: String in fr["b"]:
+					var q: Array = fr["b"][b]
+					bones[b] = Quaternion(q[0], q[1], q[2], q[3]).normalized()
+				frames.append([Vector3(fr["p"][0], fr["p"][1], fr["p"][2]), bones])
+			_gait_data[n] = {"stride": float(raw[n]["stride"]), "down": raw[n]["down"], "frames": frames}
+	return true
+
+
+## Gehen und Rennen aus dem Clip, dazwischen gemischt (gleiche Schrittphase); w = Anteil gegenüber Stehen/Springen.
+## Der Zyklus läuft mit dem zurückgelegten Weg, darum rutschen die Füße nicht.
+func _apply_gait(delta: float, w: float, run: float) -> void:
+	var before := _cycle
+	_cycle = gait_pose(_rig, _cycle, delta * _speed / BODY, run, w)
+	if w <= 0.0:
+		return
+	var g: Dictionary = _gait_data["gehen"]
+	var r: Dictionary = _gait_data["rennen"]
+	for side: String in ["l", "r"]:
+		var mark := lerpf(g["down"][side], r["down"][side], run)
+		if w > 0.5 and fposmod(_cycle - mark, 1.0) < fposmod(before - mark, 1.0):
+			var foot := _rig.global_pose("foot_" + side).origin
+			_add_print(_fig.global_transform * Vector3(foot.x, 0.0, foot.z + 0.05), side == "l")
+
+
+## Dasselbe für jede Figur mit diesem Skelett (auch BeachPeople): way = Weg seit dem letzten Bild im Maßstab der Figur geteilt durch hip,
+## hip = Beckenhöhe im Verhältnis zum Fahrer. Gibt die neue Stelle im Schrittzyklus zurück.
+static func gait_pose(rig: HumanRig, cycle: float, way: float, run: float, w: float, hip := 1.0) -> float:
+	if not _load_gait():
+		return cycle
+	var g: Dictionary = _gait_data["gehen"]
+	var r: Dictionary = _gait_data["rennen"]
+	cycle = fposmod(cycle + way / lerpf(g["stride"], r["stride"], run), 1.0)
+	if w <= 0.0:
+		return cycle
+	var base := rig.snapshot()
+	var gf: Array = g["frames"]
+	var rf: Array = r["frames"]
+	var at := cycle * gf.size()
+	var i0 := int(at) % gf.size()
+	var i1 := (i0 + 1) % gf.size()
+	var k := at - floorf(at)
+	var skel := rig.skeleton
+	var pel := (gf[i0][0] as Vector3).lerp(gf[i1][0], k).lerp((rf[i0][0] as Vector3).lerp(rf[i1][0], k), run)
+	for i in skel.get_bone_count():      # Eltern vor Kindern
+		var bone := skel.get_bone_name(i)
+		if not gf[i0][1].has(bone):
+			continue
+		var q: Quaternion = (gf[i0][1][bone] as Quaternion).slerp(gf[i1][1][bone], k)
+		if run > 0.0:
+			q = q.slerp((rf[i0][1][bone] as Quaternion).slerp(rf[i1][1][bone], k), run)
+		var origin := pel * hip if bone == "pelvis" else rig.global_pose(bone).origin
+		rig.set_global(bone, Transform3D(Basis(q) * rig.rest_global(bone).basis, origin))
+	rig.blend_from(base, 1.0 - w)
+	return cycle
+
+
 ## Gehen/Rennen: Fuß am Boden wandert genau mit dem Tempo nach hinten (rutscht nicht), Arme schwingen gegengleich.
 func _pose(delta: float) -> void:
 	if _rig == null:
 		return
 	var walk := clampf(_speed / 0.8, 0.0, 1.0)
 	var run := clampf((_speed - WALK) / (RUN - WALK), 0.0, 1.0)
+	var gait_w := 0.0
+	var gait_run := run
+	if GAIT_NEW >= 0.5 and _load_gait():
+		gait_w = walk
+		walk = 0.0                       # darunter nur Stehen bzw. Springen
+		run = 0.0
 	var stride := lerpf(0.33, 0.62, run) * lerpf(0.5, 1.0, walk)
 	_phase = fposmod(_phase + delta * _speed / BODY * PI / (2.0 * stride), TAU)
 	var air := clampf((_air - 0.12) * 6.0, 0.0, 1.0)
@@ -623,6 +711,8 @@ func _pose(delta: float) -> void:
 		var swing := walk * lerpf(0.16, 0.3, run) * cos(ph)
 		var hand := sh + Vector3(sx * lerpf(0.1, 0.04, run), lerpf(-0.52, -0.3, run), 0.06 + 0.16 * run + swing)
 		_rig.arm(side, hand, sh + Vector3(sx * 0.2, -0.25, -0.5))
+	if gait_w > 0.0:
+		_apply_gait(delta, gait_w * (1.0 - air), gait_run)
 	if _look.has_cloth():
 		var axes := RiderLook.body_axes(_rig.skeleton)
 		_look.update_cloth(-_body.velocity, Vector3.ZERO, axes[0], axes[1])
