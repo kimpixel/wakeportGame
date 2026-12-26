@@ -6,7 +6,8 @@ extends Node3D
 ##  * "operator"  – Steuermann mit Fernsteuerung (quer, beide Hände an den Enden); läuft
 ##                   zwischen Wegpunkten (Hütte, Treppe, Steg) hin und her, steht dazwischen,
 ##                   hat aber immer ein Auge auf den Fahrer (Kopf und Oberkörper drehen mit)
-##  * "wait_stand" – wartender Fahrer mit Helm, hält sein Brett aufrecht neben sich
+##  * "wait_stand" – wartender Fahrer mit Helm, hält sein Brett aufrecht neben sich; jubelt bei großen Tricks (on_trick).
+##                   Mit outfit und rider.glb angezogen wie der Fahrer (RiderLook: top, pants, vest)
 ##  * "wait_sit"   – wartender Fahrer mit Helm, sitzt an der Stegkante, Beine baumeln
 ##  * "sup"        – Stand-up-Paddler auf einem Board, paddelt (Zieh-Zyklus, Seitenwechsel)
 ##  * "boat_driver" – sitzt hinten im Boot, eine Hand an der Pinne (hold), die andere auf dem Knie
@@ -25,6 +26,7 @@ var watch: Node3D                    # wen die Figur im Blick hat (der Fahrer)
 var path: Array[Vector3] = []        # operator: Wegpunkte (Welt), als Kette begehbar
 var board_design := 1
 var helmet_design := 1
+var outfit := {}                     # wait_stand: Kleidung aus dem Baukasten (RiderLook)
 var hold: Node3D                     # boat_driver: Griff der Pinne
 var watch_offset := Vector3(0, 1.0, 0)   # Blickziel relativ zu watch
 
@@ -33,6 +35,13 @@ var _fig: Node3D
 var _t := 0.0
 var _phase := 0.0
 var _seed := 0.0
+
+# wait_stand
+const CHEER_TIME := 2.4              # s, bei großen Tricks (Sfx.CHEER_BIG) länger
+const POSE_RANGE := 90.0             # m: weiter weg bleibt die Haltung stehen (kostet beim Fahren nichts)
+var _look: RiderLook
+var _cheer := 0.0                    # Restzeit des Jubels
+var _cheer_len := 1.0
 
 # operator
 var _remote: Node3D
@@ -65,6 +74,12 @@ func setup(model: String) -> bool:
 				_wait = randf_range(2.0, 6.0)
 		"wait_stand":
 			_attach_helmet()
+			if not outfit.is_empty():
+				_look = RiderLook.new()
+				_look.top = outfit.get("top", 0)
+				_look.pants = outfit.get("pants", 0)
+				_look.vest = outfit.get("vest", 0)
+				_look.dress(_fig)
 			var b := BoardLibrary.make(board_design)
 			# hochkant neben der rechten Hand (rechts = lokal -X), Bindungen nach vorne
 			b.transform = Transform3D(Basis(Vector3.UP, PI * 0.5) * Basis(Vector3.RIGHT, -PI * 0.5),
@@ -92,6 +107,11 @@ func _process(delta: float) -> void:
 	if _rig == null:
 		return
 	_t += delta
+	_cheer = maxf(_cheer - delta, 0.0)
+	if kind == "wait_stand" and _t > 1.0:
+		var cam := get_viewport().get_camera_3d()
+		if cam and cam.global_position.distance_squared_to(global_position) > POSE_RANGE * POSE_RANGE:
+			return
 	match kind:
 		"operator":
 			_move_operator(delta)
@@ -292,12 +312,32 @@ func _pose_legs(walk: float, dip: float) -> void:
 # ---------------------------------------------------------------- Wartende Fahrer
 
 func _pose_stand() -> void:
-	_pose_legs(0.0, 0.03)
-	# rechte Hand am Brett (oben an der Kante), linke Hand locker an der Hüfte
-	_rig.arm("r", _rig.to_skel(global_transform * Vector3(-0.42, 1.25, 0.1)),
-		_rig.to_skel(global_transform * Vector3(-0.9, 1.0, -0.4)))
-	_rig.arm("l", _rig.to_skel(global_transform * Vector3(0.22, 0.95, -0.02)),
-		_rig.to_skel(global_transform * Vector3(0.7, 1.0, -0.4)))
+	StandPose.apply(_rig, _t, _seed)
+	# Oberkörper etwas zum Spieler drehen
+	var d := _watch_dir()
+	if d.length() > 1.0:
+		var local_d := global_basis.inverse() * d
+		_rig.bend_spine(Quaternion(Vector3.UP, clampf(atan2(local_d.x, local_d.z), -0.8, 0.8) * 0.45))
+	# rechte Hand liegt oben auf dem Brett-Ende, links frei: beim Jubeln Faust hoch
+	_rig.arm("r", _rig.to_skel(global_transform * Vector3(-0.42, Wakeboard.LENGTH + 0.05, 0.07)),
+		_rig.to_skel(global_transform * Vector3(-0.6, 0.9, -0.5)))
+	StandPose._turn_hand(_rig, "r", Vector3(-1.0, -0.35, 0.25))
+	if _cheer > 0.0:
+		var from := _rig.snapshot()
+		var sh := _rig.global_pose("upperarm_l").origin
+		var pump := 0.07 * sin(_t * 11.0)
+		_rig.grip("l", sh + Vector3(0.1, 0.44 + pump, 0.12), Vector3(-1, 0, 0), sh + Vector3(0.7, 0.1, -0.1))
+		_rig.blend_from(from, 1.0 - smoothstep(0.0, 0.35, _cheer_len - _cheer) * smoothstep(0.0, 0.5, _cheer))
+	if _look:
+		var axes := RiderLook.body_axes(_rig.skeleton)
+		_look.update_cloth(ClothSim.air(), Vector3.ZERO, axes[0], axes[1])
+
+
+## Jubeln (Signal Rider.trick_landed): erst ab Sfx.CHEER_MIN Punkten.
+func on_trick(_name: String, points: int) -> void:
+	if points >= Sfx.CHEER_MIN and _cheer <= 0.0:
+		_cheer_len = CHEER_TIME * (1.6 if points >= Sfx.CHEER_BIG else 1.0)
+		_cheer = _cheer_len
 
 
 func _pose_sit() -> void:
