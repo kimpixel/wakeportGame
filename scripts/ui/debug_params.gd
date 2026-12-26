@@ -18,6 +18,8 @@ const GROUPS := [
 	["Fahren", [
 		["rider", "DRAG_QUAD"], ["rider", "DRAG_LIN"], ["rider", "PLOW_DRAG"], ["rider", "PLANE_SPEED"],
 		["rider", "GRIP_QUAD"], ["rider", "GRIP_LIN"], ["rider", "TURN_RATE"]]],
+	["Anprall", [["rider", "BUMP_SAVE_SPEED", 0.0, 8.0], ["rider", "BUMP_BOUNCE", 0.0, 1.0], ["rider", "BUMP_LOSS", 0.0, 0.6],
+		["rider", "BUMP_WOBBLE", 0.2, 1.5]]],
 	["Einsinken", [
 		["rider", "SINK_SPEED"], ["rider", "SINK_HOLD_SPEED"], ["rider", "SINK_HOLD_PULL"], ["rider", "SINK_RATE"],
 		["rider", "SINK_RECOVER"], ["rider", "SINK_DEPTH"], ["rider", "SWIM_SPEED"]]],
@@ -25,7 +27,7 @@ const GROUPS := [
 		["rider", "AIR_MAX_TENSION"]]],
 	["Sprung", [
 		["rider", "POP_BASE"], ["rider", "POP_LOAD"], ["rider", "POP_ROPE"], ["rider", "POP_SCALE", 0.0, 2.0],
-		["rider", "POP_ON_RAMP", 0.0, 1.0], ["rider", "KICK_REF"], ["rider", "POP_ON_KICK", 0.0, 2.0],
+		["rider", "POP_ON_RAMP", 0.0, 1.0], ["rider", "LIP_SPAN", 0.2, 3.0], ["rider", "KICK_POP_SPEED", 4.0, 14.0], ["rider", "LIFT_TOL", 0.2, 4.0], ["rider", "POP_ON_KICK", 0.0, 2.0],
 		["rider", "KICK_MAX_VY"], ["rider", "RAMP_LAUNCH", 0.0, 2.0], ["rider", "AIR_KNEES"], ["rider", "LAND_TIME"]]],
 	["Luft", [
 		["rider", "SPIN_RATE"], ["rider", "QUICK_SPIN_RATE"], ["rider", "AIR_ASSIST"], ["rider", "FLIP_RATE"], ["rider", "FLIP_LAND_TOL", 0.0, 1.6],
@@ -33,7 +35,7 @@ const GROUPS := [
 		["rider", "RALEY_TENSION", 0.0, 5400.0], ["rider", "RALEY_LOAD", 0.0, 1.0], ["rider", "RALEY_ROPE", 0.0, 3.0], ["rider", "RALEY_PER_SPEED", 0.0, 0.5], ["rider", "RALEY_MAX_VY", 4.0, 14.0], ["rider", "RALEY_MAX", 0.0, 3.2], ["rider", "INVERT_SPIN_RALEY", 0.3, 0.95], ["rider", "RALEY_STRETCH", 0.1, 0.8], ["rider", "SBEND_CUT", 0.22, 0.72], ["rider", "RALEY_CUT_RATE", 2.0, 30.0], ["rider", "RALEY_SPIN_ANG", 0.0, 2.8], ["rider", "IBACK_SPEED", 0.5, 3.0], ["rider", "IBACK_FAST", 1.0, 4.0], ["rider", "IBACK_LAND_OK", 0.5, 1.0], ["rider", "INVERT_SPIN_BACK", 0.3, 0.95]]],
 	["Slider", [
 		["rider", "SLIDE_FRICTION", 0.0, 1.0], ["rider", "PRESS_ANG", 0.0, 1.2], ["rider", "SNAP_RATE"],
-		["rider", "SLIDE_TURN"], ["rider", "LOCK_RATE"], ["rider", "LOCK_PULL"], ["rider", "CATCH_GLIDE"],
+		["rider", "SLIDE_TURN"], ["rider", "LOCK_RATE"], ["rider", "LOCK_PULL"], ["rider", "CATCH_SMOOTH", 0.0, 0.6], ["rider", "CATCH_GLIDE"],
 		["rider", "CATCH_RISE"], ["rider", "HOP_SPEED", 0.0, 4.0], ["rider", "HOP_MAX", 0.5, 6.0], ["rider", "HOP_RANGE", 0.5, 5.0], ["rider", "HOP_LEAN", 0.0, 1.2], ["rider", "HOP_LEAN_LOAD", 0.0, 0.8]]],
 	["Sprung-Start", [["rider", "DOCK_BRACE_MAX", 0.1, 1.0], ["rider", "DOCK_YANK_LIFT"], ["rider", "NOLLI_ANG", 0.0, 1.6]]],
 	["Punkte", [

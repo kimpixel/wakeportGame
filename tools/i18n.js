@@ -119,7 +119,8 @@ function extract() {
 	const files = walk(path.join(ROOT, 'scripts'), []).sort();
 	const msgs = new Map();
 	for (const f of files) {
-		const src = fs.readFileSync(f, 'utf8');
+		// Windows-Checkout (CRLF): Godot liest mehrzeilige Texte mit \n, die msgid also auch
+		const src = fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n');
 		const rel = path.relative(ROOT, f).replace(/\\/g, '/');
 		// tr(…) / tr_n(…) / atr(…) / Loc.t(…)
 		const re = /(?<![\w.])(?:tr|atr|tr_n|atr_n|Loc\.t|Loc\.tn)\s*\(\s*/g;

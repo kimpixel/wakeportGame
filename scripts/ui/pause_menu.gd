@@ -12,6 +12,8 @@ var can_pause: Callable          # main.gd: darf jetzt pausiert werden? (nicht a
 var _dim: ColorRect
 var _box: VBoxContainer
 var _next_btn: Button
+var _quick_label: Label
+var _quick := false              # Schnellpause (P): Spiel steht, ohne Fenster
 
 
 func _init() -> void:
@@ -25,6 +27,20 @@ func _ready() -> void:
 	_dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_dim.visible = false
 	add_child(_dim)
+	# Schnellpause (P): nur ein kleiner Hinweis oben, kein Fenster, keine Abdunklung
+	_quick_label = Label.new()
+	_quick_label.text = tr("PAUSE")
+	_quick_label.add_theme_font_size_override("font_size", 28)
+	_quick_label.add_theme_color_override("font_color", Hud.ACCENT)
+	_quick_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	_quick_label.add_theme_constant_override("outline_size", 6)
+	_quick_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_quick_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_quick_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_quick_label.position.y = 90
+	_quick_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_quick_label.visible = false
+	add_child(_quick_label)
 	var panel := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.05, 0.07, 0.09, 0.92)
@@ -79,9 +95,26 @@ func _update_music() -> void:
 		_next_btn.text = tr("Nächster Titel") + "   (♪ %s)" % music.current.left(28)
 
 
+## Schnellpause (P): Spiel anhalten ohne Fenster (nur „PAUSE“ oben), P läuft weiter. Nicht, wenn das Spiel
+## schon aus anderem Grund steht (Countdown einer Challenge, Einstellungen).
+func set_quick(on: bool) -> void:
+	if on and (get_tree().paused or (can_pause.is_valid() and not can_pause.call())):
+		return
+	_quick = on
+	_quick_label.visible = on
+	get_tree().paused = on
+
+
+func is_quick() -> bool:
+	return _quick
+
+
 func set_paused(on: bool) -> void:
 	if on and can_pause.is_valid() and not can_pause.call():
 		return
+	if _quick:                           # Esc aus der Schnellpause: ins Pause-Fenster
+		_quick = false
+		_quick_label.visible = false
 	get_tree().paused = on
 	_dim.visible = on
 	if on:
@@ -110,7 +143,9 @@ func is_paused() -> bool:
 func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_pressed() or event.is_echo():
 		return
-	if event.is_action_pressed("pause"):
+	if event.is_action_pressed("quick_pause") and not is_paused():
+		set_quick(not _quick)
+	elif event.is_action_pressed("pause"):
 		set_paused(not is_paused())
 	elif is_paused() and (event.is_action_pressed("ui_cancel") or event.is_action_pressed("menu_start")):
 		set_paused(false)

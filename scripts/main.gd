@@ -34,6 +34,8 @@ extends Node3D
 ##                     boot = über das rote Boot am Liegeplatz, Erfolg "boot")
 ##   --ragdoll-at=S[,side|top|water[,TEMPO]]  Test: Sturz seitlich gegen das nächste Feature, von oben drauf oder ins
 ##                     Wasser (Standard side, 9 m/s); Log RAGDOLL (Ausdehnung/EXPLOSION, IM FEATURE), PLATSCH, TREFFER
+##   --bump-at=S[,GRAD[,TEMPO]]  Test: Fahrer (ohne Seil) 1 m vor die Seitenwand des nächsten Features setzen,
+##                     schräg dagegen (GRAD zur Wand, 90 = frontal, Standard 30°, 8 m/s); Log BUMP / CRASH
 ##   --erfolg=ID,…     Test: geheime Erfolge als erreicht zeigen (z. B. --screen=@erfolge --erfolg=fisch)
 ##   --lb-url=URL      Test: Rangliste über diesen Worker (z. B. lokal http://127.0.0.1:8787), --lb-name=NAME, --lb-id=32HEX
 ##   --dpress-hold=GRAD Test: im Drift-Press den Drift-Winkel automatisch halten, Ausgabe DPRESS …
@@ -176,6 +178,9 @@ var _drop_pos := Vector3.INF   # Test: wohin (INF = über den Startsteg)
 var _in_boat := false          # Fahrer ist gerade im roten Boot (Erfolg "boot" nur beim Hineinkommen melden)
 var _letgo_at := -1.0          # Test: Seil zu dieser Zeit verlieren
 var _ragdoll_at := -1.0        # Test: Fahrer zu dieser Zeit gegen ein Feature bzw. ins Wasser werfen (Sturz)
+var _bump_at := -1.0           # Test: Fahrer zu dieser Zeit schräg gegen die Seite eines Features fahren lassen
+var _bump_angle := 30.0        # Grad zur Wand (90 = frontal)
+var _bump_speed := 8.0         # m/s
 var _ragdoll_kind := "side"    # side = seitlich gegen das nächste Feature, top = von oben drauf, water = ins Wasser
 var _ragdoll_speed := 9.0
 var _ragdoll_t := -1.0         # Test: Zeit seit dem Wurf (Log), -1 = aus
@@ -305,6 +310,9 @@ func _ready() -> void:
 		if _test_log:
 			print("HANDLE GEGRIFFEN at ", rider.pos.snapped(Vector3.ONE * 0.1)))
 	rider.trick_landed.connect(_on_trick)
+	rider.wall_bumped.connect(func(k: float) -> void:
+		if _test_log:
+			print("BUMP abgefangen %.2f at %s" % [k, rider.pos.snapped(Vector3.ONE * 0.1)]))
 	rider.sank.connect(func() -> void:
 		if _test_log:
 			print("ABGESOFFEN at t=%.1f" % _elapsed)
@@ -676,6 +684,7 @@ func _on_setups_changed(id: String, play: bool) -> void:
 var _autopilot_before := false
 
 func _open_start_screen() -> void:
+	pause_menu.set_quick(false)
 	get_tree().paused = false
 	_round_over = false
 	round_panel.close()
@@ -1273,6 +1282,9 @@ func _physics_process(delta: float) -> void:
 	if _ragdoll_at > 0.0 and _elapsed >= _ragdoll_at:
 		_ragdoll_at = -1.0
 		_test_ragdoll()
+	if _bump_at > 0.0 and _elapsed >= _bump_at:
+		_bump_at = -1.0
+		_test_bump()
 	_test_ragdoll_log(delta)
 	if _letgo_at > 0.0 and _elapsed >= _letgo_at:
 		_letgo_at = -1.0
@@ -1482,17 +1494,20 @@ static func _clock(sec: float) -> String:
 ## bekommt sie vom Operator auf seine Höhe gebracht und schwimmt hin (siehe Rider._swim).
 ## Nur wer an Land oder im Steg gelandet ist (oder ewig nicht hinkommt), startet neu am Steg.
 var _lost_t := {}
+var _fetch_lock := {}          # je Fahrer: festes Ziel des Carriers (lokales z), sobald er schwimmen kann
 
 func _recover(r: Rider, c: CableSystem, delta: float) -> void:
 	var id := r.get_instance_id()
 	if r.attached:
 		_lost_t[id] = 0.0
+		_fetch_lock.erase(id)
 		return
 	var t: float = _lost_t.get(id, 0.0) + delta
 	_lost_t[id] = t
 	var stranded := not Lake.in_lake(r.pos.x, r.pos.z, 0.0) or r.in_dock(r.pos.x, r.pos.z)
 	if (stranded and t > RESET_DELAY) or t > 120.0:
 		_lost_t[id] = 0.0
+		_fetch_lock.erase(id)
 		if r == rider:
 			_reset()
 			if _test_log or start_screen.visible:
@@ -1503,7 +1518,18 @@ func _recover(r: Rider, c: CableSystem, delta: float) -> void:
 			c.start()
 		return
 	if not stranded:
-		c.fetch((c.transform.affine_inverse() * r.pos).z)
+		# Gleich dorthin, wo der Fahrer zur Ruhe kommt; nie zu einem Feature unter dem Seil, sondern
+		# davor oder dahinter. Sobald er schwimmen kann, steht das Ziel fest: folgte es jedem Schwimmzug,
+		# erreichte der Carrier nie HOLD (greifen geht erst dann) und der Schwimmer kreiste um die Handle.
+		var z: float = _fetch_lock.get(id, NAN)
+		if is_nan(z):
+			z = (c.transform.affine_inverse() * r.rest_pos()).z
+			if r.features:
+				var was := c.fetch_z if c.state == CableSystem.State.FETCH else NAN
+				z = r.features.cable_free_z(c, z, c.turn_b_z, c.turn_a_z, was)
+			if r.settled():
+				_fetch_lock[id] = z
+		c.fetch(z)
 
 
 func _fake_touch(pressed: bool) -> void:
@@ -1776,7 +1802,8 @@ func _setup_input() -> void:
 	_ui_joy("ui_up", JOY_BUTTON_DPAD_UP, JOY_AXIS_LEFT_Y, -1.0)
 	_ui_joy("ui_down", JOY_BUTTON_DPAD_DOWN, JOY_AXIS_LEFT_Y, 1.0)
 	_bind("camera", [KEY_C], [], [])          # nur Tastatur (Dreieck bleibt frei)
-	_bind("autopilot", [KEY_P], [], [])
+	_bind("autopilot", [KEY_I], [], [])
+	_bind("quick_pause", [KEY_P], [], [])     # Spiel anhalten ohne Pause-Fenster (PauseMenu.set_quick)
 	_bind("help", [KEY_H, KEY_F1], [], [])
 	_bind("mute", [KEY_M], [], [])
 	_bind("overview", [KEY_TAB], [], [])
@@ -1924,6 +1951,28 @@ func _test_ragdoll() -> void:
 	print("RAGDOLL START %s v=%s" % [p.snapped(Vector3.ONE * 0.01), v.snapped(Vector3.ONE * 0.1)])
 
 
+## Test --bump-at: schräg gegen die Seitenwand des nächsten Features (über 0,4 m hoch) fahren.
+func _test_bump() -> void:
+	var best: FeaturePart = null
+	for part in features.parts:
+		if part.collide and part.height_local(0.0, 0.0, true) > 0.4 \
+				and (best == null or part.global_position.distance_to(rider.pos) < best.global_position.distance_to(rider.pos)):
+			best = part
+	if best == null:
+		return
+	var side := best.global_basis.x.normalized()
+	var ax := best.forward_world()
+	var c := best.global_position + side * (best.width * 0.5 + 1.0)
+	var a := deg_to_rad(_bump_angle)
+	var dir := (-side * sin(a) + ax * cos(a)).normalized()
+	rider.let_go("Test: Anprall")
+	rider.pos = Vector3(c.x, water.height_at(c.x, c.z), c.z) - dir * 0.5
+	rider.vel = dir * _bump_speed
+	rider.yaw = atan2(-dir.x, -dir.z)
+	rider.mode = Rider.Mode.WATER
+	print("BUMP START %s (%s) %.0f° %.1f m/s" % [best.display_name, best.type, _bump_angle, _bump_speed])
+
+
 ## Test: alle 0,25 s Lage der Ragdoll – Ausdehnung (Figur reißt auseinander?), tiefster Knochen,
 ## Becken im Feature (durchgefallen?), Tempo.
 func _test_ragdoll_log(delta: float) -> void:
@@ -2024,6 +2073,13 @@ func _parse_args() -> void:
 				_ragdoll_kind = r[1]
 			if r.size() > 2:
 				_ragdoll_speed = r[2].to_float()
+		elif arg.begins_with("--bump-at="):
+			var b := arg.substr(10).split(",")
+			_bump_at = b[0].to_float()
+			if b.size() > 1:
+				_bump_angle = b[1].to_float()
+			if b.size() > 2:
+				_bump_speed = b[2].to_float()
 		elif arg.begins_with("--sup-at="):
 			_sup_at = arg.substr(9).to_float()
 		elif arg.begins_with("--drop-at="):
