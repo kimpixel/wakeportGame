@@ -3,6 +3,7 @@
 # am Shop, Schild „Badenverboten“ in der Absperrung, Wegweiser vor dem Shop-Eingang (Schrift aus bilder/wegweiser.jpg).
 #
 # 1. Bild mit allen Aufdrucken: blender -b --factory-startup --python tools/strand/build_flaggen.py -- atlas BILD.png
+#    Bild des Wegweisers mit Rückseiten: WAKEPORT_ROOT setzen, ebenso mit „-- wegweiser“.
 # 2. Im offenen Master: WAKEPORT_ROOT = Projektordner, WAKEPORT_ATLAS auf das Bild setzen und ausführen. Ersetzt die Modelle; Objekte, die es schon gibt,
 #    behalten ihre Lage. Danach speichern und tools/export_strand.ps1.
 import math
@@ -176,6 +177,7 @@ def druck():
         n = t.nodes.new("ShaderNodeTexImage")
         n.name = "Druck"
         t.links.new(n.outputs["Color"], b.inputs["Base Color"])
+    m.use_backface_culling = True          # Fahnen haben je Seite eine eigene Lage
     n = next(n for n in m.node_tree.nodes if n.type == "TEX_IMAGE")
     alt = n.image
     n.image = bpy.data.images.load(os.environ["WAKEPORT_ATLAS"])
@@ -219,18 +221,22 @@ class Netz:
                 self.flaeche([a[k], b[k], b[(k + 1) % n], a[(k + 1) % n]], mat)
         self.flaeche(ringe[-1][::-1], mat)
 
-    def tuch(self, punkt, feld, mat, nu, nv):
-        """punkt(s, t) mit s = 0 am Mast .. 1, t = 0 unten .. 1; feld = (name, gespiegelt) oder None"""
-        def uv(s, t):
+    def tuch(self, punkt, feld, mat, nu, nv, lage=None):
+        """punkt(s, t) mit s = 0 am Mast .. 1, t = 0 unten .. 1; feld = Name in FELD oder None; lage(p) = Stelle im Aufdruck (0..1),
+        sonst s, t. Mit Aufdruck zwei Lagen, je Seite eine, damit die Schrift von beiden Seiten lesbar ist (Material einseitig, siehe druck)."""
+        def uv(q, p, vorn):
             if feld is None:
                 return (0, 0)
-            x, y, w, h = FELD[feld[0]]
-            s = 1 - s if feld[1] else s
-            return ((x + 2 + (w - 4) * s) / W, (y + 2 + (h - 4) * t) / H)
+            x, y, w, h = FELD[feld]
+            s, t = lage(p) if lage else q
+            return ((x + 2 + (w - 4) * (s if vorn else 1 - s)) / W, (y + 2 + (h - 4) * t) / H)
         for i in range(nu):
             for j in range(nv):
                 e = [(i / nu, j / nv), ((i + 1) / nu, j / nv), ((i + 1) / nu, (j + 1) / nv), (i / nu, (j + 1) / nv)]
-                self.flaeche([punkt(*q) for q in e], mat, [uv(*q) for q in e])
+                for vorn in ((True, False) if feld else (True,)):         # vorn = Seite nach -y
+                    ab = Vector((0, (-0.002 if vorn else 0.002) if feld else 0, 0))
+                    ecken = [(Vector(punkt(*q)) + ab, uv(q, punkt(*q), vorn)) for q in (e if vorn else e[::-1])]
+                    self.flaeche([p for p, _ in ecken], mat, [u for _, u in ecken])
 
     def fertig(self, name):
         me = bpy.data.meshes.get(name)
@@ -257,7 +263,7 @@ HOEHE, BREIT, UNTEN, KNICK = 4.4, 0.75, 0.75, 3.35
 
 
 def feder(name, feld, mat):
-    """Beachflag „Feder“: Stange links (x = 0), oben im Bogen zur Spitze; Vorderseite = +y (Schrift von dort lesbar)."""
+    """Beachflag „Feder“: Stange links (x = 0), oben im Bogen zur Spitze; von beiden Seiten lesbar."""
     n = Netz()
     bogen = lambda z: BREIT * max(0.0, (z - KNICK) / (HOEHE - KNICK)) ** 2.2
     n.rohr([(0, 0, -0.1), (0, 0, KNICK)] + [(bogen(z), 0, z) for z in (3.6, 3.8, 4.0, 4.2, HOEHE)], 0.018, 0.008, STANGE())
@@ -268,14 +274,8 @@ def feder(name, feld, mat):
         # unten schräg abgeschnitten
         z += max(0.0, 0.28 * s * (1 - t * 6))
         return (x0 + (BREIT - x0) * s, 0.05 * math.sin(s * 3.4 + t * 5) * s, z)
-    # Spiegelung: von +y aus liegt die Stange rechts. Schrift richtig herum: u läuft von x = BREIT nach 0.
-    n.tuch(punkt, (feld, True) if feld else None, mat, 3, 12)
-    if feld:     # Aufdruck gerade halten, auch wo die Stange sich biegt
-        for k, p in enumerate(n.f):
-            if n.mats[n.m[k]] is mat:
-                x, y, w, h = FELD[feld]
-                n.uv[k] = [((x + 2 + (w - 4) * (1 - n.v[i][0] / BREIT)) / W, (y + 2 + (h - 4) * (n.v[i][2] - UNTEN) / (HOEHE - UNTEN)) / H)
-                           for i in p]
+    # Aufdruck gerade halten, auch wo die Stange sich biegt
+    n.tuch(punkt, feld, mat, 3, 12, lambda p: (p[0] / BREIT, (p[2] - UNTEN) / (HOEHE - UNTEN)))
     return n.fertig(name)
 
 
@@ -292,11 +292,11 @@ def tropfen(name, mat):
 
 
 def hiss(name, feld, hoch, breite, laenge, mat):
-    """Fahne am weißen Mast, leicht wehend; Vorderseite = -y."""
+    """Fahne am weißen Mast, leicht wehend; von beiden Seiten lesbar."""
     n = Netz()
     n.rohr([(0, 0, -0.2), (0, 0, hoch)], 0.04, 0.03, MAST())
     n.tuch(lambda s, t: (0.04 + breite * s * 0.95, 0.09 * math.sin(s * 5.5 + t * 1.2) * s ** 0.5, hoch - 0.1 - laenge * (1 - t) - 0.12 * s * s),
-           (feld, False), mat, 8, 3)
+           feld, mat, 8, 3)
     return n.fertig(name)
 
 
@@ -339,11 +339,64 @@ def verbot(name, mat=None):
     return n.fertig(name)
 
 
+WEG_H = 1776       # Bildhöhe: oben fünf Rückseiten (750 Zeilen, 2 leer), darunter bilder/wegweiser.jpg (1024)
+
+
+def wegweiser_bild():
+    """Baut bilder/wegweiser_beidseitig.jpg: Von hinten zeigt der Pfeil zur anderen Seite, die Schrift soll aber lesbar bleiben.
+    Darum je Schild: Brett mit weißem Rand gespiegelt, gespiegelte Schrift entfernt, Schrift richtig herum hineingesetzt."""
+    import numpy as np
+    ordner = os.path.join(os.environ["WAKEPORT_ROOT"], "tools", "strand", "bilder")
+    im = bpy.data.images.load(os.path.join(ordner, "wegweiser.jpg"))
+    a = np.array(im.pixels[:], dtype=np.float32).reshape(1024, 1024, 4)[::-1].copy()
+    bpy.data.images.remove(im)
+    v, u = np.mgrid[0:150, 0:1024].astype(np.float32)
+    v, u = (v + 0.5) / 150, (u + 0.5) / 1024
+    neu = np.ones((WEG_H, 1024, 4), np.float32)
+    neu[752:] = a
+    # Zeile: Spitze links, Schrift im Bild von..bis, auf der Rückseite von..bis
+    for zeile, (links, a0, a1, b0, b1) in enumerate(((True, 0.195, 0.968, 0.045, 0.818), (False, 0.045, 0.930, 0.105, 0.960),
+                                                    (False, 0.055, 0.905, 0.105, 0.955), (True, 0.105, 0.935, 0.055, 0.885),
+                                                    (True, 0.085, 0.955, 0.035, 0.890))):
+        q = a[150 * zeile:150 * (zeile + 1)]
+        brett = q[:, ::-1].copy()
+        hell = lambda x: x[..., :3].mean(axis=2)
+        # Innenfläche ohne weißen Rand (gespiegelt: Spitze auf der anderen Seite)
+        spitze = u if not links else 1 - u
+        innen = (v > 0.1) & (v < 0.9) & (spitze > 0.05 + 0.22 * abs(v - 0.5)) & (spitze < 0.965)
+        holz = np.median(hell(brett)[innen])
+        schrift = innen & (hell(brett) > holz + 0.08)
+        for _ in range(3):                                    # Rand der Buchstaben mitnehmen
+            schrift = innen & (schrift | np.roll(schrift, 1, 0) | np.roll(schrift, -1, 0) | np.roll(schrift, 1, 1) | np.roll(schrift, -1, 1))
+        for y in range(150):
+            gut = np.flatnonzero(innen[y] & ~schrift[y])
+            weg = np.flatnonzero(schrift[y])
+            if len(gut) and len(weg):
+                brett[y, weg] = brett[y, gut[(weg * 7) % len(gut)]]
+        # Schrift samt Holz drumherum hineinsetzen, am Rand weich
+        quelle = a0 + (u - b0) / (b1 - b0) * (a1 - a0)
+        spalte = np.clip(quelle * 1024, 0, 1023).astype(int)
+        teil = np.take_along_axis(q, spalte[..., None].repeat(4, 2), axis=1)
+        sq = quelle if links else 1 - quelle                  # innerhalb des Bretts auch in der Vorlage
+        rand = np.minimum.reduce([u - b0 + 0.01, b1 + 0.01 - u, (v - 0.1) * 0.15, (0.9 - v) * 0.15,
+                                  spitze - 0.04 - 0.22 * abs(v - 0.5), sq - 0.04 - 0.22 * abs(v - 0.5)])
+        k = np.clip(rand / 0.01, 0, 1)[..., None]
+        neu[150 * zeile:150 * (zeile + 1)] = brett * (1 - k) + teil * k
+    neu[750:752] = neu[749]
+    neu[..., 3] = 1
+    aus = bpy.data.images.new("weg", 1024, WEG_H)
+    aus.pixels.foreach_set(neu[::-1].ravel())
+    aus.filepath_raw = os.path.join(ordner, "wegweiser_beidseitig.jpg")
+    aus.file_format = "JPEG"
+    aus.save(quality=88)
+    bpy.data.images.remove(aus)
+
+
 def wegweiser(name, mat=None):
     """Rundholz mit fünf Pfeilen nach dem Foto des Nutzers (Dezember 2026); Schrift vorne = +y (zum Shop, Blick zum See: Terminals
-    zeigen nach rechts). bilder/wegweiser.jpg: fünf entzerrte Schilder (je 150 Zeilen von oben), Pfostenholz (150), graues Holz (124)."""
+    zeigen nach rechts), hinten dieselbe Schrift, auch lesbar. bilder/wegweiser_beidseitig.jpg (aus wegweiser_bild): fünf Rückseiten, dann fünf entzerrte Schilder (je 150 Zeilen von oben), Pfostenholz (150), graues Holz (124)."""
     n = Netz()
-    f = foto("Schild_Wegweiser", "wegweiser.jpg")
+    f = foto("Schild_Wegweiser", "wegweiser_beidseitig.jpg")
     hoch, dick, r0, r1, top = 0.22, 0.016, 0.085, 0.078, 3.6
     teile, takt = 12, 1.58                                   # Pfostenholz wiederholt sich gespiegelt alle 1,58 m
 
@@ -375,11 +428,13 @@ def wegweiser(name, mat=None):
         vorn = [lage @ Vector((-(a - l / 2), 2 * dick, (b - 0.5) * hoch)) for a, b in p]
         hint = [lage @ Vector((-(a - l / 2), 0, (b - 0.5) * hoch)) for a, b in p]
         n.flaeche(vorn, f, uv)
-        n.flaeche(hint[::-1], f, [((0.05 * zeile + 0.8 * a / l), 0.008 + 0.1 * b) for a, b in p][::-1])
+        # Rückseite: eigene Zeile oben im Bild (Umrechnung unten), Schrift läuft von hinten gesehen von links nach rechts
+        n.flaeche(hint[::-1], f, [(0.004 + 0.992 * (1 - a / l), (WEG_H - (150 * (zeile + 1) - 3 - 144 * b)) / 1024) for a, b in p][::-1])
         for i in range(5):
             j = (i + 1) % 5
             lang = (hint[j] - hint[i]).length
             n.flaeche([vorn[j], vorn[i], hint[i], hint[j]], f, [(0.1 + lang * 0.7, 0.05), (0.1, 0.05), (0.1, 0.03), (0.1 + lang * 0.7, 0.03)])
+    n.uv = [[(u, v * 1024 / WEG_H) for u, v in q] for q in n.uv]       # Vorlage liegt unten im höheren Bild
     me = n.fertig(name)
     for p in list(me.polygons)[:(len(hoehen) - 1) * teile]:
         p.use_smooth = True
@@ -434,3 +489,5 @@ def bauen(u_links, u_rechts):
 
 if "--" in sys.argv and sys.argv[sys.argv.index("--") + 1:][:1] == ["atlas"]:
     atlas(sys.argv[-1])
+elif "--" in sys.argv and sys.argv[sys.argv.index("--") + 1:][:1] == ["wegweiser"]:
+    wegweiser_bild()

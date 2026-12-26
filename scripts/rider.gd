@@ -12,6 +12,7 @@ extends Node3D
 signal crashed(reason: String)
 signal trick_landed(trick_name: String, points: int)
 signal bumped                    # kleines "Ups": über eine Boje oder einen Steg gerumpelt
+signal wall_bumped(strength: float)   # gegen ein Feature gefahren und abgefangen (0..1)
 signal rope_lost(reason: String) # Handle verloren (kein Sturz): ausgleiten, absinken, schwimmen
 signal grabbed                   # nach dem Schwimmen die Handle wieder gegriffen
 signal sank                      # zu langsam geworden und abgesoffen: wie ein Wasserstart
@@ -53,6 +54,16 @@ var sink_level := 0.0            # 0 = gleitet, 1 = abgesoffen
 var _sink_vis := 0.0
 
 const UPS_TIME := 0.45
+## Gegen ein Feature gefahren: bis zu diesem Tempo in die Wand hinein (m/s, Anteil senkrecht zur
+## getroffenen Seite) fängt man sich ab, darüber Sturz. Flach streifend geht also auch volle Fahrt.
+static var BUMP_SAVE_SPEED := 2.5
+static var BUMP_BOUNCE := 0.3         # so viel vom Tempo in die Wand federt zurück
+static var BUMP_LOSS := 0.15          # Tempoverlust entlang der Wand beim Abfangen
+static var BUMP_WOBBLE := 0.7         # s Wackeln/Ausgleichen nach dem Abfangen
+const BUMP_MIN := 0.3                 # darunter (m/s in die Wand) nur entlangschrammen, kein Wackler/Sound
+var _bump := 0.0                      # Restzeit des Wacklers
+var _bump_amt := 0.0                  # Stärke 0..1
+var _bump_side := 0.0                 # +1: Wand rechts (lehnt nach links weg), −1: Wand links
 var _ups := 0.0                  # Restzeit des "Ups"-Wacklers
 static var AIR_KNEES := 1.5           # Sprung: am höchsten Punkt so tief in den Knien, zur Landung wieder gestreckt
 static var LAND_TIME := 0.4           # Landung abfedern: so lange in die Knie und wieder hoch
@@ -101,10 +112,15 @@ static var POP_LOAD := 2.8
 static var POP_ROPE := 0.8           # Ollie: Anteil aus dem Seilzug (der steigt mit dem Tempo) – klein, damit der Ollie kaum mit dem Tempo wächst
 static var POP_SCALE := 0.93         # Sprunghöhe insgesamt (Ollie): Verhältnis Tempo/Höhe
 static var POP_ON_RAMP := 0.35       # Absprung an der Rampe: Anteil des schwächeren Schubs
-static var KICK_REF := 0.31          # Bezugs-Steigung kurz vor der Kante: steiler wirft überproportional mehr
-static var POP_ON_KICK := 0.7        # Anteil der Sprungkraft, der auf dem Kicker zum Wurf dazukommt
-static var KICK_MAX_VY := 8.0        # m/s Obergrenze beim Absprung von der Kante
-static var RAMP_LAUNCH := 0.85       # Abwurf von der Rampenkante (Anteil der Steiggeschwindigkeit)
+# Schrägen (Kicker, Wedge, Safety, Bump): ohne Sprung wirft die Kante proportional – Tempo × Steigung × RAMP_LAUNCH.
+# Die Steigung wird über LIP_SPAN (ca. Brettlänge) vor der Kante gemittelt: kurze steile Safetys werfen so nicht übermäßig.
+# Mit Sprung auf der Schräge addieren sich die Höhen: Wurfhöhe (anteilig, wie weit oben man abspringt) + POP_ON_KICK × Sprunghöhe.
+static var LIP_SPAN := 2.0           # m: über diese Länge vor der Kante wird die Steigung gemittelt
+static var POP_ON_KICK := 1.0        # Anteil der Sprunghöhe (Ollie mit Ladung + Tempo), der auf der Schräge zur Wurfhöhe dazukommt
+static var KICK_MAX_VY := 8.0        # m/s Obergrenze des Wurfs von der Kante (ohne Sprung)
+static var RAMP_LAUNCH := 1.1        # Abwurf von der Kante = Tempo × Steigung × RAMP_LAUNCH
+static var LIFT_TOL := 1.5           # m/s: so viel schneller als die Fläche steigen, dann hebt man ab (Kante, Ende einer Schräge)
+static var KICK_POP_SPEED := 8.33    # m/s (30 km/h): darüber wächst der Sprunganteil auf der Schräge mit dem Tempo
 # Raley: wer beim Absprung viel Seilzug hat (hart gegen den Zug angeschnitten), schwingt mit gestrecktem
 # Körper um den Griff nach hinten oben – Brett höher als der Kopf, Brust zum Wasser. Weniger Zug = Ollie.
 static var RALEY_TENSION := 3358.0   # N Mindest-Seilzug beim Absprung (Marke RALEY in der Seilzug-Anzeige)
@@ -158,8 +174,9 @@ const POSE_BONES := ["pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "h
 	"clavicle_l", "upperarm_l", "lowerarm_l", "clavicle_r", "upperarm_r", "lowerarm_r"]
 static var _pose_cache := {}
 static var PRESS_BONUS := 100.0
-static var CATCH_GLIDE := 5.0         # m/s seitlich in die Slide-Linie gleiten
-static var CATCH_RISE := 3.0          # m/s nach oben auf die Oberkante gleiten
+static var CATCH_SMOOTH := 0.2        # s: Fang: die Figur gleitet mindestens so lange sichtbar auf den Slider (größer = weicher; sonst so lange wie der Fall bis zur Oberkante) – der Slide läuft schon
+static var CATCH_GLIDE := 5.0         # m/s höchstens seitlich in die Slide-Linie gleiten
+static var CATCH_RISE := 3.0          # m/s höchstens nach oben auf die Oberkante gleiten
 # Rail to Rail: auf dem Slider beim Laden ←/→ = seitlich abspringen (Hop) statt umspringen
 static var HOP_SPEED := 1.2           # m/s seitlich, wenn auf der Seite kein Nachbar-Slider steht
 static var HOP_MAX := 3.5             # m/s höchstens (Hop-Hilfe zielt auf die Linie des Nachbarn)
@@ -295,6 +312,12 @@ var _jump_block := false        # Sprungtaste startete gerade die Anlage -> zäh
 var test_pitch := 0.0           # Test: ↑/↓ in der Luft bzw. auf dem Slider halten (auch mit Autopilot)
 var _pitch_in := 0.0            # ↑ = +1 (Frontroll / Nosepress / schwimmen), ↓ = -1
 var _catch_part: FeaturePart     # gleitet gerade in diese Slider-Fangzone
+var _cv_off0 := Vector3.ZERO    # Hineingleiten (nur optisch): seitlicher Abstand der Figur zur Linie beim Fang
+var _cv_v := Vector3.ZERO       # Hineingleiten: Seitwärtstempo beim Fang
+var _cv_dy0 := 0.0              # Hineingleiten: Höhe über (+) / unter (-) der Oberkante beim Fang
+var _cv_vy := 0.0               # Hineingleiten: Steig-/Falltempo beim Fang
+var _cv_T := 0.2                # Hineingleiten: Dauer
+var _cv_t := -1.0               # Hineingleiten: so lange schon (-1 = keins)
 var _hop_side := 0.0            # Rail to Rail: beim Laden gewählte Seite (+1 rechts, -1 links in Fahrtrichtung)
 var _hop_from: FeaturePart      # seitlich von diesem Slider abgesprungen (seine Fangzone zählt in diesem Flug nicht)
 var _hop_dir := Vector3.ZERO    # Rail to Rail: Richtung des Hops (Welt, waagrecht) – der Fahrer lehnt sich dorthin
@@ -576,8 +599,13 @@ func reset() -> void:
 	swimming = false
 	_crash_t = 0.0
 	_getup = 1.0
-	if _skid_spray:
-		_skid_spray.emitting = false
+	# Neustart: Gischt und Wasserwand vom letzten Versuch sofort weg (nicht erst ausklingen lassen)
+	for p: CPUParticles3D in [_spray, _spray_main, _dspray, _land_spray, _skid_spray]:
+		if p:
+			p.restart()
+			p.emitting = false
+	if _sheet:
+		_sheet.clear()
 	if _ragdoll:
 		_ragdoll.stop()
 	# Neustart: keine Haltung, kein Sprung und keine Bewegung vom letzten Versuch übernehmen
@@ -593,6 +621,7 @@ func reset() -> void:
 	_jump_start = ""
 	_yank_kind = ""
 	_ups = 0.0
+	_bump = 0.0
 	_lean_roll = 0.0
 	_lean_pitch = 0.0
 	_crouch = 0.0
@@ -605,10 +634,11 @@ func reset() -> void:
 	_swim_heading = Vector2.ZERO
 	_prev_on_feature = false
 	last_exit_drift = false
-	_slide_part = null
+	_drop_slide()
 	_on_slider = false
 	_catch_part = null
 	_hop_side = 0.0
+	_cv_t = -1.0
 	_hop_from = null
 	_hop_dir = Vector3.ZERO
 	_hop_landed = false
@@ -862,7 +892,7 @@ func horizontal_speed() -> float:
 
 
 func visual_position() -> Vector3:
-	return _prev_pos.lerp(pos, Engine.get_physics_interpolation_fraction())
+	return _prev_pos.lerp(pos, Engine.get_physics_interpolation_fraction()) + _catch_offset()
 
 
 ## Brett ist ein Twin-Tip: liefert target oder target+180°, je nachdem was näher liegt.
@@ -895,6 +925,8 @@ func _board_surface() -> float:
 
 func step(delta: float) -> void:
 	_clock += delta
+	if _cv_t >= 0.0:
+		_cv_t = _cv_t + delta if _cv_t < _cv_T else -1.0
 	_prev_pos = pos
 	_prev_yaw = yaw
 	_read_input(delta)
@@ -1030,11 +1062,28 @@ func _update_free_handle(delta: float) -> void:
 	_free_handle = Vector3(h.x, water.height_at(h.x, h.z) + 0.05, h.z)
 
 
+## Nach dem Sturz zur Ruhe gekommen, ab jetzt kann man schwimmen (der Operator legt dann sein Ziel fest).
+func settled() -> bool:
+	return mode == Mode.CRASHED and _crash_t >= SETTLE_TIME
+
+
+## Wohin geschwommen wird: solange der Operator die Handle noch bringt, gleich zu der Stelle, wo sie
+## liegen wird (wie in _update_free_handle neben der Seillinie) – nicht hinter der wandernden Handle her
+## (sie fährt erst mit dem bremsenden Carrier weiter und kommt dann zurück: man schwamm hin und her).
+func _handle_goal() -> Vector3:
+	if cable.state != CableSystem.State.FETCH:
+		return _free_handle
+	var side_x := (cable.transform.affine_inverse() * pos).x
+	var p := cable.transform * Vector3(Lake.PULLEY_RADIUS + (1.2 if side_x >= 0.0 else -1.2), 0.0, cable.fetch_z)
+	return Vector3(p.x, _free_handle.y, p.z)
+
+
 ## Schwimmweg zur Handle planen (um Features herum).
 func _plan_swim() -> Array[Vector2]:
+	var goal := _handle_goal()
 	if features:
-		return features.swim_path(pos, _free_handle, SWIM_MARGIN)
-	var out: Array[Vector2] = [Vector2(_free_handle.x, _free_handle.z)]
+		return features.swim_path(pos, goal, SWIM_MARGIN)
+	var out: Array[Vector2] = [Vector2(goal.x, goal.z)]
 	return out
 
 
@@ -1067,9 +1116,12 @@ func _swim(delta: float) -> void:
 			_swim_blend = 0.0
 		_ragdoll.stop()                    # aus der Rückenlage in die Schwimmlage
 	if not autopilot and Input.is_action_just_pressed("release"):
-		# Strg (Handy: DRIFT): sofort weiter – direkt unter das Seil (dort steht kein Feature), Handle ist sofort da
+		# Strg (Handy: DRIFT): sofort weiter – direkt unter das Seil, Handle ist sofort da; steht dort
+		# ein Feature unter dem Seil, davor oder dahinter
 		var l := cable.transform.affine_inverse() * pos
 		l.x = 0.0
+		if features:
+			l.z = features.cable_free_z(cable, l.z, cable.turn_b_z, cable.turn_a_z)
 		pos = cable.transform * l
 		pos.y = water.height_at(pos.x, pos.z)
 		# Carrier steht schon fast eine Seillänge voraus: das Seil spannt gleich nach dem Anfahren
@@ -1102,7 +1154,8 @@ func _swim(delta: float) -> void:
 		_swim_path.pop_front()
 	# Wie ein Mensch: nicht Ecke für Ecke anschwimmen, sondern einen Punkt ein Stück voraus auf
 	# dem Weg anpeilen und die Schwimmrichtung nur allmählich drehen -> runde Bögen um Features
-	var goal := Vector2(_free_handle.x, _free_handle.z)
+	var g3 := _handle_goal()
+	var goal := Vector2(g3.x, g3.z)
 	var carrot := _swim_carrot(here, goal)
 	var to2 := carrot - here
 	var d := here.distance_to(goal) if _swim_path.size() <= 1 else to2.length()
@@ -1110,8 +1163,13 @@ func _swim(delta: float) -> void:
 	if _swim_heading == Vector2.ZERO:
 		_swim_heading = want_dir
 	else:
+		# nah am Ziel enger drehen: mit SWIM_TURN allein ist der Wendekreis (ca. 1,3 m) größer als die
+		# Greif-Entfernung – man umkreiste die Handle, statt sie zu greifen
+		var turn := SWIM_TURN
+		if _swim_path.size() <= 1:
+			turn = maxf(turn, 1.5 * SWIM_SPEED / maxf(d, 0.4))
 		var ang := _swim_heading.angle_to(want_dir)
-		_swim_heading = _swim_heading.rotated(clampf(ang, -SWIM_TURN * delta, SWIM_TURN * delta)).normalized()
+		_swim_heading = _swim_heading.rotated(clampf(ang, -turn * delta, turn * delta)).normalized()
 	if d > 0.3:
 		yaw = lerp_angle(yaw, atan2(-_swim_heading.x, -_swim_heading.y), clampf(delta * 2.0, 0.0, 1.0))
 	# Leertaste halten (Handy: Bildschirm halten) = schwimmen, ↑ geht auch
@@ -1600,11 +1658,16 @@ func _step_water(delta: float, rope: Vector3) -> void:
 		yaw = lerp_angle(yaw, target, (1.0 - speed / 2.5) * 2.0 * delta)
 
 	var old_y := pos.y
+	var old_pos := pos
 	pos.x += vel.x * delta
 	pos.z += vel.z * delta
 	if _obstacle_height(pos.x, pos.z, true) > old_y + 0.15:
-		crash(tr("Gegen den Steg!") if _in_dock(pos.x, pos.z) else tr("Gegen %s gefahren!") % _part_name(pos.x, pos.z))
-		return
+		if _in_dock(pos.x, pos.z):
+			crash(tr("Gegen den Steg!"))
+			return
+		if not _wall_save(old_pos):
+			crash(tr("Gegen %s gefahren!") % _part_name(pos.x, pos.z))
+			return
 
 	# Höhe folgt der Oberfläche – fällt sie schneller weg als die Schwerkraft zieht
 	# (Kicker-Kante, Wellenkamm), hebt der Fahrer ab.
@@ -1612,16 +1675,18 @@ func _step_water(delta: float, rope: Vector3) -> void:
 	var ay := -GRAVITY + rope.y / MASS
 	var y_ball := old_y + vel.y * delta + 0.5 * ay * delta * delta
 	# Abheben: Kante/Kamm wirft hoch, oder man rutscht über das Ende eines Features hinaus
-	if y_ball > surf + 0.03 and (vel.y > 0.8 or surf < old_y - 0.2):
+	# Abheben, wenn man deutlich schneller steigt als die Fläche unter einem (LIFT_TOL) – nicht über einen festen
+	# Abstand je Physik-Schritt: der hing von der Bildrate ab, und seitlich auf die runde Pipe kam man nie los
+	var surf_vy := (surf - old_y) / delta
+	if y_ball > surf + 0.005 and ((vel.y > 0.8 and vel.y - surf_vy > LIFT_TOL) or surf < old_y - 0.2):
 		pos.y = y_ball
 		vel.y += ay * delta
 		var lip := _lip_slope(delta)
 		if lip > 0.05:
-			# Absprung von der Kante: Steiggeschwindigkeit aus dem Winkel an der Kante – je steiler,
-			# desto höher und überproportional aggressiver (Kicker L wirft deutlich mehr als S)
+			# über die Kante: die Schräge wirft proportional zu ihrer (gemittelten) Steigung und dem Tempo
 			vel.y = _kick_vy(lip)
 		elif vel.y > 0.0:
-			vel.y *= RAMP_LAUNCH          # Rampe wirft etwas flacher ab
+			vel.y *= 0.85                 # Rampe wirft etwas flacher ab
 		_enter_air()
 	else:
 		# begrenzt, damit Kanten in der Oberfläche keine Katapult-Sprünge erzeugen
@@ -1767,6 +1832,12 @@ func _finish_slide() -> void:
 			" (Transfer)" if _slide_hop else "", _xfer_chain])
 	elif _slide_part:
 		_log("Slide-Ende %s %.2f s – zu kurz für Punkte (zählt in der Kette %d)" % [_slide_part.display_name, _slide_time, _xfer_chain])
+	_drop_slide()
+
+
+## Slide verwerfen, ohne ihn zu werten (Sturz, Neustart) – sonst wurde er nach dem Weiterfahren
+## nachträglich gewertet, mit Aufschlag-Sound und Jubel vom letzten Versuch.
+func _drop_slide() -> void:
 	_slide_seq.clear()
 	_bs_time = 0.0
 	_slide_dist = 0.0
@@ -1910,12 +1981,15 @@ func _pop() -> void:
 		# Raley: Höhe aus dem Seilzug über der Schwelle, dazu das Tempo (auf den vollen Sprung obendrauf)
 		lift = minf(lift + RALEY_ROPE * (tension_smooth - RALEY_TENSION) / 1000.0
 			+ RALEY_PER_SPEED * horizontal_speed(), RALEY_MAX_VY)
-	# Auf dem Kicker: Höhe = Kicker-Steigung (mit Tempo) + Sprungkraft. Wer an der Kante
-	# abspringt, bekommt den Wurf der Rampe und den Ollie zusammen – je steiler, desto mehr.
-	var kick := _kick_vy(_slope_here())
-	if kick > 0.0:
-		# nie schwächer als ein Ollie: auf flacher Steigung (Pyramid-Auffahrt) fehlt sonst der Pop
-		vel.y = minf(maxf(kick + POP_ON_KICK * lift, lift), KICK_MAX_VY)
+	# Auf der Schräge (Kicker, Wedge, Safety, Bump): Höhen addieren – Wurfhöhe der Kante, anteilig wie weit
+	# oben man abspringt (stufenlos: ganz vorne kaum, an der Kante voll), plus die Sprunghöhe (Ladung + Tempo)
+	var lip := _ramp_lip() if _slope_here() > 0.05 else []
+	if not lip.is_empty():
+		var kick := _kick_vy(float(lip[1]))
+		var part_up := clampf(pos.y / maxf(float(lip[0]), 0.1), 0.0, 1.0)
+		var jump := POP_ON_KICK * lift * maxf(1.0, horizontal_speed() / KICK_POP_SPEED)
+		# nie schwächer als ein Ollie
+		vel.y = maxf(sqrt(part_up * kick * kick + jump * jump), lift)
 	else:
 		var up := maxf(vel.y, 0.0)
 		vel.y = maxf(up, lift) + POP_ON_RAMP * minf(up, lift)
@@ -2133,21 +2207,47 @@ func _lip_slope(delta: float) -> float:
 		return 0.0
 	var dir := v.normalized()
 	var p := pos - v * delta              # Stelle vor diesem Schritt (noch auf der Kante)
-	var a := p - dir * 0.1
-	var b := p - dir * 0.4
-	var h0 := _obstacle_height(a.x, a.z)
-	var h1 := _obstacle_height(b.x, b.z)
-	if h0 < 0.2 or h1 < -0.5:
+	var h0 := _obstacle_height(p.x - dir.x * 0.05, p.z - dir.z * 0.05)
+	if h0 < 0.2:
 		return 0.0
-	return (h0 - h1) / 0.3
+	return _mean_slope(p - dir * 0.05, dir, h0)
 
 
-## Wurf einer Rampe (Steiggeschwindigkeit) aus ihrer Steigung und dem Tempo: steiler wirft
-## überproportional mehr. 0 = keine Rampe.
+## Steigung über LIP_SPAN (ca. Brettlänge) bis zur Stelle edge mit Höhe h0, rückwärts gegen dir; Wasser zählt als 0.
+func _mean_slope(edge: Vector3, dir: Vector3, h0: float) -> float:
+	var b := edge - dir * LIP_SPAN
+	var h1 := maxf(_obstacle_height(b.x, b.z), 0.0)
+	return maxf((h0 - h1) / LIP_SPAN, 0.0)
+
+
+## Kante der Schräge, auf der man gerade hochfährt: [Höhe, gemittelte Steigung davor]; [] wenn keine.
+## Sucht in Fahrtrichtung, solange es weiter ansteigt (Kicker-Kante, Ende einer Safety, Bump-Oberseite).
+func _ramp_lip() -> Array:
+	var v := Vector3(vel.x, 0.0, vel.z)
+	if v.length() < 1.0 or features == null:
+		return []
+	var dir := v.normalized()
+	var p := pos
+	var h := _obstacle_height(p.x, p.z)
+	var k := 0.0
+	while k < 10.0:
+		var q := p + dir * 0.1
+		var hq := _obstacle_height(q.x, q.z)
+		if hq <= h + 0.002:
+			break
+		p = q
+		h = hq
+		k += 0.1
+	if h < 0.2:
+		return []
+	return [h, _mean_slope(p, dir, h)]
+
+
+## Wurf einer Kante (Steiggeschwindigkeit) aus ihrer (gemittelten) Steigung und dem Tempo – proportional. 0 = keine.
 func _kick_vy(slope: float) -> float:
 	if slope <= 0.05:
 		return 0.0
-	return clampf(horizontal_speed() * slope * RAMP_LAUNCH * (slope / KICK_REF), 0.0, KICK_MAX_VY)
+	return clampf(horizontal_speed() * slope * RAMP_LAUNCH, 0.0, KICK_MAX_VY)
 
 
 ## Steigung der Rampe unter dem Brett in Fahrtrichtung (0 = keine/flach/abwärts).
@@ -2192,34 +2292,56 @@ func _slider_landing_time(ay: float) -> float:
 	return -1.0
 
 
-## Hineingleiten aufs Rail. true = dieses Bild erledigt (gleitet noch oder ist gelandet).
-func _catch_glide(delta: float) -> bool:
+## Fangzone: sobald man hineinfällt, beginnt der Slide sofort (Physik steht auf der Slide-Linie: Sound, Punkte,
+## Press, Umspringen, Absprung/Hop gehen gleich). Nur die Figur gleitet noch sichtbar hinein (_catch_offset):
+## seitlich eine weiche Kurve aus dem eigenen Seitwärtstempo, in der Höhe aus dem Fall bzw. von unten hoch –
+## so lange wie der Fall bis zur Oberkante, mindestens CATCH_SMOOTH. true = gefangen (dieses Bild erledigt).
+func _catch_glide(_delta: float) -> bool:
 	if features == null or not assist_lock:
 		return false
-	if _catch_part == null:
-		if vel.y > 0.5:                 # im Steigflug noch nicht fangen
-			return false
-		var hit := features.catch_at(pos, _hop_from)
-		if hit.is_empty():
-			return false
-		_catch_part = hit[0]
-		_log("Fangzone %s%s" % [_catch_part.display_name, " (Auffahrt)" if _catch_part.on_ramp(pos) else ""])
-	var target := _catch_part.catch_target(pos)
-	if target == Vector3.INF:
-		# aus der Zone heraus (z. B. Ende des Rails überflogen): normal weiterfliegen
-		_catch_part = null
+	if vel.y > 0.5:                     # im Steigflug noch nicht fangen
 		return false
-	# seitlich zur Linie gleiten, Höhe sanft angleichen; entlang des Rails fliegt man weiter
-	var side := Vector3(target.x - pos.x, 0.0, target.z - pos.z)
-	var step := CATCH_GLIDE * delta
-	pos += side.limit_length(step)
-	vel.y = maxf(vel.y, 0.0) if pos.y < target.y else vel.y
-	pos.y = move_toward(pos.y, target.y, CATCH_RISE * delta) if pos.y < target.y else pos.y
-	if side.length() <= step + 0.01 and pos.y <= target.y + 0.02:
-		pos.y = target.y
-		_catch_part = null
-		_land(target.y)
+	var hit := features.catch_at(pos, _hop_from)
+	if hit.is_empty():
+		return false
+	var part: FeaturePart = hit[0]
+	var t0: Vector3 = hit[1]
+	_log("Fangzone %s%s" % [part.display_name, " (Auffahrt)" if part.on_ramp(pos) else ""])
+	var ax := part.lock_axis()
+	var lat := Vector3(vel.x, 0.0, vel.z)
+	lat -= ax * lat.dot(ax)
+	_cv_off0 = Vector3(pos.x - t0.x, 0.0, pos.z - t0.z)
+	_cv_v = lat
+	_cv_dy0 = pos.y - t0.y
+	_cv_vy = vel.y if _cv_dy0 > 0.0 else maxf(vel.y, 0.0)
+	var t_fall := 0.0
+	if _cv_dy0 > 0.0:
+		t_fall = (vel.y + sqrt(vel.y * vel.y + 2.0 * GRAVITY * _cv_dy0)) / GRAVITY
+	else:
+		t_fall = absf(_cv_dy0) * 1.5 / maxf(CATCH_RISE, 0.1)
+	_cv_T = maxf(maxf(t_fall, CATCH_SMOOTH), _cv_off0.length() * 1.5 / maxf(CATCH_GLIDE, 0.1))
+	_cv_t = 0.0
+	vel.x -= lat.x                      # die Seitwärtsbewegung übernimmt jetzt die Figur (optisch)
+	vel.z -= lat.z
+	pos = t0
+	_prev_pos = pos                     # kein Sprung in der Interpolation: den Weg zeigt _catch_offset
+	_land(t0.y)
 	return true
+
+
+## Optischer Versatz der Figur beim Hineingleiten (Welt), läuft zur Slide-Linie aus.
+func _catch_offset() -> Vector3:
+	if _cv_t < 0.0:
+		return Vector3.ZERO
+	var t := _cv_t - (1.0 - Engine.get_physics_interpolation_fraction()) / float(Engine.physics_ticks_per_second)
+	var s := clampf(t / _cv_T, 0.0, 1.0)
+	if s >= 1.0:
+		return Vector3.ZERO
+	var h0 := 2.0 * s * s * s - 3.0 * s * s + 1.0
+	var h1 := (s * s * s - 2.0 * s * s + s) * _cv_T
+	var o := _cv_off0 * h0 + _cv_v * h1
+	o.y = _cv_dy0 * h0 + _cv_vy * h1
+	return o
 
 
 func _land(surf: float) -> void:
@@ -2348,6 +2470,7 @@ func crash(reason: String) -> void:
 	mode = Mode.CRASHED
 	_crash_t = 0.0
 	_combo = 0
+	_drop_slide()
 	_swim_path.clear()
 	_swim_heading = Vector2.ZERO
 	_replan_t = 0.0
@@ -2363,13 +2486,25 @@ func crash(reason: String) -> void:
 	crashed.emit(reason)
 
 
+const CRASH_DRAG := 1.5          # nach dem Sturz: Tempo nimmt mit exp(−CRASH_DRAG·t) ab
+
+
+## Wo der Fahrer nach dem Sturz zur Ruhe kommt (Restweg = Tempo / CRASH_DRAG) – dort holt der
+## Operator ihn ab, nicht an der Stelle, an der er gerade noch treibt. Beim Schwimmen die eigene Lage
+## (sonst läge das Ziel immer vor dem Schwimmer).
+func rest_pos() -> Vector3:
+	if mode != Mode.CRASHED or swimming:
+		return pos
+	return pos + Vector3(vel.x, 0.0, vel.z) / CRASH_DRAG
+
+
 func _step_crashed(delta: float) -> void:
 	_crash_t += delta
 	_swim(delta)
 	_crash_spray()
 	if mode != Mode.CRASHED:
 		return
-	var k := exp(-1.5 * delta)
+	var k := exp(-CRASH_DRAG * delta)
 	vel.x *= k
 	vel.z *= k
 	vel.y = 0.0
@@ -2404,7 +2539,7 @@ func _check_bounds() -> void:
 
 func _process(delta: float) -> void:
 	var frac := Engine.get_physics_interpolation_fraction()
-	var vpos := _prev_pos.lerp(pos, frac)
+	var vpos := _prev_pos.lerp(pos, frac) + _catch_offset()   # Fang: Figur gleitet noch sichtbar auf den Slider
 	position = vpos
 	basis = Basis(Vector3.UP, lerp_angle(_prev_yaw, yaw, frac))
 
@@ -2485,6 +2620,17 @@ func _process(delta: float) -> void:
 		var w := sin(PI * clampf(1.0 - _ups / UPS_TIME, 0.0, 1.0))
 		target_crouch = maxf(target_crouch, 0.38 * w)
 		target_pitch += 0.3 * w
+	# Gegen ein Feature gefahren und abgefangen: Stoß wirft einen von der Wand weg, dann abklingendes
+	# Gegenpendeln; kurz tief in die Knie und nach vorne geruckt (die Arme gleichen aus, _pose_arms)
+	if _bump > 0.0:
+		_bump -= delta
+		if mode != Mode.WATER:
+			_bump = 0.0
+		var t := clampf(1.0 - _bump / maxf(BUMP_WOBBLE, 0.01), 0.0, 1.0)
+		var wob := sin(TAU * 1.5 * t) * (1.0 - t)
+		target_roll += 0.8 * _bump_amt * wob * _bump_side
+		target_pitch += 0.3 * _bump_amt * sin(PI * minf(t * 2.5, 1.0))
+		target_crouch = maxf(target_crouch, (0.25 + 0.3 * _bump_amt) * sin(PI * minf(t * 1.8, 1.0)))
 	if _absorb > 0.0:
 		_absorb -= delta
 		if mode == Mode.AIR or mode == Mode.CRASHED:
@@ -2760,6 +2906,35 @@ func _update_spray(speed: float) -> void:
 	if edge_axis.dot(travel) < 0.0:
 		edge_axis = -edge_axis
 	_sheet.feed(main_at, mx, w, w > 0.02, get_process_delta_time(), edge_axis)
+
+
+## Auf dem Wasser gegen ein Feature gefahren: langsam genug in die Wand hinein (BUMP_SAVE_SPEED) =
+## abgefangen – zurück vor die Wand, der Anteil in die Wand federt ein wenig zurück, entlang der Wand
+## rutscht man mit etwas weniger Tempo weiter; dazu Wackler und Stoß-Geräusch. false = Sturz.
+func _wall_save(from: Vector3) -> bool:
+	if features == null or _obstacle_height(from.x, from.z, true) > from.y + 0.15:
+		return false                       # stand schon vorher im Feature: kein Abfangen
+	var n := features.wall_normal(Vector2(from.x, from.z), Vector2(pos.x, pos.z), from.y)
+	if n == Vector2.ZERO:
+		return false
+	var vh := Vector2(vel.x, vel.z)
+	var into := -vh.dot(n)
+	if into > BUMP_SAVE_SPEED:
+		return false
+	pos.x = from.x
+	pos.z = from.z
+	var along := vh + n * maxf(into, 0.0)
+	vh = along * (1.0 - BUMP_LOSS) + n * maxf(into, 0.0) * BUMP_BOUNCE
+	vel.x = vh.x
+	vel.z = vh.y
+	if into > BUMP_MIN:
+		var k := clampf(into / maxf(BUMP_SAVE_SPEED, 0.01), 0.0, 1.0)
+		if _bump <= 0.0 or k > _bump_amt * (_bump / BUMP_WOBBLE):
+			_bump = BUMP_WOBBLE
+			_bump_amt = k
+			_bump_side = signf(-Vector3(n.x, 0.0, n.y).dot(right()))   # Wand rechts: Normale zeigt nach links
+			wall_bumped.emit(k)
+	return true
 
 
 ## Über eine Boje oder einen Steg gerumpelt: kein Sturz, nur ein kleiner Wackler und etwas Tempo weg.
@@ -3696,6 +3871,12 @@ func _pose_arms(handle_pos: Vector3, bar_axis: Vector3) -> Vector3:
 		var own := side if j == 0 else -side
 		var d: Vector3 = (ends[j] - _spine_at(ends[j], pelvis, mid_sh)).rotated(Vector3.UP, clampf(turn, -1.0, 1.0))
 		want[j] = (1.0 - smoothstep(0.02, 0.16, d.dot(chest))) * (1.0 - smoothstep(-0.14, 0.0, d.dot(own))) * _hpass_on
+	# Anprall abgefangen: die Hand auf der Wandseite geht zum Ausgleich zur Seite hoch
+	var balance := 0.0
+	if _bump > 0.0:
+		balance = _bump_amt * sin(PI * minf((1.0 - _bump / maxf(BUMP_WOBBLE, 0.01)) * 1.4, 1.0))
+		var bj := 1 if _bump_side > 0.0 else 0
+		want[bj] = maxf(want[bj], balance)
 	if want.x > 0.5 and want.y > 0.5:             # nie beide los: die näher am Griff hält
 		if want.x < want.y: want.x = 0.0
 		else: want.y = 0.0
@@ -3714,7 +3895,7 @@ func _pose_arms(handle_pos: Vector3, bar_axis: Vector3) -> Vector3:
 		var dir := handle_pos - at
 		var f: float = _hpass_free[j]
 		if f > 0.001:
-			var away := sh + out * 0.45 + Vector3.DOWN * 0.4 + chest * 0.15
+			var away := sh + out * lerpf(0.45, 0.6, balance) + Vector3.DOWN * lerpf(0.4, 0.05, balance) + chest * 0.15
 			at = at.lerp(away, f)
 			dir = dir.lerp(chest, f)
 			pole = pole.lerp(sh + Vector3.DOWN * 0.5 - chest * 0.2 + out * 0.2, f)

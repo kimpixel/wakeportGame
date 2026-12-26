@@ -128,6 +128,9 @@ func _ready() -> void:
 		_buzz(int(lerpf(40.0, 250.0, k))))
 	rider.body_hit.connect(func(k: float) -> void:
 		_hit(_hits, _thud, k))
+	# gegen ein Feature gefahren und abgefangen: Brett stößt gegen hartes Plastik
+	rider.wall_bumped.connect(func(k: float) -> void:
+		_hit(_hits, _thud, 0.4 + 0.6 * k))
 	rider.crashed.connect(func(_r: String) -> void:
 		var gen := _gen
 		get_tree().create_timer(NEG_DELAY, false).timeout.connect(func() -> void:
@@ -148,6 +151,11 @@ func stop_all() -> void:
 	_body.stop()
 	for v in _voices:
 		v.stop()
+	if _timeout_player:
+		_timeout_player.stop()             # Signal „Zeit um“ der letzten Runde
+	for p in get_tree().get_nodes_in_group("sfx_oneshot"):
+		p.queue_free()                     # Platscher (splash_at) der letzten Runde
+	Music.duck_until = 0.0
 	_water.volume_db = -80.0
 	_grind.volume_db = -80.0
 	_prev_mode = Rider.Mode.WATER
@@ -297,6 +305,7 @@ func splash_at(pos: Vector3, pitch := 1.4) -> void:
 	p.stream = _splash
 	p.pitch_scale = pitch * randf_range(0.9, 1.1)
 	p.unit_size = 8.0
+	p.add_to_group("sfx_oneshot")
 	add_child(p)
 	p.global_position = pos
 	p.play()

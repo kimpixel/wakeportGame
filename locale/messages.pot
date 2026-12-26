@@ -64,7 +64,7 @@ msgid "Ein Haubentaucher ist direkt unter dir durchgetaucht."
 msgstr ""
 
 #: scripts/achievements.gd:19
-#: scripts/main.gd:405
+#: scripts/main.gd:413
 msgid "Schwanenliebe"
 msgstr ""
 
@@ -104,15 +104,15 @@ msgstr ""
 msgid "Aus der Luft ins Becken des 6-Stair Pools gestürzt. Platsch!"
 msgstr ""
 
-#: scripts/beach_walk.gd:395
+#: scripts/beach_walk.gd:390
 msgid "Pfeile: laufen     Finger ziehen: umsehen     Menü oben links: zurück zur Startseite"
 msgstr ""
 
-#: scripts/beach_walk.gd:397
+#: scripts/beach_walk.gd:392
 msgid "Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite"
 msgstr ""
 
-#: scripts/beach_walk.gd:490
+#: scripts/beach_walk.gd:485
 msgid "Weiter geht es hier noch nicht."
 msgstr ""
 
@@ -337,9 +337,9 @@ msgid "als %s"
 msgstr ""
 
 #: scripts/challenge.gd:919
-#: scripts/main.gd:1451
-#: scripts/main.gd:1456
-#: scripts/main.gd:1457
+#: scripts/main.gd:1463
+#: scripts/main.gd:1468
+#: scripts/main.gd:1469
 msgid "Rangliste: %s"
 msgstr ""
 
@@ -395,13 +395,13 @@ msgid "Bestwert %s"
 msgstr ""
 
 #: scripts/challenge.gd:111
-#: scripts/main.gd:1595
+#: scripts/main.gd:1621
 msgid "VERSUCH"
 msgstr ""
 
 #: scripts/challenge.gd:129
 #: scripts/hud.gd:263
-#: scripts/main.gd:1595
+#: scripts/main.gd:1621
 msgid "ZEIT"
 msgstr ""
 
@@ -493,8 +493,8 @@ msgid ""
 "Leertaste halten + loslassen   Absprung (Ollie; voll aufgeladen mit Seilzug über der Marke RALEY und ohne Feature voraus: Invert = Raley – Höhe aus Seilzug + Tempo)\n"
 "Start mit Countdown 3 – 2 – 1 – GO (Runde 7:30)     R  zurück zum Steg (−2:00, dann Countdown), in den Spielmodi: neuer Versuch     + / -  Anlagentempo\n"
 "Nach Sturz:  Leertaste halten = zur Handle schwimmen     Strg = sofort weiter (−1:00)     R = Steg (−2:00)\n"
-"C  Kamera     Maus: umsehen (Klick fängt Maus), Rad: Zoom     Esc  Pause     O  Einstellungen\n"
-"Z  Szenario würfeln     P  Autopilot     M  Ton aus/an     G  Seil-Abreißen an/aus (aus: keine Rangliste)     H  Hilfe ein/aus     F11  Vollbild     F3  Hitboxen + Drift-Winkel (Debug)     F4  Parameter (Debug, nur lokal)\n"
+"C  Kamera     Maus: umsehen (Klick fängt Maus), Rad: Zoom     Esc  Pause     P  Pause ohne Menü     O  Einstellungen\n"
+"Z  Szenario würfeln     I  Autopilot     M  Ton aus/an     G  Seil-Abreißen an/aus (aus: keine Rangliste)     H  Hilfe ein/aus     F11  Vollbild     F3  Hitboxen + Drift-Winkel (Debug)     F4  Parameter (Debug, nur lokal)\n"
 "Tab  Startseite (Terminal, Feature-Setup, Einstellungen)     Menüs: Tab / Pfeile wählen, Leertaste drücken, Enter Start, Esc zurück\n"
 "Gamepad: Stick/Steuerkreuz lenken, Kreuz oder R2 (analog) Sprung, Kreis Drift, L1/R1 in der Luft: schnelle 180, rechter Stick umsehen (R3 halten + ↕: Zoom = Kamera-Abstand, R3 tippen: Zoom zurück), Touchpad Steg, Share Szenario würfeln, PS Pause, Options Einstellungen"
 msgstr ""
@@ -624,188 +624,188 @@ msgstr ""
 msgid "Diesen Namen bitte nicht"
 msgstr ""
 
-#: scripts/main.gd:318
+#: scripts/main.gd:326
 msgid "Abgesoffen!"
 msgstr ""
 
-#: scripts/main.gd:402
+#: scripts/main.gd:410
 msgid "Was ein Frechdachs!"
 msgstr ""
 
-#: scripts/main.gd:410
+#: scripts/main.gd:418
 msgid "Badegast nass gespritzt!"
 msgstr ""
 
-#: scripts/main.gd:414
+#: scripts/main.gd:422
 msgid "Zugvogel!"
 msgstr ""
 
-#: scripts/main.gd:429
+#: scripts/main.gd:437
 msgid "Hecht erwischt!"
 msgstr ""
 
-#: scripts/main.gd:435
+#: scripts/main.gd:443
 msgid "SUP nass gespritzt!"
 msgstr ""
 
-#: scripts/main.gd:438
+#: scripts/main.gd:446
 msgid "Igitt – Insekt verschluckt!"
 msgstr ""
 
-#: scripts/main.gd:444
+#: scripts/main.gd:452
 msgid "Arschbombe!"
 msgstr ""
 
-#: scripts/main.gd:447
+#: scripts/main.gd:455
 msgid "Steg-Landung!"
 msgstr ""
 
-#: scripts/main.gd:1060
+#: scripts/main.gd:1069
 msgid "Seil reißt ab: an"
 msgstr ""
 
-#: scripts/main.gd:1060
+#: scripts/main.gd:1069
 msgid "Seil reißt ab: aus – keine Rangliste"
 msgstr ""
 
-#: scripts/main.gd:1175
+#: scripts/main.gd:1184
 msgid "Setup: %s"
 msgstr ""
 
-#: scripts/main.gd:1390
+#: scripts/main.gd:1402
 msgid "Strafzeit −%d:%02d"
 msgstr ""
 
-#: scripts/main.gd:1404
+#: scripts/main.gd:1416
 msgid "Zeit um!  %d Punkte"
 msgstr ""
 
-#: scripts/main.gd:1413
-#: scripts/main.gd:1450
+#: scripts/main.gd:1425
+#: scripts/main.gd:1462
 msgid "Letzte Runde: %d Punkte"
 msgstr ""
 
-#: scripts/main.gd:1443
+#: scripts/main.gd:1455
 msgid "Rangliste …"
 msgstr ""
 
-#: scripts/main.gd:1449
+#: scripts/main.gd:1461
 msgid "Platz %d von %d"
 msgstr ""
 
-#: scripts/main.gd:1451
-#: scripts/main.gd:1454
+#: scripts/main.gd:1463
+#: scripts/main.gd:1466
 msgid "Dein Bestwert: %s"
 msgstr ""
 
-#: scripts/main.gd:1452
+#: scripts/main.gd:1464
 msgid "PLATZ %d von %d"
 msgstr ""
 
-#: scripts/main.gd:1593
+#: scripts/main.gd:1619
 msgid "FREI"
 msgstr ""
 
-#: scripts/main.gd:1599
+#: scripts/main.gd:1625
 msgid ""
 "Fahrer %d km/h   ·   Anlage %s: %s (Tempo %d km/h)\n"
 "Wenden %d   ·   Kamera: %s%s"
 msgstr ""
 
-#: scripts/main.gd:1629
+#: scripts/main.gd:1655
 msgid "STURZ  –  der Operator bringt dir die Handle"
 msgstr ""
 
-#: scripts/main.gd:1630
+#: scripts/main.gd:1656
 msgid "STURZ  –  die Handle liegt bereit"
 msgstr ""
 
-#: scripts/main.gd:1632
+#: scripts/main.gd:1658
 msgid "ca. %d s"
 msgstr ""
 
-#: scripts/main.gd:1634
+#: scripts/main.gd:1660
 msgid "SCHWIMMEN halten"
 msgstr ""
 
-#: scripts/main.gd:1634
-#: scripts/main.gd:1638
+#: scripts/main.gd:1660
+#: scripts/main.gd:1664
 msgid "Zur Handle schwimmen"
 msgstr ""
 
-#: scripts/main.gd:1635
+#: scripts/main.gd:1661
 #: scripts/ui/touch_pad.gd:242
 msgid "SKIP"
 msgstr ""
 
-#: scripts/main.gd:1635
-#: scripts/main.gd:1639
+#: scripts/main.gd:1661
+#: scripts/main.gd:1665
 msgid "Sofort weiterfahren"
 msgstr ""
 
-#: scripts/main.gd:1635
-#: scripts/main.gd:1636
-#: scripts/main.gd:1639
-#: scripts/main.gd:1640
+#: scripts/main.gd:1661
+#: scripts/main.gd:1662
+#: scripts/main.gd:1665
+#: scripts/main.gd:1666
 msgid "keine Strafzeit"
 msgstr ""
 
-#: scripts/main.gd:1636
-#: scripts/main.gd:1640
+#: scripts/main.gd:1662
+#: scripts/main.gd:1666
 msgid "Zurück zum Steg"
 msgstr ""
 
-#: scripts/main.gd:1638
+#: scripts/main.gd:1664
 msgid "LEERTASTE halten"
 msgstr ""
 
-#: scripts/main.gd:1639
+#: scripts/main.gd:1665
 msgid "STRG"
 msgstr ""
 
-#: scripts/main.gd:1651
+#: scripts/main.gd:1677
 msgid ""
 "Neigungssensor nicht verfügbar –\n"
 "Bewegungssensoren im Browser erlauben"
 msgstr ""
 
-#: scripts/main.gd:1656
+#: scripts/main.gd:1682
 msgid "SPRUNG-START  %d %%"
 msgstr ""
 
-#: scripts/main.gd:1725
+#: scripts/main.gd:1751
 msgid "Hitboxen an"
 msgstr ""
 
-#: scripts/main.gd:1725
+#: scripts/main.gd:1751
 msgid "Hitboxen aus"
 msgstr ""
 
-#: scripts/main.gd:1768
+#: scripts/main.gd:1794
 msgid "Wende um die Boje"
 msgstr ""
 
-#: scripts/main.gd:1768
+#: scripts/main.gd:1794
 msgid "Saubere Wende"
 msgstr ""
 
-#: scripts/main.gd:1928
+#: scripts/main.gd:1955
 msgid "Ins Boot gefahren!"
 msgstr ""
 
-#: scripts/main.gd:1929
+#: scripts/main.gd:1956
 msgid "Boot crash!"
 msgstr ""
 
-#: scripts/main.gd:116
+#: scripts/main.gd:118
 msgid "Terminal 1"
 msgstr ""
 
-#: scripts/main.gd:116
+#: scripts/main.gd:118
 msgid "Terminal 2"
 msgstr ""
 
-#: scripts/main.gd:1595
+#: scripts/main.gd:1621
 msgid "MODUS"
 msgstr ""
 
@@ -858,68 +858,68 @@ msgstr ""
 msgid "Großer Busch"
 msgstr ""
 
-#: scripts/rider.gd:911
+#: scripts/rider.gd:943
 msgid "Seil aus der Hand gerissen!"
 msgstr ""
 
-#: scripts/rider.gd:1495
+#: scripts/rider.gd:1553
 msgid "Quer abgefahren – Brett gerade stellen oder driften!"
 msgstr ""
 
-#: scripts/rider.gd:1530
+#: scripts/rider.gd:1588
 msgid "Treppe nur im Drift!"
 msgstr ""
 
-#: scripts/rider.gd:1556
+#: scripts/rider.gd:1614
 msgid "Drift-Press zu quer gedriftet!"
 msgstr ""
 
-#: scripts/rider.gd:1606
+#: scripts/rider.gd:1666
 msgid "Gegen den Steg!"
 msgstr ""
 
-#: scripts/rider.gd:1606
-#: scripts/rider.gd:2121
+#: scripts/rider.gd:1669
+#: scripts/rider.gd:2195
 msgid "Gegen %s gefahren!"
 msgstr ""
 
-#: scripts/rider.gd:1885
+#: scripts/rider.gd:1956
 msgid "das Hindernis"
 msgstr ""
 
-#: scripts/rider.gd:2233
+#: scripts/rider.gd:2355
 msgid "Verkantet gelandet!"
 msgstr ""
 
-#: scripts/rider.gd:2237
+#: scripts/rider.gd:2359
 msgid "Auf dem Ball gelandet!"
 msgstr ""
 
-#: scripts/rider.gd:2240
+#: scripts/rider.gd:2362
 msgid "Zu harte Landung!"
 msgstr ""
 
-#: scripts/rider.gd:2243
+#: scripts/rider.gd:2365
 msgid "Überschlag nicht geschafft!"
 msgstr ""
 
-#: scripts/rider.gd:2246
+#: scripts/rider.gd:2368
 msgid "Backroll nicht geschafft!"
 msgstr ""
 
-#: scripts/rider.gd:2397
+#: scripts/rider.gd:2532
 msgid "Ab ans Ufer!"
 msgstr ""
 
-#: scripts/rider.gd:2400
+#: scripts/rider.gd:2535
 msgid "Gegen den Mast!"
 msgstr ""
 
-#: scripts/rider.gd:2785
+#: scripts/rider.gd:2960
 msgid "%s – Drift-Winkel %d°  (erlaubt bis %d°)"
 msgstr ""
 
-#: scripts/rider.gd:2787
+#: scripts/rider.gd:2962
 msgid "DRIFT – Kante gelöst, Brett rutscht quer (%.1f m/s)"
 msgstr ""
 
@@ -2398,32 +2398,33 @@ msgstr ""
 msgid "Wird gespeichert …"
 msgstr ""
 
-#: scripts/ui/pause_menu.gd:47
+#: scripts/ui/pause_menu.gd:32
+#: scripts/ui/pause_menu.gd:63
 msgid "PAUSE"
 msgstr ""
 
-#: scripts/ui/pause_menu.gd:52
+#: scripts/ui/pause_menu.gd:68
 msgid "Weiter  (Esc)"
 msgstr ""
 
-#: scripts/ui/pause_menu.gd:53
+#: scripts/ui/pause_menu.gd:69
 #: scripts/ui/start_screen.gd:290
 #: scripts/ui/touch_pad.gd:109
 msgid "Einstellungen"
 msgstr ""
 
-#: scripts/ui/pause_menu.gd:54
+#: scripts/ui/pause_menu.gd:70
 #: scripts/ui/touch_pad.gd:109
 msgid "Hilfe ein/aus"
 msgstr ""
 
-#: scripts/ui/pause_menu.gd:55
-#: scripts/ui/pause_menu.gd:79
+#: scripts/ui/pause_menu.gd:71
+#: scripts/ui/pause_menu.gd:95
 #: scripts/ui/start_screen.gd:954
 msgid "Nächster Titel"
 msgstr ""
 
-#: scripts/ui/pause_menu.gd:58
+#: scripts/ui/pause_menu.gd:74
 #: scripts/ui/task_panel.gd:156
 #: scripts/ui/touch_pad.gd:110
 msgid "Startseite"

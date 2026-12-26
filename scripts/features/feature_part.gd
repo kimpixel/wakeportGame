@@ -185,7 +185,10 @@ func catch_target(world: Vector3) -> Vector3:
 		return Vector3.INF
 	if world.y < top - CATCH_DOWN or world.y > top + CATCH_UP:
 		return Vector3.INF
-	return global_transform * Vector3(v0, top, -u)
+	var t := global_transform * Vector3(v0, top, -u)
+	if on_ramp(t):
+		return Vector3.INF            # nur über dem Slider selbst, nicht über Auffahrt/Safety vorne und hinten
+	return t
 
 
 ## Debug (F3): glattes Plastik blau (nur rutschen), Safety/Auffahrt und Kicker orange (fährt man
@@ -263,7 +266,7 @@ func show_catch_zone(on: bool) -> void:
 		var u := lerpf(-hl, hl, float(i) / n)
 		var top := height_local(u, v0)
 		var ring: Array = []
-		if top >= CATCH_MIN_TOP:
+		if top >= CATCH_MIN_TOP and not on_ramp(global_transform * Vector3(v0, top, -u)):
 			for c: Vector2 in [Vector2(-CATCH_SIDE, -CATCH_DOWN), Vector2(CATCH_SIDE, -CATCH_DOWN),
 					Vector2(CATCH_SIDE, CATCH_UP), Vector2(-CATCH_SIDE, CATCH_UP)]:
 				ring.append(Vector3(v0 + c.x, top + c.y, -u))

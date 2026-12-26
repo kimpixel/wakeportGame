@@ -636,6 +636,87 @@ func swim_clear(a: Vector2, b: Vector2) -> bool:
 	return true
 
 
+## Gegen ein Feature gefahren (von from nach to, dort steigt die Fläche sprunghaft an): Richtung aus der
+## Wand heraus (x, z) = Gefälle der Feature-Höhe rund um die Stelle (passt auch zu runden Seiten wie
+## der Pipe), gemessen über der Höhe base des Fahrers. ZERO, wenn sich keine Richtung ergibt.
+func wall_normal(from: Vector2, to: Vector2, base: float) -> Vector2:
+	var g := Vector2.ZERO
+	var c := (from + to) * 0.5
+	for i in 8:
+		var d := Vector2.from_angle(TAU * i / 8.0)
+		g += d * maxf(height_at(c.x + d.x * 0.25, c.y + d.y * 0.25, true) - base, 0.0)
+	if g.length() < 0.05:
+		return Vector2.ZERO
+	return -g.normalized()
+
+
+## Streifen um die Seillinie, der beim Handle-Bringen und beim Skip frei sein muss: die lose Handle
+## liegt 1,2 m neben der Linie (Rider._update_free_handle), der Fahrer beim Skip genau darunter.
+const CABLE_BAND := 1.6
+const CABLE_MARGIN := 1.0       # Abstand vor/hinter einem Feature unter dem Seil
+const CABLE_GAP := 3.0          # kürzere freie Lücken zwischen zwei Features gelten nicht als frei
+const CABLE_SWITCH := 4.0       # Operator wechselt die Seite erst, wenn die andere so viel näher ist
+
+## Manche Setups haben Features direkt unter dem Seil: dorthin bringt der Operator die Handle nicht,
+## und dort setzt der Skip einen nicht ab. Liefert z (lokal zur Anlage) bzw. die nächste freie Stelle
+## davor oder dahinter, innerhalb lo..hi (Wendepunkte). prefer: bisher gewählte Stelle – liegt sie am
+## selben Feature, bleibt sie (sonst wechselt der Operator die Seite, während man nach dem Sturz weitertreibt).
+func cable_free_z(cable: CableSystem, z: float, lo: float, hi: float, prefer := NAN) -> float:
+	var inv := cable.global_transform.affine_inverse()
+	var spans: Array[Vector2] = []
+	for part in parts:
+		var r := _rect(part, CABLE_MARGIN)
+		var pts: Array[Vector2] = []
+		for sx: float in [-1.0, 1.0]:
+			for sy: float in [1.0, -1.0]:
+				var c: Vector2 = r["c"] + r["a"] * sx * float(r["hx"]) + r["s"] * sy * sx * float(r["hy"])
+				var l := inv * Vector3(c.x, 0.0, c.y)
+				pts.append(Vector2(l.x, l.z))
+		# Grundriss (konvex) mit dem Streifen |x| < CABLE_BAND schneiden -> z-Bereich
+		var zmin := INF
+		var zmax := -INF
+		for i in 4:
+			var p := pts[i]
+			var q := pts[(i + 1) % 4]
+			if absf(p.x) < CABLE_BAND:
+				zmin = minf(zmin, p.y)
+				zmax = maxf(zmax, p.y)
+			for bx: float in [-CABLE_BAND, CABLE_BAND]:
+				if (p.x - bx) * (q.x - bx) < 0.0:
+					var y := lerpf(p.y, q.y, (bx - p.x) / (q.x - p.x))
+					zmin = minf(zmin, y)
+					zmax = maxf(zmax, y)
+		if zmin < zmax:
+			spans.append(Vector2(zmin, zmax))
+	if spans.is_empty():
+		return z
+	spans.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+	var merged: Array[Vector2] = [spans[0]]
+	for i in range(1, spans.size()):
+		var last := merged[merged.size() - 1]
+		if spans[i].x <= last.y + CABLE_GAP:
+			merged[merged.size() - 1] = Vector2(last.x, maxf(last.y, spans[i].y))
+		else:
+			merged.append(spans[i])
+	for m in merged:
+		if z > m.x and z < m.y:
+			var before := m.y         # Seil entlang −z: größeres z = näher am Startmast
+			var after := m.x
+			var ok_b := before <= hi
+			var ok_a := after >= lo
+			if not is_nan(prefer):
+				if ok_b and absf(prefer - before) < 0.01 and (not ok_a or before - z < z - after + CABLE_SWITCH):
+					return prefer
+				if ok_a and absf(prefer - after) < 0.01 and (not ok_b or z - after < before - z + CABLE_SWITCH):
+					return prefer
+			if ok_b and (not ok_a or before - z <= z - after):
+				return before
+			if ok_a:
+				return after
+			return z                  # kein Platz (sollte nie vorkommen)
+	return z
+
+
 ## Harte Grenze beim Schwimmen: aus dem Grundriss (plus margin) eines Features herausschieben.
 func push_out(p: Vector3, margin: float) -> Vector3:
 	if pool_zone_at(p.x, p.z):

@@ -26,6 +26,7 @@ func _ready() -> void:
 		_rumble(1.0, 1.0, 0.45)
 		_flash = 0.8)
 	rider.bumped.connect(func() -> void: _rumble(0.5, 0.2, 0.12))
+	rider.wall_bumped.connect(func(k: float) -> void: _rumble(0.5 + 0.4 * k, 0.3 + 0.6 * k, 0.12 + 0.12 * k))
 	rider.dock_yanked.connect(func() -> void: _rumble(0.6, 0.9, 0.3))
 
 
