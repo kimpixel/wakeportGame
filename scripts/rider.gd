@@ -2560,7 +2560,6 @@ func _process(delta: float) -> void:
 			else _lean_roll * (0.35 + 0.45 * _edge_vis) * (1.0 - 0.85 * _release_vis))
 	if _rig:
 		_flex_boots()
-		_step_cloth(delta)
 
 	# Griff, Arme, Seil
 	var anchor := cable.get_anchor_visual()
@@ -2639,6 +2638,8 @@ func _process(delta: float) -> void:
 			if grip != Vector3.INF:
 				handle_pos = handle_pos.lerp(grip, cw)
 				_flex_boots()
+	if _rig:
+		_step_cloth(delta)             # erst nach den Armen: die Ärmel hängen daran
 	Util.place_beam(_handle, handle_pos - bar_axis * 0.2, handle_pos + bar_axis * 0.2)
 	if attached and _rig == null:     # Ersatzarme nur ohne Figur (place_beam macht sichtbar!)
 		var body := _body_pivot.global_transform
@@ -2823,6 +2824,7 @@ func _dress() -> void:
 	_look.pants = pants
 	_look.top = top
 	_look.hide_feet = true           # Füße stecken in den Bindungen
+	_look.sim_rig = null if is_npc else _rig
 	_look.dress(_human)
 
 
@@ -2835,7 +2837,7 @@ func _step_cloth(delta: float) -> void:
 	_cloth_vel = vel
 	_cloth_acc = _cloth_acc.lerp(acc.limit_length(40.0), minf(delta * 6.0, 1.0))
 	var axes := RiderLook.body_axes(_rig.skeleton)
-	_look.update_cloth(-vel, _cloth_acc, axes[0], axes[1])
+	_look.update_cloth(-vel, _cloth_acc, axes[0], axes[1], delta)
 
 
 ## Hängt einen Knoten an einen Knochen; der Knoten ist in Skelett-Achsen der Ruhepose gebaut
@@ -2857,6 +2859,8 @@ func _pose_human() -> void:
 		return
 	_human.rotation = Vector3(0.0, _facing() * PI * 0.5, 0.0)
 	_human.position = Vector3(0.0, 0.06, 0.0)
+	# Schultern locker, außer wenn die Arme über Kopf gehen (Raley, Inverts, Schwimmen)
+	_rig.relax = 0.0 if mode == Mode.CRASHED else (1.0 - clampf(absf(_raley_ang), 0.0, 1.0)) * (1.0 - _invert_w())
 	if mode == Mode.CRASHED:
 		# Schwimmen: aus der letzten Haltung weich in die Bauchlage übergehen
 		if _swim_from.is_empty():

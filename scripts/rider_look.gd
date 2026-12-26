@@ -48,6 +48,8 @@ var vest := 8            # VEST_DESIGNS
 var shorts_color := Color(0.15, 0.35, 0.7)    # nur andere Figuren (Cargohose)
 var pants := 0           # GameSettings.PANTS: 0/1 Boardshorts blau/schwarz, 2 lange Hose, 3 Neopren
 var top := 0             # TOPS (0 = nur Weste)
+var sim_rig: HumanRig    # gesetzt = Stoffsimulation (nur eigener Fahrer, nicht am Handy), sonst die Näherung im Shader
+var _sims: Array[ClothSim] = []
 var _cloth: Array = []   # je Stoff-Material: [ShaderMaterial, Beine?]
 ## TEST neue Haut (KI-Textur, kurze aufgemalte Haare): 1 = neu, 0 = bisher; live im F4-Panel, Reiter „Haut (Test)“
 static var SKIN_NEW := 1.0
@@ -154,6 +156,7 @@ static func _flat_vest(full: Mesh) -> ArrayMesh:
 ## Alles unter n anziehen (nach jeder Änderung erneut aufrufen).
 func dress(n: Node) -> void:
 	_cloth.clear()
+	_sims.clear()
 	_skin_nodes.clear()
 	_dress(n)
 	_apply_skin()
@@ -305,6 +308,10 @@ func _dress_mesh(mi: MeshInstance3D) -> void:
 		for si in mi.mesh.get_surface_count():
 			mi.set_surface_override_material(si, m)
 		_cloth.append([m, cloth["legs"]])
+		if sim_rig and mi.visible and not _phone():
+			var sim := ClothSim.garment(sim_rig, mi, m)
+			if sim:
+				_sims.append(sim)
 		return
 	# Impact-Weste: Design per Shader (Außenseite, Reißverschluss), Futter und Einfassung in Designfarben
 	var design: Dictionary = VEST_DESIGNS[clampi(vest, 0, VEST_DESIGNS.size() - 1)]
@@ -347,13 +354,17 @@ func _dress_mesh(mi: MeshInstance3D) -> void:
 				mi.set_surface_override_material(si, d)
 
 
+static func _phone() -> bool:
+	return OS.has_feature("web_android") or OS.has_feature("web_ios") or OS.has_feature("mobile") or DisplayServer.is_touchscreen_available()
+
+
 func has_cloth() -> bool:
 	return not _cloth.is_empty()
 
 
 ## Je Bild: wind = Luft relativ zur Figur (Welt, m/s), accel = Beschleunigung der Figur (Welt, m/s²),
 ## torso_up / legs_up = Achsen von Rumpf bzw. Oberschenkeln (Welt, Knie -> Hüfte).
-func update_cloth(wind: Vector3, accel: Vector3, torso_up: Vector3, legs_up: Vector3) -> void:
+func update_cloth(wind: Vector3, accel: Vector3, torso_up: Vector3, legs_up: Vector3, delta := 0.0) -> void:
 	if _skin_shown != SKIN_NEW:
 		_apply_skin()
 	var g := (Vector3(0.0, -G, 0.0) - accel) / G
@@ -362,6 +373,9 @@ func update_cloth(wind: Vector3, accel: Vector3, torso_up: Vector3, legs_up: Vec
 		m.set_shader_parameter("wind", wind)
 		m.set_shader_parameter("gravity", g)
 		m.set_shader_parameter("body_up", legs_up if e[1] else torso_up)
+	if delta > 0.0:
+		for s in _sims:
+			s.step_ride(delta, wind, [g + torso_up, g + legs_up])
 
 
 ## Achsen aus dem Skelett (Welt): [Rumpf (Becken -> Hals), Oberschenkel (Knie -> Hüfte)].

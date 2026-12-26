@@ -28,6 +28,7 @@ var _pitch := 0.12
 var _dist := 3.7
 var _dragging := false
 var _idle := AUTO_PAUSE
+var _time := 0.0
 
 
 func _ready() -> void:
@@ -112,17 +113,19 @@ func refresh() -> void:
 	_look.pants = clampi(int(settings.get_v("pants")), 0, GameSettings.PANTS - 1)
 	_look.top = clampi(int(settings.get_v("top")), 0, GameSettings.TOPS - 1)
 	_look.hide_feet = true
+	_look.sim_rig = _rig
 	_look.dress(_human)
 	_pose()
 
 
-## Steht locker in den Bindungen: Knie leicht gebeugt, Arme hängen.
+## Steht locker in den Bindungen: Knie leicht gebeugt, Schultern und Arme wie beim Stehen am Strand (StandPose), mit Leerlauf.
 func _pose() -> void:
 	var skel := _rig.skeleton
 	_rig.begin()
 	var to_skel := skel.global_transform.affine_inverse()
-	var pelvis := _rig.rest_global("pelvis")
-	_rig.set_pelvis(pelvis.origin + Vector3(0.0, -0.09, 0.0), Basis(Vector3.RIGHT, 0.12))
+	StandPose.apply(_rig, _time, 0.3)
+	var pelvis := _rig.global_pose("pelvis")
+	_rig.set_global("pelvis", Transform3D(pelvis.basis, pelvis.origin + Vector3(0.0, -0.05, 0.0)))
 	var bx := _board.transform
 	for side: String in ["l", "r"]:
 		var front := side == "l"
@@ -132,8 +135,6 @@ func _pose() -> void:
 		_rig.leg(side, to_skel * ankle, to_skel * (hip + Vector3(0.15 * s, -0.3, 0.8)))
 		var foot := "foot_" + side
 		_rig.set_end_basis(foot, Basis(Vector3.UP, Wakeboard.foot_yaw(front)) * _rig.rest_global(foot).basis)
-		var sh := _rig.global_pose("upperarm_" + side).origin
-		_rig.arm(side, sh + Vector3(0.1 * s, -0.52, 0.08), sh + Vector3(0.15 * s, -0.25, -0.4))
 	if _board:
 		var xf := skel.global_transform
 		var shin := func(side: String) -> Vector3:
@@ -186,9 +187,12 @@ func _process(delta: float) -> void:
 		if _idle >= AUTO_PAUSE:
 			_yaw += AUTO_SPEED * delta
 	_update_cam()
+	if _rig and _board:
+		_time += delta
+		_pose()
 	if _rig and _look.has_cloth():
 		var axes := RiderLook.body_axes(_rig.skeleton)
-		_look.update_cloth(WIND, Vector3.ZERO, axes[0], axes[1])
+		_look.update_cloth(WIND, Vector3.ZERO, axes[0], axes[1], delta)
 
 
 func _update_cam() -> void:

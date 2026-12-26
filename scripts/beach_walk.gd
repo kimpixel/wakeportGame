@@ -59,6 +59,7 @@ static var _gait_data := {}
 var _cycle := 0.0                    # Stelle im Schrittzyklus 0..1, 0 = linker Fuß ganz vorne
 var _speed := 0.0                    # geglättetes Tempo für die Schritte
 var _t := 0.0
+var _idle_t := 0.0                   # s im Stehen (StandPose)
 var _air := 0.0
 var _log := 0.0
 
@@ -348,6 +349,7 @@ func _build_figure() -> void:
 	_look.vest = clampi(int(s.get_v("vest")), 0, RiderLook.VEST_DESIGNS.size() - 1)
 	_look.pants = clampi(int(s.get_v("pants")), 0, GameSettings.PANTS - 1)
 	_look.top = clampi(int(s.get_v("top")), 0, GameSettings.TOPS - 1)
+	_look.sim_rig = _rig
 	_look.dress(human)
 	var att := BoneAttachment3D.new()
 	att.bone_name = "head"
@@ -670,6 +672,8 @@ static func gait_pose(rig: HumanRig, cycle: float, way: float, run: float, w: fl
 			q = q.slerp((rf[i0][1][bone] as Quaternion).slerp(rf[i1][1][bone], k), run)
 		var origin := pel * hip if bone == "pelvis" else rig.global_pose(bone).origin
 		rig.set_global(bone, Transform3D(Basis(q) * rig.rest_global(bone).basis, origin))
+	for side: String in ["l", "r"]:
+		StandPose.soft_hand(rig, side)
 	rig.blend_from(base, 1.0 - w)
 	return cycle
 
@@ -690,6 +694,18 @@ func _pose(delta: float) -> void:
 	_phase = fposmod(_phase + delta * _speed / BODY * PI / (2.0 * stride), TAU)
 	var air := clampf((_air - 0.12) * 6.0, 0.0, 1.0)
 	_rig.begin()
+	if gait_w > 0.0 or (GAIT_NEW >= 0.5 and _load_gait()):      # Stehen mit Leerlauf; nur im Sprung die Pose darunter
+		StandPose.apply(_rig, _idle_t, 0.0)
+		if air > 0.0:
+			var stand := _rig.snapshot()
+			_rig.begin()
+			_pose_air(1.0)
+			_rig.blend_from(stand, 1.0 - air)
+		if gait_w > 0.0:
+			_apply_gait(delta, gait_w * (1.0 - air), gait_run)
+		_idle_t = _idle_t + delta if _speed < 0.1 else 0.0         # nach dem Anhalten immer mit ruhigem Stehen beginnen
+		_step_look(delta)
+		return
 	var pelvis := _rig.rest_global("pelvis").origin
 	pelvis.y -= 0.025 + walk * lerpf(0.03, 0.07, run) * absf(cos(_phase)) + 0.03 * run
 	pelvis.x += sin(_t * 0.7) * 0.01 * (1.0 - walk)
@@ -711,8 +727,22 @@ func _pose(delta: float) -> void:
 		var swing := walk * lerpf(0.16, 0.3, run) * cos(ph)
 		var hand := sh + Vector3(sx * lerpf(0.1, 0.04, run), lerpf(-0.52, -0.3, run), 0.06 + 0.16 * run + swing)
 		_rig.arm(side, hand, sh + Vector3(sx * 0.2, -0.25, -0.5))
-	if gait_w > 0.0:
-		_apply_gait(delta, gait_w * (1.0 - air), gait_run)
+	_step_look(delta)
+
+
+func _step_look(delta: float) -> void:
 	if _look.has_cloth():
 		var axes := RiderLook.body_axes(_rig.skeleton)
-		_look.update_cloth(-_body.velocity, Vector3.ZERO, axes[0], axes[1])
+		_look.update_cloth(ClothSim.gust(_t) - _body.velocity, Vector3.ZERO, axes[0], axes[1], delta)
+
+
+## Haltung in der Luft: Knie leicht versetzt angezogen, Arme etwas zur Seite.
+func _pose_air(_w: float) -> void:
+	StandPose.apply(_rig, 0.0, 0.0, false)
+	for side: String in ["l", "r"]:
+		var sx := 1.0 if side == "l" else -1.0
+		var foot := _rig.rest_global("foot_" + side).origin
+		foot += Vector3(0.0, 0.22 if side == "l" else 0.1, 0.12 if side == "l" else -0.1)
+		_rig.leg(side, foot, foot + Vector3(0.0, 0.5, 1.0))
+		var sh := _rig.global_pose("upperarm_" + side).origin
+		_rig.arm(side, sh + Vector3(sx * 0.24, -0.42, 0.14), sh + Vector3(sx * 0.4, -0.25, -0.5))

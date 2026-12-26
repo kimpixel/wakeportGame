@@ -9,6 +9,10 @@ extends RefCounted
 var skeleton: Skeleton3D
 var _bones := {}
 var _rest_global := {}       # Knochenname -> Ruhepose im Skelettraum
+## Schultern locker: Schlüsselbeine so weit nach unten (rad). Das Modell ist mit abgespreizten Armen gebaut, die Schultern sitzen
+## dort zu hoch; mit den Armen am Körper oder am Griff sah der Fahrer dadurch steif aus. Nur Optik, die Hände bleiben am Ziel.
+static var SHOULDERS := 0.24
+var relax := 0.0             # Anteil 0..1 (über Kopf greifen = 0)
 
 
 func _init(skel: Skeleton3D) -> void:
@@ -40,6 +44,9 @@ func rest_global(bone_name: String) -> Transform3D:
 
 func begin() -> void:
 	skeleton.reset_bone_poses()
+	if relax > 0.001:
+		for s: float in [1.0, -1.0]:
+			rotate_global("clavicle_" + ("l" if s > 0.0 else "r"), Quaternion(Vector3.BACK, -s * SHOULDERS * relax))
 
 
 ## Momentaufnahme aller Knochen (lokale Pose), z. B. zum Überblenden zweier Haltungen.

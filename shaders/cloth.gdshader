@@ -17,10 +17,43 @@ uniform vec3 gravity = vec3(0.0, -1.0, 0.0);   // wirksame Schwerkraft / g (Welt
 uniform vec3 body_up = vec3(0.0, 1.0, 0.0);    // Achse des Körperteils (Welt): Rumpf bzw. Hüfte über den Knien
 uniform float sag = 0.05;             // m: so weit rutscht loser Stoff bei voller Abweichung von der Ruhe
 uniform float wind_amp = 0.05;        // m: Aufblähen bei vollem Fahrtwind
+// Eigener Fahrer: echte Stoffsimulation (ClothSim) statt der Näherung. CUSTOM0 = Schlauch + Winkel, 0 fest … 1 Saum, gehört zur Simulation
+uniform bool sim = false;
+uniform sampler2D weg : filter_nearest;
+const int COLS = 10;
+const int ROWS = 4;
+
+vec3 punkt(int tube, int c, int r) {
+	return texelFetch(weg, ivec2((c + COLS) % COLS, tube * ROWS + clamp(r, 0, ROWS - 1)), 0).xyz;
+}
+
+vec3 lage(int tube, float a, float y) {
+	float ca = a * float(COLS);
+	float ry = y * float(ROWS - 1);
+	int c = int(floor(ca));
+	int r = int(floor(ry));
+	float u = smoothstep(0.0, 1.0, fract(ca));
+	return mix(mix(punkt(tube, c, r), punkt(tube, c + 1, r), u), mix(punkt(tube, c, r + 1), punkt(tube, c + 1, r + 1), u), fract(ry));
+}
 
 void vertex() {
 	float loose = UV2.x * flutter;
-	if (loose > 0.001) {
+	if (sim && CUSTOM0.z > 0.5) {
+		if (CUSTOM0.y > 0.001) {
+			int tube = int(CUSTOM0.x);
+			float a = (fract(CUSTOM0.x) - 0.01) / 0.98;
+			vec3 o = lage(tube, a, CUSTOM0.y);
+			vec3 da = lage(tube, a + 0.05, CUSTOM0.y) - lage(tube, a - 0.05, CUSTOM0.y);
+			vec3 dy = o - lage(tube, a, max(CUSTOM0.y - 0.15, 0.0));
+			vec3 side = cross(vec3(0.0, 1.0, 0.0), NORMAL);
+			float sl = length(side);
+			if (sl > 0.2) {          // Falten im Licht
+				float um = tube == 0 ? 0.10 : 0.05;
+				NORMAL = normalize(NORMAL - side / sl * clamp(dot(da, NORMAL) / um, -0.7, 0.7) + vec3(0.0, 1.0, 0.0) * clamp(dot(dy, NORMAL) / 0.06, -0.7, 0.7));
+			}
+			VERTEX += o;
+		}
+	} else if (loose > 0.001) {
 		mat3 to_world = mat3(MODEL_MATRIX);
 		vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 		vec3 wn = normalize(to_world * NORMAL);
