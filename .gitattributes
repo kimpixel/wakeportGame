@@ -1,0 +1,2 @@
+# Bash-Skripte immer mit LF (CRLF laeuft in Bash nicht)
+*.sh text eol=lf

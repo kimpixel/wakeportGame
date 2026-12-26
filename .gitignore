@@ -12,3 +12,6 @@ blender/referenz/
 # Blender-Master des Strands (groß, nur lokal)
 blender/master/
 __pycache__/
+# Rohdaten der NPC-Figuren (groß, nur lokal, siehe tools/character/npc/ANLEITUNG.md)
+blender/modelle/npc/
+blender/modelle/fahrer_haut_probe*
