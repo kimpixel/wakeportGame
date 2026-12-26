@@ -7,7 +7,7 @@ extends Node3D
 ##  * Figur: der eigene Fahrer mit seinem Aussehen, Gehen/Rennen per IK
 ## Steuerung: ←↑↓→ / linker Stick laufen (relativ zur Kamera), Leertaste springen, Umschalt/Strg (Handy: RENNEN) rennen,
 ## Maus / rechter Stick / Finger ziehen = umsehen, Mausrad = Abstand. Die Kamera zieht beim Laufen von selbst nach.
-## Test: --strand[=u,w[,GRAD]] (Hauskoordinaten, siehe house(); Blickrichtung 0 = +z an Land, 90 = +x, 180 = zum See)
+## Test: --strand[=u,w[,GRAD[,NEIGUNG[,ABSTAND]]]] (Hauskoordinaten, siehe house(); Blickrichtung 0 = +z an Land, 90 = +x, 180 = zum See)
 ## oder --strand-weg=x,z;x,z;… (Spielkoordinaten ablaufen, Ausgabe WEG), dazu --hold=pitch_front@1-3; Ausgabe STRAND.
 
 const LAYER := 1 << 12
@@ -45,6 +45,8 @@ var _hint_t := 0.0
 var test_path: Array[Vector2] = []   # nur Test (--strand-weg): Spiel-x/z, erster Punkt = Start, dann der Reihe nach hinlaufen
 var _test_t := 0.0
 var test_yaw := NAN                  # nur Test (--strand=u,w,GRAD)
+var test_pitch := -0.16              # nur Test, vierter Wert: Blick nach unten in Grad, fünfter: Abstand
+var test_dist := 4.6
 var _yaw := 0.0                      # Blickrichtung der Kamera
 var _pitch := -0.16
 var _dist := 4.6
@@ -94,15 +96,21 @@ func enter(at := START) -> void:
 	respawn(at)
 	if not is_nan(test_yaw):
 		_yaw = test_yaw
+		_pitch = test_pitch
+		_dist = test_dist
+		_dist_now = test_dist
 		_fig.rotation.y = _yaw
 	if not test_path.is_empty():
 		var p: Vector2 = test_path.pop_front()
 		_body.position = Vector3(p.x, _floor_at(p.x, p.y) + 0.05, p.y)
 	_cam.current = true
+	_set_near_light(true)
 
 
 ## Alles wieder abbauen.
 func leave() -> void:
+	if active:
+		_set_near_light(false)
 	active = false
 	for n in get_children():
 		n.queue_free()
@@ -111,6 +119,17 @@ func leave() -> void:
 	_cam = null
 	_prints = null
 	_track_mat = null
+
+
+## Licht für die Nähe: feine Schatten, Kontaktschatten, Schatten der Leihbretter, Helme und Westen, dazu glatte Kanten (SMAA glättet
+## auch Muster und helle Kanten, an denen MSAA versagt; gibt es im Web-Renderer nicht). Beim Fahren alles wieder aus.
+func _set_near_light(on: bool) -> void:
+	(game.beach as Beach).set_deco_shadows(on)
+	var weather: Weather = game.weather
+	weather.near_light = on
+	weather.apply()
+	if RenderingServer.get_current_rendering_method() != "gl_compatibility":
+		get_viewport().screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA if on else Viewport.SCREEN_SPACE_AA_DISABLED
 
 
 ## Zurück an den Startplatz (Blick auf den Shop).

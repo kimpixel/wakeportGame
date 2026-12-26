@@ -69,11 +69,21 @@ func _stage(build: Callable) -> void:
 const BOARD_RANGE := 60.0
 const BOOT_RANGE := 25.0
 
+var _deco := []                      # ein Teil davon ist nach MeshMerge weg (steckt im gemeinsamen Netz)
+
+## Schatten von Brettern, Helmen und Westen: nur im Strand-Modus, beim Fahren sieht man sie nicht und sie kosten Zeichenaufrufe.
+func set_deco_shadows(on: bool) -> void:
+	_deco = _deco.filter(func(mi: Variant) -> bool: return is_instance_valid(mi))
+	for mi: MeshInstance3D in _deco:
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
 func _deco_board(parent: Node3D, bd: Wakeboard) -> void:
 	parent.add_child(bd)
 	for mi: MeshInstance3D in bd.find_children("*", "MeshInstance3D", true, false):
 		var is_board := mi.get_parent() == bd
 		mi.visibility_range_end = BOARD_RANGE if is_board else BOOT_RANGE
+		_deco.append(mi)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
@@ -167,6 +177,7 @@ func _deco_small(n: Node3D) -> void:
 	add_child(n)
 	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 		mi.visibility_range_end = BOOT_RANGE
+		_deco.append(mi)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 

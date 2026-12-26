@@ -83,36 +83,48 @@ vec3 clipping(vec2 p, vec2 c, vec2 h, float a, float seed) {
 	return vec3(inside, ink(q + h, seed), shade);
 }
 
+// Muster mit weichen Kanten (ein Bildpunkt breit): MSAA glättet nur Netzkanten, harte Schwellen im Shader flimmern und wirken ausgeschnitten.
+float cover(float d, float w) {            // 1 bei d > 0
+	return clamp(d / max(w, 1e-6) + 0.5, 0.0, 1.0);
+}
+float edge(float d) {
+	return cover(d, fwidth(d));
+}
+// Streifen, der sich je 1.0 in t wiederholt (Mitte, halbe Breite); so fein wie ein Bildpunkt = mittlere Deckung
+float stripe(float t, float mid, float half_width) {
+	float w = fwidth(t);
+	return mix(cover(half_width - abs(fract(t - mid + 0.5) - 0.5), w), half_width * 2.0, smoothstep(0.4, 1.0, w));
+}
+vec3 inserts(vec3 col, float dmin) {       // Gewindelöcher
+	float w = fwidth(lp.x) + fwidth(lp.z);
+	col = mix(col, pow(vec3(0.6, 0.6, 0.62), vec3(2.2)), cover(0.0045 - dmin, w));
+	return mix(col, pow(vec3(0.05), vec3(2.2)), cover(0.0026 - dmin, w));
+}
+
 // Oberseite der Bibliotheks-Designs (x quer, z längs, Meter)
 vec3 top_pattern(int style, float x, float z) {
 	float az = abs(z);
 	if (style == 1) {          // Diagonal-Streifen über die Mitte, Spitzen in Akzentfarbe
 		vec3 c = top_a;
-		float d = fract((z * 0.8 + x) * 3.0);
-		if (az < 0.5) {
-			if (d < 0.3) c = top_b;
-			else if (abs(d - 0.36) < 0.025) c = top_c;
-		}
-		if (az > 0.62) c = top_c;
-		return c;
+		float t = (z * 0.8 + x) * 3.0;
+		float mid = edge(0.5 - az);
+		c = mix(c, top_b, stripe(t, 0.15, 0.15) * mid);
+		c = mix(c, top_c, stripe(t, 0.36, 0.025) * mid);
+		return mix(c, top_c, edge(az - 0.62));
 	} else if (style == 2) {   // Farbverlauf längs, Chevrons an den Spitzen
 		vec3 c = mix(top_a, top_b, smoothstep(-half_len, half_len, z));
 		float tip = half_len - az;
-		float chev = fract((tip + abs(x) * 0.7) * 9.0);
-		if (tip < 0.28 && chev < 0.35) c = top_c;
-		return c;
+		return mix(c, top_c, stripe((tip + abs(x) * 0.7) * 9.0, 0.175, 0.175) * edge(0.28 - tip));
 	} else if (style == 3) {   // Höhenlinien (Topo-Karte), Spitzen in Akzentfarbe
 		float f = sin(x * 17.0 + sin(z * 6.5) * 1.6) + sin(z * 10.0 + cos(x * 12.0) * 1.3) + 0.6 * sin((x + z) * 21.0);
-		bool line = abs(fract(f * 2.2) - 0.5) < 0.08;
-		vec3 base = az > 0.6 ? top_c : top_a;
-		return line ? top_b : base;
+		return mix(mix(top_a, top_c, edge(az - 0.6)), top_b, stripe(f * 2.2, 0.5, 0.08));
 	} else {                   // Rasterpunkte, zu den Spitzen größer; Querband in der Mitte
 		vec2 g = vec2(x, z) / 0.028;
 		vec2 f = fract(g) - 0.5;
 		float r = 0.08 + 0.36 * smoothstep(0.12, 0.66, az);
-		vec3 c = length(f) < r ? top_b : top_a;
-		if (az < 0.07) c = top_c;
-		return c;
+		float w = length(fwidth(g)) * 0.7;
+		float dot_cover = mix(cover(r - length(f), w), 3.1416 * r * r, smoothstep(0.4, 1.0, w));
+		return mix(mix(top_a, top_b, dot_cover), top_c, edge(0.07 - az));
 	}
 }
 
@@ -121,30 +133,27 @@ vec3 bottom_pattern(int style, float x, float z) {
 	float az = abs(z);
 	if (style == 1) {          // breites Querband mit zwei Linien
 		vec3 c = bottom_a;
-		if (az < 0.18) c = bottom_b;
-		if (abs(az - 0.23) < 0.015) c = bottom_c;
-		return c;
+		c = mix(c, bottom_b, edge(0.18 - az));
+		return mix(c, bottom_c, edge(0.015 - abs(az - 0.23)));
 	} else if (style == 2) {   // Verlauf längs mit Retro-Sonne in der Mitte
 		vec3 c = mix(bottom_a, bottom_b, smoothstep(-half_len, half_len, z));
 		float r = length(vec2(x, z));
-		if (r < 0.17 && !(z > 0.0 && fract(z * 28.0) < 0.3)) c = bottom_c;
-		return c;
+		return mix(c, bottom_c, edge(0.17 - r) * (1.0 - stripe(z * 28.0, 0.15, 0.15) * step(0.0, z)));
 	} else if (style == 3) {   // drei Zickzack-Bänder quer
 		vec3 c = bottom_a;
 		float zig = abs(fract(x * 6.0) - 0.5) * 0.10;
 		for (int i = -1; i <= 1; i++) {
 			float zc = float(i) * 0.42 + zig - 0.025;
-			if (abs(z - zc) < (i == 0 ? 0.06 : 0.03)) c = (i == 0) ? bottom_b : bottom_c;
+			c = mix(c, i == 0 ? bottom_b : bottom_c, edge((i == 0 ? 0.06 : 0.03) - abs(z - zc)));
 		}
 		return c;
 	} else {                   // Karo an den Spitzen, Linie davor
 		vec3 c = bottom_a;
-		if (az > 0.47) {
-			vec2 k = floor(vec2(x, z) / 0.055);
-			c = mod(k.x + k.y, 2.0) < 1.0 ? bottom_b : bottom_a;
-		}
-		if (abs(az - 0.43) < 0.018) c = bottom_c;
-		return c;
+		vec2 k = vec2(x, z) / 0.11;             // Karo: Streifen quer gegen Streifen längs
+		float sx = stripe(k.x, 0.25, 0.25);
+		float sz = stripe(k.y, 0.25, 0.25);
+		c = mix(c, bottom_b, (sx * sz + (1.0 - sx) * (1.0 - sz)) * edge(az - 0.47));
+		return mix(c, bottom_c, edge(0.018 - abs(az - 0.43)));
 	}
 }
 
@@ -160,10 +169,7 @@ void fragment() {
 			float zk = 0.17 + 0.033 * float(k);
 			dmin = min(dmin, length(vec2(lp.x, abs(lp.z) - zk)));
 		}
-		if (dmin < 0.0045) {
-			col = dmin < 0.0026 ? srgb(vec3(0.05)) : srgb(vec3(0.6, 0.6, 0.62));
-			rough = 0.3;
-		}
+		col = inserts(col, dmin);
 	} else if (part > 0.75 && bottom_style != 0) {
 		// ---------------- Unterseite: Bibliotheks-Design
 		col = bottom_pattern(bottom_style, -lp.x, lp.z);
@@ -216,10 +222,7 @@ void fragment() {
 				float zk = 0.17 + 0.033 * float(k);
 				dmin = min(dmin, length(vec2(lp.x, abs(lp.z) - zk)));
 			}
-			if (dmin < 0.0045) {
-				col = dmin < 0.0026 ? srgb(vec3(0.05)) : srgb(vec3(0.6, 0.6, 0.62));
-				rough = 0.3;
-			}
+			col = inserts(col, dmin);
 		}
 	} else if (part < 0.75) {
 		// ---------------- Kante

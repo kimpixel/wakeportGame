@@ -2223,6 +2223,10 @@ func _parse_args() -> void:
 			_strand_arg = Vector2(sa[0], sa[1]) if sa.size() >= 2 else BeachWalk.START
 			if sa.size() > 2:
 				walk.test_yaw = deg_to_rad(sa[2])
+			if sa.size() > 3:
+				walk.test_pitch = deg_to_rad(sa[3])
+			if sa.size() > 4:
+				walk.test_dist = sa[4]
 		elif arg.begins_with("--strand-weg="):
 			for part in arg.substr(13).split(";"):
 				var wp := part.split_floats(",")

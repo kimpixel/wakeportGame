@@ -115,6 +115,15 @@ var bare := 0.0                   # Laubbäume kahl (Winter)
 
 var sun: DirectionalLight3D
 var shadow_distance := 200.0     # Grafikqualität: 0 = keine Schatten
+## Strand-Modus (BeachWalk): man steht direkt vor den Dingen. Schattenkarte nur auf die Nähe verteilt, dazu Kontaktschatten (SSAO, nur Forward+)
+var near_light := false
+static var NEAR_SHADOW_DIST := 90.0     # m
+static var NEAR_SHADOW_BIAS := 0.6      # Versatz entlang der Normale; größer = Schatten löst sich von den Füßen
+static var NEAR_SUN_SIZE := 0.6         # Grad; macht den Schattenrand mit dem Abstand weicher (echte Sonne 0,53)
+static var NEAR_SUN := 1.15             # Sonne kräftiger, Himmelslicht schwächer: sonst sind Schatten auf dem hellen Sand kaum zu sehen
+static var NEAR_AMBIENT := 0.68
+static var NEAR_AO := 1.6               # Stärke der Kontaktschatten
+static var NEAR_AO_LIGHT := 0.25        # wie weit sie auch in der Sonne wirken
 var shadow_splits := 4           # Grafikqualität: Schatten-Kaskaden (2 = jeder Schattenwerfer halb so oft gezeichnet)
 var env: Environment
 var _sky_mat: ShaderMaterial
@@ -139,6 +148,33 @@ var _http: HTTPRequest
 var _compat := false
 var _live_t := 0.0
 var _anim_t := 0.0
+
+
+## Schatten für die Nähe (Strand-Modus) bzw. die normalen Werte zum Fahren.
+func _apply_near_light() -> void:
+	var on := near_light and shadow_distance > 0.0
+	if on:
+		sun.directional_shadow_max_distance = minf(shadow_distance, NEAR_SHADOW_DIST)
+		sun.directional_shadow_split_1 = 0.07 if shadow_splits == 4 else 0.12
+		sun.directional_shadow_split_2 = 0.2
+		sun.directional_shadow_split_3 = 0.45
+	else:
+		sun.directional_shadow_split_1 = 0.1
+		sun.directional_shadow_split_2 = 0.2
+		sun.directional_shadow_split_3 = 0.5
+	sun.directional_shadow_blend_splits = on
+	sun.shadow_normal_bias = NEAR_SHADOW_BIAS if on else 2.0
+	sun.shadow_bias = 0.03 if on else 0.1
+	sun.light_angular_distance = NEAR_SUN_SIZE if on and not _compat else 0.0
+	if on and sun.shadow_enabled:         # nicht nachts und bei dichten Wolken; der Web-Renderer ist schon kontrastreich
+		sun.light_energy *= 1.0 if _compat else NEAR_SUN
+		_sun_energy = sun.light_energy
+		env.ambient_light_energy *= 0.9 if _compat else NEAR_AMBIENT
+	env.ssao_enabled = on and not _compat
+	env.ssao_radius = 0.35
+	env.ssao_intensity = NEAR_AO
+	env.ssao_power = 1.4
+	env.ssao_light_affect = NEAR_AO_LIGHT
 
 
 func _ready() -> void:
@@ -480,6 +516,7 @@ func apply() -> void:
 	env.ambient_light_sky_contribution = 0.45
 	env.ambient_light_energy = (lerpf(0.12, 1.0, dayf) * (1.0 + 0.3 * cloud + 0.25 * snow)
 		* (0.7 if _compat else 1.0) * (1.0 - (0.35 if _compat else 0.9) * storm))
+	_apply_near_light()
 	_amb_energy = env.ambient_light_energy
 	env.tonemap_exposure = (0.9 if _compat else 1.0) * lerpf(0.9, 1.0, dayf)
 	# Dunst, Regen und Schnee: kürzere Sicht

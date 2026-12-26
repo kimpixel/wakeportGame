@@ -226,6 +226,10 @@ vec4 logo_at(vec2 uv) {
 	return vec4(0.0);
 }
 
+vec3 print_color(vec2 uv) {
+	return stickers ? collage(uv) : design_color(uv);
+}
+
 void fragment() {
 	vec2 uv = vec2(UV.x, 1.0 - UV.y);     // glTF speichert V gespiegelt
 	if (zip) {
@@ -250,7 +254,16 @@ void fragment() {
 		NORMAL_MAP = n * 0.5 + 0.5;
 		NORMAL_MAP_DEPTH = relief;
 
-		vec3 col = stickers ? collage(uv) : design_color(uv);
+		// vier Proben je Bildpunkt: die Muster haben harte Schwellen, die MSAA nicht glättet (im Browser zu teuer)
+		vec3 col = vec3(0.0);
+		if (CURRENT_RENDERER == RENDERER_COMPATIBILITY) {
+			col = print_color(uv);
+		} else {
+			vec2 dx = dFdx(uv);
+			vec2 dy = dFdy(uv);
+			col = 0.25 * (print_color(uv + dx * 0.125 + dy * 0.375) + print_color(uv - dx * 0.125 - dy * 0.375)
+				+ print_color(uv + dx * 0.375 - dy * 0.125) + print_color(uv - dx * 0.375 + dy * 0.125));
+		}
 		// Neopren: feine Körnung und leichte Wolken
 		col *= 0.93 + 0.09 * vnoise(uv * 900.0);
 		col *= 0.97 + 0.06 * vnoise(uv * 22.0);
