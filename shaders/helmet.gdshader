@@ -1,113 +1,109 @@
 shader_type spatial;
-// Helmschale: links gelb, rechts grün (Teilung genau in der Mitte, von vorne nach hinten),
-// auf jeder Seite ein Logo-Feld in der Gegenfarbe mit neutraler Blockgrafik (keine Schrift),
-// Lüftungslöcher oben, ein Belüftungsloch seitlich hinten, Nieten unten.
-// Innenseite und Rand: schwarzes Polster. COLOR.r: 0 außen, 0.5 Rand, 1 innen.
+// Helmschale (assets/characters/helmet.glb, Ursprung = Kopf-Knochen; +X links vom Fahrer, +Y oben, +Z vorne).
+// Designs ohne Textur aus der Lage am Helm gerechnet (Helmet.DESIGNS), darum keine Nähte und überall scharf.
 
-uniform vec3 center = vec3(0.0, 0.07, 0.015);
-uniform vec3 radii = vec3(0.116, 0.125, 0.138);
-// Design (Helmet.DESIGNS): Farbe links/rechts, Muster 0 = in der Mitte geteilt,
-// 1 = einfarbig mit Mittelstreifen, 2 = Streifen quer über die Schale, 3 = Punkte, 4 = matt einfarbig
-uniform vec3 color_left : source_color = vec3(0.86, 0.6, 0.007);
-uniform vec3 color_right : source_color = vec3(0.023, 0.19, 0.012);
-uniform vec3 color_accent : source_color = vec3(0.86, 0.6, 0.007);
+uniform vec3 center = vec3(0.0, 0.055, 0.008);
+uniform vec3 radii = vec3(0.108, 0.127, 0.138);
+// 0 einfarbig, 1 geteilt links/rechts, 2 Rennstreifen, 3 geviertelt mit Motiv (motif), 4 Wellen, 5 Camouflage, 6 Farbkleckse, 7 Höhenlinien
 uniform int pattern = 0;
-uniform float gloss = 0.55;
+uniform vec3 color_a : source_color = vec3(0.05);
+uniform vec3 color_b : source_color = vec3(0.5);
+uniform vec3 color_c : source_color = vec3(0.9);
+uniform vec3 color_d : source_color = vec3(0.9);
+uniform float metal = 0.0;
+uniform sampler2D motif : source_color, filter_linear_mipmap_anisotropic, repeat_disable;     // helm_hecht.svg
+uniform float gloss = 0.42;      // Rauheit
 
 varying vec3 lp;
-varying float part;
 
 void vertex() {
-	lp = VERTEX;
-	part = COLOR.r;
+	lp = VERTEX - center;
 }
 
-vec3 srgb(vec3 c) { return pow(c, vec3(2.2)); }
-
-// Richtung vom Helm-Mittelpunkt, auf die Kugel normiert (für Löcher/Nieten)
-vec3 dir_of(vec3 p) { return normalize((p - center) / radii); }
-
-vec3 dir_from(float az_deg, float polar_deg) {
-	float az = radians(az_deg);
-	float po = radians(polar_deg);
-	return vec3(sin(po) * sin(az), cos(po), sin(po) * cos(az));
+float hash(vec3 p) {             // ohne sin (am Handy sonst grob)
+	p = fract(p * 0.1031);
+	p += dot(p, p.zyx + 31.32);
+	return fract((p.x + p.y) * p.z);
 }
 
-float spot(vec3 d, vec3 target, float size) {
-	return step(cos(size), dot(d, target));
+float noise(vec3 p) {
+	vec3 i = floor(p);
+	vec3 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
+		mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+
+float edge(float d) {            // 1 bei d > 0, Kante genau ein Bildpunkt weich
+	float w = max(fwidth(d), 1e-5);
+	return clamp(d / w + 0.5, 0.0, 1.0);
 }
 
 void fragment() {
-	vec3 yellow = color_left;
-	vec3 green = color_right;
-	vec3 col;
-	float rough = gloss;
-	if (part > 0.25) {
-		col = srgb(vec3(0.06, 0.06, 0.065));     // Polster
-		rough = 0.9;
-	} else {
-		bool left = lp.x > 0.0;
-		vec3 q = lp - center;
-		vec3 dd = dir_of(lp);
-		if (pattern == 0) {
-			col = left ? yellow : green;
-		} else if (pattern == 1) {
-			col = abs(q.x) < 0.018 ? color_accent : yellow;          // Rennstreifen in der Mitte
-		} else if (pattern == 2) {
-			col = fract((q.z + q.y * 0.6) * 9.0) < 0.35 ? color_accent : yellow;
-		} else if (pattern == 3) {
-			vec2 g = fract(vec2(atan(dd.x, dd.z) * 2.2, acos(dd.y) * 4.5)) - 0.5;
-			col = length(g) < 0.22 ? color_accent : yellow;
-		} else {
-			col = yellow;
-		}
-		if (pattern != 0) {
-			green = color_accent;                                  // Logo-Felder in der Akzentfarbe
-			left = true;
-		}
-		// Logo-Feld: gelbe Seite = langes grünes Feld (Schläfe bis Hinterkopf),
-		// grüne Seite = kurzes gelbes Feld vorne
-		vec2 box_c = left ? vec2(0.0, 0.03) : vec2(0.085, 0.0);     // (längs z, Höhe y)
-		vec2 box_h = left ? vec2(0.075, 0.016) : vec2(0.042, 0.014);
-		vec2 b = vec2(q.z, q.y) - box_c;
-		if (abs(q.x) > 0.06 && abs(b.x) < box_h.x && abs(b.y) < box_h.y) {
-			col = left ? green : yellow;
-			// neutrale Blockgrafik: Balkenreihe in der Gegenfarbe
-			vec2 u = (b + box_h) / (2.0 * box_h);
-			float bar = step(0.12, fract(u.x * 9.0)) * step(fract(u.x * 9.0), 0.78);
-			if (u.x > 0.06 && u.x < 0.94 && u.y > 0.22 && u.y < 0.78 && bar > 0.5) {
-				col = left ? srgb(vec3(0.97, 0.92, 0.55)) : green;
+	vec3 col = color_a;
+	float h = lp.y / radii.y;    // Höhe: 0 Schläfe, 1 Scheitel
+	if (pattern == 1) {
+		// links/rechts, dazwischen eine dünne dunkle Linie
+		col = mix(color_b, color_a, edge(lp.x));
+		col = mix(color_c, col, edge(abs(lp.x) - 0.0025));
+	} else if (pattern == 2) {
+		// breiter Streifen neben der Mitte, schmaler daneben
+		col = mix(col, color_b, edge(0.013 - abs(lp.x - 0.012)));
+		col = mix(col, color_c, edge(0.0045 - abs(lp.x + 0.012)));
+	} else if (pattern == 3) {
+		// Viertel über Kreuz, auf beiden Seiten das Motiv (Kopf nach vorne), vorne und hinten der Schriftzug.
+		// Bogenlängen statt gerader Projektion, damit nichts verzerrt.
+		col = mix(color_b, color_a, edge(lp.x) * edge(lp.z) + edge(-lp.x) * edge(-lp.z));
+		vec2 side = vec2(0.5 + lp.z / 0.215, 1.0 - atan(lp.y, abs(lp.x)) * 0.118 / 0.1075);
+		float s = sign(lp.z);
+		bool front = lp.z > 0.0;
+		vec2 txt = vec2(0.5 + atan(lp.x * s, abs(lp.z)) * 0.125 / (front ? 0.150 : 0.180), 0.5 - (lp.y - (front ? 0.032 : -0.012)) / (front ? 0.0375 : 0.045));
+		vec4 a = textureGrad(motif, side * vec2(1.0, 0.6667), dFdx(side) * vec2(1.0, 0.6667), dFdy(side) * vec2(1.0, 0.6667));
+		vec4 b = textureGrad(motif, vec2(txt.x, (2.0 + txt.y) / 3.0), dFdx(txt) * vec2(1.0, 0.3333), dFdy(txt) * vec2(1.0, 0.3333));
+		a.a *= step(0.0, side.x) * step(side.x, 1.0) * step(0.0, side.y) * step(side.y, 0.995);
+		b.a *= step(0.0, txt.x) * step(txt.x, 1.0) * step(0.13, txt.y) * step(txt.y, 0.87);
+		col = mix(col, a.rgb, a.a);
+		col = mix(col, b.rgb, b.a);
+		METALLIC = metal * (1.0 - max(a.a, b.a));
+	} else if (pattern == 4) {
+		// drei Wellen übereinander rund um den Helm
+		float az = atan(lp.x, lp.z);
+		col = mix(col, color_b, edge(0.52 + 0.09 * sin(az * 5.0 + 0.6) + 0.03 * sin(az * 11.0) - h));
+		col = mix(col, color_c, edge(0.27 + 0.08 * sin(az * 6.0 + 2.2) + 0.03 * sin(az * 13.0 + 1.0) - h));
+		col = mix(col, color_d, edge(0.03 + 0.07 * sin(az * 7.0 + 4.0) - h));
+	} else if (pattern == 5) {
+		vec3 q = lp * vec3(30.0, 42.0, 24.0);
+		col = mix(col, color_b, edge(noise(q + 3.0) * 0.75 + noise(q * 2.3) * 0.25 - 0.53));
+		col = mix(col, color_c, edge(noise(q + 19.0) * 0.75 + noise(q * 2.3 + 7.0) * 0.25 - 0.60));
+		col = mix(col, color_d, edge(noise(q + 41.0) * 0.75 + noise(q * 2.3 + 13.0) * 0.25 - 0.66));
+	} else if (pattern == 6) {
+		// Farbkleckse: runde Tropfen in einem 3D-Raster, zwei Größen (Tropfen bleiben fast in ihrer Zelle, darum reichen 8 Nachbarn)
+		float px = max(length(fwidth(lp)), 1e-5);
+		float wob = 0.10 * noise(lp * 75.0);
+		for (int k = 0; k < 2; k++) {
+			float sc = k == 0 ? 17.0 : 42.0;
+			vec3 q = lp * sc + (k == 0 ? 5.3 : 17.7);
+			vec3 c = floor(q - 0.5);
+			for (int i = 0; i < 8; i++) {
+				vec3 g = c + vec3(float(i & 1), float((i >> 1) & 1), float(i >> 2));
+				float r = hash(g + 2.0);
+				if (r < 0.45) {
+					continue;
+				}
+				vec3 o = g + 0.3 + 0.4 * vec3(hash(g + 11.0), hash(g + 23.0), hash(g + 37.0));
+				float s = 0.12 + (r - 0.45) * 0.45 + wob;
+				vec3 ink = hash(g + 51.0) < 0.45 ? color_b : (hash(g + 67.0) < 0.6 ? color_c : color_d);
+				col = mix(col, ink, clamp((s - distance(q, o)) / (px * sc) + 0.5, 0.0, 1.0));
 			}
 		}
-		vec3 d = dir_of(lp);
-		// Lüftungslöcher oben (zwei Reihen, vorne und Mitte)
-		float vent = 0.0;
-		vent = max(vent, spot(d, dir_from(18.0, 28.0), 0.07));
-		vent = max(vent, spot(d, dir_from(-18.0, 28.0), 0.07));
-		vent = max(vent, spot(d, dir_from(35.0, 52.0), 0.06));
-		vent = max(vent, spot(d, dir_from(-35.0, 52.0), 0.06));
-		vent = max(vent, spot(d, dir_from(150.0, 30.0), 0.06));
-		vent = max(vent, spot(d, dir_from(-150.0, 30.0), 0.06));
-		// seitliches Belüftungsloch hinten (mit rötlichem Ring)
-		float side_ring = max(spot(d, dir_from(118.0, 68.0), 0.13), spot(d, dir_from(-118.0, 68.0), 0.13));
-		float side_hole = max(spot(d, dir_from(118.0, 68.0), 0.095), spot(d, dir_from(-118.0, 68.0), 0.095));
-		if (side_ring > 0.5) col = srgb(vec3(0.45, 0.18, 0.1));
-		if (vent > 0.5 || side_hole > 0.5) {
-			col = srgb(vec3(0.05, 0.05, 0.05));
-			rough = 0.9;
-		}
-		// Nieten (silbern) vorne und hinten unten an jeder Seite
-		float rivet = 0.0;
-		rivet = max(rivet, spot(d, dir_from(62.0, 93.0), 0.035));
-		rivet = max(rivet, spot(d, dir_from(-62.0, 93.0), 0.035));
-		rivet = max(rivet, spot(d, dir_from(112.0, 100.0), 0.035));
-		rivet = max(rivet, spot(d, dir_from(-112.0, 100.0), 0.035));
-		if (rivet > 0.5) {
-			col = srgb(vec3(0.72, 0.72, 0.74));
-			rough = 0.25;
-			METALLIC = 0.8;
-		}
+	} else if (pattern == 7) {
+		// Höhenlinien wie auf einer Karte, überall gleich dick (Meter), eine Höhe in der zweiten Farbe
+		float v = (noise(lp * 20.0 + 9.0) * 0.8 + noise(lp * 41.0) * 0.2) * 9.0;
+		float px = max(length(fwidth(lp)), 1e-5);
+		float line = round(v);
+		float d = abs(v - line) / max(length(vec2(dFdx(v), dFdy(v))), 1e-4);      // Bildpunkte bis zur Linie
+		col = mix(col, line == 5.0 ? color_c : color_b, clamp(0.0009 / px - d + 0.5, 0.0, 1.0));
 	}
 	ALBEDO = col;
-	ROUGHNESS = rough;
+	ROUGHNESS = gloss;
 }

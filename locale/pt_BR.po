@@ -2517,23 +2517,23 @@ msgstr "No setup: %s"
 msgid "Gelb / Grün"
 msgstr "Amarelo / Verde"
 
-msgid "Weiß / Schwarz"
-msgstr "Branco / Preto"
+msgid "Rennstreifen"
+msgstr "Faixas de corrida"
 
-msgid "Blau"
-msgstr "Azul"
+msgid "Welle"
+msgstr "Onda"
 
-msgid "Orange"
-msgstr "Laranja"
+msgid "Roter Hecht"
+msgstr "Lúcio vermelho"
 
-msgid "Schwarz glänzend"
-msgstr "Preto brilhante"
+msgid "Höhenlinien"
+msgstr "Curvas de nível"
 
-msgid "Pink / Türkis"
-msgstr "Rosa / Turquesa"
+msgid "Farbkleckse"
+msgstr "Respingos de tinta"
 
-msgid "Oliv"
-msgstr "Oliva"
+msgid "Camouflage"
+msgstr "Camuflagem"
 
 msgid "Schwarz matt"
 msgstr "Preto fosco"
@@ -2558,6 +2558,9 @@ msgstr "Petróleo"
 
 msgid "Raute"
 msgstr "Losangos"
+
+msgid "Orange"
+msgstr "Laranja"
 
 msgid "Weiß"
 msgstr "Branco"

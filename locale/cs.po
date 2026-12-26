@@ -2523,23 +2523,23 @@ msgstr "V setupu: %s"
 msgid "Gelb / Grün"
 msgstr "Žlutá / Zelená"
 
-msgid "Weiß / Schwarz"
-msgstr "Bílá / Černá"
+msgid "Rennstreifen"
+msgstr "Závodní pruhy"
 
-msgid "Blau"
-msgstr "Modrá"
+msgid "Welle"
+msgstr "Vlna"
 
-msgid "Orange"
-msgstr "Oranžová"
+msgid "Roter Hecht"
+msgstr "Červená štika"
 
-msgid "Schwarz glänzend"
-msgstr "Lesklá černá"
+msgid "Höhenlinien"
+msgstr "Vrstevnice"
 
-msgid "Pink / Türkis"
-msgstr "Růžová / Tyrkysová"
+msgid "Farbkleckse"
+msgstr "Barevné skvrny"
 
-msgid "Oliv"
-msgstr "Olivová"
+msgid "Camouflage"
+msgstr "Maskáč"
 
 msgid "Schwarz matt"
 msgstr "Matně černá"
@@ -2564,6 +2564,9 @@ msgstr "Petrolejová"
 
 msgid "Raute"
 msgstr "Kosočtverce"
+
+msgid "Orange"
+msgstr "Oranžová"
 
 msgid "Weiß"
 msgstr "Bílá"

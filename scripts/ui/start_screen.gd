@@ -29,7 +29,7 @@ const SPEED_MIN := 16.0          # km/h Anlagen-Tempo
 const SPEED_MAX := 40.0
 const KOFI_URL := "https://ko-fi.com/kimpixel"   # Unterstützen (auch in .github/FUNDING.yml und README)
 ## Namen in der Auswahl (Reihenfolge wie Helmet.DESIGNS bzw. RiderLook.VEST_DESIGNS; fehlt einer: Nummer)
-const HELMET_NAMES := ["Gelb / Grün", "Weiß / Schwarz", "Blau", "Orange", "Schwarz glänzend", "Pink / Türkis", "Oliv", "Schwarz matt"]  # i18n
+const HELMET_NAMES := ["Gelb / Grün", "Rennstreifen", "Welle", "Roter Hecht", "Höhenlinien", "Farbkleckse", "Camouflage", "Schwarz matt"]  # i18n
 const BOOT_NAMES := ["Passend zum Brett", "Schwarz"]  # i18n
 const VEST_NAMES := ["Salbei", "Zweifarbig", "Grau gerippt", "Petrol", "Raute", "Orange", "Schwarz", "Weiß", "Sticker"]  # i18n
 const PANTS_NAMES := ["Boardshorts", "Boardshorts schwarz", "Lange Hose", "Neopren"]  # i18n

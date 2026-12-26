@@ -335,8 +335,8 @@ PFLANZEN = (("schilf", "Schilf"), ("ufergras", "Ufergras"), ("gras", "Wiesengras
             ("kiefer", "Kiefer"), ("stein_platte", "Steinplatte"), ("stein_mittel", "Stein klein"), ("stein_gross", "Stein groß"))
 # Bretter, Helme und Westen aus dem Spiel (Vorlagen: wear_vorlagen.py); auch auf Bänke, Tische und Stege
 WEAR = (("brett_0", "Brett Zeitung"), ("brett_1", "Brett Sunset"), ("brett_2", "Brett Ice"), ("brett_3", "Brett Topo"), ("brett_4", "Brett Dots"),
-        ("helm_0", "Helm gelb/grün"), ("helm_1", "Helm weiß/schwarz"), ("helm_2", "Helm blau"), ("helm_3", "Helm orange"), ("helm_4", "Helm schwarz"),
-        ("helm_5", "Helm pink/türkis"), ("helm_6", "Helm oliv"), ("helm_7", "Helm schwarz matt"),
+        ("helm_0", "Helm gelb/grün"), ("helm_1", "Helm Rennstreifen"), ("helm_2", "Helm Welle"), ("helm_3", "Helm Roter Hecht"), ("helm_4", "Helm Höhenlinien"),
+        ("helm_5", "Helm Farbkleckse"), ("helm_6", "Helm Camouflage"), ("helm_7", "Helm schwarz matt"),
         ("weste_0", "Weste Salbei"), ("weste_1", "Weste zweifarbig"), ("weste_2", "Weste grau gerippt"), ("weste_3", "Weste Petrol"),
         ("weste_4", "Weste Raute"), ("weste_5", "Weste Orange"), ("weste_6", "Weste schwarz"), ("weste_7", "Weste weiß"), ("weste_8", "Weste Sticker"))
 WEAR_ART = {"brett": "Neu_wakeboard", "helm": "Neu_helm", "weste": "Neu_weste"}

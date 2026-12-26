@@ -2523,23 +2523,23 @@ msgstr "W setupie: %s"
 msgid "Gelb / Grün"
 msgstr "Żółty / Zielony"
 
-msgid "Weiß / Schwarz"
-msgstr "Biały / Czarny"
+msgid "Rennstreifen"
+msgstr "Pasy wyścigowe"
 
-msgid "Blau"
-msgstr "Niebieski"
+msgid "Welle"
+msgstr "Fala"
 
-msgid "Orange"
-msgstr "Pomarańczowy"
+msgid "Roter Hecht"
+msgstr "Czerwony szczupak"
 
-msgid "Schwarz glänzend"
-msgstr "Czarny połysk"
+msgid "Höhenlinien"
+msgstr "Poziomice"
 
-msgid "Pink / Türkis"
-msgstr "Różowy / Turkus"
+msgid "Farbkleckse"
+msgstr "Plamy farby"
 
-msgid "Oliv"
-msgstr "Oliwkowy"
+msgid "Camouflage"
+msgstr "Kamuflaż"
 
 msgid "Schwarz matt"
 msgstr "Czarny matowy"
@@ -2564,6 +2564,9 @@ msgstr "Petrol"
 
 msgid "Raute"
 msgstr "Romby"
+
+msgid "Orange"
+msgstr "Pomarańczowy"
 
 msgid "Weiß"
 msgstr "Biały"

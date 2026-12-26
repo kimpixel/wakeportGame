@@ -82,6 +82,8 @@ func _rgb(c: Color) -> Array:
 func _dump(n: Node3D) -> Array:
 	var res := []
 	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		if not mi.visible:           # fester Kinnriemen bei abgelegten Helmen
+			continue
 		var xf := n.global_transform.affine_inverse() * mi.global_transform
 		for s in mi.mesh.get_surface_count():
 			var a: Array = mi.mesh.surface_get_arrays(s)
