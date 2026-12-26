@@ -13,6 +13,7 @@ uniform float roughness = 0.85;
 uniform float specular = 0.4;
 uniform float flutter = 1.0;          // 0 = liegt an (Neopren)
 uniform vec3 wind = vec3(0.0);        // Luftströmung relativ zum Fahrer, Welt (m/s)
+uniform float phase = 0.0;            // Flattern, läuft bei mehr Wind schneller (RiderLook)
 uniform vec3 gravity = vec3(0.0, -1.0, 0.0);   // wirksame Schwerkraft / g (Welt; freier Fall ≈ 0)
 uniform vec3 body_up = vec3(0.0, 1.0, 0.0);    // Achse des Körperteils (Welt): Rumpf bzw. Hüfte über den Knien
 uniform float sag = 0.05;             // m: so weit rutscht loser Stoff bei voller Abweichung von der Ruhe
@@ -64,8 +65,8 @@ void vertex() {
 			vec3 wd = wind / speed;
 			float s = clamp(speed / 10.0, 0.0, 1.0);
 			float lee = clamp(dot(wn, wd) + 0.25, 0.0, 1.0);        // auch etwas an den Seiten
-			float t = TIME * (7.0 + 16.0 * s);     // Phase nur aus der Lage: Nachbarn bewegen sich gemeinsam
-			float wave = 0.5 + 0.5 * sin(t - dot(wp, wd) * 14.0) * sin(t * 0.37 + dot(wp, vec3(5.3, 7.1, 3.7)));
+			float t = phase;     // Phase nur aus der Lage: Nachbarn bewegen sich gemeinsam
+			float wave = 0.5 + 0.5 * sin(t - dot(wp, wd) * 14.0) * sin(t * 0.4 + dot(wp, vec3(5.3, 7.1, 3.7)));
 			d += (wn * (0.25 + 0.75 * wave) + wd * 0.6) * lee * s * s * wind_amp * loose;
 		}
 		// Schwerkraft: Abweichung von der Ruhe (aufrecht, 1 g nach unten) = gravity + body_up

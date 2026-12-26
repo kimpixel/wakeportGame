@@ -10,6 +10,7 @@ uniform float brightness = 1.0;
 global uniform float snow;          // Schneedecke 0..1 (Weather, project.godot [shader_globals])
 global uniform float autumn;        // Herbstfärbung der Laubbäume 0..1 (Weather._leaves)
 global uniform float bare;          // Laubbäume kahl 0..1 (Winter)
+global uniform vec4 wind_now;       // Wetter-Wind (Weather._step_wind), w = mittlere Stärke in m/s
 uniform float wind = 0.06;           // Ausschlag oben in m
 
 varying float v_ao;
@@ -36,10 +37,11 @@ void vertex() {
 	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	// Wind: oben mehr als unten, je Baum eigene Phase; Blätter flattern zusätzlich
 	float top = clamp(VERTEX.y + 0.5, 0.0, 1.5);
+	float blow = mix(0.3, 3.4, smoothstep(0.0, 16.0, wind_now.w) );   // Wetter-Wind
 	float ph = dot(origin.xz, vec2(0.37, 0.21));
-	vec3 sway = vec3(sin(TIME * 1.1 + ph), 0.0, cos(TIME * 0.83 + ph * 1.3)) * wind * top;
+	vec3 sway = vec3(sin(TIME * 1.1 + ph), 0.0, cos(TIME * 0.83 + ph * 1.3)) * wind * blow * top;
 	if (cards) {
-		sway += vec3(sin(TIME * 4.3 + wp.y * 3.0 + wp.x), sin(TIME * 3.1 + wp.z * 2.0), 0.0) * wind * 0.3;
+		sway += vec3(sin(TIME * 4.3 + wp.y * 3.0 + wp.x), sin(TIME * 3.1 + wp.z * 2.0), 0.0) * wind * 0.3 * blow;
 	}
 	VERTEX += (inverse(MODEL_MATRIX) * vec4(sway, 0.0)).xyz;
 	v_ao = UV2.x;

@@ -11,20 +11,21 @@ signal changed
 
 # i18n-begin name
 const PRESETS := [
-	{"id": "sonnig", "name": "Sonnig", "cloud": 0.05, "rain": 0.0, "haze": 0.0},
-	{"id": "heiter", "name": "Heiter", "cloud": 0.35, "rain": 0.0, "haze": 0.0},
-	{"id": "bewoelkt", "name": "Bewölkt", "cloud": 0.65, "rain": 0.0, "haze": 0.1},
-	{"id": "bedeckt", "name": "Bedeckt", "cloud": 0.95, "rain": 0.0, "haze": 0.25},
-	{"id": "schauer", "name": "Schauer", "cloud": 0.6, "rain": 0.35, "haze": 0.15},
-	{"id": "regen", "name": "Regen", "cloud": 1.0, "rain": 1.0, "haze": 0.35},
-	{"id": "dunst", "name": "Dunst", "cloud": 0.4, "rain": 0.0, "haze": 1.0, "mist": 0.6},
-	{"id": "schnee", "name": "Schnee", "cloud": 0.9, "rain": 0.0, "haze": 0.35, "snow": 1.0},
-	{"id": "gewitter", "name": "Gewitter", "cloud": 1.0, "rain": 1.0, "haze": 0.3, "storm": 1.0},
+	{"id": "sonnig", "name": "Sonnig", "cloud": 0.05, "rain": 0.0, "haze": 0.0, "wind": 2.5},
+	{"id": "heiter", "name": "Heiter", "cloud": 0.35, "rain": 0.0, "haze": 0.0, "wind": 4.0},
+	{"id": "bewoelkt", "name": "Bewölkt", "cloud": 0.65, "rain": 0.0, "haze": 0.1, "wind": 4.5},
+	{"id": "bedeckt", "name": "Bedeckt", "cloud": 0.95, "rain": 0.0, "haze": 0.25, "wind": 4.0},
+	{"id": "schauer", "name": "Schauer", "cloud": 0.6, "rain": 0.35, "haze": 0.15, "wind": 6.5},
+	{"id": "regen", "name": "Regen", "cloud": 1.0, "rain": 1.0, "haze": 0.35, "wind": 5.5},
+	{"id": "dunst", "name": "Dunst", "cloud": 0.4, "rain": 0.0, "haze": 1.0, "mist": 0.6, "wind": 0.7},
+	{"id": "schnee", "name": "Schnee", "cloud": 0.9, "rain": 0.0, "haze": 0.35, "snow": 1.0, "wind": 2.0},
+	{"id": "gewitter", "name": "Gewitter", "cloud": 1.0, "rain": 1.0, "haze": 0.3, "storm": 1.0, "wind": 15.0},
 ]
 # i18n-end
 
 ## Szenarien: day = Tag im Jahr (2026), hour = deutsche Uhrzeit, preset = Wetter-id; Extras überschreiben
 ## das Wetter (cloud, rain, haze, mist = Bodennebel, rainbow, trails = Kondensstreifen, hot = Hitzetag: viele Badegäste).
+## wind = mittlerer Wind in m/s (nur Optik: Fahnen, Kleidung, Pflanzen; nie Wellen oder Fahrphysik).
 ## only = "MM-TT": nur an diesem echten Kalendertag im Würfel (dann immer), sonst nicht in der Liste.
 ## pick = false: nicht gewürfelt (Nacht und Blaue Stunde sind zu dunkel, vor allem im Web/am Handy – schwerer, unfair
 ## für die Rangliste), nur gezielt wählbar.
@@ -32,16 +33,16 @@ const PRESETS := [
 const SCENARIOS := [
 	{"id": "afterhour", "name": "After Hour Raley Session", "day": 230, "hour": 19.75, "preset": "sonnig"},
 	{"id": "earlybird", "name": "Early Bird Session", "day": 251, "hour": 8.75, "preset": "dunst", "mist": 1.0,
-		"haze": 0.55, "cloud": 0.12},
+		"haze": 0.55, "cloud": 0.12, "wind": 0.6},
 	{"id": "hochsommer", "name": "Hochsommer. Was für eine Hitze", "day": 187, "hour": 12.0, "preset": "sonnig",
-		"haze": 0.25, "hot": 1.0},
+		"haze": 0.25, "hot": 1.0, "wind": 0.3},
 	{"id": "regen", "name": "Schöne Regen-Session", "day": 196, "hour": 16.5, "preset": "regen"},
-	{"id": "nacht", "name": "Night Session", "day": 222, "hour": 22.75, "preset": "sonnig", "pick": false},
+	{"id": "nacht", "name": "Night Session", "day": 222, "hour": 22.75, "preset": "sonnig", "wind": 1.2, "pick": false},
 	{"id": "baumschatten", "name": "Sonne hinter den Bäumen", "day": 265, "hour": 18.9, "preset": "sonnig"},
 	{"id": "regenbogen", "name": "Nach dem Schauer", "day": 200, "hour": 19.25, "preset": "schauer",
 		"rain": 0.15, "rainbow": 1.0},
 	{"id": "blauestunde", "name": "Blaue Stunde", "day": 172, "hour": 21.9, "preset": "sonnig", "pick": false},
-	{"id": "oktober", "name": "Goldener Oktober", "day": 285, "hour": 16.25, "preset": "heiter", "haze": 0.15},
+	{"id": "oktober", "name": "Goldener Oktober", "day": 285, "hour": 16.25, "preset": "heiter", "haze": 0.15, "wind": 5.5},
 	{"id": "kondens", "name": "Chemtrails, oder Kondensstreifen? ;-)", "day": 160, "hour": 15.0, "preset": "sonnig",
 		"trails": 1.0},
 	{"id": "gewitter", "name": "Gewitter – YOLO", "day": 205, "hour": 18.25, "preset": "gewitter", "pick": false},
@@ -56,6 +57,12 @@ const API := "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4
 
 ## Helligkeit für unbeleuchtete Materialien (Leine, Gischt, Regen): 1 am Tag, nachts dunkel – sonst leuchten sie.
 static var lum := 1.0
+## Wind jetzt (Welt, m/s, mit Böen) aus dem Wetter: eine Quelle für Fahnen, Kleidung und Pflanzen, in Shadern `wind_now`.
+static var wind := Vector3(2.3, 0.0, 1.0)
+static var WIND_SCALE := 1.0        # Faktor auf den Wetter-Wind (nur Optik)
+static var wind_mean := 2.5          # mittlere Stärke ohne Böen (m/s)
+var _wind_t := 0.0
+var _wind_phase := 0.0             # Flattern: schneller bei mehr Wind, darum aufsummiert (sonst Sprünge)
 ## Stärke der Feature-Spiegelung (Reflection Probes nehmen die Umgebung nur einmal auf): nachts gedämpft,
 ## sonst leuchten die nassen Features hell.
 static var reflect := 1.0
@@ -113,6 +120,9 @@ var env: Environment
 var _sky_mat: ShaderMaterial
 var _rain: CPUParticles3D
 var _sheets: Array[MeshInstance3D] = []   # Regenvorhänge im Gewitter (nah, fern)
+var _spindrift: CPUParticles3D    # Sturmwehen: Gischtfahnen, die der Wind flach übers Wasser treibt
+var _spindrift_mat: ShaderMaterial
+var volumetric := true            # Grafikqualität: volumetrischer Dunst im Gewitter (nur Desktop-Renderer)
 var _snow: CPUParticles3D
 var _fluff: CPUParticles3D        # Pappelflug im Mai (weiße Samenflocken)
 var _drop_mat: StandardMaterial3D
@@ -176,6 +186,7 @@ func _ready() -> void:
 	add_child(_rain)
 
 	_build_rain_sheets()
+	_build_spindrift()
 	# Schneeflocken: langsam, taumelnd, weite Sicht nach oben
 	_snow = CPUParticles3D.new()
 	_snow.amount = 700 if _compat else 1800
@@ -435,6 +446,8 @@ func apply() -> void:
 	_sky_mat.set_shader_parameter("rainbow", _val(p, "rainbow"))
 	_sky_mat.set_shader_parameter("trails", _val(p, "trails"))
 	storm = _val(p, "storm")
+	wind_mean = _val(p, "wind")
+	_step_wind(0.0)
 	_sky_energy = 1.0 - (0.05 if _compat else 0.42) * storm                      # Gewitter: düster
 	RenderingServer.global_shader_parameter_set("storm", storm)
 	_sky_mat.set_shader_parameter("energy", _sky_energy)
@@ -495,6 +508,7 @@ func apply() -> void:
 	_snow.emitting = snow > 0.0
 	# Jahreszeit: Wärme (Kurve über das Jahr), Badetag, Laub
 	daylight = dayf
+	_storm_fog()
 	rain_now = rain
 	snow_now = snow
 	warm = 0.5 - 0.5 * cos(TAU * (day - 20) / 365.0)
@@ -568,6 +582,8 @@ func _storm_rain() -> void:
 	var on := storm > 0.0
 	for s in _sheets:
 		s.visible = on
+	_spindrift.emitting = on
+	_spindrift.visible = on
 	_rain.direction = Vector3(STORM_WIND.x, -1.0, STORM_WIND.z) if on else Vector3(0.08, -1.0, 0.0)
 	_rain.initial_velocity_min = 17.0 if on else 11.0
 	_rain.initial_velocity_max = 21.0 if on else 13.0
@@ -580,9 +596,61 @@ func _storm_rain() -> void:
 	_drop_mat.distance_fade_max_distance = 4.0
 
 
+## Sturmwehen: lange weiche Fahnen knapp über dem Wasser, ziehen mit dem Wind.
+func _build_spindrift() -> void:
+	_spindrift = CPUParticles3D.new()
+	_spindrift.amount = 60 if _compat else 130
+	_spindrift.lifetime = 2.8
+	_spindrift.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_spindrift.emission_box_extents = Vector3(38.0, 0.35, 38.0)
+	_spindrift.direction = STORM_WIND.normalized()
+	_spindrift.spread = 4.0
+	_spindrift.flatness = 1.0
+	_spindrift.initial_velocity_min = 11.0
+	_spindrift.initial_velocity_max = 19.0
+	_spindrift.gravity = Vector3.ZERO
+	_spindrift.scale_amount_min = 0.6
+	_spindrift.scale_amount_max = 1.7
+	_spindrift.local_coords = false
+	_spindrift.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 0.0))
+	g.set_color(1, Color(1, 1, 1, 0.0))
+	g.add_point(0.3, Color.WHITE)
+	g.add_point(0.6, Color.WHITE)
+	_spindrift.color_ramp = g
+	var q := QuadMesh.new()
+	q.size = Vector2(8.0, 1.3)
+	_spindrift_mat = StrikeFx.puff_mat(10, 0.5)
+	_spindrift_mat.set_shader_parameter("along", STORM_WIND.normalized())
+	q.material = _spindrift_mat
+	_spindrift.mesh = q
+	_spindrift.emitting = false
+	add_child(_spindrift)
+
+
+## Gewitter am Desktop: echter volumetrischer Dunst, den die Blitze von innen ausleuchten.
+func _storm_fog() -> void:
+	var on := storm > 0.0 and volumetric and not _compat
+	env.volumetric_fog_enabled = on
+	if not on:
+		return
+	env.volumetric_fog_density = 0.0065
+	env.volumetric_fog_albedo = Color(0.72, 0.82, 0.9)
+	env.volumetric_fog_emission = Color(0.13, 0.165, 0.185) * maxf(daylight, 0.1)   # sonst schluckt der Dunst die Ferne schwarz
+	env.volumetric_fog_emission_energy = 1.0
+	env.volumetric_fog_temporal_reprojection_amount = 0.6    # weniger Nachleuchten nach dem Blitz
+	env.volumetric_fog_anisotropy = 0.3
+	env.volumetric_fog_length = 110.0
+	env.volumetric_fog_ambient_inject = 0.6
+	env.volumetric_fog_sky_affect = 0.0
+
+
 func _light_sheets(f: float) -> void:
 	if storm <= 0.0:
 		return
+	var l := 0.62 * lum + 0.5 * f
+	_spindrift_mat.set_shader_parameter("albedo", Color(l * 0.86, l * 0.95, l, 0.42))
 	var c := Vector3(0.52, 0.58, 0.63) * lum + Vector3(0.4, 0.45, 0.55) * f
 	for s in _sheets:
 		(s.material_override as ShaderMaterial).set_shader_parameter("tint", c)
@@ -617,7 +685,18 @@ func flash(strength: float, dir := Vector3.UP) -> void:
 	_sky_mat.set_shader_parameter("flash_dir", dir)
 
 
+## Wind mit Böen, dreht leicht um die Richtung des Gewitter-Regens (vom See her).
+func _step_wind(delta: float) -> void:
+	_wind_t += delta
+	var gust := maxf(1.0 + 0.3 * sin(_wind_t * 0.9) + 0.22 * sin(_wind_t * 2.3 + 1.0), 0.3)
+	var speed := wind_mean * WIND_SCALE * gust
+	wind = STORM_WIND.normalized().rotated(Vector3.UP, 0.3 * sin(_wind_t * 0.37)) * speed
+	_wind_phase += delta * (1.2 + speed * 1.05)
+	RenderingServer.global_shader_parameter_set("wind_now", Vector4(wind.x, wind.z, _wind_phase, wind_mean * WIND_SCALE))
+
+
 func _process(delta: float) -> void:
+	_step_wind(delta)
 	if _flash > 0.0:
 		_flash_t += delta
 		var f := _flash * StrikeFx.pulse(_flash_t)
@@ -643,6 +722,11 @@ func _process(delta: float) -> void:
 		var cam := get_viewport().get_camera_3d()
 		if cam:
 			_rain.global_position = cam.global_position + Vector3(0.0, 9.0, 0.0) - (STORM_WIND * 6.0 if storm > 0.0 else Vector3.ZERO)
+			if _spindrift.emitting:
+				# vor der Kamera und windaufwärts, damit die Fahnen durchs Bild ziehen
+				var ahead := -cam.global_basis.z
+				var c := cam.global_position + Vector3(ahead.x, 0.0, ahead.z).normalized() * 26.0 - STORM_WIND.normalized() * 18.0
+				_spindrift.global_position = Vector3(c.x, 0.55, c.z)
 			for s in _sheets:
 				if s.visible:
 					s.global_position = cam.global_position

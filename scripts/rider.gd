@@ -3023,7 +3023,7 @@ func _dress() -> void:
 	_look.dress(_human)
 
 
-## Stoff je Bild: Fahrtwind = eigene Geschwindigkeit (kein Wetter-Wind), Beschleunigung geglättet
+## Stoff je Bild: Fahrtwind = eigene Geschwindigkeit + Wetter-Wind (nur Optik), Beschleunigung geglättet
 ## (Absprung drückt den Stoff herunter, im Flug schwebt er), Körperachsen aus dem Skelett.
 func _step_cloth(delta: float) -> void:
 	if not _look.has_cloth() or delta <= 0.0:
@@ -3032,7 +3032,7 @@ func _step_cloth(delta: float) -> void:
 	_cloth_vel = vel
 	_cloth_acc = _cloth_acc.lerp(acc.limit_length(40.0), minf(delta * 6.0, 1.0))
 	var axes := RiderLook.body_axes(_rig.skeleton)
-	_look.update_cloth(-vel, _cloth_acc, axes[0], axes[1], delta)
+	_look.update_cloth(ClothSim.air() - vel, _cloth_acc, axes[0], axes[1], delta)
 
 
 ## Hängt einen Knoten an einen Knochen; der Knoten ist in Skelett-Achsen der Ruhepose gebaut

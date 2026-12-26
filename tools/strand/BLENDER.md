@@ -109,6 +109,21 @@ Im Projektordner (auch im Worktree, das Skript findet den Master im Haupt-Checko
 - Danach `Godot --headless --path . --import`.
 - Bekommt ein Bild einen neuen Namen, bleibt die alte Datei in `assets/buildings/strand/` liegen: löschen, wenn nichts mehr darauf zeigt.
 
+## Wind
+
+Bei jedem neuen oder umgebauten Objekt prüfen: **Was daran würde sich im Wind bewegen?** Stoff, Planen, Fahnen, Seile, Blätter, Schirme und
+Hängendes kommen gleich beim Import an den Wetter-Wind, Starres (Holz, Beton, Metall) bleibt fest.
+
+- **Quelle:** nur `Weather` (`_step_wind`), nie eigene Zeit- oder Zufallswerte. In GDScript `Weather.wind` (m/s, mit Böen), im Shader
+  `global uniform vec4 wind_now`: x, y = Wind entlang Welt-x und -z, z = Flatter-Phase (läuft bei mehr Wind schneller), w = mittlere Stärke.
+- **Im Master** das Objekt in Ruhelage bauen (Flaute). Bewegliches bekommt ein **eigenes Material** mit klarem Namen (z. B. `Plane_…`),
+  damit das Spiel es vom starren Teil trennen kann. Wellen macht der Shader, nicht das Modell.
+- **Im Spiel** (`scripts/beach_props.gd`): Art in `KINDS` eintragen und das bewegliche Teil als eigenes Netz mit Wind-Shader bauen.
+  Vorlagen: Fahnen `_build_flags` + `flag.gdshader`, Palmen `_build_palms` + `palm.gdshader`. Befestigte Kanten
+  (Mast, Rahmen, Stiel) bewegen sich nicht.
+- **Nur Optik:** keine Wirkung auf Kollision, Wasser oder Fahrt. Für alle Exemplare zusammen ein Netz (Zeichenaufrufe beim Fahren).
+- **Prüfen** mit `--scenario=hochsommer` (fast still) und `--scenario=gewitter` (kräftig), je zwei Bilder kurz nacheinander.
+
 ## Testen
 
 ```bash

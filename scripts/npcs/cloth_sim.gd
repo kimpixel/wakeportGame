@@ -6,7 +6,7 @@ extends RefCounted
 ## Abweichung von der Knochen-Lage. Welcher Netzpunkt zu welchem Schlauch gehört, steht in UV2 (r_npc.py).
 
 static var ON := 1.0                 # 0 = Stoff folgt nur den Knochen
-static var WIND := 4.0               # m/s: Wind am Strand (mit Böen)
+static var WIND := 1.0               # Faktor auf den Wetter-Wind (Weather.wind) für Kleidung
 
 const TUBES := 5
 const ROWS := 4                      # Reihe 0 fest, 3 = Saum
@@ -34,6 +34,7 @@ var _tex: ImageTexture
 var _mat: ShaderMaterial
 var _time := randf() * 50.0
 var _acc := 0.0
+var _flap := randf() * 6.0           # Flatter-Phase
 var _live := false
 # nur Kleidung des Fahrers (garment)
 var _ride := false                   # rechnet mit der Figur mit: Tempo wirkt nur als Fahrtwind, nicht als Weg
@@ -239,15 +240,14 @@ static func _angle(p: Vector3, mid: Vector3) -> float:
 	return atan2(p.z - mid.z, p.x - mid.x)
 
 
-## Wind am Strand zur Zeit t (Welt, m/s), mit Böen vom See her.
-static func gust(t: float) -> Vector3:
-	var turn := 0.4 * sin(t * 0.37)
-	return Vector3(cos(turn), 0.0, sin(turn)) * WIND * maxf(0.55 + 0.30 * sin(t * 0.9) + 0.25 * sin(t * 2.3 + 1.0), 0.05)
+## Wetter-Wind für Kleidung (Welt, m/s, mit Böen). Knapp über dem Boden etwas schwächer als oben an den Fahnen.
+static func air() -> Vector3:
+	return Weather.wind * WIND * 0.8
 
 
-## Je Bild für die Kleidung des Fahrers, nach der fertigen Pose: air = Luft gegenüber der Figur (Welt, m/s), pull = Abweichung der
+## Je Bild für die Kleidung des Fahrers, nach der fertigen Pose: flow = Luft gegenüber der Figur (Welt, m/s), pull = Abweichung der
 ## Schwerkraft von der Ruhe je Schlauch-Art [Rumpf, Beine] in g (kopfüber, freier Fall, Absprung).
-func step_ride(delta: float, air: Vector3, pull: Array) -> void:
+func step_ride(delta: float, flow: Vector3, pull: Array) -> void:
 	if _mat == null:
 		return
 	if ON < 0.5:
@@ -257,7 +257,7 @@ func step_ride(delta: float, air: Vector3, pull: Array) -> void:
 		return
 	if not _live:
 		_mat.set_shader_parameter("sim", true)
-	_air = air.limit_length(14.0)
+	_air = flow.limit_length(20.0)
 	_pull = pull
 	step(delta, 0.0)
 
@@ -284,10 +284,7 @@ func step(delta: float, dist: float) -> void:
 	var world := _rig.skeleton.global_transform
 	var size := world.basis.get_scale().x
 	var back := world.affine_inverse()
-	# Wind: Richtung vom See her, Stärke in Böen
-	var gust := 0.55 + 0.30 * sin(_time * 0.9) + 0.25 * sin(_time * 2.3 + 1.0)
-	var turn := 0.4 * sin(_time * 0.37)
-	var wind := Vector3(cos(turn), 0.0, sin(turn)) * WIND * maxf(gust, 0.05)
+	var wind := air()
 	var damp := 0.965
 	if _ride:
 		wind = _air
@@ -298,6 +295,9 @@ func step(delta: float, dist: float) -> void:
 			for k in _p.size():
 				_p[k] += go
 				_q[k] += go
+	_flap += steps * STEP * (7.0 + 0.5 * wind.length())      # flattert im Sturm schneller
+	var storm := smoothstep(5.0, 14.0, Weather.wind_mean * Weather.WIND_SCALE * WIND)       # Sturm: Stoff bläht sich weiter auf und schlägt stärker
+	var reach := 1.0 + 1.5 * storm
 	for t in TUBES:
 		if _on[t] == 0:
 			continue
@@ -314,7 +314,7 @@ func step(delta: float, dist: float) -> void:
 			if not _live:
 				_p[k] = _goal[k]
 				_q[k] = _goal[k]
-		var hold: float = HOLD[t]
+		var hold: float = HOLD[t] * (1.0 - 0.5 * storm)
 		var row_a := o + COLS
 		var row_z := o + ROWS * COLS
 		for s in steps:
@@ -325,8 +325,9 @@ func step(delta: float, dist: float) -> void:
 				var n := (bone.basis * _out[k]).normalized()
 				var flow := wind - v / STEP          # Luft gegenüber dem Stoff: Fahrtwind beim Laufen kommt von selbst dazu
 				var press := flow.dot(n)
-				var flutter := 1.0 + 0.7 * sin(_time * 11.0 + k * 1.9) * clampf(flow.length() / 6.0, 0.0, 1.0)
+				var flutter := 1.0 + (0.7 + 0.6 * storm) * sin(_flap + k * 1.9) * clampf(flow.length() / 6.0, 0.0, 1.0)
 				var f := n * press * (1.6 if press > 0.0 else 1.0) * flutter + flow * 0.5
+				f *= 1.0 + 0.9 * storm
 				f += (_goal[k] - _p[k]) * hold + pull
 				_q[k] = _p[k]
 				_p[k] += v + f * STEP * STEP
@@ -359,7 +360,7 @@ func step(delta: float, dist: float) -> void:
 				if _ride:                            # quer zur Haut nur wenig, sonst rutscht der Stoff um die Rundung hinein
 					var up := off.dot(n)
 					off = n * up + (off - n * up).limit_length(0.008 + maxf(up, 0.0) * 0.7)
-				_p[k] = _goal[k] + off.limit_length(_far[t] * part * size)
+				_p[k] = _goal[k] + off.limit_length(_far[t] * reach * part * size)
 	_live = true
 	for t in TUBES:
 		if _on[t] == 0:

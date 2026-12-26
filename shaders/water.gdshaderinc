@@ -17,6 +17,7 @@ uniform vec3 foam_color : source_color = vec3(0.93, 0.96, 0.97);
 uniform int strike_count = 0;
 uniform vec4 strikes[5];
 uniform bool strike_waves = true;   // im Pool-Becken aus
+uniform vec2 storm_wind = vec2(0.92, 0.39);   // Windrichtung (x, z)
 global uniform float storm;      // Gewitter: dunkles Petrol, rauere Fläche, Regenringe (nur Optik)
 uniform bool use_wake = true;
 uniform vec2 hole_center;       // grobes Gitter: unter dem feinen Gitter absenken
@@ -270,6 +271,16 @@ void fragment() {
 			foam += smoothstep(cut, cut + 0.42, pattern) * min(band * 1.5, 1.0) * min(power * 1.4, 1.0) * 1.1;
 			strike_glow += vec3(0.75, 0.86, 1.0) * band * exp(-age * 6.0) * 0.8;
 		}
+	}
+	if (storm > 0.0 && fx_foam) {
+		// Sturmwehen: Böen treiben Gischt in langen Streifen übers Wasser
+		vec2 w = vec2(dot(p, storm_wind), dot(p, vec2(-storm_wind.y, storm_wind.x)));
+		float gust = texture(foam_noise, vec2(w.x * 0.006 - t * 0.055, w.y * 0.016)).r;
+		vec2 bend = (texture(detail_a, p * 0.03).rg - 0.5) * 0.5;
+		float lines = texture(foam_noise, vec2(w.x * 0.07 - t * 0.35, w.y * 0.4) + bend).r;
+		float torn = texture(foam_noise, vec2(w.x * 0.45 - t * 1.3, w.y * 1.3)).r;
+		float speck = texture(foam_noise, p * 2.1).r;
+		foam += smoothstep(0.5, 0.75, gust) * smoothstep(0.5, 0.85, lines) * smoothstep(0.35, 0.75, torn * 0.6 + speck * 0.4) * 0.6 * storm;
 	}
 	foam = clamp(foam, 0.0, 0.85);
 

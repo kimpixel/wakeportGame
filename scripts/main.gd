@@ -1097,6 +1097,7 @@ func _apply_quality(q: int) -> void:
 	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_DISABLED, _msaa_default][q]
 	weather.shadow_distance = [0.0, 110.0, 200.0][q]
 	weather.shadow_splits = [2, 2, 4][q]
+	weather.volumetric = q >= 1
 	if ambient:
 		ambient.quality = q                   # Zusatz-Paddler und Badegäste an Hitzetagen
 		bathers.quality = q
