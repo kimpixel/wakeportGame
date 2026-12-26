@@ -102,6 +102,7 @@ func _build_vegetation() -> void:
 	_sand = (load(Geo.DIR + "sand_maske.png") as Texture2D).get_image()
 	if _sand and _sand.is_compressed():
 		_sand.decompress()
+	_tents = _load_tents()
 	_build_trees()
 	_build_grass()
 	_build_shore()
@@ -859,6 +860,10 @@ func _on_shop(x: float, z: float, margin: float) -> bool:
 	for r: Rect2 in SHOP_RECTS:
 		if r.grow(margin).has_point(p):
 			return true
+	for tent in _tents:
+		var q := tent * Vector3(x, 0.0, z)
+		if TENT_RECT.grow(margin).has_point(Vector2(q.x, q.z)):
+			return true
 	return _hut_rect.grow(margin).has_point(Vector2(x - HUT_POS.x, z - HUT_POS.y).rotated(HUT_YAW))
 
 
@@ -866,6 +871,17 @@ func _on_shop(x: float, z: float, margin: float) -> bool:
 const HUT_POS := Vector2(13.22, 36.57)
 const HUT_YAW := deg_to_rad(-28.0)
 const _hut_rect := Rect2(-1.97, -5.22, 3.69, 10.42)
+
+## Partyzelt: Grundriss in eigenen Achsen (tools/strand/build_partyzelt.py), Lage aus dem Blender-Master
+const TENT_RECT := Rect2(-5.0, -3.0, 10.0, 6.0)
+var _tents: Array[Transform3D] = []     # erst in _ready: braucht die Geländehöhen
+
+
+static func _load_tents() -> Array[Transform3D]:
+	var out: Array[Transform3D] = []
+	for it: Dictionary in BeachProps.items("zelt"):
+		out.append(BeachProps.place(it).affine_inverse())
+	return out
 
 
 func _chunk_add(chunks: Dictionary, x: float, z: float, art: int, t: Transform3D, c: Color) -> void:
