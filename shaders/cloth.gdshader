@@ -76,8 +76,67 @@ void vertex() {
 	}
 }
 
+// ---------------------------------------------------------------- Falten und Nähte (alle Teile)
+// UV wie bei den Logos, Ärmel: x = 20 + Winkel um den Arm (0..1), y = Weg auf dem Arm in m; Hosen: x = 30 + Winkel um das
+// Bein (0 außen, 1 innen), y = Höhe. UV2.y = 1 - Abstand zum Rand (m).
+uniform float folds = 0.0;            // 0 aus, 1 = dünner Stoff, mehr = dicker (Hoodie)
+uniform float seam = 0.02;            // m: Naht so weit vom Rand
+uniform bool rib = false;             // Rand als geripptes Bündchen (Hoodie)
+const float KNIE = 0.531;             // m, Höhe des Knies (gibt build_character.py aus)
+const float OBERARM = 0.273;          // m, Schulter bis Ellbogen (gibt build_character.py aus)
+
+float vh(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.y * 7.31); }
+
+float vnoise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(vh(i), vh(i + vec2(1.0, 0.0)), f.x), mix(vh(i + vec2(0.0, 1.0)), vh(i + vec2(1.0, 1.0)), f.x), f.y) - 0.5;
+}
+
+// schmale Stoffwülste statt Beulen
+float ridge(float n) { return 1.0 - smoothstep(0.0, 0.32, abs(n)); }
+
+// Eine Schar Falten: x = Höhe in m, y = weicher Schatten in der Mulde daneben (0..1). Laufen ungleich stark aus, sonst wirken
+// sie gezeichnet; p quer zur Falte deutlich dichter als längs, sonst entstehen Schlangenlinien
+vec2 crease(vec2 p, float amount) {
+	float n = vnoise(p);
+	float r = ridge(n);
+	float fade = mix(0.35, 1.0, smoothstep(-0.25, 0.15, vnoise(p * 0.43 + 31.7)));
+	return vec2(0.0056 * r, (1.0 - smoothstep(0.05, 0.5, abs(n))) * (1.0 - 0.8 * r)) * amount * fade;
+}
+
+vec2 fold_at(vec2 uv) {
+	if (uv.x > 28.0) {                // Hosenbein: schräg von Schritt und Hüfte weg, quer am Knie, gestaucht über dem Schuh
+		float a = uv.x - 30.0;        // 0 außen, 1 innen
+		float w = a * 0.27;           // halber Umfang in m
+		float z = uv.y;
+		float crotch = smoothstep(0.2, 1.0, a) * exp(-pow((z - 0.86) / 0.11, 2.0));
+		float bend = exp(-pow((z - KNIE) / 0.10, 2.0));
+		float ankle = 1.0 - smoothstep(0.12, 0.34, z);
+		return crease(vec2(w * 24.0 - z * 6.0, z * 3.5 + w * 3.0), 0.85)      // lange, schräge Züge
+			+ crease(vec2(w * 5.0 + 11.0, z * 24.0 - w * 12.0), crotch + 0.8 * bend)
+			+ crease(vec2(w * 6.0 + 5.0, z * 30.0 + w * 6.0), ankle);
+	}
+	if (uv.x > 15.0) {                // Ärmel: quer um den Arm, am Ellbogen und vor dem Bündchen gestaucht
+		float a = (uv.x - 20.0) * 0.15;
+		float t = uv.y;
+		float k = 0.4 + 0.6 * exp(-pow((t - OBERARM) / 0.07, 2.0)) + 0.45 * smoothstep(0.38, 0.47, t);
+		k *= smoothstep(0.0, 0.08, t) * (1.0 - smoothstep(0.50, 0.525, t));
+		return crease(vec2(a * 9.0, t * 26.0 + a * 14.0), k) + vec2(0.0015 * vnoise(vec2(a * 22.0 + 7.0, t * 60.0)) * k, 0.0);
+	}
+	float sx = uv.x > 5.0 ? uv.x - 10.0 : uv.x;      // vorne und hinten gleich: keine Naht an der Seite
+	float x = abs(sx);
+	float side = sx > 0.0 ? 3.0 : 17.0;              // nur an den Achseln, in der Mitte ist arm = 0
+	float arm = smoothstep(0.02, 0.08, x) * exp(-(pow((x - 0.17) / 0.10, 2.0) + pow((uv.y - 1.33) / 0.13, 2.0)));      // von der Achsel schräg nach unten
+	float low = 1.0 - smoothstep(1.04, 1.30, uv.y);                                        // lose am Bauch
+	return crease(vec2((uv.y - x * 1.1) * 7.0 + side, (uv.y + x * 0.9) * 24.0), arm * 0.8)
+		+ crease(vec2(sx * 20.0 + uv.y * 6.0, uv.y * 4.0), low * 0.8)
+		+ crease(vec2(sx * 5.0 + 9.0, uv.y * 19.0 + sx * 6.0), 0.55 * exp(-pow((uv.y - 1.12) / 0.07, 2.0)));      // quer in der Taille
+}
+
 // ---------------------------------------------------------------- Logos (Oberteile)
-// UV in m (tools/character/build_character.py _import_top): x = seitlich (+ = linke Körperseite), y = Höhe;
+// UV in m (tools/character/build_character.py _make_shirt): x = seitlich (+ = linke Körperseite), y = Höhe;
 // Rücken x + 10, Ärmel 20. Eigene Motive (keine echten Marken).
 uniform int logo_chest = 0;           // 0 keins, 1 kleiner Druck, 2 aufgenähter Patch (links auf der Brust)
 uniform bool logo_back = false;       // großer Druck auf dem Rücken
@@ -121,7 +180,7 @@ vec4 logo_at(vec2 uv) {
 		if (l.x > 0.0 && l.x < 1.0 && l.y > 0.0 && l.y < 1.0) m = max(m, letters(l, 7.0, 8.0));
 		return vec4(logo_color, m);
 	}
-	vec2 c = vec2(0.095, 1.36);
+	vec2 c = vec2(0.085, 1.36);
 	uv = c + (uv - c) / 1.4;                // Brust-Logos: Maße unten mal 1,4
 	if (logo_chest == 1) {             // kleiner Druck: Zeichen + zwei Zeilen
 		float m = wave_mark((uv - c - vec2(-0.028, 0.0)) / 0.017, 0.12);
@@ -148,6 +207,39 @@ void fragment() {
 	vec2 uv = vec2(UV.x, 1.0 - UV.y);         // glTF speichert V gespiegelt
 	vec4 lg = (logo_chest > 0 || logo_back) ? logo_at(uv) : vec4(0.0);
 	ALBEDO = mix(albedo, lg.rgb, lg.a);
+	if (folds > 0.0) {
+		float e = 1.0 - UV2.y;                // Abstand zum Rand: umgenähter Saum mit Naht
+		float sm = seam;
+		bool cuff = rib;
+		if (e > 0.15) {                       // aufgesetzte Tasche: eigene schmale Naht
+			e -= 0.2;
+			sm = 0.012;
+			cuff = false;
+		}
+		float line = 1.0 - smoothstep(0.0, 0.0012, abs(e - sm));
+		vec2 fold = fold_at(uv) * smoothstep(sm - 0.008, sm + 0.015, e);
+		float h = fold.x * folds + 0.0012 * (1.0 - smoothstep(sm - 0.001, sm + 0.001, e));
+		float dark = clamp(fold.y * min(folds, 1.3) * 0.32, 0.0, 0.4) + 0.25 * line;       // Schatten in den Falten
+		if (cuff && e < sm) {                // Rippen quer zum Rand
+			float q = (uv.x > 15.0 ? (uv.x - 20.0) * 0.12 : (uv.x > 5.0 ? uv.x - 10.0 : uv.x)) / 0.007;
+			float fine = 1.0 - smoothstep(0.25, 0.6, fwidth(q));
+			h += 0.0008 * sin(q * 6.2832) * fine;
+			dark += 0.12 * (0.5 - 0.5 * sin(q * 6.2832)) * fine;
+		}
+		vec3 px = dFdx(VERTEX);
+		vec3 py = dFdy(VERTEX);
+		vec3 r1 = cross(py, NORMAL);
+		vec3 r2 = cross(NORMAL, px);
+		float det = dot(px, r1);
+		vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
+		vec3 tilt = grad / max(abs(det), 1e-9);
+		NORMAL = normalize(NORMAL - tilt * min(1.0, 1.1 / max(length(tilt), 1e-5)));      // Steilheit begrenzt: sonst schwarze Splitter
+		// Umgebungsschatten: je Punkt gerechnet (Achsel, Schritt, Tasche, Kapuze) und in den Falten
+		float ao = mix(0.35, 1.0, smoothstep(0.3, 0.95, COLOR.r)) * (1.0 - dark);
+		ALBEDO *= mix(0.6, 1.0, smoothstep(0.3, 0.9, COLOR.r)) * (1.0 - dark);
+		AO = ao;
+		AO_LIGHT_AFFECT = 0.35;
+	}
 	ROUGHNESS = mix(roughness, 0.6, lg.a);    // Druck etwas glatter
 	SPECULAR = specular;
 }

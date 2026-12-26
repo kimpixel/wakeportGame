@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://c88702yyif5nt"
-path="res://.godot/imported/peacock.glb-0bb57ea7c6576ad2664455826cf7a4ab.scn"
+uid="uid://de0gbgxwkgkhy"
+path="res://.godot/imported/beachcock_clips.glb-d27c5915e74f6b9815bd282b3ca7db3a.scn"
 
 [deps]
 
-source_file="res://assets/characters/peacock.glb"
-dest_files=["res://.godot/imported/peacock.glb-0bb57ea7c6576ad2664455826cf7a4ab.scn"]
+source_file="res://assets/characters/beachcock_clips.glb"
+dest_files=["res://.godot/imported/beachcock_clips.glb-d27c5915e74f6b9815bd282b3ca7db3a.scn"]
 
 [params]
 

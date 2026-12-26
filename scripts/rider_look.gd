@@ -8,15 +8,19 @@ extends RefCounted
 const SHORTS_COLORS := [Color(0.15, 0.35, 0.7), Color(0.06, 0.06, 0.07)]   # Boardshorts blau / schwarz
 const TROUSERS_COLOR := Color(0.2, 0.2, 0.22)     # lange Hose dunkelgrau
 const NEOPRENE_COLOR := Color(0.04, 0.04, 0.045)
-## Oberteile über der Weste (Einstellung „top“, 0 = nur Weste): fertige Kleidungsmodelle (Meshes top_*, siehe
-## tools/character/build_character.py MODEL_TOPS) und Farbe
+## Oberteile über der Weste (Einstellung „top“, 0 = nur Weste): Meshes top_* (siehe
+## tools/character/build_character.py SHIRTS) und Farbe
+## under_vest: wird UNTER der Weste getragen (Weste bleibt sichtbar); top_shirt = Funktionsshirt ohne Weste;
+## long: lange Ärmel (Haut darunter fällt weg); folds: Falten und Nähte im Shader (nur Shirts mit den passenden UV, _make_shirt)
 ## logo_chest/logo_back/logo_color/patch_color: Logos im Kleidungs-Shader (eigene Motive)
-const TOPS := [{}, {"meshes": ["top_tee"], "color": Color(0.06, 0.06, 0.065),
+const TOPS := [{}, {"meshes": ["top_tee"], "color": Color(0.075, 0.075, 0.08), "folds": 1.15,
 		"logo_chest": 1, "logo_color": Color(0.9, 0.9, 0.88)},
-	{"meshes": ["top_tee"], "color": Color(0.9, 0.9, 0.88),
+	{"meshes": ["top_tee"], "color": Color(0.9, 0.9, 0.88), "folds": 1.15,
 		"logo_chest": 1, "logo_back": true, "logo_color": Color(0.1, 0.1, 0.12)},
-	{"meshes": ["top_hoodie", "top_hood_off"], "color": Color(0.42, 0.43, 0.45),
-		"logo_chest": 2, "logo_color": Color(0.95, 0.6, 0.25), "patch_color": Color(0.12, 0.12, 0.13)}]
+	{"meshes": ["top_hoodie", "top_hood_off"], "long": true, "color": Color(0.42, 0.43, 0.45), "folds": 1.6, "seam": 0.05, "rib": true,
+		"logo_chest": 2, "logo_color": Color(0.95, 0.6, 0.25), "patch_color": Color(0.12, 0.12, 0.13)},
+	{"meshes": ["top_longsleeve"], "color": Color(0.86, 0.86, 0.85), "under_vest": true, "long": true, "folds": 1.0},
+	{"meshes": ["top_shirt"], "color": Color(0.07, 0.07, 0.075), "folds": 1.0, "roughness": 0.72, "specular": 0.35}]
 const CLOTH_SHADER := preload("res://shaders/cloth.gdshader")
 const VEST_SHADER := preload("res://shaders/vest.gdshader")
 const G := 9.81
@@ -56,7 +60,7 @@ static var SKIN_NEW := 1.0
 static var _skin_mats := {}
 var _skin_nodes: Array[MeshInstance3D] = []
 var _skin_shown := -1.0
-var hide_feet := false   # Füße in Bindungen: Haut/Kleidung an den Fuß-Knochen weglassen (_cut_feet)
+var hide_feet := false   # Füße in Bindungen: Haut/Kleidung an den Fuß-Knochen weglassen (_cut_skin)
 const FOOT_BONES := ["foot_l", "ball_l", "foot_r", "ball_r"]
 
 
@@ -203,33 +207,45 @@ static func _skin_mat(eye: bool) -> StandardMaterial3D:
 func _dress(n: Node) -> void:
 	if n is MeshInstance3D:
 		_dress_mesh(n as MeshInstance3D)
-		if hide_feet:
-			_cut_feet(n as MeshInstance3D)
+		_cut_skin(n as MeshInstance3D)
 	for c in n.get_children():
 		_dress(c)
 
 
-## Füße stecken in den Bindungen: Dreiecke, die ganz an den Fuß-Knochen hängen, weglassen – sonst stoßen Rist,
-## Zehen oder Ferse durch den Schuh (vor allem bei der schmaleren KI-Bindung). Der Knöchel bleibt (im Schaft verdeckt).
-## Gekürztes Mesh je Original-Mesh einmal gebaut und geteilt.
-static var _cut_cache := {}
+## Verdeckte Dreiecke weglassen: Füße in den Bindungen (hide_feet; Dreiecke, die ganz an den Fuß-Knochen hängen – sonst stoßen
+## Rist, Zehen oder Ferse durch den Schuh, der Knöchel bleibt) und Haut unter dem Oberteil (_under_top; stach an der Achsel durch).
+## Gekürztes Netz je Original-Netz und Bedeckung einmal gebaut und geteilt.
+static var _cut_cache := {}      # [Original, Füße?, Ärmel] -> gekürztes Netz
+static var _cut_from := {}       # gekürztes Netz -> Original
+const SHORT_SLEEVE := 0.125      # m ab der Schulter: so weit deckt jeder kurze Ärmel die Haut sicher
+const LONG_SLEEVE := 0.49        # ... und jeder lange
 
-func _cut_feet(mi: MeshInstance3D) -> void:
-	var full := mi.mesh as ArrayMesh
+func _cut_skin(mi: MeshInstance3D) -> void:
+	var full := _cut_from.get(mi.mesh, mi.mesh) as ArrayMesh
 	if full == null or mi.skin == null:
 		return
-	if _cut_cache.has(full):
-		mi.mesh = _cut_cache[full]
+	var sleeve := 0.0
+	var m0 := full.surface_get_material(0) if full.get_surface_count() > 0 else null
+	if top > 0 and m0 and m0.resource_name.begins_with("rider.body"):
+		sleeve = LONG_SLEEVE if TOPS[clampi(top, 0, TOPS.size() - 1)].get("long", false) else SHORT_SLEEVE
+	if not hide_feet and sleeve == 0.0:
+		mi.mesh = full
 		return
-	if _cut_cache.values().has(full):
-		return                     # schon gekürzt
+	var key := [full, hide_feet, sleeve]
+	if _cut_cache.has(key):
+		mi.mesh = _cut_cache[key]
+		return
 	var skel := mi.get_node_or_null(mi.skeleton) as Skeleton3D
+	var arm := []                  # Schulter, Ellbogen, Hand, Hals (Ruhelage)
+	if sleeve > 0.0:
+		for bname: String in ["upperarm_l", "lowerarm_l", "hand_l", "neck_01"]:
+			arm.append(skel.get_bone_global_rest(skel.find_bone(bname)).origin)
 	var foot := {}                 # Bind-Index -> Fuß-Knochen?
 	for b in mi.skin.get_bind_count():
 		var bname := String(mi.skin.get_bind_name(b))
 		if bname == "" and skel:
 			bname = skel.get_bone_name(mi.skin.get_bind_bone(b))
-		foot[b] = bname in FOOT_BONES
+		foot[b] = hide_feet and bname in FOOT_BONES
 	var cut := ArrayMesh.new()
 	var removed := 0
 	for s in full.get_surface_count():
@@ -250,7 +266,7 @@ func _cut_feet(mi: MeshInstance3D) -> void:
 			for k in per:
 				if foot.get(bones[v * per + k], false):
 					w += weights[v * per + k]
-			in_foot[v] = 1 if w > 0.5 else 0
+			in_foot[v] = 1 if w > 0.5 or (sleeve > 0.0 and _under_top(arr[Mesh.ARRAY_VERTEX][v], arm, sleeve)) else 0
 		var keep := PackedInt32Array()
 		for t in range(0, idx.size(), 3):
 			if in_foot[idx[t]] and in_foot[idx[t + 1]] and in_foot[idx[t + 2]]:
@@ -263,10 +279,27 @@ func _cut_feet(mi: MeshInstance3D) -> void:
 		cut.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, fmt & ~Mesh.ARRAY_FORMAT_VERTEX)
 		cut.surface_set_material(s, full.surface_get_material(s))
 	if removed == 0:
-		_cut_cache[full] = full
-		return
-	_cut_cache[full] = cut
+		cut = full
+	_cut_cache[key] = cut
+	_cut_from[cut] = full
 	mi.mesh = cut
+
+
+## Hautpunkt p (Ruhelage) sicher unter dem Oberteil? arm = [Schulter, Ellbogen, Hand, Hals], sleeve = Ärmellänge in m.
+static func _under_top(p: Vector3, arm: Array, sleeve: float) -> bool:
+	var q := Vector3(absf(p.x), p.y, p.z)
+	var sh: Vector3 = arm[0]
+	if q.x > sh.x + 0.05:
+		var el: Vector3 = arm[1]
+		var up := el - sh
+		var low: Vector3 = arm[2] - el
+		var a := (q - sh).dot(up.normalized())
+		var b := (q - el).dot(low.normalized())
+		var d1 := q.distance_to(sh + up.normalized() * clampf(a, 0.0, up.length()))
+		var d2 := q.distance_to(el + low.normalized() * clampf(b, 0.0, low.length()))
+		return (a if d1 <= d2 else up.length() + b) < sleeve
+	var neck: Vector3 = arm[3]          # vorne = +Z: Kragen fällt nach vorne ab (SHIRT_NECK_* in build_character.py)
+	return p.y > 1.0 and p.y < neck.y - 0.03 - 0.5 * (p.z - neck.z)
 
 
 func _dress_mesh(mi: MeshInstance3D) -> void:
@@ -280,25 +313,26 @@ func _dress_mesh(mi: MeshInstance3D) -> void:
 	var cloth := {}
 	if "boardshorts" in lname:
 		mi.visible = pants < 2
-		cloth = {"albedo": SHORTS_COLORS[mini(pants, 1)], "legs": true}
+		cloth = {"albedo": SHORTS_COLORS[mini(pants, 1)], "legs": true, "folds": 1.0}
 	elif "legs_lower" in lname:
 		mi.visible = pants < 2
 	elif "trousers_long" in lname:
 		mi.visible = pants == 2
-		cloth = {"albedo": TROUSERS_COLOR, "legs": true}
+		cloth = {"albedo": TROUSERS_COLOR, "legs": true, "folds": 1.3}
 	elif "neoprene" in lname:
 		mi.visible = pants == 3
-		cloth = {"albedo": NEOPRENE_COLOR, "legs": true, "flutter": 0.0, "roughness": 0.45, "specular": 0.55}
+		cloth = {"albedo": NEOPRENE_COLOR, "legs": true, "flutter": 0.0, "roughness": 0.45, "specular": 0.55, "folds": 0.35}
 	elif lname.begins_with("top_"):
 		var t: Dictionary = TOPS[clampi(top, 0, TOPS.size() - 1)]
 		mi.visible = lname in t.get("meshes", [])
 		if mi.visible:
 			cloth = {"albedo": t["color"], "legs": false, "roughness": 0.85, "wind_amp": 0.02, "sag": 0.03}
-			for k: String in ["logo_chest", "logo_back", "logo_color", "patch_color"]:
+			for k: String in ["logo_chest", "logo_back", "logo_color", "patch_color", "folds", "seam", "rib", "roughness", "specular"]:
 				if t.has(k):
 					cloth[k] = t[k]
 	elif lname == "vest":
-		mi.visible = top == 0      # unter dem Oberteil ganz verdeckt (das Oberteil hat ihre Form), sonst blitzt sie durch
+		# unter T-Shirt/Hoodie ganz verdeckt (das Oberteil hat ihre Form), sonst blitzt sie durch
+		mi.visible = top == 0 or TOPS[clampi(top, 0, TOPS.size() - 1)].get("under_vest", false)
 	if not cloth.is_empty():
 		var m := ShaderMaterial.new()
 		m.shader = CLOTH_SHADER

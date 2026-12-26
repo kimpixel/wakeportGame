@@ -33,7 +33,7 @@ const HELMET_NAMES := ["Gelb / Grün", "Rennstreifen", "Welle", "Roter Hecht", "
 const BOOT_NAMES := ["Passend zum Brett", "Schwarz"]  # i18n
 const VEST_NAMES := ["Salbei", "Zweifarbig", "Grau gerippt", "Petrol", "Raute", "Orange", "Schwarz", "Weiß", "Sticker"]  # i18n
 const PANTS_NAMES := ["Boardshorts", "Boardshorts schwarz", "Lange Hose", "Neopren"]  # i18n
-const TOP_NAMES := ["Nur Weste", "T-Shirt schwarz", "T-Shirt weiß", "Hoodie"]  # i18n
+const TOP_NAMES := ["Nur Weste", "T-Shirt schwarz", "T-Shirt weiß", "Hoodie", "Longsleeve unter Weste", "Funktionsshirt"]  # i18n
 
 var features: FeatureSet
 var weather: Weather

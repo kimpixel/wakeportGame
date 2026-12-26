@@ -2592,6 +2592,12 @@ msgstr "T-shirt blanc"
 msgid "Hoodie"
 msgstr "Sweat à capuche"
 
+msgid "Longsleeve unter Weste"
+msgstr "Manches longues sous le gilet"
+
+msgid "Funktionsshirt"
+msgstr "Maillot technique"
+
 msgid "Gespeichert – du stehst jetzt als „%s“ in der Rangliste."
 msgstr "Enregistré – tu apparais maintenant au classement en tant que « %s »."
 

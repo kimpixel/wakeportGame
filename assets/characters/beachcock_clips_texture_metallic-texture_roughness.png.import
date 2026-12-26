@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://crf8mu84kv0il"
-path="res://.godot/imported/peacock_texture_metallic-texture_roughness.png-e620846318da57496ae118aa0a919011.ctex"
+uid="uid://vy3tina1ll4y"
+path="res://.godot/imported/beachcock_clips_texture_metallic-texture_roughness.png-a813e021e2ded5dcdd9a59de42b35bc1.ctex"
 metadata={
 "vram_texture": false
 }
@@ -13,8 +13,8 @@ generator_parameters={
 
 [deps]
 
-source_file="res://assets/characters/peacock_texture_metallic-texture_roughness.png"
-dest_files=["res://.godot/imported/peacock_texture_metallic-texture_roughness.png-e620846318da57496ae118aa0a919011.ctex"]
+source_file="res://assets/characters/beachcock_clips_texture_metallic-texture_roughness.png"
+dest_files=["res://.godot/imported/beachcock_clips_texture_metallic-texture_roughness.png-a813e021e2ded5dcdd9a59de42b35bc1.ctex"]
 
 [params]
 

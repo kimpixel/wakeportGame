@@ -12,6 +12,7 @@ import os
 import sys
 import bmesh
 import bpy
+import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 import addon_utils
@@ -130,6 +131,7 @@ def build(preset_name: str, out_path: str) -> None:
         export_animations=False,
         export_skins=True,
         export_yup=True,
+        export_vertex_color="ACTIVE",
         export_image_format="AUTO",
     )
     print("EXPORTED", out_path)
@@ -167,24 +169,34 @@ LONG_FLARE = 0.05       # ... und bis zum Knöchel noch so viel (weit, lässig)
 NEO_GAP = 0.004         # Neopren liegt am Körper an
 NEO_THICK = 0.002
 LOWER_FROM = 0.17       # Unterschenkel-Objekt ab dieser Höhe (darunter steckt das Bein im Schuh)
-# fertige Oberteile (Name im Spiel, Datei in CLOTHES_DIR, OBJ-Gruppen); siehe RiderLook.TOPS
-CLOTHES_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "clothes")
-MODEL_TOPS = [("top_tee", "Low_T-shirt.obj", None, False),          # (Name, Datei, OBJ-Gruppen, Bündchen ans Handgelenk)
-              ("top_hoodie", "Low_Hoodie.obj", ["Base"], True),
-              ("top_hood_off", "Low_Hoodie.obj", ["Hood_off"], True)]
-DRAPE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "blender")
-DRAPE_FRAMES = 30       # Stoffsimulation: so viele Bilder fallen lassen ...
-DRAPE_SHRINK = 0.025     # ... und dabei so viel zusammenziehen (liegt dann an)
-DRAPE_MAX_MOVE = 0.03   # Punkte dürfen sich höchstens so weit bewegen (keine Fetzen)
-DRAPE_OVER_VEST = 0.004 # danach mindestens so weit über Weste bzw. Haut
-DRAPE_START = 0.02      # aufgebläht: so weit über Weste bzw. Haut beginnen
-TOP_GAP = 0.006         # Oberteil mindestens so weit über der Haut ...
-SLEEVE_GAP = 0.012      # ... die Ärmel über dem Arm (Bizeps in Posen)
-OVER_PANTS = 0.005      # Oberteil so weit über der Hose ...
+CLOTHES_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "clothes")    # Kapuze des Hoodies (Low_Hoodie.obj)
+# Oberteile (alle aus der Haut, _make_shirt; Falten und Nähte macht shaders/cloth.gdshader). Weste nie eingerechnet: über
+# ihr getragene Teile tun nur so, im Spiel ist sie dann ausgeblendet. Maße in m:
+#  hem = Saum über dem Becken-Gelenk, sleeve = Ärmellänge (Anteil Oberarm, bei wrist ganzer Arm), neck = Kragen-Ebene über
+#  dem Halsgelenk, tilt = nach vorne so steil abfallend, chest/belly = Luft an Brust und Bauch, arm = Luft am Ärmel
+#  [Schulter, Ende bzw. Mitte], cuff = Bündchen, weights = so oft werden die Skin-Gewichte geglättet, smooth = so oft wird die Haut-Kopie geglättet (Muskeln verschwinden)
+SHIRTS = {
+    "top_longsleeve": dict(hem=-0.045, sleeve=1.0, wrist=True, neck=0.004, tilt=0.5, chest=0.006, belly=0.022, arm=(0.007, 0.014), cuff=0.005, smooth=12),
+    "top_shirt": dict(hem=-0.03, sleeve=0.62, wrist=False, neck=0.004, tilt=0.5, chest=0.006, belly=0.022, arm=(0.007, 0.017), smooth=12),
+    "top_tee": dict(hem=-0.055, sleeve=0.80, wrist=False, neck=-0.004, tilt=0.55, chest=0.011, belly=0.027, arm=(0.008, 0.024), smooth=22, weights=8),
+    "top_hoodie": dict(hem=-0.05, sleeve=1.0, wrist=True, neck=0.045, tilt=0.25, chest=0.017, belly=0.030, arm=(0.009, 0.024), cuff=0.007, smooth=30, weights=15,
+                       pocket=True),
+}
+POCKET = (0.07, 0.23, 0.15, 0.085)      # Bauchtasche: unten/oben über dem Saum, halbe Breite unten/oben ...
+POCKET_GAP = 0.005      # ... so weit vor dem Stoff
+POCKET_MARK = 2.0       # Kennung der Tasche beim Randabstand (größer als jeder echte Abstand), im Netz dann 0,2 + Abstand
+HOOD_DOWN = 0.012       # Kapuze so viel tiefer als im Modell (Kragen des Hoodies reicht hinein)
+AO_RAYS = 40            # Umgebungsschatten: Strahlen je Punkt ...
+AO_DIST = 0.12          # ... m, so weit wird gesucht
+SHIRT_CLEAR = 0.005     # nach dem Bauen überall mindestens so weit über der Haut ...
+SHIRT_OVER_PANTS = 0.011    # ... und über den Hosen
+SHIRT_UNDER = 0.010     # m: so weit reicht das Longsleeve noch unter die Weste
+SHIRT_THICK = 0.002
+SHIRT_BAND = 0.09       # m: bis so weit vom Rand steht der Abstand in UV2.y (Bündchen und Nähte im Shader)
 PANTS_LOCK = 0.4        # Anteil der Bein-Gewichte der Hosen, der unter dem Oberteil-Saum aufs Becken geht ...
 PANTS_LOCK_Z = (0.86, 1.0)    # ... ab dieser Höhe beginnend, voll ab der zweiten
-HEM_FLARE = 0.03        # ... am Saum noch so viel weiter (in der Hocke schieben die Beine die Hose nach vorne)
-RIM_SMOOTH = 12         # so oft werden die offenen Ränder entlang der Kante geglättet
+WEIGHT_SMOOTH = 15      # so oft werden die Skin-Gewichte der Kapuze geglättet
+RIM_SMOOTH = 12         # so oft werden die offenen Ränder der Kapuze entlang der Kante geglättet
 HIDE_MARGIN = 0.025     # Haut nur so weit innerhalb der Kleidung ausblenden (Rand bleibt, keine Löcher)
 
 
@@ -293,10 +305,11 @@ def _body_clothes(body) -> None:
     for n in ("boardshorts", "trousers_long", "neoprene"):
         _lock_to_pelvis(bpy.data.objects[n], lambda c: PANTS_LOCK * ramp(c.z, PANTS_LOCK_Z[0], PANTS_LOCK_Z[1]))
 
-    # Oberteile über der Weste (Auswahl Oberteil): fertige Kleidungsmodelle (tools/character/clothes, OBJ in mm,
-    # Y oben, Vorderseite +Z, auf einer Puppe in A-Pose) – T-Shirt mit Falten, Hoodie (Kapuze unten)
-    for name, path, groups, wrist in MODEL_TOPS:
-        _import_top(body, skin, co, in_body, name, os.path.join(CLOTHES_DIR, path), groups, wrist)
+    # Oberteile: Longsleeve schaut unter der Weste heraus, Funktionsshirt ohne Weste, T-Shirt und Hoodie „über“ der Weste
+    for name in SHIRTS:
+        _make_shirt(body, skin, name, *((hem_z, vest_f) if name == "top_longsleeve" else ()))
+    _import_hood(body, skin, co, in_body)
+    _bake_ao(co, polys, ["boardshorts", "trousers_long", "neoprene", "top_hood_off"] + list(SHIRTS))
 
 
 def _make_body_vest(body, skin, field, hem_z):
@@ -346,169 +359,380 @@ def _make_body_vest(body, skin, field, hem_z):
     return obj
 
 
-_TOP_DY = {}
+def _push_over(bm, skin, pelvis, on_arm, clear) -> None:
+    """Oberteil überall mindestens clear über die Haut und SHIRT_OVER_PANTS über alle Hosen schieben – geprüft auch auf
+    Kanten- und Flächenmitten, ein grobes Netz senkt sich dazwischen ein und die Hose blitzte durch."""
+    waist = pelvis.z + 0.075
+    pants = [BVHTree.FromPolygons([p.co.copy() for p in o.data.vertices], [q.vertices[:] for q in o.data.polygons])
+             for o in bpy.data.objects if o.name in ("boardshorts", "trousers_long", "neoprene")]
+
+    def hips(c):
+        return c.z < waist + 0.02 and not on_arm(c)
+
+    def outward(c, n):     # an der Hüfte waagrecht von der Körpermitte weg: Normalen falten sich in der Gesäßfalte ein
+        return Vector((c.x, c.y - pelvis.y, 0.0)).normalized() if hips(c) else n
+
+    def missing(c, n):     # so viel fehlt an der Stelle c bis zum Mindestabstand (entlang n)
+        need = 0.0
+        if not hips(c):
+            loc, sn, _f, _d = skin.find_nearest(c)
+            need = clear - (c - loc).dot(sn) if loc and sn.dot(n) > 0.0 else 0.0
+        else:
+            for tree in pants:
+                hit = tree.ray_cast(c + n * 0.03, -n, 0.06)      # von außen auf die Hose
+                if hit[0] is not None:
+                    need = max(need, SHIRT_OVER_PANTS - (c - hit[0]).dot(n))
+        return min(need, 0.03)
+
+    for _k in range(8):
+        bm.normal_update()
+        push = {}
+        spots = [((v,), v.co, v.normal) for v in bm.verts]
+        spots += [(e.verts, (e.verts[0].co + e.verts[1].co) * 0.5, (e.verts[0].normal + e.verts[1].normal).normalized()) for e in bm.edges]
+        spots += [(g.verts, g.calc_center_median(), g.normal) for g in bm.faces]
+        for vs, c, n in spots:
+            m = missing(c, outward(c, n))
+            if m > 0.0:
+                for v in vs:
+                    push[v] = max(push.get(v, 0.0), m)
+        if not push:
+            break
+        for v, m in push.items():
+            v.co += outward(v.co, v.normal) * m
 
 
-def _import_top(body, skin, co, in_body, name, path, groups, to_wrist):
-    """Kleidungsmodell an den Fahrer anpassen: einlesen (mm -> m), vorne/hinten auf den Rumpf ausrichten, Ärmel
-    entlang der Arme des Fahrers umlegen (to_wrist: Bündchen ans Handgelenk), aus dem Körper herausdrücken,
-    Skin-Gewichte von der Haut übertragen und an die Armatur hängen. groups: welche OBJ-Gruppen zu diesem Objekt
-    gehören (None = alle). UV = Lage auf dem Rumpf in m für Logos im Kleidungs-Shader (x, Höhe; Rücken x + 10,
-    Ärmel 20), UV2.x = wie lose der Stoff ist (Abstand zur Haut) für das Flattern."""
+def _bake_ao(co, polys, names) -> None:
+    """Umgebungsschatten (Achsel, Schritt, unter Tasche und Kapuze) je Punkt ausrechnen: Anteil der Strahlen nach außen,
+    die in AO_DIST nichts treffen -> Punktfarbe (rot), der Kleidungs-Shader dunkelt damit ab."""
+    rays = []
+    for i in range(AO_RAYS):               # gleichmäßig über die Halbkugel (Fibonacci), Mitte dichter
+        z = math.sqrt((i + 0.5) / AO_RAYS)
+        r, a = math.sqrt(1.0 - z * z), i * 2.39996
+        rays.append(Vector((r * math.cos(a), r * math.sin(a), z)))
+    for name in names:
+        obj = bpy.data.objects[name]
+        me = obj.data
+        pts, faces = list(co), [tuple(p) for p in polys]
+        for o in [obj] + ([bpy.data.objects["top_hood_off"]] if name == "top_hoodie" else []) + ([bpy.data.objects["top_hoodie"]] if name == "top_hood_off" else []):
+            n0 = len(pts)
+            pts += [v.co.copy() for v in o.data.vertices]
+            faces += [tuple(n0 + i for i in p.vertices) for p in o.data.polygons]
+        tree = BVHTree.FromPolygons(pts, faces)
+        val = []
+        for v in me.vertices:
+            n = v.normal
+            q = Vector((0.0, 0.0, 1.0)).rotation_difference(n)
+            free = 0.0
+            for d in rays:
+                hit = tree.ray_cast(v.co + n * 0.004, q @ d, AO_DIST)
+                free += 1.0 if hit[0] is None else hit[3] / AO_DIST
+            val.append(max(free / AO_RAYS, 0.3))      # nie ganz schwarz: mit gehobenen Armen liegt die Achsel offen
+        nbs = [[] for _v in me.vertices]
+        for e in me.edges:
+            a, b = e.vertices
+            nbs[a].append(b)
+            nbs[b].append(a)
+        for _i in range(6):
+            val = [0.5 * x + 0.5 * sum(val[j] for j in nb) / len(nb) if nb else x for x, nb in zip(val, nbs)]
+        att = me.color_attributes.new("ao", "FLOAT_COLOR", "POINT")
+        for d, x in zip(att.data, val):
+            d.color = (x, x, x, 1.0)
+        me.color_attributes.active_color = att
+        print("AO", name, "min %.2f mittel %.2f" % (min(val), sum(val) / len(val)))
+
+
+def _add_pocket(bm, edge, hem_z) -> None:
+    """Bauchtasche des Hoodies: Stück der Vorderseite verdoppelt und davor gesetzt; seitlich schräge Eingriffe."""
+    z0, z1, w0, w1 = POCKET
+
+    def inside(c):
+        t = (c.z - hem_z - z0) / (z1 - z0)
+        side = w0 if t < 0.35 else w0 + (w1 - w0) * (t - 0.35) / 0.65
+        return min(c.z - hem_z - z0, hem_z + z1 - c.z, side - abs(c.x)) if c.y < 0.0 else -0.05
+
+    # Randabstand als Punkt-Attribut mitgeben: angefügte Punkte füllen freie Plätze, die Reihenfolge stimmt danach nicht mehr
+    # (eine neue Ebene macht die BMVert-Schlüssel ungültig, darum vorher auslesen)
+    dist = [edge[v] for v in bm.verts]
+    mark = bm.verts.layers.float.new("edge")
+    for v, d in zip(bm.verts, dist):
+        v[mark] = d
+    part = bmesh.new()
+    me = bpy.data.meshes.new("pocket")
+    bm.to_mesh(me)
+    part.from_mesh(me)
+    _iso_cut(part, inside)
+    _keep_largest(part)
+    part.normal_update()
+    normals = [v.normal.copy() for v in part.verts]
+    for v, n in zip(part.verts, normals):
+        # Rand liegt an, die Mitte steht etwas vor (schwerer Stoff)
+        v.co += n * (0.002 + POCKET_GAP * min(max(inside(v.co) / 0.02, 0.0), 1.0))
+    pm = part.verts.layers.float["edge"]
+    for v in part.verts:
+        v[pm] = max(inside(v.co), 0.0) + POCKET_MARK     # Kennung im Shader: eigene Naht, kein Bündchen
+    part.to_mesh(me)
+    part.free()
+    bm.from_mesh(me)
+    bpy.data.meshes.remove(me)
+    mark = bm.verts.layers.float["edge"]
+    edge.clear()
+    for v in bm.verts:
+        edge[v] = v[mark]
+
+
+def _make_shirt(body, skin, name, vest_hem=None, under=None) -> None:
+    """Oberteil aus der Haut (Skin-Gewichte wie die Haut darunter), Maße in SHIRTS. vest_hem = Unterkante der Weste, wenn es
+    darunter getragen wird (dort ganz eng), under(lage) = Tiefe unter der Weste (was sie sicher verdeckt, fällt weg).
+    UV: Rumpf Lage in m (x, Höhe; Rücken x + 10) für Logos im Kleidungs-Shader, Ärmel 20 + Winkel, Weg auf dem Arm;
+    UV2 = wie lose der Stoff ist, Abstand zum nächsten Rand (Naht, Bündchen)."""
+    cfg = SHIRTS[name]
+    to_wrist = cfg["wrist"]
+    arm = next(o for o in bpy.data.objects if o.type == "ARMATURE")
+
+    def bone(n):
+        return arm.matrix_world @ arm.data.bones[n].head_local
+
+    neck = bone("neck_01")
+    sh, el, wr = bone("upperarm_l"), bone("lowerarm_l"), bone("hand_l")
+    du, dl = (el - sh).normalized(), (wr - el).normalized()
+    lu, ll = (el - sh).length, (wr - el).length
+    belly = bone("spine_02").z
+    waist = bone("pelvis").z + 0.075                  # Hosenbund (waist_z in _body_clothes)
+    hem_z = bone("pelvis").z + cfg["hem"]
+
+    def bend(d):           # am Ellbogen weich vom Ober- auf den Unterarm wechseln, sonst reißen die Falten dort ab
+        t = min(max(d / 0.05 + 0.5, 0.0), 1.0)
+        return t * t * (3.0 - 2.0 * t)
+
+    def along(c):          # Weg auf dem Arm (0 = Schultergelenk), gespiegelt gerechnet
+        p = Vector((abs(c.x), c.y, c.z))
+        a, b = (p - sh).dot(du), (p - el).dot(dl)
+        d1 = (p - sh - du * min(max(a, 0.0), lu)).length
+        d2 = (p - el - dl * min(max(b, 0.0), ll)).length
+        w = bend(d1 - d2)
+        return a * (1.0 - w) + (lu + b) * w
+
+    end = (lu + ll - 0.012) if to_wrist else lu * cfg["sleeve"]
+
+    def on_arm(c):         # sicher am Arm und nicht am Rumpf (Hände hängen tiefer als der Saum)
+        return abs(c.x) > sh.x + 0.05
+
+    def collar(c):         # Abstand unter der Kragen-Ebene, nur rund um den Hals
+        return neck.z + cfg["neck"] + (c.y - neck.y) * cfg["tilt"] - c.z if math.hypot(c.x, c.y - neck.y) < 0.13 else 1.0
+
+    def field(c):
+        if on_arm(c):
+            return end - along(c)
+        return min(c.z - hem_z, collar(c))
+
+    def ramp(v, a, b):
+        t = min(max((v - a) / (b - a), 0.0), 1.0)
+        return t * t * (3.0 - 2.0 * t)
+
+    def gap(c):
+        if on_arm(c):
+            t = along(c)
+            a, b = cfg["arm"]
+            if to_wrist:   # locker, am Bündchen wieder eng
+                return a + (b - a) * ramp(t, 0.03, 0.15) - (b - cfg["cuff"]) * ramp(t, end - 0.06, end - 0.02)
+            return a + (b - a) * ramp(t, 0.0, end)
+        chest, low = cfg["chest"], cfg["belly"]
+        if not vest_hem:
+            # Kragen liegt am Hals an, am Bauch weiter
+            return chest - (chest - 0.005) * ramp(collar(c), 0.05, 0.0) + (low - chest) * ramp(c.z, belly + 0.16, belly)
+        # unter der Weste schon über den Hosenbund, darunter weiter ausgestellt
+        return chest + 0.008 * ramp(c.z, waist + 0.04, waist + 0.01) \
+            + (low - chest - 0.008) * ramp(c.z, vest_hem + 0.005, hem_z + 0.03)
+
+    obj = _body_copy(body, name, lambda c, w: field(c) < -0.06)
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    _iso_cut(bm, field)
+    _keep_largest(bm)
+    edge = {v: field(v.co) for v in bm.verts}         # Abstand zum nächsten Rand (Saum, Kragen, Ärmelende), vor dem Verschieben
+    _shell(bm, skin, gap, 0.004, cfg["smooth"])
+    _push_over(bm, skin, bone("pelvis"), on_arm, SHIRT_CLEAR)
+    for v in bm.verts:                                # Saum gerade abschneiden
+        if v.is_boundary and not on_arm(v.co) and v.co.z < belly:
+            v.co.z = hem_z
+    if cfg.get("pocket"):
+        _add_pocket(bm, edge, hem_z)
+    while len(bm.loops.layers.uv) > 1:
+        bm.loops.layers.uv.remove(bm.loops.layers.uv[-1])
+    uv0 = bm.loops.layers.uv[0]
+    fl = bm.loops.layers.uv.new("flutter")
+    bm.normal_update()
+    arms = {obj.vertex_groups[g.name].index for g in obj.vertex_groups if g.name.split("_")[0] in ARM_BONES}
+    dv = bm.verts.layers.deform.verify()
+    arm_w = {v: sum(w for g, w in v[dv].items() if g in arms) for v in bm.verts}
+    for f in bm.faces:
+        f.material_index = 0
+        f.smooth = True
+        sleeve_f = all(arm_w[l.vert] > 0.5 for l in f.loops)
+        back = f.normal.y > 0.0
+        for l in f.loops:
+            c = l.vert.co
+            # Ärmel: 20 + Winkel um den Arm (0..1), Weg auf dem Arm (für die Falten im Shader)
+            if sleeve_f:
+                t = along(c)
+                p = Vector((abs(c.x), c.y, c.z))
+                w = bend(t - lu)
+                p -= (sh + du * t).lerp(el + dl * (t - lu), w)
+                ang = abs(math.atan2(p.y, p.dot(du.lerp(dl, w).cross(Vector((0.0, 1.0, 0.0))).normalized()))) / math.pi    # ohne Naht (gespiegelt)
+                l[uv0].uv = (20.0 + ang, t)
+            else:
+                l[uv0].uv = (c.x + (10.0 if back else 0.0), c.z)
+            if on_arm(c):
+                loose = 0.25 * ramp(along(c), 0.05, 0.2) if to_wrist else 0.5 * ramp(along(c), 0.03, end)
+            else:
+                loose = ramp(c.z, vest_hem - 0.005, hem_z) if vest_hem else 0.8 * ramp(c.z, belly + 0.1, hem_z)
+            e = edge[l.vert]
+            l[fl].uv = (loose, 0.2 + min(e - POCKET_MARK, SHIRT_BAND) if e >= POCKET_MARK else min(max(e, 0.0), SHIRT_BAND))
+    if under:              # unsichtbar unter der Weste: weglassen, sonst stach es in Posen durch sie hindurch
+        gone = [f for f in bm.faces if min(under(v.co) for v in f.verts) > SHIRT_UNDER]
+        bmesh.ops.delete(bm, geom=gone, context="FACES")
+    obj.data.materials.clear()
+    obj.data.materials.append(_new_mat(name, (0.9, 0.9, 0.9), 0.85))
+    bm.to_mesh(obj.data)
+    bm.free()
+    sol = obj.modifiers.new(name + "_solid", "SOLIDIFY")
+    sol.thickness = SHIRT_THICK
+    sol.offset = -1.0
+    sol.use_rim = True
+    _apply_first(obj, sol)
+    if cfg.get("weights"):   # weiter Stoff knautschte sonst in der Achsel zusammen
+        _smooth_weights(obj, cfg["weights"])
+    # am Saum genau dieselben Gewichte wie die Hosen: bewegt sich mit ihnen, sie stechen nicht durch
+    _lock_to_pelvis(obj, lambda c: PANTS_LOCK * ramp(c.z, PANTS_LOCK_Z[0], PANTS_LOCK_Z[1]))
+    z = [v.co.z for v in obj.data.vertices]
+    print("SHIRT", name, "Oberarm %.3f Arm %.3f" % (lu, lu + ll), "verts:", len(obj.data.vertices), "z %.3f..%.3f" % (min(z), max(z)), "vest_hem", vest_hem)
+
+
+def _import_hood(body, skin, co, in_body) -> None:
+    """Kapuze des Hoodies (liegt im Nacken): fertiges Modell (tools/character/clothes, OBJ in mm, Y oben, Vorderseite +Z, auf
+    einer Puppe in A-Pose), vorne/hinten mit deren Rumpf auf den Fahrer ausgerichtet, über Haut und Hoodie geschoben."""
+    name = "top_hood_off"
     arm = next(o for o in bpy.data.objects if o.type == "ARMATURE")
     before = set(bpy.data.objects)
-    bpy.ops.wm.obj_import(filepath=path, global_scale=0.001, use_split_groups=True)
+    bpy.ops.wm.obj_import(filepath=os.path.join(CLOTHES_DIR, "Low_Hoodie.obj"), global_scale=0.001, use_split_groups=True)
     new = [o for o in bpy.data.objects if o not in before]
-    keep = [o for o in new if o.type == "MESH" and len(o.data.vertices) > 0
-            and (groups is None or any(o.name.endswith(g) for g in groups))]
-    for o in new:
-        if o not in keep:
-            bpy.data.objects.remove(o)
-    bpy.context.view_layer.objects.active = keep[0]
     for o in bpy.context.scene.objects:
-        o.select_set(o in keep)
-    if len(keep) > 1:
-        bpy.ops.object.join()
-    obj = keep[0]
-    obj.name = name
+        o.select_set(o in new)
+    bpy.context.view_layer.objects.active = new[0]
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 
-    # vorne/hinten: Rumpfmitte der Puppe auf die des Fahrers (Brusthöhe)
     def mid_y(pts):
         sl = [p.y for p in pts if 1.25 < p.z < 1.45 and abs(p.x) < 0.12]
         return (min(sl) + max(sl)) * 0.5
-    body_pts = [c for c, w in zip(co, in_body) if w > 0.5]
-    if path not in _TOP_DY:          # Kapuze ohne Rumpf: Verschiebung vom Grundteil derselben Datei
-        _TOP_DY[path] = mid_y(body_pts) - mid_y([v.co for v in obj.data.vertices])
-    dy = _TOP_DY[path]
-    for v in obj.data.vertices:
-        v.co.y += dy
-
-    # Ärmel umlegen: Achse der Puppe (Schultergelenk -> Mitte des Ärmelendes) auf die Arme des Fahrers
-    # (Oberarm, Unterarm zeigt in seiner Ruhepose nach vorne), Querschnitt mitgedreht
-    sleeve_side = {}
-    for s, k in (("l", 1.0), ("r", -1.0)):
-        sh = arm.matrix_world @ arm.data.bones["upperarm_" + s].head_local
-        el = arm.matrix_world @ arm.data.bones["lowerarm_" + s].head_local
-        wr = arm.matrix_world @ arm.data.bones["hand_" + s].head_local
-        cand = [v for v in obj.data.vertices if v.co.x * k > 0.25]
-        if not cand:
-            continue
-        tip = max((v.co - sh).length for v in cand)
-        cuff = [v.co for v in cand if (v.co - sh).length > tip - 0.03]
-        c = sum(cuff, Vector()) / len(cuff)
-        a = (c - sh).normalized()
-        lu = (el - sh).length
-        du = (el - sh).normalized()
-        dl = (wr - el).normalized()
-        scale = (lu + (wr - el).length - 0.005) / (c - sh).length if to_wrist else 1.0
-        for v in obj.data.vertices:
-            if v.co.x * k < 0.1:
-                continue
-            t = (v.co - sh).dot(a)
-            r = (v.co - sh - a * t).length            # Abstand zur Achse: Rumpfseite gehört nicht dazu
-            w = min(max(t / 0.08, 0.0), 1.0) * min(max((0.13 - r) / 0.03, 0.0), 1.0)
-            if w <= 0.0:
-                continue
-            w = w * w * (3.0 - 2.0 * w)
-            u = t * scale
-            b = min(max((u - lu + 0.05) / 0.1, 0.0), 1.0)
-            p = sh + du * u if u <= lu else el + dl * (u - lu)
-            d = (du * (1.0 - b) + dl * b).normalized()
-            mapped = p + a.rotation_difference(d) @ (v.co - sh - a * t)
-            v.co = v.co.lerp(mapped, w)
-            if w > 0.5:
-                sleeve_side[v.index] = t
-
-    if len(obj.data.polygons) > 2000:          # Kapuze (klein, liegt im Nacken) ohne Simulation
-        _drape(obj, skin, name, {i for i, t in sleeve_side.items() if t > 0.06})
-
-    # aus dem Körper heraus: nächster Hautpunkt, Abstand entlang dessen Normale (Ärmel mit mehr Luft); unten
-    # auch über alle Hosen (der Saum hängt über dem Bund, sonst stach die Hose durch und er sah zerfranst aus)
-    pants = [BVHTree.FromPolygons([p.co.copy() for p in o.data.vertices], [q.vertices[:] for q in o.data.polygons])
-             for o in bpy.data.objects if o.name in ("boardshorts", "trousers_long", "neoprene")]
-    gaps = []
-    for _k in range(3):
-        gaps = []
-        for v in obj.data.vertices:
-            loc, n, _f, _d = skin.find_nearest(v.co)
-            d = (v.co - loc).dot(n)
-            want = SLEEVE_GAP if sleeve_side.get(v.index, -1.0) > 0.04 else TOP_GAP
-            if d < want:
-                v.co += n * (want - d)
-                d = want
-            gaps.append(d)
-            if v.co.z < 1.12:
-                over = OVER_PANTS + HEM_FLARE * min(max((1.08 - v.co.z) / 0.1, 0.0), 1.0)   # zum Saum hin weiter weg
-                for tree in pants:
-                    ploc, pn, _pf, pd = tree.find_nearest(v.co)
-                    if ploc is None or pd > 0.06:
-                        continue
-                    if pn.dot(n) < 0.0:          # Innenseite der Hose (Stoffdicke): Normale zeigt nach innen
-                        pn = -pn
-                    if (v.co - ploc).dot(pn) < over:
-                        v.co += pn * (over - (v.co - ploc).dot(pn))
+    base = next(o for o in new if o.name.endswith("Base"))
+    obj = next(o for o in new if o.name.endswith("Hood_off"))
+    dy = mid_y([c for c, w in zip(co, in_body) if w > 0.5]) - mid_y([v.co for v in base.data.vertices])
+    for o in new:
+        if o is not obj:
+            bpy.data.objects.remove(o)
+    obj.name = name
+    hoodie = bpy.data.objects["top_hoodie"]
+    cloth = BVHTree.FromPolygons([v.co.copy() for v in hoodie.data.vertices], [p.vertices[:] for p in hoodie.data.polygons])
     bm = bmesh.new()
     bm.from_mesh(obj.data)
-    # offene Ränder (Saum, Ärmel, Kragen) entlang der Kante glätten: im Modell gezackt, sah zerfranst aus
-    bm.verts.ensure_lookup_table()
+    for v in bm.verts:
+        v.co += Vector((0.0, dy, -HOOD_DOWN))
+    # offene Ränder entlang der Kante glätten: im Modell gezackt, sah zerfranst aus
     rim = {v: [e.other_vert(v) for e in v.link_edges if e.is_boundary] for v in bm.verts if v.is_boundary}
-    print("  rim verts:", len(rim))
     for _k in range(RIM_SMOOTH):
-        new = {v: v.co.lerp(sum((o.co for o in nb), Vector()) / len(nb), 0.5) for v, nb in rim.items() if len(nb) == 2}
-        for v, c in new.items():
+        moved = {v: v.co.lerp(sum((o.co for o in nb), Vector()) / len(nb), 0.5) for v, nb in rim.items() if len(nb) == 2}
+        for v, c in moved.items():
+            v.co = c
+    # über Haut und Hoodie schieben; die Verschiebung wird über die Nachbarn verteilt, sonst reißt sie Zacken auf
+    for _k in range(6):
+        move = {}
+        for v in bm.verts:
+            c = v.co.copy()
+            for tree, want in ((skin, 0.008), (cloth, 0.004)):
+                loc, n, _f, dist = tree.find_nearest(c)
+                if dist > 0.04:
+                    continue
+                sn = skin.find_nearest(loc)[1]
+                if n.dot(sn) < 0.0:              # Innenseite des Stoffs: Normale nach außen drehen
+                    n = -n
+                d = (c - loc).dot(n)
+                if d < want:
+                    c += n * (want - d)
+            move[v] = c - v.co
+        for _i in range(5):
+            move = {v: 0.4 * m + 0.6 * sum((move[e.other_vert(v)] for e in v.link_edges), Vector()) / len(v.link_edges) for v, m in move.items()}
+        for v, m in move.items():
+            v.co += m
+    for _k in range(3):                          # Fläche leicht glätten
+        moved = {v: v.co.lerp(sum((e.other_vert(v).co for e in v.link_edges), Vector()) / len(v.link_edges), 0.4)
+                 for v in bm.verts if not v.is_boundary}
+        for v, c in moved.items():
             v.co = c
     while len(bm.loops.layers.uv) > 1:
         bm.loops.layers.uv.remove(bm.loops.layers.uv[-1])
-    uv0 = bm.loops.layers.uv[0] if len(bm.loops.layers.uv) else bm.loops.layers.uv.new("UVMap")
+    uv0 = bm.loops.layers.uv.verify()
     fl = bm.loops.layers.uv.new("flutter")
-    bm.verts.ensure_lookup_table()
-    bm.normal_update()
     for f in bm.faces:
         f.smooth = True
-        sleeve = all(sleeve_side.get(l.vert.index, -1.0) > 0.02 for l in f.loops)
-        back = f.normal.y > 0.0                  # vorne = -Y
         for l in f.loops:
-            l[uv0].uv = (20.0, 0.0) if sleeve else (l.vert.co.x + (10.0 if back else 0.0), l.vert.co.z)
-            l[fl].uv = (min(max((gaps[l.vert.index] - 0.012) / 0.04, 0.0), 1.0), 0.0)
+            l[uv0].uv = (30.0, l.vert.co.z)
+            l[fl].uv = (0.0, SHIRT_BAND)
     bm.to_mesh(obj.data)
     bm.free()
     obj.data.materials.clear()
     obj.data.materials.append(_new_mat(name, (0.9, 0.9, 0.9), 0.85))
     sol = obj.modifiers.new(name + "_solid", "SOLIDIFY")      # Stoffdicke: Kanten geschlossen
-    sol.thickness = SHORTS_THICK
+    sol.thickness = SHIRT_THICK
     sol.offset = -1.0
     sol.use_rim = True
     _apply_first(obj, sol)
-
-    # Skin-Gewichte von der Haut (Kopie ohne Helfer, nur Knochen-Gruppen). Ärmel nur von der Arm-Haut (sonst
-    # nehmen die Innenseiten die Gewichte vom Brustkorb und der Arm sticht durch); Bein-Gewichte am Saum aufs
-    # Becken (sonst ziehen die Beine in der Hocke den Saum in Fetzen)
     src = _body_copy(body, "weights_src", lambda c, w: False)
-    src_arm = _body_copy(body, "weights_src_arm", lambda c, w: w < 0.5)
     for g in src.vertex_groups:
         obj.vertex_groups.new(name=g.name)
-    in_sleeve = [i for i, t in sleeve_side.items() if t > 0.02]
-    obj.vertex_groups.new(name="_sleeve").add(in_sleeve, 1.0, "REPLACE")
-    for source, group in ((src, ""), (src_arm, "_sleeve")):
-        dt = obj.modifiers.new("weights", "DATA_TRANSFER")
-        dt.object = source
-        dt.use_vert_data = True
-        dt.data_types_verts = {"VGROUP_WEIGHTS"}
-        dt.vert_mapping = "POLYINTERP_NEAREST"
-        dt.layers_vgroup_select_src = "ALL"
-        dt.layers_vgroup_select_dst = "NAME"
-        dt.vertex_group = group
-        dt.mix_mode = "REPLACE"
-        _apply_first(obj, dt)
-        bpy.data.objects.remove(source)
-    obj.vertex_groups.remove(obj.vertex_groups["_sleeve"])
-    _lock_to_pelvis(obj, lambda c: 1.0)
+    dt = obj.modifiers.new("weights", "DATA_TRANSFER")
+    dt.object = src
+    dt.use_vert_data = True
+    dt.data_types_verts = {"VGROUP_WEIGHTS"}
+    dt.vert_mapping = "POLYINTERP_NEAREST"
+    dt.layers_vgroup_select_src = "ALL"
+    dt.layers_vgroup_select_dst = "NAME"
+    dt.mix_mode = "REPLACE"
+    _apply_first(obj, dt)
+    bpy.data.objects.remove(src)
+    _smooth_weights(obj, WEIGHT_SMOOTH)
     obj.parent = arm
     am = obj.modifiers.new("Armature", "ARMATURE")
     am.object = arm
-    print("TOP", name, "verts:", len(obj.data.vertices), "sleeve verts:", len(in_sleeve))
-    return obj
+    print("HOOD verts:", len(obj.data.vertices))
+
+
+def _smooth_weights(obj, times) -> None:
+    """Skin-Gewichte zwischen Nachbarn mitteln (deckungsgleiche Punkte zählen als einer) und auf Summe 1 bringen."""
+    key = {}
+    same = [key.setdefault(tuple(round(x, 4) for x in v.co), len(key)) for v in obj.data.vertices]
+    ng = len(obj.vertex_groups)
+    w = np.zeros((len(key), ng))
+    for v in obj.data.vertices:
+        for g in v.groups:
+            w[same[v.index], g.group] = g.weight
+    e = np.array([(same[a], same[b]) for a, b in (x.vertices for x in obj.data.edges) if same[a] != same[b]])
+    cnt = np.zeros(len(key))
+    np.add.at(cnt, e[:, 0], 1.0)
+    np.add.at(cnt, e[:, 1], 1.0)
+    cnt = np.maximum(cnt, 1.0)[:, None]
+    for _i in range(times):
+        avg = np.zeros_like(w)
+        np.add.at(avg, e[:, 0], w[e[:, 1]])
+        np.add.at(avg, e[:, 1], w[e[:, 0]])
+        w = 0.5 * w + 0.5 * avg / cnt
+    w[w < 0.01] = 0.0
+    w /= np.maximum(w.sum(axis=1), 1e-6)[:, None]
+    every = list(range(len(obj.data.vertices)))
+    for g in obj.vertex_groups:
+        g.remove(every)
+    for v in obj.data.vertices:
+        for gi in np.nonzero(w[same[v.index]])[0]:
+            obj.vertex_groups[int(gi)].add([v.index], float(w[same[v.index], gi]), "REPLACE")
 
 
 def _lock_to_pelvis(obj, amount) -> None:
@@ -529,113 +753,18 @@ def _lock_to_pelvis(obj, amount) -> None:
             pelvis.add([v.index], moved, "ADD")
 
 
-def _drape(obj, skin, name, pinned) -> None:
-    """Oberteil per Stoffsimulation auf Körper, Weste und Hosen fallen lassen und das Ergebnis einfrieren: erst
-    aufblähen (ganz außerhalb von Weste und Körper), dann DRAPE_FRAMES Bilder Schwerkraft + leichtes Zusammenziehen
-    (DRAPE_SHRINK) mit Kollision. Die gebackene Simulation wird als blender/drape_<name>.blend gespeichert
-    (zum Ansehen/Abspielen in Blender)."""
-    vest = bpy.data.objects.get("vest")
-    colliders = [o for o in bpy.data.objects
-                 if o.type == "MESH" and (o.name.endswith(".body") or o.name in ("boardshorts", "trousers_long"))]
-    hull = None
-    if vest:                 # Weste nur als Außenhülle (einlagig): durch die zweilagige rutschte der Stoff durch
-        hull = vest.copy()
-        hull.data = vest.data.copy()
-        hull.name = "drape_vest_hull"
-        vest.users_collection[0].objects.link(hull)
-        bm = bmesh.new()
-        bm.from_mesh(hull.data)
-        bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index in (1, 2)], context="FACES")
-        bm.to_mesh(hull.data)
-        bm.free()
-        colliders.append(hull)
-    vest_tree = None
-    if vest:
-        vest_tree = BVHTree.FromPolygons([v.co.copy() for v in vest.data.vertices], [p.vertices[:] for p in vest.data.polygons])
-    def over_vest(extra):
-        """Punkte mindestens extra über die Außenseite der Weste (Strahl von der Haut nach außen, letzter
-        Treffer) bzw. über die Haut schieben."""
-        for v in obj.data.vertices:
-            loc, n, _f, _d = skin.find_nearest(v.co)
-            target = extra
-            if vest_tree:
-                o = loc + n * 0.001
-                for _k in range(8):
-                    hit = vest_tree.ray_cast(o, n, 0.1)
-                    if hit[0] is None:
-                        break
-                    target = max(target, (hit[0] - loc).dot(n) + extra)
-                    o = hit[0] + n * 0.0005
-            d = (v.co - loc).dot(n)
-            if d < target:
-                v.co += n * (target - d)
-
-    over_vest(DRAPE_START)            # aufblähen
-
-    scn = bpy.context.scene
-    scn.frame_start = 1
-    scn.frame_end = DRAPE_FRAMES
-    scn.frame_set(1)
-    start = [v.co.copy() for v in obj.data.vertices]
-    for c in colliders:
-        c.modifiers.new("collision", "COLLISION")
-        c.collision.thickness_outer = 0.008 if c is hull else 0.004   # Weste: über die Kammern hinweg
-        c.collision.cloth_friction = 8.0
-    pin = obj.vertex_groups.new(name="_pin")      # Ärmel sind schon auf die Arme gelegt: bleiben, wie sie sind
-    pin.add(list(pinned), 1.0, "REPLACE")
-    cl = obj.modifiers.new("drape", "CLOTH")
-    s = cl.settings
-    s.vertex_group_mass = "_pin"
-    s.quality = 8
-    s.mass = 0.15
-    s.air_damping = 5.0
-    s.tension_stiffness = 40.0
-    s.compression_stiffness = 40.0
-    s.shear_stiffness = 20.0
-    s.bending_stiffness = 1.0
-    s.shrink_min = DRAPE_SHRINK
-    cc = cl.collision_settings
-    cc.distance_min = 0.004
-    cc.collision_quality = 4
-    cc.use_self_collision = True
-    cc.self_distance_min = 0.003
-    pc = cl.point_cache
-    pc.frame_start = 1
-    pc.frame_end = DRAPE_FRAMES
-    with bpy.context.temp_override(scene=scn, active_object=obj, object=obj, point_cache=pc):
-        bpy.ops.ptcache.bake(bake=True)
-    scn.frame_set(DRAPE_FRAMES)
-    os.makedirs(DRAPE_DIR, exist_ok=True)
-    path = os.path.join(DRAPE_DIR, "drape_" + name + ".blend")
-    bpy.context.preferences.filepaths.save_version = 0      # keine .blend1-Sicherung
-    bpy.ops.wm.save_as_mainfile(filepath=path, copy=True)
-    print("SIM", name, "->", path)
-    _apply_first(obj, cl)
-    obj.vertex_groups.remove(obj.vertex_groups["_pin"])
-    for c in colliders:
-        c.modifiers.remove(c.modifiers["collision"])
-    if hull:
-        bpy.data.objects.remove(hull)
-    # Ausreißer begrenzen: Verschiebung je Punkt höchstens DRAPE_MAX_MOVE, Verschiebungsfeld geglättet
-    bm = bmesh.new()
-    bm.from_mesh(obj.data)
-    bm.verts.ensure_lookup_table()
-    disp = [v.co - start[v.index] for v in bm.verts]
-    nbs = [[e.other_vert(v).index for e in v.link_edges] for v in bm.verts]
-    for _k in range(4):
-        disp = [(d + sum((disp[j] for j in nb), Vector())) / (1 + len(nb)) for d, nb in zip(disp, nbs)]
-    for v, d in zip(bm.verts, disp):
-        v.co = start[v.index] + (d.normalized() * DRAPE_MAX_MOVE if d.length > DRAPE_MAX_MOVE else d)
-    bm.to_mesh(obj.data)
-    bm.free()
-    over_vest(DRAPE_OVER_VEST)        # wo der Stoff durch die Weste gerutscht ist: wieder darüber
-    scn.frame_set(1)
-
-
 def _make_cloth(body, skin, name, field, gap, min_gap, iters, mats, thick, loose, drop=None) -> None:
     """Kleidungsstück aus der Haut, wo field > 0, gap(lage) über der Haut.
     loose(lage) = wie lose der Stoff dort ist (0 = liegt an, 1 = flattert frei) -> UV2.x für den Kleidungs-Shader
-    im Spiel (shaders/cloth.gdshader)."""
+    im Spiel (shaders/cloth.gdshader), UV2.y = Abstand zum Rand, UV = 30 + Winkel um das Bein (0 außen, 1 innen), Höhe (Falten)."""
+    arm = next(o for o in bpy.data.objects if o.type == "ARMATURE")
+    hip, knee, foot = (arm.matrix_world @ arm.data.bones[n].head_local for n in ("thigh_l", "calf_l", "foot_l"))
+
+    def leg_uv(c):
+        a, b = (hip, knee) if c.z > knee.z else (knee, foot)
+        m = a.lerp(b, min(max((a.z - c.z) / (a.z - b.z), 0.0), 1.0))
+        return (30.0 + abs(math.atan2(c.y - m.y, abs(c.x) - m.x)) / math.pi, c.z)
+
     obj = _body_copy(body, name, drop or (lambda c, w: w > 0.05 or field(c) < -0.06))
     bm = bmesh.new()
     bm.from_mesh(obj.data)
@@ -643,14 +772,17 @@ def _make_cloth(body, skin, name, field, gap, min_gap, iters, mats, thick, loose
     _keep_largest(bm)
     for f in bm.faces:
         f.material_index = 0
+    edge = {v: field(v.co) for v in bm.verts}
     _shell(bm, skin, gap, min_gap, iters)
+    uv0 = bm.loops.layers.uv[0]
     while len(bm.loops.layers.uv) > 1:
         bm.loops.layers.uv.remove(bm.loops.layers.uv[-1])
     fl = bm.loops.layers.uv.new("flutter")
     for f in bm.faces:
         for l in f.loops:
             c = l.vert.co
-            l[fl].uv = (loose(c), 0.0)
+            l[uv0].uv = leg_uv(c)
+            l[fl].uv = (loose(c), min(max(edge[l.vert], 0.0), SHIRT_BAND))
     obj.data.materials.clear()
     for m in mats:
         obj.data.materials.append(m)
@@ -661,7 +793,7 @@ def _make_cloth(body, skin, name, field, gap, min_gap, iters, mats, thick, loose
     sol.offset = -1.0
     sol.use_rim = True
     _apply_first(obj, sol)
-    print("CLOTH", name, "faces:", len(obj.data.polygons))
+    print("CLOTH", name, "Hüfte %.3f Knie %.3f Knöchel %.3f" % (hip.z, knee.z, foot.z), "faces:", len(obj.data.polygons))
 
 
 def _make_skin_part(body, name, inside, drop) -> None:

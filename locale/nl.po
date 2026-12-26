@@ -2592,6 +2592,12 @@ msgstr "T-shirt wit"
 msgid "Hoodie"
 msgstr "Hoodie"
 
+msgid "Longsleeve unter Weste"
+msgstr "Longsleeve onder vest"
+
+msgid "Funktionsshirt"
+msgstr "Functioneel shirt"
+
 msgid "Gespeichert – du stehst jetzt als „%s“ in der Rangliste."
 msgstr "Opgeslagen – je staat nu als „%s” in de ranglijst."
 

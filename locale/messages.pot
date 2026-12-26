@@ -104,15 +104,15 @@ msgstr ""
 msgid "Aus der Luft ins Becken des 6-Stair Pools gestürzt. Platsch!"
 msgstr ""
 
-#: scripts/beach_walk.gd:390
+#: scripts/beach_walk.gd:408
 msgid "Pfeile: laufen     Finger ziehen: umsehen     Menü oben links: zurück zur Startseite"
 msgstr ""
 
-#: scripts/beach_walk.gd:392
+#: scripts/beach_walk.gd:410
 msgid "Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite"
 msgstr ""
 
-#: scripts/beach_walk.gd:485
+#: scripts/beach_walk.gd:503
 msgid "Weiter geht es hier noch nicht."
 msgstr ""
 
@@ -444,20 +444,20 @@ msgstr ""
 msgid "Freies Fahren"
 msgstr ""
 
-#: scripts/game_settings.gd:29
+#: scripts/game_settings.gd:30
 msgid "Niedrig"
 msgstr ""
 
-#: scripts/game_settings.gd:29
+#: scripts/game_settings.gd:30
 #: scripts/ui/start_screen.gd:908
 msgid "Mittel"
 msgstr ""
 
-#: scripts/game_settings.gd:29
+#: scripts/game_settings.gd:30
 msgid "Hoch"
 msgstr ""
 
-#: scripts/game_settings.gd:29
+#: scripts/game_settings.gd:30
 msgid "Custom"
 msgstr ""
 
@@ -915,11 +915,11 @@ msgstr ""
 msgid "Gegen den Mast!"
 msgstr ""
 
-#: scripts/rider.gd:2960
+#: scripts/rider.gd:2961
 msgid "%s – Drift-Winkel %d°  (erlaubt bis %d°)"
 msgstr ""
 
-#: scripts/rider.gd:2962
+#: scripts/rider.gd:2963
 msgid "DRIFT – Kante gelöst, Brett rutscht quer (%.1f m/s)"
 msgstr ""
 
@@ -3520,6 +3520,14 @@ msgstr ""
 
 #: scripts/ui/start_screen.gd:36
 msgid "Hoodie"
+msgstr ""
+
+#: scripts/ui/start_screen.gd:36
+msgid "Longsleeve unter Weste"
+msgstr ""
+
+#: scripts/ui/start_screen.gd:36
+msgid "Funktionsshirt"
 msgstr ""
 
 #: scripts/ui/task_panel.gd:120

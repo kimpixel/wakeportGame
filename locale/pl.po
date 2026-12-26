@@ -2598,6 +2598,12 @@ msgstr "T-shirt biały"
 msgid "Hoodie"
 msgstr "Bluza z kapturem"
 
+msgid "Longsleeve unter Weste"
+msgstr "Longsleeve pod kamizelką"
+
+msgid "Funktionsshirt"
+msgstr "Koszulka techniczna"
+
 msgid "Gespeichert – du stehst jetzt als „%s“ in der Rangliste."
 msgstr "Zapisano – w rankingu jesteś teraz jako „%s”."
 

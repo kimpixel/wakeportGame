@@ -2592,6 +2592,12 @@ msgstr "White T-shirt"
 msgid "Hoodie"
 msgstr "Hoodie"
 
+msgid "Longsleeve unter Weste"
+msgstr "Long sleeve under vest"
+
+msgid "Funktionsshirt"
+msgstr "Performance shirt"
+
 msgid "Gespeichert – du stehst jetzt als „%s“ in der Rangliste."
 msgstr "Saved – you are now listed as “%s” on the leaderboard."
 

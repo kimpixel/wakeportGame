@@ -14,8 +14,9 @@ const SECTION := "optionen"
 const MODES := [[450, "Runde 7:30"], [600, "Runde 10:00"], [900, "Runde 15:00"], [0, "Freies Fahren"]]  # i18n
 ## Hosen zur Auswahl (Rider.set_pants): Boardshorts, Boardshorts schwarz, lange Hose dunkelgrau, Neopren schwarz
 const PANTS := 4
-## Oberteil über der Weste (RiderLook.TOPS): nur Weste, T-Shirt schwarz, T-Shirt weiß, Hoodie
-const TOPS := 4
+## Oberteil über der Weste (RiderLook.TOPS): nur Weste, T-Shirt schwarz, T-Shirt weiß, Hoodie;
+## dazu Longsleeve unter der Weste und Funktionsshirt ohne Weste
+const TOPS := 6
 ## Seilzug-Grenze: ab so viel Zug wird einem die Handle aus der Hand gerissen
 ## Wählbar nur noch 1 = An und 3 = Aus (für die Rangliste gleiche Bedingungen); 0 locker und 2 streng aus
 ## früheren Versionen werden beim Laden zu An.
