@@ -50,6 +50,7 @@ var pants := 0           # GameSettings.PANTS: 0/1 Boardshorts blau/schwarz, 2 l
 var top := 0             # TOPS (0 = nur Weste)
 var sim_rig: HumanRig    # gesetzt = Stoffsimulation (nur eigener Fahrer, nicht am Handy), sonst die Näherung im Shader
 var _sims: Array[ClothSim] = []
+var _phase := 0.0                       # Flattern: aufsummiert, sonst springt es bei wechselndem Wind
 var _cloth: Array = []   # je Stoff-Material: [ShaderMaterial, Beine?]
 ## TEST neue Haut (KI-Textur, kurze aufgemalte Haare): 1 = neu, 0 = bisher; live im F4-Panel, Reiter „Haut (Test)“
 static var SKIN_NEW := 1.0
@@ -368,9 +369,11 @@ func update_cloth(wind: Vector3, accel: Vector3, torso_up: Vector3, legs_up: Vec
 	if _skin_shown != SKIN_NEW:
 		_apply_skin()
 	var g := (Vector3(0.0, -G, 0.0) - accel) / G
+	_phase = fmod(_phase + delta * (7.0 + 16.0 * clampf(wind.length() / 10.0, 0.0, 1.6)), 200.0 * PI)
 	for e: Array in _cloth:
 		var m: ShaderMaterial = e[0]
 		m.set_shader_parameter("wind", wind)
+		m.set_shader_parameter("phase", _phase)
 		m.set_shader_parameter("gravity", g)
 		m.set_shader_parameter("body_up", legs_up if e[1] else torso_up)
 	if delta > 0.0:

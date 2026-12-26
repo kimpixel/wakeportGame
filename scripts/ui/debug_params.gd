@@ -7,7 +7,7 @@ extends CanvasLayer
 
 ## Gruppen: [Name, [[Skript, Parameter, min, max], …]]. min/max weglassen = automatisch (0 … 3 × Standard).
 const GROUPS := [
-	["Haut (Test)", [["look", "SKIN_NEW", 0.0, 1.0], ["rig", "SHOULDERS", 0.0, 0.5], ["walk", "GAIT_NEW", 0.0, 1.0], ["walk", "PEOPLE_ON", 0.0, 1.0], ["stoff", "WIND", 0.0, 12.0], ["stoff", "ON", 0.0, 1.0]]],
+	["Haut (Test)", [["look", "SKIN_NEW", 0.0, 1.0], ["rig", "SHOULDERS", 0.0, 0.5], ["walk", "GAIT_NEW", 0.0, 1.0], ["walk", "PEOPLE_ON", 0.0, 1.0], ["wetter", "WIND_SCALE", 0.0, 4.0], ["stoff", "WIND", 0.0, 3.0], ["stoff", "ON", 0.0, 1.0]]],
 	["Drift-Press", [
 		["rider", "DPRESS_SPEED", 0.0, 30.0], ["rider", "DPRESS_SPEED_BAND", 0.0, 5.0], ["rider", "DPRESS_DRAG", 0.0, 8.0], ["rider", "DPRESS_SWEET", 0.0, 0.8], ["rider", "DPRESS_NOSE_REF", -3.15, 3.15], ["rider", "DPRESS_DIR_RATE", 1.0, 40.0], ["rider", "DPRESS_CRASH_MIN", 0.0, 8.0], ["rider", "DPRESS_FALL_ANG", 0.2, 1.57], ["rider", "DPRESS_TURN", 0.05, 2.0],
 		["rider", "DPRESS_RISE", 0.2, 10.0], ["rider", "DPRESS_ANG", 0.0, 1.6], ["rider", "DPRESS_END"],
@@ -45,7 +45,7 @@ const GROUPS := [
 	["Features", [["feature", "WET_DARK", 0.0, 1.0], ["feature", "WET_FRESNEL", 0.0, 1.0], ["feature", "WET_ROUGH", 0.0, 0.5],
 		["feature", "WET_COAT", 0.0, 1.0], ["feature", "REFLECT", 0.0, 2.0]]],
 ]
-const SCRIPTS := {"rig": "res://scripts/human_rig.gd", "walk": "res://scripts/beach_walk.gd", "stoff": "res://scripts/npcs/cloth_sim.gd", "look": "res://scripts/rider_look.gd", "rider": "res://scripts/rider.gd", "challenge": "res://scripts/challenge.gd", "sheet": "res://scripts/spray_sheet.gd",
+const SCRIPTS := {"wetter": "res://scripts/weather.gd", "rig": "res://scripts/human_rig.gd", "walk": "res://scripts/beach_walk.gd", "stoff": "res://scripts/npcs/cloth_sim.gd", "look": "res://scripts/rider_look.gd", "rider": "res://scripts/rider.gd", "challenge": "res://scripts/challenge.gd", "sheet": "res://scripts/spray_sheet.gd",
 	"feature": "res://scripts/features/feature_part.gd"}
 
 var rider: Rider                 # Live-Werte oben im Fenster

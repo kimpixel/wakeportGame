@@ -733,7 +733,7 @@ func _pose(delta: float) -> void:
 func _step_look(delta: float) -> void:
 	if _look.has_cloth():
 		var axes := RiderLook.body_axes(_rig.skeleton)
-		_look.update_cloth(ClothSim.gust(_t) - _body.velocity, Vector3.ZERO, axes[0], axes[1], delta)
+		_look.update_cloth(ClothSim.air() - _body.velocity, Vector3.ZERO, axes[0], axes[1], delta)
 
 
 ## Haltung in der Luft: Knie leicht versetzt angezogen, Arme etwas zur Seite.

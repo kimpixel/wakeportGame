@@ -29,6 +29,7 @@ render_mode cull_disabled, diffuse_lambert_wrap, specular_disabled;
 uniform sampler2D texture_albedo : source_color, filter_linear_mipmap, repeat_disable;
 uniform float brightness = 1.0;
 global uniform float snow;          // Schneedecke 0..1 (Weather, project.godot [shader_globals])
+global uniform vec4 wind_now;      // Wetter-Wind (Weather._step_wind), w = mittlere Stärke in m/s
 uniform float wind_strength = 0.12;
 uniform vec2 wind_direction = vec2(0.8, 0.6);
 uniform float fade_begin = 55.0;
@@ -50,7 +51,8 @@ void vertex() {
 	float rand = fract(sin(dot(origin.xz, vec2(12.9898, 78.233))) * 43758.5453) * 6.28;
 	// Böen wandern über die Wiese, dazu leichtes Zittern je Büschel
 	float gust = sin(dot(origin.xz, wind_direction) * 0.15 - TIME * 1.3) * 0.5 + 0.5;
-	float sway = wind_strength * (0.4 + gust) + sin(TIME * 2.1 + rand) * wind_strength * 0.35;
+	float strength = wind_strength * mix(0.35, 3.0, smoothstep(0.0, 16.0, wind_now.w));
+	float sway = strength * (0.4 + gust) + sin(TIME * 2.1 + rand) * strength * 0.35;
 	vec3 bend = vec3(wind_direction.x, 0.0, wind_direction.y) * sway * lev;
 	VERTEX += (inverse(MODEL_MATRIX) * vec4(bend, 0.0)).xyz;
 	// in der Ferne kleiner werden lassen (kein hartes Aufploppen an der Sichtweite)

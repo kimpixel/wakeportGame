@@ -33,9 +33,9 @@ var _crown: CPUParticles3D           # Kranz schräg nach außen
 var _drops: CPUParticles3D           # feine Tropfen
 var _sparks: CPUParticles3D
 var _steam: CPUParticles3D
-var _mat_water: StandardMaterial3D
+var _mat_water: ShaderMaterial
 var _mat_drops: StandardMaterial3D
-var _mat_steam: StandardMaterial3D
+var _mat_steam: ShaderMaterial
 var _compat := false                 # Browser-Renderer
 var _warm := 0                       # Bilder, in denen alles unsichtbar mitgezeichnet wird (Shader vorab übersetzen)
 
@@ -64,14 +64,15 @@ func _ready() -> void:
 	_light = OmniLight3D.new()
 	_light.light_color = Color(0.75, 0.83, 1.0)
 	_light.omni_range = 90.0
-	_light.omni_attenuation = 0.8
+	_light.omni_attenuation = 1.1
 	_light.light_energy = 0.0
 	_light.light_specular = 1.5
 	_light.shadow_enabled = false
+	_light.light_volumetric_fog_energy = 1.3             # Desktop: der Dunst um den Einschlag leuchtet mit
 	add_child(_light)
 
-	_mat_water = _sprite_mat(12)
-	_mat_steam = _sprite_mat(11)
+	_mat_water = puff_mat(12, 0.8)
+	_mat_steam = puff_mat(11, 2.0)
 	_mat_drops = _sprite_mat(12)
 	_mat_drops.billboard_mode = BaseMaterial3D.BILLBOARD_DISABLED
 	var spark := _sprite_mat(13)
@@ -157,9 +158,6 @@ func start(at: Vector3, dist: float, on_water: bool) -> void:
 			p.restart()
 		else:
 			p.emitting = false
-	for m: StandardMaterial3D in [_mat_water, _mat_steam]:   # weich ins Wasser, sonst gerade Schnittkanten (Tiefe: Browser nur auf Hoch)
-		m.proximity_fade_enabled = quality == 2 or (quality == 1 and not _compat)
-		m.proximity_fade_distance = 1.5
 	visible = true
 	step(0.0)
 
@@ -207,10 +205,10 @@ func _set_power(k: float) -> void:
 func _tint_particles(k: float, alpha: float) -> void:
 	var l := Weather.lum
 	var w := minf(0.8 * l + 0.9 * k, 1.0)
-	_mat_water.albedo_color = Color(w * 0.95, w * 0.98, w, alpha)
-	_mat_drops.albedo_color = _mat_water.albedo_color
+	_mat_drops.albedo_color = Color(w * 0.95, w * 0.98, w, alpha)
+	_mat_water.set_shader_parameter("albedo", _mat_drops.albedo_color)
 	var s := minf(0.5 * l + 0.6 * k, 1.0)
-	_mat_steam.albedo_color = Color(s * 0.8, s * 0.92, s, alpha)
+	_mat_steam.set_shader_parameter("albedo", Color(s * 0.8, s * 0.92, s, alpha))
 
 
 func _place(at: Vector3, size: float) -> void:
@@ -338,6 +336,16 @@ func _quad_node(m: Material) -> MeshInstance3D:
 	var mi := _mesh_node(m)
 	mi.mesh = QuadMesh.new()
 	return mi
+
+
+## Weiche Wolke, die zum Wasser hin ausblendet (auch für die Sturmwehen in Weather).
+static func puff_mat(priority: int, soft: float) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/puff.gdshader")
+	m.set_shader_parameter("tex", Spray.texture())
+	m.set_shader_parameter("soft", soft)
+	m.render_priority = priority
+	return m
 
 
 func _sprite_mat(priority: int) -> StandardMaterial3D:

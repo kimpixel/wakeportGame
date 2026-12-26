@@ -181,15 +181,24 @@ void sky() {
 		// Gewitter: tief hängende, verwirbelte Massen mit fast schwarzen Unterseiten; am Horizont reißt es auf,
 		// davor hängen Regenfahnen
 		vec2 uv = d.xz / (h + 0.26) * 0.95 + vec2(t * 0.012, t * 0.005);
-		vec2 q = vec2(n2(uv * 1.3), n2(uv * 1.3 + 7.3)) * 1.5;
+		vec2 q = vec2(n2(uv * 1.3), n2(uv * 1.3 + 7.3)) * 0.8;
 		float big = fbm(uv * 0.9 + q * 0.7);
 		float fine = fbm(uv * 2.6 + q * 1.4 - vec2(t * 0.008, 0.0));
 		float lump = smoothstep(0.3, 0.68, big * 0.62 + fine * 0.38);
 		vec3 sc = mix(vec3(0.085, 0.11, 0.14), vec3(0.46, 0.52, 0.57), lump * lump);
 		float ang = atan(d.z, d.x);
 		float gap = smoothstep(0.2, 0.05, h + (big - 0.5) * 0.12);
-		float veil = n2(vec2(ang * 11.0 + h * 9.0, 3.0)) * 0.6 + n2(vec2(ang * 31.0 + h * 26.0, 8.0)) * 0.4;
+		float veil = n2(dh * 7.0 + vec2(h * 5.0, 3.0)) * 0.6 + n2(dh * 19.0 + vec2(h * 14.0, 8.0)) * 0.4;
 		sc = mix(sc, vec3(0.72, 0.79, 0.81) * (0.55 + 0.45 * veil), gap * 0.9);
+		// Lichtstrahlen: brechen durch eine Wolkenlücke über dem Horizont (Seite der Sonne) und fächern nach unten auf
+		float da = atan(sin(ang - atan(sh.y, sh.x)), cos(ang - atan(sh.y, sh.x)));
+		vec2 rp = vec2(da, 0.62 - h);                 // Winkelabstand zur Lücke
+		float rl = length(rp);
+		float ra = atan(rp.x, max(rp.y, 0.001));
+		float beams = n2(vec2(ra * 7.0 + t * 0.03, 2.0)) * 0.65 + n2(vec2(ra * 17.0 - t * 0.04, 5.0)) * 0.35;
+		beams = smoothstep(0.35, 0.95, beams) * smoothstep(1.0, 0.3, abs(ra)) * smoothstep(0.0, 0.1, rp.y)
+			* smoothstep(0.12, 0.4, rl) * smoothstep(1.0, 0.45, rl);
+		sc += vec3(0.42, 0.45, 0.43) * beams + vec3(0.3, 0.32, 0.31) * exp(-rl * rl * 14.0) * lump;
 #if CURRENT_RENDERER != RENDERER_COMPATIBILITY
 		sc = pow(sc, vec3(1.7)) * 1.75;      // Desktop: kräftigerer Kontrast, sonst flau
 #endif
