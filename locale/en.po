@@ -2517,23 +2517,23 @@ msgstr "In setup: %s"
 msgid "Gelb / Grün"
 msgstr "Yellow / Green"
 
-msgid "Weiß / Schwarz"
-msgstr "White / Black"
+msgid "Rennstreifen"
+msgstr "Racing Stripes"
 
-msgid "Blau"
-msgstr "Blue"
+msgid "Welle"
+msgstr "Wave"
 
-msgid "Orange"
-msgstr "Orange"
+msgid "Roter Hecht"
+msgstr "Red Pike"
 
-msgid "Schwarz glänzend"
-msgstr "Glossy black"
+msgid "Höhenlinien"
+msgstr "Contour Lines"
 
-msgid "Pink / Türkis"
-msgstr "Pink / Turquoise"
+msgid "Farbkleckse"
+msgstr "Paint Splatter"
 
-msgid "Oliv"
-msgstr "Olive"
+msgid "Camouflage"
+msgstr "Camouflage"
 
 msgid "Schwarz matt"
 msgstr "Matte black"
@@ -2558,6 +2558,9 @@ msgstr "Petrol"
 
 msgid "Raute"
 msgstr "Diamond"
+
+msgid "Orange"
+msgstr "Orange"
 
 msgid "Weiß"
 msgstr "White"

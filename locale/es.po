@@ -2517,23 +2517,23 @@ msgstr "En el setup: %s"
 msgid "Gelb / Grün"
 msgstr "Amarillo / Verde"
 
-msgid "Weiß / Schwarz"
-msgstr "Blanco / Negro"
+msgid "Rennstreifen"
+msgstr "Franjas de carreras"
 
-msgid "Blau"
-msgstr "Azul"
+msgid "Welle"
+msgstr "Ola"
 
-msgid "Orange"
-msgstr "Naranja"
+msgid "Roter Hecht"
+msgstr "Lucio rojo"
 
-msgid "Schwarz glänzend"
-msgstr "Negro brillante"
+msgid "Höhenlinien"
+msgstr "Curvas de nivel"
 
-msgid "Pink / Türkis"
-msgstr "Rosa / Turquesa"
+msgid "Farbkleckse"
+msgstr "Manchas de pintura"
 
-msgid "Oliv"
-msgstr "Oliva"
+msgid "Camouflage"
+msgstr "Camuflaje"
 
 msgid "Schwarz matt"
 msgstr "Negro mate"
@@ -2558,6 +2558,9 @@ msgstr "Petróleo"
 
 msgid "Raute"
 msgstr "Rombos"
+
+msgid "Orange"
+msgstr "Naranja"
 
 msgid "Weiß"
 msgstr "Blanco"

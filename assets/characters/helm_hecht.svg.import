@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bcnhx0hvchv5m"
-path="res://.godot/imported/helmet_ki_orm.jpg-f357a16d13cec14b788588b6e3559a0d.ctex"
+uid="uid://cns8peb87tgl3"
+path="res://.godot/imported/helm_hecht.svg-36afe2f88a72b25827b14a0ca7c1cf57.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "dd1702e73ac6c512dbfbc11fabc723ac"
 }
 
 [deps]
 
-source_file="res://assets/characters/helmet_ki_orm.jpg"
-dest_files=["res://.godot/imported/helmet_ki_orm.jpg-f357a16d13cec14b788588b6e3559a0d.ctex"]
+source_file="res://assets/characters/helm_hecht.svg"
+dest_files=["res://.godot/imported/helm_hecht.svg-36afe2f88a72b25827b14a0ca7c1cf57.ctex"]
 
 [params]
 
@@ -41,3 +38,6 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
+svg/scale=1.0
+editor/scale_with_editor_scale=false
+editor/convert_colors_with_editor_theme=false

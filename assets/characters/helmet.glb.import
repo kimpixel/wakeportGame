@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://difambujr2co4"
-path="res://.godot/imported/helmet_ki.glb-7a09b5a070369e325e39e2a398867a66.scn"
+uid="uid://ileni2p7hp1v"
+path="res://.godot/imported/helmet.glb-11fec730f21099fea83180df507d24e0.scn"
 
 [deps]
 
-source_file="res://assets/characters/helmet_ki.glb"
-dest_files=["res://.godot/imported/helmet_ki.glb-7a09b5a070369e325e39e2a398867a66.scn"]
+source_file="res://assets/characters/helmet.glb"
+dest_files=["res://.godot/imported/helmet.glb-11fec730f21099fea83180df507d24e0.scn"]
 
 [params]
 
