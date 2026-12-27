@@ -8,6 +8,7 @@ extends Node3D
 ##  * Licht: Spots an den Strahlern der Decke (RAILS) und über dem Tresen werfen Schatten, warme Birnen und ein schwacher Widerschein vom
 ##    Boden hellen auf, durch die Tür fällt Tageslicht. Alles nur für die Ebene VISUAL (leuchtet nicht durch die Wände auf die
 ##    Terrasse), Grundlicht über eine Innenraum-Probe. Figuren, die hineingehen, bekommen die Ebene in _process dazu.
+##  * Material: shaders/shop_inside.gdshader (Glanz und Relief je Bereich des Atlas)
 ##  * Links der Gastro-Raum (GASTRO) mit Tür zum Shop und offenem Verkaufsfenster zur Terrasse, hinten die Öffnung zum überdachten Lager
 ##    (Tageslicht: DAY_LAMP folgt dem Wetter); auf dem Fernseher läuft das Live-Bild der Fahrer (ShopTv)
 ##  * Gezeichnet nur, wenn man drin ist oder von vorne nah genug davorsteht; sonst wieder die dunklen Scheiben der Fassade
@@ -77,6 +78,7 @@ func setup(walk: BeachWalk, quality: int) -> void:
 		elif model == KIND:
 			var mi := MeshInstance3D.new()
 			mi.mesh = meshes[model]
+			_materials(mi, quality)
 			mi.transform = xf
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED     # Wände haben nur eine Seite
 			add_child(mi)
@@ -109,6 +111,20 @@ func setup(walk: BeachWalk, quality: int) -> void:
 		tv = ShopTv.new()
 		add_child(tv)
 	_show(true)
+
+
+## Stoff matt, Holz mit Relief, Flaschen und Edelstahl glänzend: ein Shader für Atlas und Boden (Metall und Glas bleiben, wie sie sind).
+func _materials(mi: MeshInstance3D, quality: int) -> void:
+	for i in mi.mesh.get_surface_count():
+		var src := mi.mesh.surface_get_material(i) as StandardMaterial3D
+		if src == null or not src.resource_name in ["Innen_Atlas", "Innen_Boden"]:
+			continue
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shaders/shop_inside.gdshader")
+		m.set_shader_parameter("bild", src.albedo_texture)
+		m.set_shader_parameter("boden", src.resource_name == "Innen_Boden")
+		m.set_shader_parameter("relief", 1.0 if quality > 0 else 0.0)
+		mi.set_surface_override_material(i, m)
 
 
 func _solid(mesh: Mesh, xf: Transform3D, layer: int) -> void:

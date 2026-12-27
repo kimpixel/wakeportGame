@@ -126,6 +126,17 @@ Hängendes kommen gleich beim Import an den Wetter-Wind, Starres (Holz, Beton, M
 - **Nur Optik:** keine Wirkung auf Kollision, Wasser oder Fahrt. Für alle Exemplare zusammen ein Netz (Zeichenaufrufe beim Fahren).
 - **Prüfen** mit `--scenario=hochsommer` (fast still) und `--scenario=gewitter` (kräftig), je zwei Bilder kurz nacheinander.
 
+## Relief auf Holz und Beton
+
+Maserung, Fugen und Poren (Normalen und Rauheit) leitet `tools/strand/build_relief.py` aus den Farbbildern ab, sie stecken nicht im glb.
+Bekommt ein Objekt ein neues oder geändertes Farbbild: in `BILDER` die Felder und Faserrichtung eintragen und nach dem Export ausführen:
+
+```bash
+blender -b --factory-startup --python tools/strand/build_relief.py -- assets/buildings
+```
+
+Danach `--import`. Zu sehen nur im Strand-Modus am Desktop (`BeachProps.set_relief`), Vergleich mit `--ohne-relief`.
+
 ## Testen
 
 ```bash

@@ -5,6 +5,9 @@ render_mode cull_disabled;
 // CUSTOM0 = Kronenansatz (Welt), Abstand vom Blattansatz im Fächer 0..1 (−1 = Stamm, fest), aus BeachProps._build_palms
 
 uniform sampler2D bild : source_color, filter_linear_mipmap_anisotropic;
+uniform bool relief_an = false;    // nur Strand-Modus am Desktop (BeachProps.set_relief)
+uniform sampler2D relief : hint_normal, filter_linear_mipmap_anisotropic;
+uniform sampler2D rau : hint_default_white, filter_linear_mipmap_anisotropic;
 global uniform vec4 wind_now;      // Windgeschwindigkeit x, z (m/s, mit Böen), Flatter-Phase, mittlere Stärke (m/s)
 
 void vertex() {
@@ -35,4 +38,8 @@ void fragment() {
 	ALPHA = c.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 	ROUGHNESS = 0.8;
+	if (relief_an) {
+		NORMAL_MAP = texture(relief, UV).rgb;
+		ROUGHNESS = texture(rau, UV).r;
+	}
 }
