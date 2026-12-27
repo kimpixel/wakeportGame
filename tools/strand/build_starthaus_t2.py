@@ -432,9 +432,9 @@ def bank(m, p, q, out, n):
         m.beam(c - o * .02 + up * 1.70, c + o * .48 + up * 1.70, .08, .04, "hell", ax)
 
 
-def weste(m, a, d, h, gurt):
+def weste(m, a, d, h, gurt, grad=50):
     """Rote Schwimmweste (h = Schulter): V-Ausschnitt, innen schwarz, drei farbige Gurte mit Schnallen, zwei senkrechte Bänder."""
-    c, s = math.cos(math.radians(50)), math.sin(math.radians(50))     # Vorderseite schräg zum Strand und zu T1
+    c, s = math.cos(math.radians(grad)), math.sin(math.radians(grad))     # Vorderseite schräg zum Strand und zu T1
     P = lambda x, y, z: (a + x * c + y * s, d - x * s + y * c, h + z)
     def quad(x0, y0, x1, y1, z0, z1, tone, o, u0=None, u1=None):
         m.face([P(x0, y0, z0), P(x1, y1, z0), P(x1 if u1 is None else u1, y1, z1), P(x0 if u0 is None else u0, y0, z1)], (o * s, o * c, 0), tone)

@@ -169,6 +169,34 @@ func _boards_and_helmets() -> void:
 		var vest := RiderLook.make_vest(int(str(it["model"]).get_slice("_", 1)))
 		vest.transform = BeachProps.place(it, true)
 		_deco_small(vest)
+	# Rote Leihwesten an der Stange am Schuppen: Ursprung = Stange
+	var rental := BeachProps.load_meshes("leihweste")
+	for it: Dictionary in BeachProps.items("leihweste"):
+		var hung := Node3D.new()
+		hung.transform = BeachProps.place(it)
+		var mi := MeshInstance3D.new()
+		mi.mesh = rental[it["model"]]
+		hung.add_child(mi)
+		_deco_small(hung)
+		_swing.append({"node": hung, "rest": hung.transform, "t": _swing.size() * 1.7})
+	set_process(not _swing.is_empty())
+
+
+## Leihwesten pendeln im Wetter-Wind um die Stange, in ihrer eigenen Ebene. +x = von der Wand weg, zur Wand hin ist kaum Platz.
+var _swing: Array[Dictionary] = []
+
+
+func _process(delta: float) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or cam.global_position.distance_to((_swing[0]["node"] as Node3D).global_position) > BOOT_RANGE:
+		return
+	for s: Dictionary in _swing:
+		var rest: Transform3D = s["rest"]
+		s["t"] += delta * (2.6 + 0.12 * Weather.wind.length())
+		var push := Weather.wind.dot(rest.basis.x) * 0.018                          # Wind drückt sie zur Seite …
+		var sway := minf(Weather.wind.length() * 0.012, 0.14) * sin(s["t"])         # … und sie schaukeln
+		var turn := Basis(Vector3.BACK, clampf(push + sway, -0.05, 0.35)) * Basis(Vector3.UP, sway * 0.6)
+		(s["node"] as Node3D).transform = rest * Transform3D(turn, Vector3.ZERO)
 
 
 func _deco_small(n: Node3D) -> void:
