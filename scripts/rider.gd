@@ -3807,6 +3807,18 @@ func set_vest(id: int) -> void:
 		_dress()
 
 
+## Ganzes Outfit auf einmal (Taste K): die Figur wird nur einmal neu angezogen.
+func set_outfit(helmet: int, vest: int, trousers: int, shirt: int) -> void:
+	set_helmet(helmet)
+	if vest == vest_design and trousers == pants and shirt == top:
+		return
+	vest_design = vest
+	pants = trousers
+	top = shirt
+	if _human:
+		_dress()
+
+
 ## Bindungsschäfte knicken mit den Schienbeinen (links = vorderer Fuß, rechts = hinterer).
 func _flex_boots() -> void:
 	var board := _board_pivot.get_child(0) as Wakeboard

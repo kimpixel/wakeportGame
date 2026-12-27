@@ -64,7 +64,7 @@ msgid "Ein Haubentaucher ist direkt unter dir durchgetaucht."
 msgstr ""
 
 #: scripts/achievements.gd:19
-#: scripts/main.gd:417
+#: scripts/main.gd:419
 msgid "Schwanenliebe"
 msgstr ""
 
@@ -104,41 +104,41 @@ msgstr ""
 msgid "Aus der Luft ins Becken des 6-Stair Pools gestürzt. Platsch!"
 msgstr ""
 
-#: scripts/beach_pack.gd:70
+#: scripts/beach_pack.gd:104
 msgid "Nochmal versuchen"
 msgstr ""
 
-#: scripts/beach_pack.gd:71
+#: scripts/beach_pack.gd:105
 #: scripts/ui/setup_editor.gd:206
 #: scripts/ui/task_panel.gd:250
 msgid "Zurück"
 msgstr ""
 
-#: scripts/beach_pack.gd:123
+#: scripts/beach_pack.gd:161
 msgid "Strand wird geladen"
 msgstr ""
 
-#: scripts/beach_pack.gd:158
+#: scripts/beach_pack.gd:219
 msgid "%d von %d MB"
 msgstr ""
 
-#: scripts/beach_pack.gd:179
+#: scripts/beach_pack.gd:257
 msgid "Strand nicht geladen"
 msgstr ""
 
-#: scripts/beach_pack.gd:180
+#: scripts/beach_pack.gd:258
 msgid "Bitte prüfe deine Internetverbindung."
 msgstr ""
 
-#: scripts/beach_walk.gd:461
+#: scripts/beach_walk.gd:494
 msgid "Pfeile: laufen     Finger ziehen: umsehen     Menü oben links: zurück zur Startseite"
 msgstr ""
 
-#: scripts/beach_walk.gd:463
-msgid "Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite"
+#: scripts/beach_walk.gd:496
+msgid "Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite     K: Outfit würfeln     Z / 1 – 9: Szenario"
 msgstr ""
 
-#: scripts/beach_walk.gd:613
+#: scripts/beach_walk.gd:647
 msgid "Weiter geht es hier noch nicht."
 msgstr ""
 
@@ -363,9 +363,9 @@ msgid "als %s"
 msgstr ""
 
 #: scripts/challenge.gd:919
-#: scripts/main.gd:1481
-#: scripts/main.gd:1486
-#: scripts/main.gd:1487
+#: scripts/main.gd:1556
+#: scripts/main.gd:1561
+#: scripts/main.gd:1562
 msgid "Rangliste: %s"
 msgstr ""
 
@@ -421,13 +421,13 @@ msgid "Bestwert %s"
 msgstr ""
 
 #: scripts/challenge.gd:111
-#: scripts/main.gd:1639
+#: scripts/main.gd:1714
 msgid "VERSUCH"
 msgstr ""
 
 #: scripts/challenge.gd:129
 #: scripts/hud.gd:263
-#: scripts/main.gd:1639
+#: scripts/main.gd:1714
 msgid "ZEIT"
 msgstr ""
 
@@ -520,7 +520,7 @@ msgid ""
 "Start mit Countdown 3 – 2 – 1 – GO (Runde 7:30)     R  zurück zum Steg (−2:00, dann Countdown), in den Spielmodi: neuer Versuch     + / -  Anlagentempo\n"
 "Nach Sturz:  Leertaste halten = zur Handle schwimmen     Strg = sofort weiter (−1:00)     R = Steg (−2:00)\n"
 "C  Kamera     Maus: umsehen (Klick fängt Maus), Rad: Zoom     Esc  Pause     P  Pause ohne Menü     O  Einstellungen\n"
-"Z  Szenario würfeln     I  Autopilot     M  Ton aus/an     G  Seil-Abreißen an/aus (aus: keine Rangliste)     H  Hilfe ein/aus     F11  Vollbild     F3  Hitboxen + Drift-Winkel (Debug)     F4  Parameter (Debug, nur lokal)\n"
+"Z  Szenario würfeln     1 – 9, 0 und die Taste links neben der 1  Szenario direkt (Reihenfolge wie auf der Startseite)     K  Outfit würfeln     I  Autopilot     M  Ton aus/an     G  Seil-Abreißen an/aus (aus: keine Rangliste)     H  Hilfe ein/aus     F11  Vollbild     F3  Hitboxen + Drift-Winkel (Debug)     F4  Parameter (Debug, nur lokal)\n"
 "Tab  Startseite (Terminal, Feature-Setup, Einstellungen)     Menüs: Tab / Pfeile wählen, Leertaste drücken, Enter Start, Esc zurück\n"
 "Gamepad: Stick/Steuerkreuz lenken, Kreuz oder R2 (analog) Sprung, Kreis Drift, L1/R1 in der Luft: schnelle 180, rechter Stick umsehen (R3 halten + ↕: Zoom = Kamera-Abstand, R3 tippen: Zoom zurück), Touchpad Steg, Share Szenario würfeln, PS Pause, Options Einstellungen"
 msgstr ""
@@ -650,188 +650,188 @@ msgstr ""
 msgid "Diesen Namen bitte nicht"
 msgstr ""
 
-#: scripts/main.gd:330
+#: scripts/main.gd:332
 msgid "Abgesoffen!"
 msgstr ""
 
-#: scripts/main.gd:414
+#: scripts/main.gd:416
 msgid "Was ein Frechdachs!"
 msgstr ""
 
-#: scripts/main.gd:422
+#: scripts/main.gd:424
 msgid "Badegast nass gespritzt!"
 msgstr ""
 
-#: scripts/main.gd:426
+#: scripts/main.gd:428
 msgid "Zugvogel!"
 msgstr ""
 
-#: scripts/main.gd:441
+#: scripts/main.gd:443
 msgid "Hecht erwischt!"
 msgstr ""
 
-#: scripts/main.gd:447
+#: scripts/main.gd:449
 msgid "SUP nass gespritzt!"
 msgstr ""
 
-#: scripts/main.gd:450
+#: scripts/main.gd:452
 msgid "Igitt – Insekt verschluckt!"
 msgstr ""
 
-#: scripts/main.gd:456
+#: scripts/main.gd:458
 msgid "Arschbombe!"
 msgstr ""
 
-#: scripts/main.gd:459
+#: scripts/main.gd:461
 msgid "Steg-Landung!"
 msgstr ""
 
-#: scripts/main.gd:1080
+#: scripts/main.gd:1150
 msgid "Seil reißt ab: an"
 msgstr ""
 
-#: scripts/main.gd:1080
+#: scripts/main.gd:1150
 msgid "Seil reißt ab: aus – keine Rangliste"
 msgstr ""
 
-#: scripts/main.gd:1197
+#: scripts/main.gd:1267
 msgid "Setup: %s"
 msgstr ""
 
-#: scripts/main.gd:1420
+#: scripts/main.gd:1495
 msgid "Strafzeit −%d:%02d"
 msgstr ""
 
-#: scripts/main.gd:1434
+#: scripts/main.gd:1509
 msgid "Zeit um!  %d Punkte"
 msgstr ""
 
-#: scripts/main.gd:1443
-#: scripts/main.gd:1480
+#: scripts/main.gd:1518
+#: scripts/main.gd:1555
 msgid "Letzte Runde: %d Punkte"
 msgstr ""
 
-#: scripts/main.gd:1473
+#: scripts/main.gd:1548
 msgid "Rangliste …"
 msgstr ""
 
-#: scripts/main.gd:1479
+#: scripts/main.gd:1554
 msgid "Platz %d von %d"
 msgstr ""
 
-#: scripts/main.gd:1481
-#: scripts/main.gd:1484
+#: scripts/main.gd:1556
+#: scripts/main.gd:1559
 msgid "Dein Bestwert: %s"
 msgstr ""
 
-#: scripts/main.gd:1482
+#: scripts/main.gd:1557
 msgid "PLATZ %d von %d"
 msgstr ""
 
-#: scripts/main.gd:1637
+#: scripts/main.gd:1712
 msgid "FREI"
 msgstr ""
 
-#: scripts/main.gd:1643
+#: scripts/main.gd:1718
 msgid ""
 "Fahrer %d km/h   ·   Anlage %s: %s (Tempo %d km/h)\n"
 "Wenden %d   ·   Kamera: %s%s"
 msgstr ""
 
-#: scripts/main.gd:1673
+#: scripts/main.gd:1748
 msgid "STURZ  –  der Operator bringt dir die Handle"
 msgstr ""
 
-#: scripts/main.gd:1674
+#: scripts/main.gd:1749
 msgid "STURZ  –  die Handle liegt bereit"
 msgstr ""
 
-#: scripts/main.gd:1676
+#: scripts/main.gd:1751
 msgid "ca. %d s"
 msgstr ""
 
-#: scripts/main.gd:1678
+#: scripts/main.gd:1753
 msgid "SCHWIMMEN halten"
 msgstr ""
 
-#: scripts/main.gd:1678
-#: scripts/main.gd:1682
+#: scripts/main.gd:1753
+#: scripts/main.gd:1757
 msgid "Zur Handle schwimmen"
 msgstr ""
 
-#: scripts/main.gd:1679
+#: scripts/main.gd:1754
 #: scripts/ui/touch_pad.gd:242
 msgid "SKIP"
 msgstr ""
 
-#: scripts/main.gd:1679
-#: scripts/main.gd:1683
+#: scripts/main.gd:1754
+#: scripts/main.gd:1758
 msgid "Sofort weiterfahren"
 msgstr ""
 
-#: scripts/main.gd:1679
-#: scripts/main.gd:1680
-#: scripts/main.gd:1683
-#: scripts/main.gd:1684
+#: scripts/main.gd:1754
+#: scripts/main.gd:1755
+#: scripts/main.gd:1758
+#: scripts/main.gd:1759
 msgid "keine Strafzeit"
 msgstr ""
 
-#: scripts/main.gd:1680
-#: scripts/main.gd:1684
+#: scripts/main.gd:1755
+#: scripts/main.gd:1759
 msgid "Zurück zum Steg"
 msgstr ""
 
-#: scripts/main.gd:1682
+#: scripts/main.gd:1757
 msgid "LEERTASTE halten"
 msgstr ""
 
-#: scripts/main.gd:1683
+#: scripts/main.gd:1758
 msgid "STRG"
 msgstr ""
 
-#: scripts/main.gd:1695
+#: scripts/main.gd:1770
 msgid ""
 "Neigungssensor nicht verfügbar –\n"
 "Bewegungssensoren im Browser erlauben"
 msgstr ""
 
-#: scripts/main.gd:1700
+#: scripts/main.gd:1775
 msgid "SPRUNG-START  %d %%"
 msgstr ""
 
-#: scripts/main.gd:1769
+#: scripts/main.gd:1852
 msgid "Hitboxen an"
 msgstr ""
 
-#: scripts/main.gd:1769
+#: scripts/main.gd:1852
 msgid "Hitboxen aus"
 msgstr ""
 
-#: scripts/main.gd:1812
+#: scripts/main.gd:1895
 msgid "Wende um die Boje"
 msgstr ""
 
-#: scripts/main.gd:1812
+#: scripts/main.gd:1895
 msgid "Saubere Wende"
 msgstr ""
 
-#: scripts/main.gd:1973
+#: scripts/main.gd:2057
 msgid "Ins Boot gefahren!"
 msgstr ""
 
-#: scripts/main.gd:1974
+#: scripts/main.gd:2058
 msgid "Boot crash!"
 msgstr ""
 
-#: scripts/main.gd:121
+#: scripts/main.gd:122
 msgid "Terminal 1"
 msgstr ""
 
-#: scripts/main.gd:121
+#: scripts/main.gd:122
 msgid "Terminal 2"
 msgstr ""
 
-#: scripts/main.gd:1639
+#: scripts/main.gd:1714
 msgid "MODUS"
 msgstr ""
 

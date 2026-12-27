@@ -756,6 +756,24 @@ func _shuffle_scenario() -> void:
 	hud.show_trick(tr(weather.scenario_name()))
 
 
+## Szenario direkt wählen (1 – 9, 0, Taste links neben der 1): bleibt gewählt wie in der Auswahl der Startseite, Z = wieder zufällig.
+func _pick_scenario(id: String) -> void:
+	settings.set_v("scenario", id)
+	weather.set_scenario(id)
+	start_screen.sync_settings()
+	hud.show_trick(tr(weather.scenario_name()))
+
+
+## Outfit würfeln (K): beim Fahren und am Strand, bleibt gespeichert wie von Hand gewählt.
+func _shuffle_outfit() -> void:
+	var o := settings.random_outfit()
+	rider.set_outfit(o["helmet"], o["vest"], o["pants"], o["top"])
+	settings.set_many(o)
+	start_screen.sync_settings()
+	if _test_log:
+		print("OUTFIT ", o)
+
+
 ## "Spiel starten": Competition beginnt direkt mit Countdown, die Spielmodi mit ihrer Aufgabe.
 func _on_start_pressed() -> void:
 	if beach_pack.visible:                   # Strand wird gerade geladen
@@ -1794,6 +1812,14 @@ func _take_shot() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if not start_screen.visible:                 # beim Fahren und am Strand
+		var scene := Weather.scenario_of_key(event)
+		if scene != "":
+			_pick_scenario(scene)
+			return
+		if event.is_action_pressed("outfit"):
+			_shuffle_outfit()
+			return
 	if walk.active and _beach_input(event):
 		return
 	if event.is_action_pressed("shuffle") and not start_screen.visible:
@@ -1940,6 +1966,7 @@ func _setup_input() -> void:
 	_bind("menu_start", [KEY_ENTER, KEY_KP_ENTER], [JOY_BUTTON_GUIDE, JOY_BUTTON_TOUCHPAD], [])
 	_bind("settings", [KEY_O], [JOY_BUTTON_START], [])
 	_bind("shuffle", [], [JOY_BUTTON_BACK], [], [KEY_Z])   # Szenario würfeln (Z wie Zufall, Share): Startseite und im Spiel
+	_bind("outfit", [KEY_K], [], [])         # Outfit würfeln (K wie Klamotten): beim Fahren und am Strand
 	_bind("pause", [KEY_ESCAPE], [JOY_BUTTON_GUIDE], [])
 	# Godot-Menüaktionen: Leertaste / Kreuz drückt den Knopf mit Fokus (Enter startet, s. menu_start),
 	# Esc / Kreis zurück, Steuerkreuz und linker Stick bewegen den Fokus

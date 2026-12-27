@@ -193,6 +193,27 @@ func set_quality(q: int) -> void:
 	q = clampi(q, 0, 2)
 	var news: Dictionary = WATER_PRESETS[q].duplicate()
 	news["quality"] = q
+	set_many(news)
+
+
+## Zufälliges Outfit (Helm, Weste, Hose, Oberteil). Helm und Oberteil wechseln immer, damit man jeden Druck sieht
+## (manche Oberteile verdecken die Weste). Brett und Bindung gehören nicht dazu.
+func random_outfit() -> Dictionary:
+	return {
+		"helmet": _other(int(values["helmet"]), Helmet.DESIGNS.size()),
+		"top": _other(int(values["top"]), TOPS),
+		"vest": randi() % RiderLook.VEST_DESIGNS.size(),
+		"pants": randi() % PANTS,
+	}
+
+
+## Zufallszahl 0 … n − 1, aber nicht cur.
+static func _other(cur: int, n: int) -> int:
+	return posmod(cur + 1 + randi() % (n - 1), n)
+
+
+## Mehrere Werte auf einmal setzen: einmal speichern, dann jede Änderung melden.
+func set_many(news: Dictionary) -> void:
 	var diff: Array[String] = []
 	for k: String in news:
 		if values.get(k) != news[k]:

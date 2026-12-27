@@ -29,6 +29,7 @@ const STEP_UP := 0.45                # so hohe Stufen steigt man einfach hinauf 
 const RADIUS := 0.24
 const TALL := 1.8
 const AREA := Rect2(-14.0, -34.0, 62.0, 102.0)   # hier (Spiel-x/z) darf man laufen
+const WAY := Rect2(44.0, -50.0, 53.0, 43.1)       # … und hier: der Weg zum blauen Tor (Wald daneben: Zaun)
 const SHORE := 0.05                  # tiefer liegendes Gelände = Wasser, dort ist Schluss
 const START := Vector2(2.2, -9.5)    # Hauskoordinaten: auf dem Sand vor der Terrasse
 const EYE := 1.42
@@ -47,6 +48,7 @@ var _fig: Node3D
 var shop: ShopInside                 # Shop von innen
 var _rig: HumanRig
 var _look := RiderLook.new()
+var _look_dirty := false
 var _cam: Camera3D
 var _ui: CanvasLayer
 var _hint: Label
@@ -195,7 +197,8 @@ func _build_collision() -> void:
 	add_child(solid)
 	for mi: MeshInstance3D in (game.beach as Beach).find_children("*", "MeshInstance3D", true, false):
 		var box := mi.global_transform * mi.get_aabb()
-		if not Rect2(box.position.x, box.position.z, box.size.x, box.size.z).intersects(AREA) or mi.skin != null \
+		var plan := Rect2(box.position.x, box.position.z, box.size.x, box.size.z)
+		if not (plan.intersects(AREA) or plan.intersects(WAY)) or mi.skin != null \
 				or (mi.get_parent() is Wakeboard and mi.get_aabb().get_longest_axis_size() < 1.0) or _on_boot(mi) \
 				or mi.has_meta(BeachProps.FAR) or mi.has_meta(BeachProps.NO_COLLIDE):
 			continue
@@ -215,14 +218,19 @@ func _build_collision() -> void:
 		tc.shape = cyl
 		tc.position = foot + Vector3(0.0, 1.2, 0.0)
 		solid.add_child(tc)
-	# Gelände rundherum (gleiche Höhen wie die Grafik), Raster 0,5 m wie am geformten Ufer
+	_build_ground(solid, AREA)
+	_build_ground(solid, WAY)
+
+
+## Gelände rundherum (gleiche Höhen wie die Grafik), Raster 0,5 m wie am geformten Ufer
+func _build_ground(solid: StaticBody3D, area: Rect2) -> void:
 	var verts := PackedVector3Array()
-	var row := int(AREA.size.x) * 2 + 13
-	var rows := int(AREA.size.y) * 2 + 13
+	var row := int(area.size.x) * 2 + 13
+	var rows := int(area.size.y) * 2 + 13
 	for iz in rows:
 		for ix in row:
-			var x := AREA.position.x + ix * 0.5 - 3.0
-			var z := AREA.position.y + iz * 0.5 - 3.0
+			var x := area.position.x + ix * 0.5 - 3.0
+			var z := area.position.y + iz * 0.5 - 3.0
 			verts.append(Vector3(x, Geo.height(x, z), z))
 	var faces := PackedVector3Array()
 	for iz in rows - 1:
@@ -324,7 +332,8 @@ func _build_tracks() -> void:
 	mm.multimesh = _prints
 	mm.material_override = _track_mat
 	mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mm.custom_aabb = AABB(Vector3(AREA.position.x, -2.0, AREA.position.y), Vector3(AREA.size.x, 20.0, AREA.size.y))
+	var all := AREA.merge(WAY)
+	mm.custom_aabb = AABB(Vector3(all.position.x, -2.0, all.position.y), Vector3(all.size.x, 20.0, all.size.y))
 	add_child(mm)
 
 
@@ -444,8 +453,16 @@ func figures() -> Array[Node3D]:
 	return out
 
 
-## Aussehen in den Einstellungen geändert: Figur neu bauen, Platz behalten.
+## Aussehen geändert (Einstellungen, Taste K): Figur neu bauen, Platz behalten – einmal je Bild, auch wenn sich
+## mehrere Teile zugleich ändern.
 func refresh_look() -> void:
+	if not _look_dirty:
+		_look_dirty = true
+		_rebuild_look.call_deferred()
+
+
+func _rebuild_look() -> void:
+	_look_dirty = false
 	if not active:
 		return
 	var at := _body.position
@@ -483,7 +500,7 @@ func show_help() -> void:
 	if mobile and mobile.active:
 		_say(tr("Pfeile: laufen     Finger ziehen: umsehen     Menü oben links: zurück zur Startseite"), 8.0)
 	else:
-		_say(tr("Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite"), 10.0)
+		_say(tr("Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite     K: Outfit würfeln     Z / 1 – 9: Szenario"), 10.0)
 
 
 func toggle_help() -> void:
@@ -629,11 +646,10 @@ func _bounded(v: Vector3, delta: float) -> Vector3:
 		return v
 	var p := _body.position
 	var next := p + v * delta * 4.0
-	var rim := AREA.grow(-1.0)
-	if not rim.has_point(Vector2(next.x, next.z)):
-		if (next.x < rim.position.x and v.x < 0.0) or (next.x > rim.end.x and v.x > 0.0):
+	if not _allowed(next.x, next.z):
+		if not _allowed(next.x, p.z):
 			v.x = 0.0
-		if (next.z < rim.position.y and v.z < 0.0) or (next.z > rim.end.y and v.z > 0.0):
+		if not _allowed(p.x + v.x * delta * 4.0, next.z):
 			v.z = 0.0
 		_say(tr("Weiter geht es hier noch nicht."), 2.0)
 	for turn: float in [0.0, 0.7, -0.7, 1.3, -1.3]:
@@ -641,6 +657,10 @@ func _bounded(v: Vector3, delta: float) -> Vector3:
 		if w.length() < 0.05 or _dry(p, w, delta):
 			return w
 	return Vector3.ZERO
+
+
+func _allowed(x: float, z: float) -> bool:
+	return AREA.grow(-1.0).has_point(Vector2(x, z)) or WAY.grow(-1.0).has_point(Vector2(x, z))
 
 
 ## Ist in dieser Richtung gleich noch Land oder ein Steg?
