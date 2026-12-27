@@ -1,0 +1,10 @@
+{"items": [
+  {"model": "leihweste_lila", "x": 2.839, "z": 17.838, "rot": 74.8, "scale": 1.0, "y": 3.1, "note": "aus dem Blender-Master"},
+  {"model": "leihweste_gruen", "x": 2.682, "z": 17.81, "rot": 83.8, "scale": 1.0, "y": 3.1, "note": "aus dem Blender-Master"},
+  {"model": "leihweste_gelb", "x": 2.534, "z": 17.784, "rot": 76.8, "scale": 1.0, "y": 3.1, "note": "aus dem Blender-Master"},
+  {"model": "leihweste_blau", "x": 2.387, "z": 17.757, "rot": 85.8, "scale": 1.0, "y": 3.1, "note": "aus dem Blender-Master"},
+  {"model": "leihweste_grau", "x": 2.239, "z": 17.731, "rot": 75.8, "scale": 1.0, "y": 3.1, "note": "aus dem Blender-Master"},
+  {"model": "leihweste_gelb", "x": 2.101, "z": 17.706, "rot": 82.8, "scale": 1.0, "y": 3.1, "note": "aus dem Blender-Master"},
+  {"model": "leihweste_blau", "x": 1.954, "z": 17.68, "rot": 73.8, "scale": 1.0, "y": 3.1, "note": "aus dem Blender-Master"},
+  {"model": "leihweste_gruen", "x": 1.796, "z": 17.651, "rot": 84.8, "scale": 1.0, "y": 3.1, "note": "aus dem Blender-Master"}
+]}

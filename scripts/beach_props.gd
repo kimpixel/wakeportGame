@@ -32,7 +32,7 @@ const KINDS := {
 	"tor": {"range": 60.0},            # Geländetor mit Bannern, Sichtzaun, blaue Fässer
 	"aussenbar": {},                    # Wimpel, Lichterketten und Pflanzen bewegt der Wind (_build_bar)
 }
-const GAME_MODELS := ["wakeboard", "helm", "weste"]    # nur Lage aus Blender, das Modell baut das Spiel (Beach._boards_and_helmets)
+const GAME_MODELS := ["wakeboard", "helm", "weste", "leihweste"]    # stellt Beach._boards_and_helmets hin (Leihwesten: Modell aus dem glb, pendeln einzeln)
 const TILT_MAX := 0.2              # höchstens so stark neigen (rad)
 const FAR := "fern"                # Meta: grobes Netz, keine Kollision im Strand-Modus
 const NO_COLLIDE := "ohne_kollision"

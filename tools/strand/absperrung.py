@@ -21,8 +21,8 @@ DURCHHANG = 0.035    # je Meter Abstand
 # (x, y, "name") = später ergänzter Pfosten mit festem Namen (die übrigen sind durchgezählt)
 ABSCHNITTE = [
     [(42.0, 10.9), (37.4, 9.3)],                                                   # T1: vom Waldrand zur Holzbox
-    [(29.0, 6.1, 5.6), (28.7, 2.3), (25.4, 1.2), (21.6, 0.2), (17.7, 0.1), (15.3, 0.0), (13.6, -0.1), (9.1, 1.0),
-     (7.7, 0.6), (8.3, 3.3)],                                                      # Lounge -> Böschung -> Weg zum Steg
+    [(29.55, 5.93, 4.92), (28.7, 2.3), (25.4, 1.2), (21.6, 0.2), (17.7, 0.1), (15.3, 0.0), (13.6, -0.1), (9.1, 1.0),
+     (7.7, 0.6), (8.3, 3.3)],                                                      # Veranda T1 -> Böschung -> Weg zum Steg
     [(4.98, 0.50, "pfosten_20"), (5.65, -2.25, "pfosten_21"), (0.5, -2.45), (-2.65, -3.4), (-4.0, -5.8), (-4.5, -7.9),
      (-4.4, -10.2)],                                                               # Treppe T2 -> außen um den Mast -> Ufer
     [(-4.0, -13.2), (-3.6, -15.0), (-2.1, -16.7), (-0.25, -17.6, 2.1)],            # hinter dem Durchgang bis zum Schuppen
