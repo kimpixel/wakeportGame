@@ -290,6 +290,17 @@ func splash_at(pos: Vector3, pitch := 1.4) -> void:
 	p.finished.connect(p.queue_free)
 
 
+## Kurzer dumpfer Stoß zu Fuß am Strand (Fäuste beim Fistbump, Landung nach dem Springen), leise.
+func tap(pitch: float, db: float, ms := 0) -> void:
+	var p := _player(db)
+	p.stream = _thud
+	p.pitch_scale = pitch * randf_range(0.95, 1.05)
+	p.finished.connect(p.queue_free)
+	p.play()
+	if ms > 0:
+		_buzz(ms)
+
+
 func _play(p: AudioStreamPlayer, stream: AudioStream, pitch: float) -> void:
 	p.stream = stream
 	p.pitch_scale = pitch

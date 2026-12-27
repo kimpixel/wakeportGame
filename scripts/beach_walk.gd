@@ -16,7 +16,15 @@ const WALK := 1.7                    # m/s
 const RUN := 4.2
 const ACCEL := 12.0
 const TURN := 10.0                   # Figur dreht sich zur Laufrichtung (1/s)
-const JUMP := 3.6                    # m/s (ca. 65 cm hoch)
+# Springen (nur zu Fuß am Strand, hat mit der Fahrphysik nichts zu tun)
+const JUMP := 3.8                    # m/s beim Abdruck: gehalten ca. 63 cm hoch, kurz getippt ca. 35 cm
+const RISE := 11.5                   # m/s²: beim Steigen; losgelassen RISE_CUT, beim Fallen FALL (kommt zügig herunter, schwebt nicht)
+const RISE_CUT := 21.0
+const FALL := 14.0
+const PREP := Vector2(0.11, 0.05)    # s in die Knie vor dem Abdruck: aus dem Stand, im Rennen
+const COYOTE := 0.1                  # s: so spät hinter einer Kante springt man noch ab
+const BUFFER := 0.16                 # s: so früh vor der Landung zählt die Taste schon
+const AIR_ACCEL := 2.2               # in der Luft lenkt man nur wenig, der Schwung bleibt
 const STEP_UP := 0.45                # so hohe Stufen steigt man einfach hinauf (Terrasse)
 const RADIUS := 0.24
 const TALL := 1.8
@@ -62,7 +70,19 @@ var _cycle := 0.0                    # Stelle im Schrittzyklus 0..1, 0 = linker 
 var _speed := 0.0                    # geglättetes Tempo für die Schritte
 var _t := 0.0
 var _idle_t := 0.0                   # s im Stehen (StandPose)
-var _air := 0.0
+var _air := 0.0                      # s ohne Boden
+var _buffer := 0.0                   # Restzeit der gedrückten Sprungtaste
+var _prep := -1.0                    # s seit dem Drücken (in die Knie), < 0 = nein
+var _jumped := false                 # in der Luft durch Springen (nicht von einer Kante gefallen)
+var _vy := 0.0                       # senkrechtes Tempo im letzten Schritt
+var _leap := 0.0                     # 0 Sprung aus dem Stand mit beiden Beinen .. 1 Satz im Rennen
+var _lead := "l"                     # vorderes Bein beim Satz
+var _jw := 0.0                       # Anteil der Sprunghaltung
+var _key := 0.0                      # Stelle in den Sprunghaltungen (JUMP_STAND/JUMP_RUN)
+var _land_t := 9.0                   # s seit der Landung
+var _land_k := 0.0                   # Wucht der Landung 0..1
+var _eye_y := NAN                    # Höhe des Kamera-Blickpunkts, weich
+var _bump: FistBump
 var _log := 0.0
 
 
@@ -117,6 +137,7 @@ func leave() -> void:
 	_body = null
 	_rig = null
 	_cam = null
+	_bump = null
 	_prints = null
 	_track_mat = null
 
@@ -141,6 +162,12 @@ func respawn(at := START) -> void:
 	_yaw = atan2(d.x, d.z)
 	_fig.rotation.y = _yaw
 	_pitch = -0.16
+	_prep = -1.0
+	_jumped = false
+	_air = 0.0
+	_jw = 0.0
+	_land_t = 9.0
+	_eye_y = NAN
 	_dist_now = _dist
 
 
@@ -389,6 +416,9 @@ func _build_people() -> void:
 	add_child(guests)
 	var q: int = game.settings.get_v("quality")
 	guests.setup(self, mini(q, 1) if game.mobile.active else q)
+	_bump = FistBump.new()
+	add_child(_bump)
+	_bump.setup(self)
 
 
 ## Aussehen in den Einstellungen geändert: Figur neu bauen, Platz behalten.
@@ -470,17 +500,34 @@ func _physics_process(delta: float) -> void:
 	var run := Input.is_action_pressed("release") or Input.is_physical_key_pressed(KEY_SHIFT)
 	var want := _bounded(dir * (RUN if run else WALK), delta)
 	var v := _body.velocity
-	var h := Vector3(v.x, 0.0, v.z).lerp(want, 1.0 - exp(-ACCEL * delta))
 	var ground := _body.is_on_floor()
-	_air = 0.0 if ground else _air + delta
-	if ground and Input.is_action_just_pressed("jump"):
-		v.y = JUMP
-		_body.floor_snap_length = 0.0
-	elif ground:
+	var h := Vector3(v.x, 0.0, v.z).lerp(want, 1.0 - exp(-(ACCEL if ground else AIR_ACCEL) * delta))
+	if ground:
+		if _air > 0.0:
+			_landed(-_vy)
+		_air = 0.0
+		_jumped = false
 		v.y = 0.0
 		_body.floor_snap_length = 0.3
 	else:
-		v.y -= 9.81 * delta
+		_air += delta
+		h = _bounded(h, delta)               # der Schwung trägt einen auch im Sprung nicht ins Wasser
+		v.y -= (FALL if v.y <= 0.0 else (RISE if Input.is_action_pressed("jump") or not _jumped else RISE_CUT)) * delta
+	_buffer = BUFFER if Input.is_action_just_pressed("jump") else _buffer - delta
+	if _prep < 0.0 and _buffer > 0.0 and not _jumped and _air < COYOTE:
+		_buffer = 0.0
+		_prep = 0.0
+		_leap = smoothstep(1.2, 3.4, _speed)
+		_lead = _next_foot()
+	if _prep >= 0.0:
+		_prep += delta
+		if _prep >= lerpf(PREP.x, PREP.y, _leap):      # Abdruck
+			_prep = -1.0
+			_jumped = true
+			_land_t = 9.0
+			v.y = JUMP
+			_body.floor_snap_length = 0.0
+	_vy = v.y
 	_body.velocity = Vector3(h.x, v.y, h.z)
 	if ground and v.y <= 0.0:
 		_step_up(h * delta)
@@ -489,6 +536,8 @@ func _physics_process(delta: float) -> void:
 	_speed = lerpf(_speed, Vector2(real.x, real.z).length(), 1.0 - exp(-12.0 * delta))
 	if h.length() > 0.2:
 		_fig.rotation.y = lerp_angle(_fig.rotation.y, atan2(h.x, h.z), 1.0 - exp(-TURN * delta))
+	elif _bump and not is_nan(_bump.my_yaw()):         # im Stehen zu dem drehen, der die Faust hinhält
+		_fig.rotation.y = lerp_angle(_fig.rotation.y, _bump.my_yaw(), 1.0 - exp(-8.0 * delta))
 	if _body.position.y < Geo.height(_body.position.x, _body.position.z) - 1.0:
 		respawn()                            # durch den Boden gefallen (sollte nicht vorkommen)
 	_log += delta
@@ -497,6 +546,44 @@ func _physics_process(delta: float) -> void:
 		var d := Vector2(_body.position.x, _body.position.z) - Terrain.SHOP_CORNER
 		print("STRAND x=%.2f z=%.2f u=%.2f w=%.2f y=%.2f v=%.1f boden=%s" % [_body.position.x, _body.position.z, d.dot(Vector2(-sin(Terrain.SHOP_YAW), cos(Terrain.SHOP_YAW))),
 			d.dot(Vector2(cos(Terrain.SHOP_YAW), sin(Terrain.SHOP_YAW))), _body.position.y, _speed, ground])
+
+
+## Wieder am Boden (fall = Tempo nach unten): abfedern, Ton, Abdrücke; nach einem Satz geht der Schritt mit dem vorderen Bein weiter.
+func _landed(fall: float) -> void:
+	if not _jumped and _air < 0.18:
+		return                               # nur eine Stufe
+	_land_t = 0.0
+	_land_k = clampf(fall / 4.6, 0.25, 1.0)
+	if game._quit_after > 0.0:
+		print("SPRUNG gelandet nach %.2f s mit %.1f m/s, Satz %.1f" % [_air, fall, _leap])
+	tap(lerpf(0.75, 0.62, _land_k), lerpf(-24.0, -14.0, _land_k), 12, 0.2 * _land_k)
+	if _rig == null:
+		return
+	if _leap > 0.5 and _load_gait():
+		_cycle = _down(_lead)
+	for side: String in ["l", "r"]:
+		if _leap <= 0.5 or side == _lead:
+			var foot := _rig.global_pose("foot_" + side).origin
+			_add_print(_fig.global_transform * Vector3(foot.x, 0.0, foot.z + 0.05), side == "l")
+
+
+## Stelle im Schrittzyklus, an der dieser Fuß aufsetzt.
+func _down(side: String) -> float:
+	return lerpf(_gait_data["gehen"]["down"][side], _gait_data["rennen"]["down"][side], clampf((_speed - WALK) / (RUN - WALK), 0.0, 1.0))
+
+
+## Welcher Fuß als nächster aufsetzen würde: der schwingt beim Satz nach vorn, der andere drückt ab.
+func _next_foot() -> String:
+	if not _load_gait():
+		return "l"
+	return "l" if fposmod(_down("l") - _cycle, 1.0) < fposmod(_down("r") - _cycle, 1.0) else "r"
+
+
+## Leiser Stoß (Ton, Handy und Gamepad vibrieren kurz).
+func tap(pitch: float, db: float, ms: int, rumble: float) -> void:
+	(game.sfx as Sfx).tap(pitch, db, ms)
+	for pad in Input.get_connected_joypads():
+		Input.start_joy_vibration(pad, rumble, rumble * 0.5, 0.09)
 
 
 ## Test: Richtung zum nächsten Wegpunkt; Ausgabe WEG erreicht / hängt (nach 12 s) mit Ort und Höhe.
@@ -609,6 +696,8 @@ func _process(delta: float) -> void:
 		if absf(off) < 2.4:
 			_yaw += off * (1.0 - exp(-delta * 1.1))
 	_place_cam(delta)
+	if _bump and _rig:
+		_bump.step(delta)
 	_pose(delta)
 	_fade_prints(delta)
 	_hint_t = maxf(_hint_t - delta, 0.0)
@@ -616,7 +705,9 @@ func _process(delta: float) -> void:
 
 
 func _place_cam(delta: float) -> void:
-	var eye := _body.global_position + Vector3.UP * EYE
+	var foot_y := _body.global_position.y     # beim Springen und auf Stufen zieht die Kamera weich nach, sonst hüpft das ganze Bild mit
+	_eye_y = foot_y if is_nan(_eye_y) or absf(foot_y - _eye_y) > 1.2 else lerpf(_eye_y, foot_y, 1.0 - exp(-(6.0 if _air > 0.0 else 11.0) * delta))
+	var eye := Vector3(_body.global_position.x, _eye_y + EYE, _body.global_position.z)
 	var view := Vector3(sin(_yaw) * cos(_pitch), sin(_pitch), cos(_yaw) * cos(_pitch))
 	# Wand im Weg: Kamera heran, sonst schaut man durchs Haus
 	var ball := SphereShape3D.new()
@@ -664,7 +755,8 @@ func _apply_gait(delta: float, w: float, run: float) -> void:
 		var mark := lerpf(g["down"][side], r["down"][side], run)
 		if w > 0.5 and fposmod(_cycle - mark, 1.0) < fposmod(before - mark, 1.0):
 			var foot := _rig.global_pose("foot_" + side).origin
-			_add_print(_fig.global_transform * Vector3(foot.x, 0.0, foot.z + 0.05), side == "l")
+			if _air <= 0.0:
+				_add_print(_fig.global_transform * Vector3(foot.x, 0.0, foot.z + 0.05), side == "l")
 
 
 ## Dasselbe für jede Figur mit diesem Skelett (auch BeachPeople): way = Weg seit dem letzten Bild im Maßstab der Figur geteilt durch hip,
@@ -715,18 +807,21 @@ func _pose(delta: float) -> void:
 		run = 0.0
 	var stride := lerpf(0.33, 0.62, run) * lerpf(0.5, 1.0, walk)
 	_phase = fposmod(_phase + delta * _speed / BODY * PI / (2.0 * stride), TAU)
-	var air := clampf((_air - 0.12) * 6.0, 0.0, 1.0)
+	_step_jump(delta)
+	var air := smoothstep(0.0, 1.0, _jw)
 	_rig.begin()
 	if gait_w > 0.0 or (GAIT_NEW >= 0.5 and _load_gait()):      # Stehen mit Leerlauf; nur im Sprung die Pose darunter
 		StandPose.apply(_rig, _idle_t, 0.0)
+		if gait_w > 0.0 and air < 1.0:
+			_apply_gait(delta, gait_w, gait_run)
 		if air > 0.0:
-			var stand := _rig.snapshot()
+			var ground_pose := _rig.snapshot()
 			_rig.begin()
-			_pose_air(1.0)
-			_rig.blend_from(stand, 1.0 - air)
-		if gait_w > 0.0:
-			_apply_gait(delta, gait_w * (1.0 - air), gait_run)
-		_idle_t = _idle_t + delta if _speed < 0.1 else 0.0         # nach dem Anhalten immer mit ruhigem Stehen beginnen
+			_pose_jump()
+			_rig.blend_from(ground_pose, 1.0 - air)
+		if _bump:
+			_bump.reach_me(_rig)
+		_idle_t = _idle_t + delta if _speed < 0.1 and air <= 0.0 else 0.0         # nach dem Anhalten immer mit ruhigem Stehen beginnen
 		_step_look(delta)
 		return
 	var pelvis := _rig.rest_global("pelvis").origin
@@ -759,13 +854,78 @@ func _step_look(delta: float) -> void:
 		_look.update_cloth(ClothSim.air() - _body.velocity, Vector3.ZERO, axes[0], axes[1], delta)
 
 
-## Haltung in der Luft: Knie leicht versetzt angezogen, Arme etwas zur Seite.
-func _pose_air(_w: float) -> void:
-	StandPose.apply(_rig, 0.0, 0.0, false)
+# ---------------------------------------------------------------- Springen: Haltung
+
+## Fünf Haltungen: 0 in den Knien, 1 Abdruck, 2 höchster Punkt, 3 kurz vor dem Boden, 4 gelandet; dazwischen wird überblendet. Je Zeile
+##  Becken tiefer/vor/geneigt, Rücken geneigt | linker Fuß höher, vor, Spitze nach unten | rechter Fuß | linke Hand zur Schulter: außen, hoch, vor | rechte Hand
+## (m bzw. rad). Stand = beide Beine, Rennen = Satz mit dem linken Bein vorn (rechts gespiegelt, _lead); _leap mischt beide.
+const JUMP_STAND := [
+	[-0.23, -0.09, 0.32, 0.34,   0.00, 0.00, 0.00,   0.00, 0.02, 0.00,   0.15, -0.38, -0.30,   0.15, -0.38, -0.30],
+	[0.03, 0.03, 0.00, -0.08,    0.05, -0.05, 0.75,  0.05, -0.03, 0.75,  0.16, 0.02, 0.44,   0.16, 0.00, 0.44],
+	[0.00, 0.00, 0.10, 0.14,     0.27, 0.07, 0.35,   0.17, -0.10, 0.55,  0.34, -0.10, 0.32,  0.36, -0.14, 0.28],
+	[0.00, 0.00, 0.06, 0.10,     0.04, 0.09, 0.12,   0.02, 0.02, 0.25,   0.38, -0.20, 0.20,  0.40, -0.22, 0.16],
+	[-0.25, -0.08, 0.28, 0.30,   0.00, 0.05, 0.00,   0.00, 0.00, 0.00,   0.24, -0.36, 0.26,  0.24, -0.38, 0.22]]
+const JUMP_RUN := [
+	[-0.09, 0.02, 0.12, 0.12,    0.16, 0.10, 0.10,   0.00, -0.04, 0.10,  0.06, -0.38, -0.22,  0.06, -0.30, 0.24],
+	[0.02, 0.04, 0.06, 0.04,     0.36, 0.30, 0.10,   0.12, -0.38, 0.90,  0.10, -0.30, -0.30,  0.08, -0.14, 0.38],
+	[0.00, 0.00, 0.08, 0.08,     0.27, 0.42, 0.00,   0.32, -0.42, 1.00,  0.26, -0.24, -0.26,  0.20, -0.08, 0.40],
+	[0.00, 0.00, 0.06, 0.06,     0.05, 0.34, -0.22,  0.34, -0.28, 0.75,  0.24, -0.34, -0.10,  0.22, -0.26, 0.26],
+	[-0.12, 0.02, 0.14, 0.14,    0.00, 0.16, 0.00,   0.22, -0.26, 0.55,  0.12, -0.40, 0.06,  0.12, -0.38, 0.08]]
+
+
+## Wo im Sprung man gerade ist (_key) und wie stark die Haltung wirkt (_jw).
+func _step_jump(delta: float) -> void:
+	_land_t += delta
+	if _prep >= 0.0:
+		_key = 0.0 if _jw < 0.05 else lerpf(_key, 0.0, 1.0 - exp(-30.0 * delta))
+		_jw = move_toward(_jw, 1.0, delta / lerpf(PREP.x, PREP.y, _leap))
+	elif _jumped or _air > 0.14:
+		if not _jumped and _jw < 0.05:       # über eine Kante gelaufen
+			_leap = 0.35 * clampf(_speed / WALK, 0.0, 1.0)
+			_key = 2.0
+		var want := 2.0 - clampf(_vy / JUMP, 0.0, 1.0)
+		if _vy <= 0.0:                       # Beine strecken sich zum Boden, sobald er nahe ist
+			want = 3.0 - clampf(_ground_time() / 0.28, 0.0, 1.0)
+		_key = lerpf(_key, want, 1.0 - exp(-(26.0 if _key < 1.0 else 16.0) * delta))
+		_jw = move_toward(_jw, 1.0, delta * (7.0 if not _jumped else 20.0))
+	elif _jw > 0.0:
+		var len := lerpf(0.42, 0.20, _leap) * lerpf(0.75, 1.0, _land_k)
+		_key = lerpf(_key, 4.0, 1.0 - exp(-32.0 * delta))
+		var k := lerpf(_land_k, 1.0, 1.0 - smoothstep(0.0, 0.08, _land_t))      # sanfte Landung geht kaum in die Knie
+		_jw = minf(_jw, k * (1.0 - smoothstep(0.07, len, _land_t)))
+		if _land_t > len:
+			_jw = 0.0
+
+
+## s bis zum Boden beim jetzigen Fallen (höchstens 1).
+func _ground_time() -> float:
+	var from := _body.global_position + Vector3.UP * 0.2
+	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 2.6, LAYER))
+	if hit.is_empty():
+		return 1.0
+	var h := maxf(from.y - 0.2 - (hit["position"] as Vector3).y, 0.0)
+	var v := maxf(-_vy, 0.0)
+	return (-v + sqrt(v * v + 2.0 * FALL * h)) / FALL
+
+
+func _pose_jump() -> void:
+	var i := clampi(int(_key), 0, 3)
+	var u := smoothstep(0.0, 1.0, _key - i)
+	var p := PackedFloat32Array()
+	for n in 16:
+		p.append(lerpf(lerpf(JUMP_STAND[i][n], JUMP_STAND[i + 1][n], u), lerpf(JUMP_RUN[i][n], JUMP_RUN[i + 1][n], u), _leap))
+	_rig.set_pelvis(_rig.rest_global("pelvis").origin + Vector3(0.0, p[0] - 0.02, p[1]), Basis(Vector3.RIGHT, p[2]))
+	var turn := 0.16 * _leap * (1.0 if _lead == "l" else -1.0)          # Schulter gegen das vordere Bein
+	_rig.bend_spine(Quaternion(Vector3.UP, turn) * Quaternion(Vector3.RIGHT, p[3]))
 	for side: String in ["l", "r"]:
 		var sx := 1.0 if side == "l" else -1.0
+		var o := 0 if side == _lead else 3
 		var foot := _rig.rest_global("foot_" + side).origin
-		foot += Vector3(0.0, 0.22 if side == "l" else 0.1, 0.12 if side == "l" else -0.1)
-		_rig.leg(side, foot, foot + Vector3(0.0, 0.5, 1.0))
+		foot = Vector3(foot.x * 0.85, foot.y + p[4 + o], foot.z + p[5 + o])
+		_rig.leg(side, foot, foot + Vector3(sx * 0.14, 0.5, 1.0))
+		_rig.set_end_basis("foot_" + side, Basis(Vector3.UP, sx * 0.10) * Basis(Vector3.RIGHT, p[6 + o]) * _rig.rest_global("foot_" + side).basis)
 		var sh := _rig.global_pose("upperarm_" + side).origin
-		_rig.arm(side, sh + Vector3(sx * 0.24, -0.42, 0.14), sh + Vector3(sx * 0.4, -0.25, -0.5))
+		_rig.arm(side, sh + Vector3(sx * p[10 + o], p[11 + o], p[12 + o]), sh + Vector3(sx * 0.45, -0.35, -0.45))
+		StandPose.soft_hand(_rig, side)
+	var head := _rig.global_pose("head").origin
+	_rig.look_at(head + Vector3(0.0, -0.12, 1.0), 0.9)

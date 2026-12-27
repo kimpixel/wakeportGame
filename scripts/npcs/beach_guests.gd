@@ -242,6 +242,7 @@ func _build_one(d: Dictionary) -> void:
 		_pram(g)
 	var s := {"g": g, "d": d, "due": 0.0, "last": 0.0, "next": 1, "wait": 0.0, "side": 0.0}
 	d["_g"] = g
+	s["yaw"] = g.rotation.y
 	_all.append(s)
 	_show(g, d)
 
@@ -514,7 +515,15 @@ func _process(delta: float) -> void:
 	for s in _all:                            # erst alle bewegen, immer in derselben Reihenfolge (sonst zittert, wer nebenher geht)
 		if not (s["g"] as Node3D).visible:
 			continue
-		if s["d"].has("way"):
+		var g: BeachGuest = s["g"]
+		if FistBump.held(g) and g.d.get("pose", "steht") != "stuhl":
+			_turn_to(g, FistBump.yaw_to_me(g), delta)
+			s["zurueck"] = not s["d"].has("way")
+		elif s.get("zurueck", false):              # nach dem Fistbump wieder so stehen wie vorher
+			_turn_to(g, s["yaw"], delta)
+			s["zurueck"] = absf(angle_difference(g.rotation.y, s["yaw"])) > 0.02
+		elif s["d"].has("way"):
+			g.turn = 0.0
 			_go(s, delta, me)
 		elif s["d"].has("folgt"):
 			_follow(s, delta)
@@ -534,7 +543,7 @@ func _process(delta: float) -> void:
 		if dist > 3.0 and not (cam.is_position_in_frustum(g.position + Vector3(0, 0.3, 0)) or cam.is_position_in_frustum(g.position + Vector3(0, 1.6, 0))):
 			continue
 		var moves := d.has("way") or d.has("folgt") or d.has("ball")
-		var near := dist < (16.0 if moves else 7.0)      # wer läuft, wird in jedem Bild gerechnet: sonst rutschen die Füße ruckweise
+		var near := dist < (16.0 if moves else 7.0) or FistBump.held(g)      # wer läuft, wird in jedem Bild gerechnet: sonst rutschen die Füße ruckweise
 		if not near:
 			if left <= 0:
 				continue
@@ -551,6 +560,15 @@ func _process(delta: float) -> void:
 		_step_dog(s, delta, me)
 	if _ball != null:
 		_ball.visible = _here({"wann": "mild"})
+
+
+## Bleibt stehen und dreht sich mit kleinen Schritten zu yaw.
+func _turn_to(g: BeachGuest, yaw: float, delta: float) -> void:
+	g.speed = move_toward(g.speed, 0.0, delta * 4.0)
+	var by := clampf(angle_difference(g.rotation.y, yaw) * (1.0 - exp(-6.0 * delta)), -3.0 * delta, 3.0 * delta)
+	g.rotation.y += by
+	g.turn = clampf(absf(by) / maxf(delta, 0.001) - 0.25, 0.0, 1.0) * 0.4
+	g.add_way(absf(by) * 0.25)
 
 
 ## Weg im Kreis; steht der Spieler davor, warten sie kurz bzw. gehen außen herum.

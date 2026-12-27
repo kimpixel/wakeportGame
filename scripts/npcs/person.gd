@@ -155,7 +155,10 @@ func _process(delta: float) -> void:
 	_cheer = maxf(_cheer - delta, 0.0)
 	match kind:
 		"operator":
-			_move_operator(delta)
+			if FistBump.held(self):              # reicht dem Spieler die Faust: stehen bleiben, hindrehen
+				_face(_watch_dir(), delta * 5.0)
+			else:
+				_move_operator(delta)
 		"sup":
 			_phase += delta * 1.6
 		"filmer", "pilot":
@@ -191,6 +194,7 @@ func _process(delta: float) -> void:
 		_rig.look_at(_rig.to_skel(watch.global_position + watch_offset), 1.2)
 	elif kind == "sup":
 		_rig.look_at(_rig.to_skel(global_transform * Vector3(0, 1.4, 10)), 0.5)
+	FistBump.reach(self, _rig)
 	if _cheer_len > 1.0 and _cheer <= 0.0:
 		_cheer_len = 1.0
 	var axes := RiderLook.body_axes(_rig.skeleton)
@@ -318,6 +322,9 @@ func _move_operator(delta: float) -> void:
 
 
 func _watch_dir() -> Vector3:
+	if FistBump.held(self):
+		var y := FistBump.yaw_to_me(self)
+		return Vector3(sin(y), 0.0, cos(y))
 	if watch == null:
 		return global_basis.z
 	var d := watch.global_position - global_position
@@ -336,7 +343,7 @@ func _face(dir: Vector3, rate: float) -> void:
 
 func _pose_operator() -> void:
 	StandPose.apply(_rig, _t, _seed, false)
-	_stroll = move_toward(_stroll, 1.0 if _walking else 0.0, 0.05)
+	_stroll = move_toward(_stroll, 1.0 if _walking and not FistBump.held(self) else 0.0, 0.05)
 	if _stroll > 0.0:
 		var k := _rig.rest_global("pelvis").origin.y
 		_cycle = BeachWalk.gait_pose(_rig, _cycle, _way / k, 0.0, _stroll, k)

@@ -539,6 +539,11 @@ func pose(rig: HumanRig) -> void:
 		_pose_board(rig, g, chest)
 
 
+## Hand für einen Fistbump: rechts, solange sie nichts hinstellt und kein Holzbrett trägt (das braucht beide Hände); sonst "".
+func freie_hand() -> String:
+	return "r" if phase not in ["geben", "plausch"] and (_ware.is_empty() or _ist_tablett()) and _down <= 0.0 else ""
+
+
 func _ist_tablett() -> bool:
 	if not _ware.is_empty():
 		return _ware["art"] == "tablett"

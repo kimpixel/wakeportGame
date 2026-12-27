@@ -58,7 +58,8 @@ func setup(w: BeachWalk, hip: float) -> void:
 		var cloth := ClothSim.new(rig, model)
 		_all.append({"cloth": cloth, "d": d, "fig": fig, "rig": rig, "next": 1, "v": 0.0, "cycle": randf(), "wait": 0.0, "t": randf() * 20.0,
 			"look": 0.0, "side": 0.0, "seed": randf() * 40.0, "k": rig.rest_global("pelvis").origin.y / ref_hip,
-			"service": null, "arm": rig.rest_global("upperarm_l").origin.distance_to(rig.rest_global("lowerarm_l").origin) + rig.rest_global("lowerarm_l").origin.distance_to(rig.rest_global("hand_l").origin)})
+			"service": null, "yaw": fig.rotation.y, "turn": 0.0,
+			"arm": rig.rest_global("upperarm_l").origin.distance_to(rig.rest_global("lowerarm_l").origin) + rig.rest_global("lowerarm_l").origin.distance_to(rig.rest_global("hand_l").origin)})
 		if d.get("service", false):
 			var service := AvaService.new()
 			add_child(service)
@@ -72,14 +73,39 @@ func _process(delta: float) -> void:
 	var me := walk._body.position
 	for s: Dictionary in _all:
 		s["t"] += delta
-		if s["d"].has("way"):
+		var yaw: float = (s["fig"] as Node3D).rotation.y
+		if FistBump.held(s["fig"]):
+			_wait_for_me(s, delta, me)
+		elif s["d"].has("way"):
 			_go(s, delta, me)
 		elif s["service"]:
 			(s["service"] as AvaService).step(delta, me)
+		else:                                 # nach dem Fistbump wieder zum Gegenüber
+			_turn_to(s, s["yaw"], delta)
+		s["turn"] = lerpf(s["turn"], absf(angle_difference(yaw, (s["fig"] as Node3D).rotation.y)) / maxf(delta, 0.001), 1.0 - exp(-10.0 * delta))
 		var fig: Node3D = s["fig"]
 		var dist := fig.position.distance_to(me)
 		_pose(s, delta, me, dist)
 		(s["cloth"] as ClothSim).step(delta, dist)
+
+
+## Hält dem Spieler die Faust hin: stehen bleiben (wer gerade läuft, kommt noch auf Armlänge heran) und sich zu ihm drehen.
+func _wait_for_me(s: Dictionary, delta: float, me: Vector3) -> void:
+	var fig: Node3D = s["fig"]
+	var gap := Vector2(me.x - fig.position.x, me.z - fig.position.z)
+	var come: bool = s["d"].has("way") and gap.length() > 1.05
+	s["v"] = move_toward(s["v"], 1.2 if come else 0.0, delta * 7.0)
+	_turn_to(s, atan2(gap.x, gap.y), delta)
+	if s["v"] > 0.05:
+		var p := Vector2(fig.position.x, fig.position.z) + gap.normalized() * float(s["v"]) * delta
+		if gap.length() > 0.8 and _free(fig, gap.normalized()):
+			fig.position = Vector3(p.x, lerpf(fig.position.y, walk._floor_at(p.x, p.y), 1.0 - exp(-14.0 * delta)), p.y)
+
+
+func _turn_to(s: Dictionary, yaw: float, delta: float) -> void:
+	var fig: Node3D = s["fig"]
+	var off := angle_difference(fig.rotation.y, yaw)
+	fig.rotation.y += clampf(off * (1.0 - exp(-6.0 * delta)), -3.2 * delta, 3.2 * delta)
 
 
 ## Den Weg entlang (im Kreis), an manchen Punkten kurz stehen. Steht der Spieler im Weg, geht es im Bogen um ihn herum (Seite
@@ -179,6 +205,8 @@ func _pose(s: Dictionary, delta: float, me: Vector3, dist: float) -> void:
 	if s["v"] > 0.02:
 		var run := smoothstep(1.7, 3.4, float(s["v"]))
 		s["cycle"] = BeachWalk.gait_pose(rig, s["cycle"], delta * float(s["v"]) / (float(s["d"]["scale"]) * k), run, clampf(float(s["v"]) / 0.8, 0.0, 1.0), k)
+	elif s["turn"] > 0.25:                   # dreht sich auf der Stelle: kleine Schritte
+		s["cycle"] = BeachWalk.gait_pose(rig, s["cycle"], delta * float(s["turn"]) * 0.30, 0.0, clampf((float(s["turn"]) - 0.25) * 0.5, 0.0, 0.55), k)
 	if service:
 		service.pose(rig)
 	# Blick: zum Spieler, wenn er nah ist und nicht im Rücken steht, sonst geradeaus bzw. zum Gegenüber
@@ -199,3 +227,4 @@ func _pose(s: Dictionary, delta: float, me: Vector3, dist: float) -> void:
 	var w := smoothstep(0.0, 1.0, float(s["look"])) * (1.0 - float(s["work"]))
 	if w > 0.0 or d.has("face") or s["v"] > 0.3 or float(s["work"]) > 0.0:      # sonst schaut sie im Stehen von selbst umher
 		rig.look_at(head + (front - head).normalized().lerp((eye - head).normalized(), w) * 2.0, 1.0)
+	FistBump.reach(fig, rig)

@@ -15,6 +15,7 @@ const LYING := ["ruecken", "bauch"]
 var d := {}
 var rig: HumanRig
 var speed := 0.0                     # Gehtempo (setzt BeachGuests)
+var turn := 0.0                      # dreht sich auf der Stelle: Schrittanteil (setzt BeachGuests)
 var me := Vector3.INF                # Spieler (Welt)
 var kick := 9.0                      # Schuss: s ab dem Treffer (vorher negativ = ausholen)
 var foot := 0.0                      # 0..1: Fußsohle auf dem Ball
@@ -167,6 +168,15 @@ func _switch(act: String, ding: Variant) -> void:
 		(_props[p] as Node3D).hide()
 
 
+## Hand für einen Fistbump (FistBump): die, in der nichts ist.
+func freie_hand() -> String:
+	if d.get("act", "") in ["handy", "lesen", "buddeln", "bauen", "schieben"]:
+		return ""
+	if d.get("act", "") in ["", "reden"]:
+		return "r"
+	return "r" if d.get("hand", "r") == "l" else "l"
+
+
 func add_way(m: float) -> void:
 	_way += m
 
@@ -198,9 +208,9 @@ func pose(delta: float) -> void:
 	match kind:
 		"steht", "geht":
 			StandPose.apply(rig, _t, _seed, d.get("act", "") == "")
-			if speed > 0.02 or _way != 0.0:
+			if speed > 0.02 or turn > 0.02 or _way != 0.0:
 				var run := smoothstep(1.7, 3.2, speed)
-				_cycle = BeachWalk.gait_pose(rig, _cycle, _way / (_s * _u), run, clampf(speed / 0.7, 0.0, 1.0), _u)
+				_cycle = BeachWalk.gait_pose(rig, _cycle, _way / (_s * _u), run, clampf(maxf(speed, turn) / 0.7, 0.0, 1.0), _u)
 			_way = 0.0
 			_ball_leg()
 		"stuhl":
@@ -223,6 +233,7 @@ func pose(delta: float) -> void:
 		_mix = minf(_mix + delta * 1.4, 1.0)
 		rig.blend_from(_from, 1.0 - smoothstep(0.0, 1.0, _mix))
 	_gaze_step(delta)
+	FistBump.reach(self, rig)
 	var axes := RiderLook.body_axes(rig.skeleton)
 	_look.update_cloth(ClothSim.air(), Vector3.ZERO, axes[0], axes[1], delta)
 
