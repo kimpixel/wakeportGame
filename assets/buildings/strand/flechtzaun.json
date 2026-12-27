@@ -1,0 +1,9 @@
+{"items": [
+  {"model": "flechtzaun", "x": 33.195, "z": 37.167, "rot": 69.1, "scale": 1.0, "note": "aus dem Blender-Master"},
+  {"model": "flechtzaun_feld", "x": 31.75, "z": 37.867, "rot": 69.1, "scale": 1.0, "note": "aus dem Blender-Master"},
+  {"model": "flechtzaun_feld", "x": 31.054, "z": 39.689, "rot": 69.1, "scale": 1.0, "note": "aus dem Blender-Master"},
+  {"model": "flechtzaun_feld", "x": 30.358, "z": 41.511, "rot": 69.1, "scale": 1.0, "note": "aus dem Blender-Master"},
+  {"model": "flechtzaun_feld", "x": 29.662, "z": 43.332, "rot": 69.1, "scale": 1.0, "note": "aus dem Blender-Master"},
+  {"model": "flechtzaun_feld", "x": 28.967, "z": 45.154, "rot": 69.1, "scale": 1.0, "note": "aus dem Blender-Master"},
+  {"model": "flechtzaun_feld", "x": 27.126, "z": 44.509, "rot": -19.3, "scale": 1.0, "note": "aus dem Blender-Master"}
+]}

@@ -26,6 +26,9 @@ const KINDS := {
 	"fahne": {},                        # Tuch und Beachflags bewegt der Wind (_build_flags)
 	"zelt": {},                         # Plane bewegt der Wind (_build_tarp)
 	"zaun": {"range": 130.0},
+	"flechtzaun": {"range": 130.0},
+	"stromkasten": {"range": 130.0},
+	"aussenbar": {},                    # Wimpel, Lichterketten und Pflanzen bewegt der Wind (_build_bar)
 }
 const GAME_MODELS := ["wakeboard", "helm", "weste"]    # nur Lage aus Blender, das Modell baut das Spiel (Beach._boards_and_helmets)
 const TILT_MAX := 0.2              # höchstens so stark neigen (rad)
@@ -61,8 +64,11 @@ static func build(parent: Node3D) -> void:
 			if model == "grillhuette" and flags:
 				_add(near, _build_garlands(parent, meshes[model], xf), xf)
 				continue
+			if model == "aussenbar" and flags:
+				_add(near, _build_bar(parent, meshes[model], xf), xf)
+				continue
 			if model == "partyzelt" and flags:
-				_build_tarp(parent, meshes[model], xf)
+				_add(near, _build_tarp(parent, meshes[model], xf), xf)
 				continue
 			_add(near, meshes[model], xf, flags and kind == "fahne")
 			_add(far, meshes.get(model + "_fern", meshes[model]), xf)
@@ -352,79 +358,156 @@ static func _parts(v: PackedVector3Array, idx: PackedInt32Array) -> Array:
 	return out.values()
 
 
-const TARP_CELL := 0.5             # m: so fein wird die Zeltplane geteilt
-const TARP_POST := 2.8             # m: ungefährer Abstand der Pfosten und Dachsparren
+const BAR_RANGE := 130.0           # m: bis hier sieht man Ketten und Pflanzen der Außenbar
 
-## Partyzelt: die großen Flächen aus dem Blender-Master fein geteilt, zwischen den Pfosten bewegt sie tarp.gdshader.
-## Wände laufen von Boden bis Traufe, Dachflächen von Traufe bis First; Boden, Zwischendecke und Giebel bleiben fest.
-static func _build_tarp(parent: Node3D, mesh: Mesh, xf: Transform3D) -> void:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
-	st.set_custom_format(1, SurfaceTool.CUSTOM_RGBA_FLOAT)
-	var arr := mesh.surface_get_arrays(0)
-	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-	var nor: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
-	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
-	# Ausdehnung je Ebene (Normale + Abstand): zwei Dreiecke bilden zusammen eine Fläche
-	var planes := {}
-	for i in range(0, idx.size(), 3):
-		var a := v[idx[i]]
-		var n := (v[idx[i + 1]] - a).cross(v[idx[i + 2]] - a).normalized()
-		n = n if n.dot(nor[idx[i]]) > 0.0 else -n
-		var u := Vector3.UP.cross(n).normalized() if absf(n.y) < 0.99 else Vector3.RIGHT
-		var w := n.cross(u)
-		var key := [n.snapped(Vector3.ONE * 0.01), snappedf(n.dot(a), 0.01)]
-		if not planes.has(key):
-			planes[key] = {"n": n, "u": u, "w": w, "lo": Vector2.INF, "hi": -Vector2.INF, "tris": []}
-		var pl: Dictionary = planes[key]
-		pl["tris"].append(i)
-		for k in 3:
-			var q := Vector2(v[idx[i + k]].dot(pl["u"]), v[idx[i + k]].dot(pl["w"]))
-			pl["lo"] = (pl["lo"] as Vector2).min(q)
-			pl["hi"] = (pl["hi"] as Vector2).max(q)
-	for pl: Dictionary in planes.values():
-		var n: Vector3 = pl["n"]
-		var u: Vector3 = pl["u"]
-		var w: Vector3 = pl["w"]
-		var lo: Vector2 = pl["lo"]
-		var size: Vector2 = pl["hi"] - lo
-		# beweglich: rechteckige Wände und Dachflächen (zwei Dreiecke), nicht waagrecht
-		var moves := absf(n.y) < 0.99 and (pl["tris"] as Array).size() == 2
-		var post := size.x / maxf(roundf(size.x / TARP_POST), 1.0) if moves else 0.0
-		var c1 := xf.basis.orthonormalized() * u
-		var kind := 1.0 if n.y > 0.3 else 0.0
-		var put := func(p: Vector3) -> void:
-			st.set_normal((xf.basis * n).normalized())
-			st.set_custom(0, Color(p.dot(u) - lo.x, p.dot(w) - lo.y, post, size.y))
-			st.set_custom(1, Color(c1.x, c1.y, c1.z, kind))
-			st.add_vertex(xf * p)
-		if not moves:
-			for i: int in pl["tris"]:
-				for k in 3:
-					put.call(v[idx[i + k]])
+## Außenbar (tools/strand/build_aussenbar.py): Materialien "Kette_…" (Schnur und Wimpel, Birnen) schwingen mit garland.gdshader,
+## "Halme" (Kräuter, Schilfbündel) biegt bar_plant.gdshader. Die zweite UV-Ebene aus Blender sagt, welche Kette und wo auf ihr
+## (0..1) bzw. wie biegsam. Zurück kommt das Netz der festen Bar.
+static func _build_bar(parent: Node3D, mesh: Mesh, xf: Transform3D) -> Mesh:
+	var rest := ArrayMesh.new()
+	var ends := {}                         # Kette -> [Anfang, Ende]
+	for s in mesh.get_surface_count():
+		if mesh.surface_get_material(s).resource_name != "Kette_Schnur":
 			continue
-		var base := v[idx[pl["tris"][0]]]
-		var origin := base + u * (lo.x - base.dot(u)) + w * (lo.y - base.dot(w))
-		var nx := ceili(size.x / TARP_CELL)
-		var ny := ceili(size.y / TARP_CELL)
-		for y in ny:
-			for x in nx:
-				var a := origin + u * (size.x * x / nx) + w * (size.y * y / ny)
-				var b := a + u * (size.x / nx)
-				var d := a + w * (size.y / ny)
-				for p: Vector3 in [a, d, b, b, d, b + d - a]:
-					put.call(p)
-	var m := ShaderMaterial.new()
-	m.shader = preload("res://shaders/tarp.gdshader")
-	m.set_shader_parameter("farbe", (mesh.surface_get_material(0) as StandardMaterial3D).albedo_color)
-	st.index()
-	var mi := MeshInstance3D.new()
-	mi.name = "Strand_zelt"
-	mi.mesh = st.commit()
-	mi.material_override = m
-	mi.extra_cull_margin = 0.5
-	parent.add_child(mi)
+		var arr := mesh.surface_get_arrays(s)
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var pos: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV2]
+		for i in v.size():
+			var k := roundi(pos[i].x)
+			var t := 1.0 - pos[i].y
+			if not ends.has(k):
+				ends[k] = [Vector3.ZERO, Vector3.ZERO]
+			if t < 0.001:
+				ends[k][0] = v[i]
+			elif t > 0.999:
+				ends[k][1] = v[i]
+	var tools := {}                        # "kette" / "licht" / "halme" -> SurfaceTool
+	var tex: Texture2D
+	var glow := Color.BLACK
+	for s in mesh.get_surface_count():
+		var mat := mesh.surface_get_material(s) as StandardMaterial3D
+		var arr := mesh.surface_get_arrays(s)
+		var plant := mat.resource_name == "Halme"
+		if not plant and not mat.resource_name.begins_with("Kette_"):
+			rest.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			rest.surface_set_material(rest.get_surface_count() - 1, mat)
+			continue
+		var key := "halme" if plant else ("licht" if mat.emission_enabled else "kette")
+		if mat.emission_enabled:
+			glow = mat.emission * mat.emission_energy_multiplier
+		else:
+			tex = mat.albedo_texture
+		if not tools.has(key):
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			st.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
+			st.set_custom_format(1, SurfaceTool.CUSTOM_RGBA_FLOAT)
+			tools[key] = st
+		var tool: SurfaceTool = tools[key]
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+		var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+		var pos: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV2]
+		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+		var pennant := mat.resource_name == "Kette_Wimpel"
+		for j in idx.size():
+			var i := idx[j]
+			tool.set_normal((xf.basis * n[i]).normalized())
+			tool.set_uv(uv[i] if uv.size() > i else Vector2.ZERO)
+			if plant:
+				tool.set_custom(0, Color(1.0 - pos[i].y, 0.0, 0.0, 0.0))
+				tool.set_custom(1, Color(0.0, 0.0, 0.0, 0.0))
+			else:
+				var e: Array = ends[roundi(pos[i].x)]
+				var w := xf * (e[0] as Vector3).lerp(e[1], 1.0 - pos[i].y)
+				var ax := (xf.basis * ((e[1] as Vector3) - (e[0] as Vector3))).normalized()
+				var down := 0.0
+				if pennant:                    # Oberkante des Dreiecks − Punkt
+					var f := j - j % 3
+					down = maxf(v[idx[f]].y, maxf(v[idx[f + 1]].y, v[idx[f + 2]].y)) - v[i].y
+				tool.set_custom(0, Color(w.x, w.y, w.z, down if down > 0.1 else 0.0))
+				tool.set_custom(1, Color(ax.x, ax.y, ax.z, 0.0))
+			tool.add_vertex(xf * v[i])
+	for key: String in tools:
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shaders/bar_plant.gdshader") if key == "halme" else preload("res://shaders/garland.gdshader")
+		if key == "licht":
+			m.set_shader_parameter("farbe", Color(1.0, 0.86, 0.62))
+			m.set_shader_parameter("leuchten", glow)
+			m.set_shader_parameter("rau", 0.3)
+		else:
+			m.set_shader_parameter("mit_bild", true)
+			m.set_shader_parameter("bild", tex)
+		var tool: SurfaceTool = tools[key]
+		tool.index()
+		var mi := MeshInstance3D.new()
+		mi.name = "Strand_aussenbar_" + key
+		mi.mesh = tool.commit()
+		mi.material_override = m
+		mi.extra_cull_margin = 0.5
+		mi.visibility_range_end = BAR_RANGE
+		mi.set_meta(NO_COLLIDE, true)
+		parent.add_child(mi)
+	return rest
+
+
+const TARP_FIELD := 2.0            # m: Abstand der Pfosten und Sparren (BAHN in tools/strand/build_partyzelt.py)
+const TARP_WALL := 2.2             # m: Traufhöhe
+const TARP_ROOF := Vector2(1.2, 3.0)   # m: Höhe und Tiefe einer Dachhälfte
+
+## Partyzelt: alles aus Plane (Materialien "Plane_…") als zwei Netze (Plane, durchsichtige Fenster), zwischen den Pfosten bewegt sie
+## tarp.gdshaderinc. Lage auf der Fläche in Metern = zweite UV-Ebene aus Blender. Zurück kommt das feste Gestänge.
+static func _build_tarp(parent: Node3D, mesh: Mesh, xf: Transform3D) -> Mesh:
+	var rest := ArrayMesh.new()
+	var tools := {}                        # Fenster? -> SurfaceTool
+	var tex: Texture2D
+	for s in mesh.get_surface_count():
+		var mat := mesh.surface_get_material(s) as StandardMaterial3D
+		var arr := mesh.surface_get_arrays(s)
+		if not mat.resource_name.begins_with("Plane_"):
+			rest.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			rest.surface_set_material(rest.get_surface_count() - 1, mat)
+			continue
+		tex = mat.albedo_texture
+		var window := mat.resource_name.begins_with("Plane_Fenster")
+		var roof := mat.resource_name.begins_with("Plane_Dach")
+		var kind := 1.0 if roof else (2.0 if mat.resource_name.begins_with("Plane_Volant") else 0.0)
+		if not tools.has(window):
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			st.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
+			st.set_custom_format(1, SurfaceTool.CUSTOM_RGBA_FLOAT)
+			tools[window] = st
+		var tool: SurfaceTool = tools[window]
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+		var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+		var pos: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV2]
+		for i: int in arr[Mesh.ARRAY_INDEX]:
+			# ebene Normale der Zeltseite: Fenster und Plane müssen am Rand genau gleich ausweichen
+			var flat := Vector3(0.0, 0.0, signf(n[i].z)) if roof or absf(n[i].z) > absf(n[i].x) else Vector3(signf(n[i].x), 0.0, 0.0)
+			var along := (xf.basis * Vector3.UP.cross(flat)).normalized()
+			tool.set_normal((xf.basis * n[i]).normalized())
+			tool.set_uv(uv[i])
+			tool.set_custom(0, Color(pos[i].x, 1.0 - pos[i].y, TARP_FIELD, TARP_ROOF.length() if roof else TARP_WALL))
+			tool.set_custom(1, Color(along.x, along.y, along.z, kind))
+			tool.add_vertex(xf * v[i])
+	for window: bool in tools:
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shaders/tarp_window.gdshader") if window else preload("res://shaders/tarp.gdshader")
+		m.set_shader_parameter("bild", tex)
+		m.set_shader_parameter("dach", TARP_ROOF.normalized())
+		var tool: SurfaceTool = tools[window]
+		tool.index()
+		var mi := MeshInstance3D.new()
+		mi.name = "Strand_zelt_fenster" if window else "Strand_zelt"
+		mi.mesh = tool.commit()
+		mi.material_override = m
+		mi.extra_cull_margin = 0.5
+		if window:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF     # Licht fällt durch die Folie
+		parent.add_child(mi)
+	return rest
 
 
 ## Fächer in der Palmentextur (512 px, tools/strand/build_palme.py): Blattansatz x, y und Feldbreite

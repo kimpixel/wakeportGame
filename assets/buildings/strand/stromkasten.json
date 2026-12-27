@@ -1,0 +1,4 @@
+{"items": [
+  {"model": "stromkasten_grau", "x": 21.74, "z": 43.98, "rot": 11.7, "scale": 1.0, "note": "aus dem Blender-Master"},
+  {"model": "stromkasten_hell", "x": 19.76, "z": 44.36, "rot": 13.0, "scale": 1.0, "note": "aus dem Blender-Master"}
+]}
