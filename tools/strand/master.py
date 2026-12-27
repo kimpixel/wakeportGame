@@ -22,7 +22,7 @@ ROOT, LIB = "Strand_Objekte", "_Vorlagen"
 FIXED = {"mast", "startsteg"}                       # Arten, die nicht aus dem Master verschoben werden
 SPIEL = {"wakeboard", "helm", "weste"}                      # nur die Lage: das Spiel nimmt seine eigenen Modelle (Netz hier = Ansicht)
 BUILDINGS = ("Shop_Neu", "Schuppen_Neu", "Lounge_T1_Neu")
-SAND_WEICH = 1.7                       # m, Breite des Übergangs am Sandrand
+SAND_WEICH = 0.7                       # m, Breite des Übergangs am Sandrand
 SNAP = 0.25                            # so nah am Boden (m) = steht auf dem Boden, das Spiel setzt die Höhe selbst
 
 

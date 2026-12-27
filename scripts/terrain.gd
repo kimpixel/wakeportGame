@@ -872,16 +872,22 @@ const HUT_POS := Vector2(13.22, 36.57)
 const HUT_YAW := deg_to_rad(-28.0)
 const _hut_rect := Rect2(-1.97, -5.22, 3.69, 10.42)
 
-## Partyzelt und Außenbar: Grundriss in eigenen Achsen (tools/strand/build_partyzelt.py, build_aussenbar.py), Lage aus dem Blender-Master
+## Partyzelt, Außenbar und Pipi-Boxen: Grundriss in eigenen Achsen (tools/strand/build_partyzelt.py, build_aussenbar.py), Lage aus dem Blender-Master
 const TENT_RECT := Rect2(-5.0, -3.0, 10.0, 6.0)
 const BAR_RECT := Rect2(-2.7, -4.3, 5.9, 4.3)
+const BOX_RECT := Rect2(-2.5, -2.7, 10.1, 3.1)     # Pipi-Boxen mit Waschplatz
+const LANE_RECT := Rect2(1.0, 4.0, 10.0, 3.4)      # Sichtzaun und Fässer gegenüber (Achsen der Pipi-Boxen)
+const GATE_RECT := Rect2(-2.4, -0.6, 4.8, 2.2)     # Geländetor
+const GATE_WAY := Rect2(-0.4, 1.6, 2.8, 2.6)       # Weg davor
 var _tents: Array = []                  # [Lage umgekehrt, Grundriss], erst in _ready: braucht die Geländehöhen
 
 
 static func _load_tents() -> Array:
 	var out := []
-	for spot: Array in [["zelt", TENT_RECT], ["aussenbar", BAR_RECT]]:
+	for spot: Array in [["zelt", TENT_RECT], ["aussenbar", BAR_RECT], ["pipiboxen", BOX_RECT], ["pipiboxen", LANE_RECT], ["tor", GATE_RECT], ["tor", GATE_WAY]]:
 		for it: Dictionary in BeachProps.items(spot[0]):
+			if spot[0] == "tor" and it.get("model", "") != "gelaendetor":
+				continue
 			out.append([BeachProps.place(it).affine_inverse(), spot[1]])
 	return out
 

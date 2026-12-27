@@ -277,6 +277,23 @@ def pinsel(context):
     return context.tool_settings.image_paint.brush
 
 
+def vereint(context):
+    """Blenders gemeinsame Pinselwerte (Ort je Version anders)"""
+    return getattr(context.tool_settings.image_paint, "unified_paint_settings", None) or getattr(context.tool_settings, "unified_paint_settings", None)
+
+
+def pinselwert(name, neu=None):
+    """Stärke bzw. Größe dort lesen und setzen, wo Blender sie gerade benutzt: F und Umschalt+F bewegen denselben Regler"""
+    c, ups = bpy.context, vereint(bpy.context)
+    b = pinsel(c)
+    ziel = ups if ups is not None and getattr(ups, "use_unified_" + name, False) else b
+    if ziel is None:
+        return 1.0
+    if neu is not None:
+        setattr(ziel, name, neu)
+    return getattr(ziel, name)
+
+
 def farbe_setzen(context, wert):
     ip = context.tool_settings.image_paint
     ups = getattr(ip, "unified_paint_settings", None) or getattr(context.tool_settings, "unified_paint_settings", None)
@@ -288,10 +305,11 @@ def farbe_setzen(context, wert):
 class STRAND_OT_malen(bpy.types.Operator):
     bl_idname = "strand.malen"
     bl_label = "Boden malen"
-    bl_description = "Mit der linken Maustaste malen. F = Pinselgröße, Umschalt+F = Stärke, Strg+Z = zurück"
+    bl_description = "Mit der linken Maustaste malen. Stärke und Größe: Regler in der Leiste. Strg+Z = zurück"
     bl_options = {"REGISTER", "UNDO"}
-    wert: bpy.props.FloatVectorProperty(size=3, default=SAND)
-    bild: bpy.props.StringProperty(default=MASKE)
+    # SKIP_SAVE: sonst nimmt Blender für nicht gesetzte Werte die vom letzten Klick (Boden malte dann in die Spuren)
+    wert: bpy.props.FloatVectorProperty(size=3, default=SAND, options={"SKIP_SAVE"})
+    bild: bpy.props.StringProperty(default=MASKE, options={"SKIP_SAVE"})
 
     def execute(self, context):
         setzen_beenden()
@@ -307,7 +325,10 @@ class STRAND_OT_malen(bpy.types.Operator):
             bpy.ops.object.mode_set(mode="TEXTURE_PAINT")
         ip = context.tool_settings.image_paint
         ip.mode = "IMAGE"
+        stark = staerke_lesen(None)
         ip.canvas = bpy.data.images[self.bild]
+        if ip.brush is not None:                           # Regler bleibt beim Wechsel Boden/Spuren stehen
+            staerke_setzen(None, stark)
         if ip.brush is None:
             self.report({"WARNING"}, "Kein Pinsel aktiv: links in der Werkzeugleiste den Pinsel anklicken")
             return {"FINISHED"}
@@ -712,7 +733,8 @@ class STRAND_PT_boden(bpy.types.Panel):
         g = l.grid_flow(row_major=True, columns=2, align=True)
         g.scale_y = 1.3
         for f, text, icon in ((SAND, "Sand", "BRUSH_DATA"), (GRAS, "Gras", "BRUSH_DATA"), (ERDE, "Erde", "BRUSH_DATA"), (LEER, "Radieren", "X")):
-            g.operator("strand.malen", text=text, icon=icon, depress=jetzt == f and bild == MASKE).wert = f
+            k = g.operator("strand.malen", text=text, icon=icon, depress=jetzt == f and bild == MASKE)
+            k.wert, k.bild = f, MASKE
         if bpy.data.images.get(SPUREN):
             l.label(text="Spuren und Flecken malen")
             g = l.grid_flow(row_major=True, columns=2, align=True)
@@ -721,7 +743,10 @@ class STRAND_PT_boden(bpy.types.Panel):
                 k = g.operator("strand.malen", text=text, icon=icon, depress=jetzt == f and bild == SPUREN)
                 k.wert, k.bild = f, SPUREN
         if malt:
-            l.label(text="F = Größe, Umschalt+F = Stärke")
+            k = l.column(align=True)
+            k.scale_y = 1.3
+            k.prop(context.scene, "strand_staerke", slider=True)
+            k.prop(context.scene, "strand_groesse", slider=True)
             l.label(text="Strg+Z = zurück")
         l.separator()
         l.label(text="Spuren als Linie zeichnen")
@@ -766,7 +791,40 @@ KLASSEN = (STRAND_OT_ansicht, STRAND_OT_sonne, STRAND_OT_wasser, STRAND_OT_malen
           STRAND_OT_linien_neu, STRAND_OT_linien_sicht, STRAND_PT_boden)
 
 
+def malt_boden():
+    bild = bpy.context.tool_settings.image_paint.canvas
+    return bild is not None and bild.name == MASKE
+
+
+def staerke_lesen(_s):
+    """Der Boden (boden.py, terrain.gdshader) zeigt die Maske erst ab 0,3 und ab 0,7 voll: der Regler meint, wie viel man sieht"""
+    w = pinselwert("strength")
+    if malt_boden():
+        w = min(1.0, max(0.0, (w - .3) / .4))
+        w = w * w * (3 - 2 * w)
+    return min(100, max(0, round(w * 100)))
+
+
+def staerke_setzen(_s, v):
+    w = v / 100
+    if malt_boden() and 0 < v < 100:
+        w = .3 + .4 * (.5 - math.sin(math.asin(1 - 2 * w) / 3))
+    pinselwert("strength", w)
+
+
+def regler():
+    """Stärke 0..100 % und Pinselgröße als einfache Regler (statt Blenders Kreis mit Umschalt+F)"""
+    bpy.types.Scene.strand_staerke = bpy.props.IntProperty(
+        name="Stärke", subtype="PERCENTAGE", min=0, max=100, options={"SKIP_SAVE"},
+        description="Wie kräftig ein Strich deckt: 100 = voll, 0 = nichts. Noch einmal darüber malen verstärkt",
+        get=staerke_lesen, set=staerke_setzen)
+    bpy.types.Scene.strand_groesse = bpy.props.IntProperty(
+        name="Größe", subtype="PIXEL", min=1, max=5000, soft_min=5, soft_max=500, options={"SKIP_SAVE"}, description="Größe des Pinsels auf dem Bildschirm",
+        get=lambda s: max(1, round(pinselwert("size"))), set=lambda s, v: pinselwert("size", v))
+
+
 def register():
+    regler()
     for k in KLASSEN:
         alt = getattr(bpy.types, k.__name__, None)
         if alt:
