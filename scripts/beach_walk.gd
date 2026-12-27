@@ -55,6 +55,7 @@ var _test_t := 0.0
 var test_yaw := NAN                  # nur Test (--strand=u,w,GRAD)
 var test_pitch := -0.16              # nur Test, vierter Wert: Blick nach unten in Grad, fünfter: Abstand
 var test_dist := 4.6
+var test_view := PackedFloat32Array()   # nur Test (--view=x,y,z,lx,ly,lz mit --strand): feste Kamera ohne Figur
 var _yaw := 0.0                      # Blickrichtung der Kamera
 var _pitch := -0.16
 var _dist := 4.6
@@ -146,6 +147,7 @@ func leave() -> void:
 ## auch Muster und helle Kanten, an denen MSAA versagt; gibt es im Web-Renderer nicht). Beim Fahren alles wieder aus.
 func _set_near_light(on: bool) -> void:
 	(game.beach as Beach).set_deco_shadows(on)
+	BeachProps.set_relief(game.beach, on)
 	var weather: Weather = game.weather
 	weather.near_light = on
 	weather.apply()
@@ -722,6 +724,9 @@ func _place_cam(delta: float) -> void:
 	_dist_now = room if room < _dist_now else lerpf(_dist_now, room, 1.0 - exp(-delta * 4.0))
 	_cam.look_at_from_position(eye - view * maxf(_dist_now, 0.05), eye + view, Vector3.UP)
 	_fig.visible = _dist_now > 0.7           # ganz nah: durch die Augen der Figur
+	if test_view.size() == 6:
+		_cam.look_at_from_position(Vector3(test_view[0], test_view[1], test_view[2]), Vector3(test_view[3], test_view[4], test_view[5]), Vector3.UP)
+		_fig.visible = false
 
 
 static func _load_gait() -> bool:

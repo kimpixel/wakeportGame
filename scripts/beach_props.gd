@@ -521,6 +521,7 @@ static func _build_palms(parent: Node3D, rows: Array, meshes: Dictionary, suffix
 	var pos := PackedVector3Array()
 	var nor := PackedVector3Array()
 	var uvs := PackedVector2Array()
+	var tan := PackedFloat32Array()        # nur für das Relief des Stamms (set_relief)
 	var data := PackedFloat32Array()
 	var ids := PackedInt32Array()
 	var tex: Texture2D
@@ -534,6 +535,7 @@ static func _build_palms(parent: Node3D, rows: Array, meshes: Dictionary, suffix
 		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
 		var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+		var ta: PackedFloat32Array = arr[Mesh.ARRAY_TANGENT]
 		# Kronenansatz = Mitte des obersten Stammrings (Rinde: Feld links unten in der Textur)
 		var high := 0.0
 		for i in v.size():
@@ -558,6 +560,8 @@ static func _build_palms(parent: Node3D, rows: Array, meshes: Dictionary, suffix
 			pos.append(xf * v[i])
 			nor.append((xf.basis * n[i]).normalized())
 			uvs.append(uv[i])
+			var t := (xf.basis * Vector3(ta[i * 4], ta[i * 4 + 1], ta[i * 4 + 2])).normalized()
+			tan.append_array([t.x, t.y, t.z, ta[i * 4 + 3]])
 			data.append_array([top.x, top.y, top.z, rel])
 		for i: int in arr[Mesh.ARRAY_INDEX]:
 			ids.append(first + i)
@@ -569,6 +573,7 @@ static func _build_palms(parent: Node3D, rows: Array, meshes: Dictionary, suffix
 	all[Mesh.ARRAY_VERTEX] = pos
 	all[Mesh.ARRAY_NORMAL] = nor
 	all[Mesh.ARRAY_TEX_UV] = uvs
+	all[Mesh.ARRAY_TANGENT] = tan
 	all[Mesh.ARRAY_CUSTOM0] = data
 	all[Mesh.ARRAY_INDEX] = ids
 	var am := ArrayMesh.new()
@@ -632,3 +637,93 @@ static func _commit(parent: Node3D, groups: Dictionary, label: String) -> Array[
 		parent.add_child(mi)
 		out.append(mi)
 	return out
+
+
+# ---------------------------------------------------------------- Relief (nur Strand-Modus)
+
+const RELIEF := "res://assets/buildings/relief/"     # aus tools/strand/build_relief.py, NAME = Dateiname des Farbbilds
+const CONCRETE := "Ufer_Beton"                       # Röhren und Steine: Poren nach der Lage in der Welt
+const CONCRETE_TILE := 1.0                           # m
+
+static var _raised := {}                             # Material -> Rauheit ohne Relief
+
+
+## Maserung, Fugen und Poren auf Holz, Beton, Masten und Palmenstämmen, die auf das Licht reagieren. Nur aus der Nähe zu sehen,
+## darum nur im Strand-Modus und nur am Desktop: beim Fahren sind die Materialien wie immer, im Web-Paket fehlen die Bilder.
+## Zum Vergleich ohne: --ohne-relief
+static func set_relief(beach: Node, on: bool) -> void:
+	for m: Material in _raised:
+		if m is ShaderMaterial:
+			(m as ShaderMaterial).set_shader_parameter("relief_an", false)
+			(m as ShaderMaterial).set_shader_parameter("relief", null)
+			(m as ShaderMaterial).set_shader_parameter("rau", null)
+			continue
+		var sm := m as StandardMaterial3D
+		sm.normal_enabled = false
+		sm.normal_texture = null
+		sm.roughness_texture = null
+		sm.roughness = _raised[m]
+		sm.detail_enabled = false
+		sm.detail_albedo = null
+		sm.detail_normal = null
+		sm.uv2_triplanar = false
+		sm.uv2_world_triplanar = false
+	_raised.clear()
+	if not on or OS.has_feature("web") or RenderingServer.get_current_rendering_method() == "gl_compatibility" \
+			or "--ohne-relief" in OS.get_cmdline_user_args():
+		return
+	for mi: MeshInstance3D in beach.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null or mi.has_meta(FAR):
+			continue
+		for s in mi.mesh.get_surface_count():
+			_raise(mi.get_active_material(s))
+	print("RELIEF an: %d Materialien" % _raised.size())
+
+
+static func _raise(m: Material) -> void:
+	if m == null or _raised.has(m):
+		return
+	if m is ShaderMaterial:
+		var sh := m as ShaderMaterial
+		if sh.shader != preload("res://shaders/palm.gdshader"):
+			return
+		var bark := _maps(sh.get_shader_parameter("bild"))
+		if not bark.is_empty():
+			_raised[m] = 0.0
+			sh.set_shader_parameter("relief", bark[0])
+			sh.set_shader_parameter("rau", bark[1])
+			sh.set_shader_parameter("relief_an", true)
+		return
+	var sm := m as StandardMaterial3D
+	if sm == null or sm.albedo_texture == null:
+		return
+	if sm.albedo_texture.resource_path.get_file().get_basename().ends_with(CONCRETE):
+		if not ResourceLoader.exists(RELIEF + "beton_fein_relief.jpg"):
+			return
+		_raised[m] = sm.roughness
+		sm.normal_enabled = true
+		sm.detail_enabled = true
+		sm.detail_uv_layer = BaseMaterial3D.DETAIL_UV_2
+		sm.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
+		sm.detail_albedo = load(RELIEF + "beton_fein_farbe.jpg")
+		sm.detail_normal = load(RELIEF + "beton_fein_relief.jpg")
+		sm.uv2_triplanar = true
+		sm.uv2_world_triplanar = true
+		sm.uv2_scale = Vector3.ONE / CONCRETE_TILE
+		return
+	var maps := _maps(sm.albedo_texture)
+	if maps.is_empty():
+		return
+	_raised[m] = sm.roughness
+	sm.normal_enabled = true
+	sm.normal_texture = maps[0]
+	sm.roughness = 1.0
+	sm.roughness_texture = maps[1]
+
+
+## [Normalen, Rauheit] zu einem Farbbild, leer wenn es keine gibt.
+static func _maps(color: Texture2D) -> Array:
+	var base := RELIEF + color.resource_path.get_file().get_basename() if color else ""
+	if base.is_empty() or not ResourceLoader.exists(base + "_relief.jpg"):
+		return []
+	return [load(base + "_relief.jpg"), load(base + "_rau.jpg")]
