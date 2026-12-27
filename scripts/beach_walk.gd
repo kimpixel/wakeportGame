@@ -44,6 +44,7 @@ var mobile: MobileInput
 
 var _body: CharacterBody3D
 var _fig: Node3D
+var shop: ShopInside                 # Shop von innen
 var _rig: HumanRig
 var _look := RiderLook.new()
 var _cam: Camera3D
@@ -102,11 +103,16 @@ static func house_dir(u: float, w: float) -> Vector3:
 func enter(at := START) -> void:
 	leave()
 	active = true
+	ShopInside.hide_from_collision(game.beach)
 	_build_collision()
 	_build_details()
 	_build_tracks()
 	_build_figure()
 	_build_people()
+	shop = ShopInside.new()
+	add_child(shop)
+	var q: int = game.settings.get_v("quality")
+	shop.setup(self, mini(q, 1) if game.mobile.active else q)
 	_cam = Camera3D.new()
 	_cam.fov = FOV
 	_cam.near = 0.08
@@ -372,7 +378,7 @@ const DECK_Y := 4.78                 # Oberkante der Terrasse
 func _build_figure() -> void:
 	_body = CharacterBody3D.new()
 	_body.collision_layer = 0
-	_body.collision_mask = LAYER
+	_body.collision_mask = LAYER | ShopInside.SOFT
 	_body.floor_max_angle = deg_to_rad(50.0)
 	_body.floor_snap_length = 0.3
 	var cap := CapsuleShape3D.new()
@@ -419,6 +425,14 @@ func _build_people() -> void:
 	_bump = FistBump.new()
 	add_child(_bump)
 	_bump.setup(self)
+
+
+## Alle, die den Shop betreten können (ShopInside gibt ihnen dort das Innenlicht).
+func figures() -> Array[Node3D]:
+	var out: Array[Node3D] = [_fig]
+	if is_instance_valid(AvaService.ava):
+		out.append(AvaService.ava)
+	return out
 
 
 ## Aussehen in den Einstellungen geändert: Figur neu bauen, Platz behalten.
@@ -546,6 +560,8 @@ func _physics_process(delta: float) -> void:
 		var d := Vector2(_body.position.x, _body.position.z) - Terrain.SHOP_CORNER
 		print("STRAND x=%.2f z=%.2f u=%.2f w=%.2f y=%.2f v=%.1f boden=%s" % [_body.position.x, _body.position.z, d.dot(Vector2(-sin(Terrain.SHOP_YAW), cos(Terrain.SHOP_YAW))),
 			d.dot(Vector2(cos(Terrain.SHOP_YAW), sin(Terrain.SHOP_YAW))), _body.position.y, _speed, ground])
+		for r: Rider in [game.npc, game.beach_npc]:
+			print("  FAHRER %s x=%.1f z=%.1f %s %.1f km/h" % ["Terminal 2" if r.cable == game.cable else "Terminal 1", r.pos.x, r.pos.z, Rider.Mode.keys()[r.mode], r.horizontal_speed() * 3.6])
 
 
 ## Wieder am Boden (fall = Tempo nach unten): abfedern, Ton, Abdrücke; nach einem Satz geht der Schritt mit dem vorderen Bein weiter.

@@ -1,13 +1,13 @@
 class_name AvaService
 extends Node3D
-## Ava ist die Bedienung im Shop (nur im Strand-Modus, gehört zu BeachPeople): holt in der Shop-Tür Flammkuchen, Pizza auf dem Brett
+## Ava ist die Bedienung im Shop (nur im Strand-Modus, gehört zu BeachPeople): holt im Shop am Tresen Flammkuchen, Pizza auf dem Brett
 ## oder Bier, Limo und Cocktails auf dem Tablett, bringt sie zu den Startstegen T1/T2 oder zu Gästen am Strand und räumt später
 ## das leere Brett bzw. die Gläser wieder ab. Speisen: tools/strand/build_gaeste_dinge.py. Alles in Spielkoordinaten (x, z).
 ##  * Neues Ziel = eine Zeile in ZIELE: way = Weg ab der Shop-Tür (rückwärts geht es zurück), at = wo das Essen hinkommt (Höhe misst
 ##    das Spiel: Tisch, Bank oder Sand), gaeste = wer dort sitzt (ungefähre Plätze); ohne gaeste kommt sie bei jedem Wetter
 ##  * Gegessen wird nach und nach: Viertel um Viertel, volle Gläser werden leer; ein Gast am Ziel nimmt sich etwas davon
 
-const TUER := Vector2(29.3, 24.0)
+const TUER := Vector2(30.93, 24.41)  # im Shop vor dem Tresen (Haus u 3,75 / w 2,55), die Tür bleibt frei
 const VOR := Vector2(28.1, 23.75)
 const T1_WEG := [Vector2(27.5, 22.6), Vector2(27.5, 20.2), Vector2(28.75, 18.75), Vector2(29.5, 15.5), Vector2(30.9, 13.1), Vector2(31.3, 11.25), Vector2(33.2, -3.0), Vector2(31.5, -1.6),
 	Vector2(30.3, -3.3), Vector2(30.1, -4.3), Vector2(30.07, -5.74), Vector2(32.1, -7.28), Vector2(34.45, -8.99), Vector2(34.86, -10.1), Vector2(34.0, -11.46), Vector2(32.31, -13.75), Vector2(33.3, -15.31), Vector2(33.46, -17.6),
@@ -161,7 +161,7 @@ func step(delta: float, me: Vector3) -> void:
 	_t -= delta
 	_essen(delta)
 	match phase:
-		"holen":                              # steht in der Shop-Tür, Rücken nach draußen, und nimmt die Bestellung entgegen
+		"holen":                              # steht im Shop am Tresen, Rücken zur Tür, und nimmt die Bestellung entgegen
 			_stand(delta)
 			fig.rotation.y = lerp_angle(fig.rotation.y, _yaw_to(fig.position, Vector3(TUER.x + 1.0, 0.0, TUER.y + 0.2)), 1.0 - exp(-4.0 * delta))
 			if _t < 1.2 and _ziel.is_empty():
