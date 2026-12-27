@@ -5,17 +5,20 @@ extends Node3D
 ##  * shop_innen = alles Sichtbare, shop_innen_wand = Kollision für Figur und Kamera, shop_innen_moebel = Kollision nur für die Figur
 ##    (über freie Ständer und niedrige Möbel schaut die Kamera hinweg, sonst zuckt sie ständig heran)
 ##  * brett_N_shop, helm_N_shop: nur die Lage, hier stehen die Modelle des Spiels (Bretter ohne Bindung)
-##  * Licht: Spots an den Strahlern der Decke (RAILS) und über dem Tresen werfen Schatten, warme Birnen und ein schwacher Widerschein vom
-##    Boden hellen auf, durch die Tür fällt Tageslicht. Alles nur für die Ebene VISUAL (leuchtet nicht durch die Wände auf die
-##    Terrasse), Grundlicht über eine Innenraum-Probe. Figuren, die hineingehen, bekommen die Ebene in _process dazu.
+##  * Licht: Spots an den Strahlern der Decke (RAILS) und über dem Tresen werfen live Schatten. Widerschein, Birnen, Leuchten und das
+##    Himmelslicht sind in Blender eingebacken (tools/strand/bake_shop_licht.py -> shop_innen_licht.png, Lichtgitter): Lampen und
+##    Himmel getrennt, der Himmel zählt mal Helligkeit draußen (_sky: Uhrzeit, Wetter, Blitze). Umgebaut oder RAILS/DOWN geändert ->
+##    neu backen. Figuren, Bretter und Helme (MOVING) kennen das Gitter nicht, sie bekommen Kugellichter (FILL) und Grundlicht.
+##    Alles nur für die Ebene VISUAL (leuchtet nicht durch die Wände auf die Terrasse); Figuren bekommen sie beim Hineingehen.
 ##  * Material: shaders/shop_inside.gdshader (Glanz und Relief je Bereich des Atlas)
 ##  * Links der Gastro-Raum (GASTRO) mit Tür zum Shop und offenem Verkaufsfenster zur Terrasse, hinten die Öffnung zum überdachten Lager
-##    (Tageslicht: DAY_LAMP folgt dem Wetter); auf dem Fernseher läuft das Live-Bild der Fahrer (ShopTv)
+##    (Tageslicht dort eingebacken); auf dem Fernseher läuft das Live-Bild der Fahrer (ShopTv)
 ##  * Gezeichnet nur, wenn man drin ist oder von vorne nah genug davorsteht; sonst wieder die dunklen Scheiben der Fassade
 
 const KIND := "shop_innen"
 const SOFT := 1 << 13                # Physik-Ebene der Möbel
 const VISUAL := 1 << 14              # Sichtbarkeits-Ebene für die Lampen
+const MOVING := 1 << 15              # dazu alles ohne eingebackenes Licht (Figuren, Bretter, Helme)
 const SEE := 32.0                    # m vor der Front
 const ROOM := AABB(Vector3(0.0, 0.0, 0.05), Vector3(7.5, 2.5, 6.6))      # u, Höhe, w
 const GASTRO := AABB(Vector3(-6.2, 0.0, 3.6), Vector3(6.3, 2.5, 2.6))
@@ -35,13 +38,24 @@ const DOWN := [[3.75, 2.3, 3.38, 1.6, 68.0, 0.7, true], [-1.6, 2.3, 4.9, 1.5, 72
 ## Tageslicht durch die Tür: von, nach, Stärke am Tag
 const DOOR := [Vector3(3.75, 1.9, -2.4), Vector3(3.75, 0.0, 2.0), 2.4]
 const AMBIENT := 0.14                # Grundlicht; mehr = flacher
-## Tageslicht unter dem Wellplattendach des Lagers (Stärke am Tag)
-const DAY_LAMP := [2.1, 2.1, 6.6, 0.9, 2.4]
+## Lichtgitter: Anfang (u, Höhe, w), Zelle in m und Zellen in u und Höhe wie in bake_shop_licht.py; Stärke der Lampen und des Himmels
+const LIGHT_FROM := Vector3(-6.2, 0.0, 0.0)
+const LIGHT_CELL := 0.12
+const LIGHT_U := 115
+const LIGHT_H := 21
+const BAKED_LAMPS := 1.0
+const BAKED_SKY := 8.0               # über 1: das Auge gewöhnt sich drinnen ans Dunkle
+
+static var BAKED_ON := true          # Shop: eingebackenes Licht; aus = gleichmäßiges Grundlicht zum Vergleich
 
 var _walk: BeachWalk
 var _facade: Array[MeshInstance3D] = []
 var tv: ShopTv
-var _day: OmniLight3D
+var _mats: Array[ShaderMaterial] = []
+var _probes: Array[ReflectionProbe] = []
+var _fill: Array[OmniLight3D] = []
+var _grid: ImageTexture3D
+var _seen := -1.0                    # Tageslicht bei der letzten Aufnahme der Spiegelung
 var _door: SpotLight3D
 var _inside := {}                    # Instanz-Nummer -> true: hat gerade die Innen-Ebene
 var _t := 0.0
@@ -105,7 +119,7 @@ func setup(walk: BeachWalk, quality: int) -> void:
 			helmet.transform = xf
 			add_child(helmet)
 	for mi: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
-		mi.layers |= VISUAL
+		mi.layers |= VISUAL if _mats.size() > 0 and mi.mesh == meshes[KIND] else VISUAL | MOVING
 	_lights(quality)
 	if quality > 0:
 		tv = ShopTv.new()
@@ -115,6 +129,7 @@ func setup(walk: BeachWalk, quality: int) -> void:
 
 ## Stoff matt, Holz mit Relief, Flaschen und Edelstahl glänzend: ein Shader für Atlas und Boden (Metall und Glas bleiben, wie sie sind).
 func _materials(mi: MeshInstance3D, quality: int) -> void:
+	_grid = _load_grid()
 	for i in mi.mesh.get_surface_count():
 		var src := mi.mesh.surface_get_material(i) as StandardMaterial3D
 		if src == null or not src.resource_name in ["Innen_Atlas", "Innen_Boden"]:
@@ -124,7 +139,33 @@ func _materials(mi: MeshInstance3D, quality: int) -> void:
 		m.set_shader_parameter("bild", src.albedo_texture)
 		m.set_shader_parameter("boden", src.resource_name == "Innen_Boden")
 		m.set_shader_parameter("relief", 1.0 if quality > 0 else 0.0)
+		m.set_shader_parameter("gebacken", true)
+		m.set_shader_parameter("licht", _grid)
+		m.set_shader_parameter("licht_von", LIGHT_FROM)
+		m.set_shader_parameter("licht_zelle", LIGHT_CELL)
+		m.set_shader_parameter("lampen", BAKED_LAMPS)
 		mi.set_surface_override_material(i, m)
+		_mats.append(m)
+
+
+static func _load_grid() -> ImageTexture3D:
+	var img: Image = load("res://assets/buildings/strand/shop_innen_licht.png")
+	var data := img.get_data()
+	var h := LIGHT_H * 6
+	var part := LIGHT_U * h * 4
+	var layers: Array[Image] = []
+	for k in img.get_height() / h:
+		layers.append(Image.create_from_data(LIGHT_U, h, false, Image.FORMAT_RGBA8, data.slice(k * part, (k + 1) * part)))
+	var tex := ImageTexture3D.new()
+	tex.create(Image.FORMAT_RGBA8, LIGHT_U, h, layers.size(), false, layers)
+	return tex
+
+
+## Helligkeit und Farbe des Himmels draußen (Uhrzeit, Wetter, Blitze): 1 = heller Tag, nachts ein bläulicher Rest.
+func _sky() -> Color:
+	var w: Weather = _walk.game.weather
+	var c := Color(0.45, 0.6, 1.0).lerp(Color(0.92, 0.97, 1.0), w.daylight)
+	return c * w.env.ambient_light_energy
 
 
 func _solid(mesh: Mesh, xf: Transform3D, layer: int) -> void:
@@ -190,18 +231,31 @@ func _lights(quality: int) -> void:
 		o.light_energy = l[3]
 		o.omni_range = l[4]
 		o.light_color = _warm(l[5])
-		o.light_cull_mask = VISUAL
+		_fill.append(o)
 		o.light_specular = l[6]
 		add_child(o)
-	_day = OmniLight3D.new()
-	_day.position = at(DAY_LAMP[0], DAY_LAMP[1], DAY_LAMP[2])
-	_day.omni_range = DAY_LAMP[4]
-	_day.light_color = Color(0.92, 0.97, 1.0)
-	_day.light_cull_mask = VISUAL
-	_day.light_specular = 0.2
-	add_child(_day)
 	_probe(Vector3(7.36, 2.6, 6.55), at(3.75, 1.2, 3.36))
 	_probe(Vector3(6.1, 2.6, 2.44), at(-3.05, 1.2, 4.89))
+	add_to_group("shop_innen")
+	apply_baked()
+
+
+## F4-Panel: Schalter gleich anwenden.
+static func debug_changed() -> void:
+	(Engine.get_main_loop() as SceneTree).call_group("shop_innen", "apply_baked")
+
+
+## Eingebackenes Licht an/aus: ohne bekommt auch der Raum die Kugellichter und das Grundlicht der Figuren.
+func apply_baked() -> void:
+	for m in _mats:
+		m.set_shader_parameter("gebacken", BAKED_ON)
+	for o in _fill:
+		o.light_cull_mask = MOVING if BAKED_ON else VISUAL
+	for p in _probes:
+		if p.ambient_mode == ReflectionProbe.AMBIENT_COLOR:
+			p.reflection_mask = MOVING if BAKED_ON else 0xFFFFF
+		else:
+			p.visible = BAKED_ON
 
 
 static func _warm(w: float) -> Color:
@@ -242,11 +296,24 @@ func _probe(room: Vector3, mid: Vector3) -> void:
 	probe.ambient_color_energy = AMBIENT
 	probe.intensity = 0.6
 	probe.cull_mask = VISUAL
+	probe.reflection_mask = MOVING
 	probe.update_mode = ReflectionProbe.UPDATE_ONCE
 	add_child(probe)
+	_probes.append(probe)
+	# dieselbe Spiegelung ohne Grundlicht für das Netz mit eingebackenem Licht
+	var baked: ReflectionProbe = probe.duplicate()
+	baked.reflection_mask = 0xFFFFF & ~MOVING
+	baked.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
+	add_child(baked)
+	_probes.append(baked)
 
 
 func _process(delta: float) -> void:
+	if visible:                                      # jedes Bild, damit Blitze hereinleuchten
+		var sky := _sky()
+		for m in _mats:
+			m.set_shader_parameter("tag", Vector3(sky.r, sky.g, sky.b) * BAKED_SKY)
+		_door.light_energy = float(DOOR[2]) * minf(sky.g, 1.2)
 	_t -= delta
 	if _t > 0.0:
 		return
@@ -256,8 +323,15 @@ func _process(delta: float) -> void:
 		return
 	var c := local(cam.global_position)
 	_show(_in_rooms(c, 0.2) or ((c.z < 0.3 or (c.x < 0.0 and c.z < 3.6)) and Vector2(c.x - 3.75, c.z).length() < SEE))
-	_day.light_energy = float(DAY_LAMP[3]) * (_walk.game.weather as Weather).daylight
-	_door.light_energy = float(DOOR[2]) * (_walk.game.weather as Weather).daylight
+	var day: float = (_walk.game.weather as Weather).daylight
+	var out := _sky()
+	for p in _probes:
+		if p.ambient_mode == ReflectionProbe.AMBIENT_COLOR:
+			p.ambient_color = Color(0.85, 0.77, 0.68) + out * 0.35
+		if _seen >= 0.0 and absf(day - _seen) > 0.15:    # Wetter oder Uhrzeit umgestellt: neu aufnehmen (UPDATE_ONCE löst nur das Verschieben aus)
+			p.position.y += 0.001
+	if _seen < 0.0 or absf(day - _seen) > 0.15:
+		_seen = day
 	for f in _walk.figures():
 		var on := _in_rooms(local(f.global_position) + Vector3.UP * 0.5, 0.35)
 		if on != _inside.has(f.get_instance_id()):
@@ -266,7 +340,7 @@ func _process(delta: float) -> void:
 			else:
 				_inside.erase(f.get_instance_id())
 			for v: GeometryInstance3D in f.find_children("*", "GeometryInstance3D", true, false):
-				v.layers = v.layers | VISUAL if on else v.layers & ~VISUAL
+				v.layers = v.layers | VISUAL | MOVING if on else v.layers & ~(VISUAL | MOVING)
 
 
 func _in_rooms(p: Vector3, margin: float) -> bool:

@@ -46,12 +46,13 @@ extends Node3D
 ##   --no-screen       ohne Startbildschirm direkt ins Spiel
 ##   --pause-at=SEK    Test: zu dieser Zeit pausieren (mit --shot: Bild der Pause)
 ##   --settings-at=SEK Test: zu dieser Zeit pausieren und die Einstellungen im Spiel öffnen (mit --shot: Bild davon)
-##   --debug-params    Debug-Overlay (Parameter-Regler, im Spiel F4) gleich offen
+##   --debug-params[=BEREICH]  Debug-Overlay (Parameter-Regler, im Spiel F4) gleich offen, z. B. =Strand-Licht
 ##   --hitbox          Fangzonen der Slider zeigen (im Spiel: F3)
 ##   --set=NAME=WERT   Test: Einstellung setzen (ohne zu speichern), z. B. --set=goofy=true
 ##   --music=DATEI[,…] Test: Musik aus diesen Dateien (nichts kopiert; eigene Titel werden im Test nie gespielt)
 ##   --ohne-relief     Strand-Modus ohne Relief auf Holz und Beton (Vergleich); --view=… gilt mit --strand auch dort
 ##   --strand[=u,w]    Strand-Modus (BeachWalk) direkt starten, wahlweise an Hauskoordinaten des Shops; laufen mit --hold=pitch_front@1-3
+##   --strand-licht=STRAHLEN,DUNST,GLOW  Faktoren für das Licht im Strand-Modus (Weather.NEAR_*, Vergleich ohne: 0,0,0)
 ##   --strand-paket=URL  Strand-Figuren von dort nachladen (Spiel ohne sie gestartet: --main-pack DATEI.pck, siehe scripts/beach_pack.gd)
 ##   --mode=ID[:N]     Spielmodus (wende, kicker, slider, raley, sprungstart, drift, transfer) mit Aufgabe N (ab 1) direkt starten;
 ##                     mit --go=SEK: Aufgaben-Fenster zu dieser Zeit bestätigen; --mode-auto: Autopilot fährt
@@ -195,6 +196,7 @@ var _ragdoll_speed := 9.0
 var _ragdoll_t := -1.0         # Test: Zeit seit dem Wurf (Log), -1 = aus
 var _pause_at := -1.0           # Test: zu dieser Zeit pausieren (und Screenshot)
 var _settings_at := -1.0        # Test: zu dieser Zeit die Einstellungen im Spiel öffnen
+var _debug_page := ""
 var _debug_params_arg := false  # Test: Debug-Overlay gleich offen (--debug-params)
 var _hitbox_arg := false        # Test: Fangzonen der Slider zeigen
 var _set_args: Array[String] = []   # Test: --set=NAME=WERT
@@ -498,9 +500,12 @@ func _ready() -> void:
 	if DebugParams.available():
 		debug_params = DebugParams.new()
 		debug_params.rider = rider
+		debug_params.walk = walk
 		add_child(debug_params)
 		if _debug_params_arg:
 			debug_params.toggle()
+			if _debug_page != "":
+				debug_params.open_page(_debug_page)
 	# unten rechts: Build-Version (Web) bzw. Git-Branch (lokal) – welche Version/welcher Checkout läuft
 	var branch_label: GDScript = preload("res://scripts/ui/branch_label.gd")
 	if branch_label.available():
@@ -2199,8 +2204,9 @@ func _parse_args() -> void:
 			mode_auto = true
 		elif arg.begins_with("--go="):
 			_go_at = arg.substr(5).to_float()
-		elif arg == "--debug-params":
+		elif arg == "--debug-params" or arg.begins_with("--debug-params="):
 			_debug_params_arg = true
+			_debug_page = arg.substr(15)
 		elif arg == "--hitbox":
 			_hitbox_arg = true
 		elif arg.begins_with("--set="):
@@ -2294,6 +2300,11 @@ func _parse_args() -> void:
 				walk.test_pitch = deg_to_rad(sa[3])
 			if sa.size() > 4:
 				walk.test_dist = sa[4]
+		elif arg.begins_with("--strand-licht="):
+			var la := arg.substr(15).split_floats(",")
+			Weather.NEAR_BEAMS = la[0]
+			Weather.NEAR_BEAM_FOG = la[1]
+			Weather.NEAR_GLOW = la[2]
 		elif arg.begins_with("--strand-paket="):
 			BeachPack.test_url = arg.substr(15)
 		elif arg.begins_with("--strand-weg="):

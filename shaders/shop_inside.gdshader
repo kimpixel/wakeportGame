@@ -7,6 +7,13 @@ shader_type spatial;
 uniform sampler2D bild : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool boden = false;          // Vinyldielen (eigenes Bild) statt Atlas
 uniform float relief = 1.0;          // 0 = aus (Grafik Niedrig)
+// Eingebackenes Licht (tools/strand/bake_shop_licht.py): Gitter im Raum, je Punkt sechs Richtungen; RGB Lampen, Alpha Himmelslicht
+uniform sampler3D licht : filter_linear, repeat_disable;
+uniform bool gebacken = false;
+uniform vec3 licht_von;              // u, Höhe, w
+uniform float licht_zelle = 0.12;
+uniform float lampen = 1.0;
+uniform vec3 tag = vec3(1.0);        // Farbe und Stärke des Himmels, setzt ShopInside nach Wetter und Uhrzeit
 
 const vec2 ATLAS = vec2(1024.0, 2048.0);
 // Zeilen im Atlas: Holz bis WAND_Y, Wand und Decke bis STOFF_Y, Stoffe bis BILD_Y, Bilder, unten die Farbfelder ab FELD_Y
@@ -18,6 +25,7 @@ const float ZELLE = 128.0;
 const float FELD = 11.0;
 
 varying vec3 ort;
+varying vec3 haus;                   // u, Höhe, w (das Netz liegt schon so, nur z gespiegelt)
 
 float hash(vec2 p) {
 	vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -89,9 +97,28 @@ float hoehe(int art, vec2 uv, vec3 o, float korn, float rillen) {
 
 void vertex() {
 	ort = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	haus = vec3(VERTEX.xy, -VERTEX.z);
+}
+
+vec4 seite(vec3 g, vec3 groesse, float hoch, int richtung) {
+	g.y = (clamp(g.y, 0.5, hoch - 0.5) + float(richtung) * hoch) / groesse.y;
+	vec4 v = texture(licht, vec3(g.x / groesse.x, g.y, g.z / groesse.z));
+	return v * v;
+}
+
+// Licht aus der Richtung n am Punkt p (Hauskoordinaten): Lampen + Himmel
+vec3 gitter(vec3 p, vec3 n) {
+	vec3 groesse = vec3(textureSize(licht, 0));
+	vec3 g = (p - licht_von) / licht_zelle;
+	vec3 q = n * n;
+	float hoch = groesse.y / 6.0;
+	vec4 v = seite(g, groesse, hoch, n.x > 0.0 ? 0 : 1) * q.x + seite(g, groesse, hoch, n.y > 0.0 ? 2 : 3) * q.y
+		+ seite(g, groesse, hoch, n.z > 0.0 ? 4 : 5) * q.z;
+	return v.rgb * 2.0 * lampen + v.a * tag;
 }
 
 void fragment() {
+	vec3 flach = NORMAL;
 	vec2 px = UV * ATLAS;
 	int art = bereich(px);
 	ALBEDO = texture(bild, UV).rgb;
@@ -158,7 +185,18 @@ void fragment() {
 			// Steigung begrenzen: harte Kanten im Bild (Etikett neben Holz) gäben sonst schwarze Punkte
 			float s = length(g) / max(abs(det), 1e-12);
 			g *= min(1.0, 0.7 / max(s, 1e-4));
-			NORMAL = normalize(abs(det) * NORMAL - g);
+			vec3 neu = NORMAL - g / max(abs(det), 1e-12);
+			NORMAL = dot(neu, neu) < 100.0 ? normalize(neu) : NORMAL;      // auch bei NaN die alte
 		}
+	}
+	if (gebacken) {
+		mat3 zu_haus = transpose(mat3(MODEL_MATRIX)) * mat3(INV_VIEW_MATRIX);
+		vec3 n = zu_haus * NORMAL * vec3(1.0, 1.0, -1.0);
+		vec3 f = zu_haus * flach * vec3(1.0, 1.0, -1.0);
+		// Netz-Ecken ohne brauchbare Normale: ein NaN hier schwärzt über die Spiegelung den ganzen Raum
+		f = dot(f, f) > 0.01 ? normalize(f) : vec3(0.0, 1.0, 0.0);
+		n = dot(n, n) > 0.01 ? normalize(n) : f;
+		// eine Zelle vor der Fläche ablesen, sonst mischt sich das Licht von der anderen Seite der Wand hinein
+		IRRADIANCE = vec4(gitter(haus + f * licht_zelle, n), 1.0);
 	}
 }

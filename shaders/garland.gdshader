@@ -10,6 +10,7 @@ uniform sampler2D bild : source_color, filter_linear_mipmap;
 uniform bool mit_bild = false;
 uniform vec4 farbe : source_color = vec4(1.0);
 uniform vec3 leuchten : source_color = vec3(0.0);
+uniform float kraft = 1.0;         // heller in der Dämmerung (Weather._apply_lamps)
 uniform float rau = 0.85;
 
 void vertex() {
@@ -39,6 +40,6 @@ void vertex() {
 
 void fragment() {
 	ALBEDO = mit_bild ? texture(bild, UV).rgb : farbe.rgb;
-	EMISSION = leuchten;
+	EMISSION = leuchten * kraft * mix(vec3(1.0), vec3(1.0, 0.68, 0.34), clamp((kraft - 1.0) / 6.0, 0.0, 1.0));   // hell und trotzdem warm
 	ROUGHNESS = rau;
 }
