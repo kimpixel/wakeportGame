@@ -126,6 +126,12 @@ static var NEAR_SUN := 1.15             # Sonne kräftiger, Himmelslicht schwäc
 static var NEAR_AMBIENT := 0.68
 static var NEAR_AO := 1.6               # Stärke der Kontaktschatten
 static var NEAR_AO_LIGHT := 0.25        # wie weit sie auch in der Sonne wirken
+static var BEAMS_ON := true             # Lichtstrahlen im Dunst (Strand-Modus)
+static var GLOW_ON := true              # Lampen, Lichterketten und tiefe Sonne strahlen aus (Strand-Modus)
+static var AO_ON := true                # Kontaktschatten in Ecken und unter Dingen (SSAO, Strand-Modus)
+static var NEAR_BEAMS := 1.0            # Strand-Modus: Lichtstrahlen im Dunst (nur Forward+, ab Mittel), 0 = aus
+static var NEAR_BEAM_FOG := 1.0         # Menge des Dunstes dafür (Faktor; mehr = deutlichere Strahlen, aber milchiger)
+static var NEAR_GLOW := 1.0             # Strand-Modus: Lampen, Lichterketten und tiefe Sonne strahlen aus, 0 = aus
 var shadow_splits := 4           # Grafikqualität: Schatten-Kaskaden (2 = jeder Schattenwerfer halb so oft gezeichnet)
 var env: Environment
 var _sky_mat: ShaderMaterial
@@ -155,6 +161,11 @@ var _live_t := 0.0
 var _anim_t := 0.0
 
 
+## F4-Panel: geänderte Werte (NEAR_…) gleich anwenden.
+static func debug_changed() -> void:
+	(Engine.get_main_loop() as SceneTree).call_group("wetter", "apply")
+
+
 ## Schatten für die Nähe (Strand-Modus) bzw. die normalen Werte zum Fahren.
 func _apply_near_light() -> void:
 	var on := near_light and shadow_distance > 0.0
@@ -178,14 +189,57 @@ func _apply_near_light() -> void:
 		sun.light_energy *= 1.0 if _compat else NEAR_SUN
 		_sun_energy = sun.light_energy
 		env.ambient_light_energy *= 0.9 if _compat else NEAR_AMBIENT
-	env.ssao_enabled = on and not _compat
+	env.ssao_enabled = on and AO_ON and not _compat
 	env.ssao_radius = 0.35
 	env.ssao_intensity = NEAR_AO
 	env.ssao_power = 1.4
 	env.ssao_light_affect = NEAR_AO_LIGHT
+	_apply_glow()
+	_apply_lamps()
+
+
+## Lichterketten am Strand (garland.gdshader): tags wie gemalt, in der Dämmerung und nachts im Strand-Modus deutlich heller,
+## sonst reicht es nicht zum Ausstrahlen.
+static var _lamps: Array[ShaderMaterial] = []
+
+
+static func lamp(m: ShaderMaterial) -> void:
+	_lamps.append(m)
+
+
+## 0 am Tag … 1 ab der Blauen Stunde: so dunkel, dass Lampen das Bild bestimmen.
+func _dark() -> float:
+	return 1.0 - smoothstep(0.2, 0.8, daylight)
+
+
+func _apply_lamps() -> void:
+	var on := near_light and volumetric and GLOW_ON and NEAR_GLOW > 0.0 and not _compat
+	for m in _lamps:
+		m.set_shader_parameter("kraft", lerpf(1.0, 9.0, _dark()) if on else 1.0)
+
+
+## Ausstrahlen heller Stellen (Strand-Modus, ab Mittel). Die Schwelle liegt über hellem Sand und angestrahlter Kleidung im Shop:
+## nur Sonne, Glanzlichter und Birnen strahlen aus. Nur Forward+: der Web-Renderer schneidet bei 1 ab,
+## der Schein wird dort grünlich oder fehlt ganz.
+func _apply_glow() -> void:
+	var on := near_light and volumetric and GLOW_ON and NEAR_GLOW > 0.0 and not _compat
+	env.glow_enabled = on
+	if not on:
+		return
+	var night := _dark()
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
+	env.glow_intensity = lerpf(0.35, 1.0, night) * NEAR_GLOW
+	env.glow_strength = 1.0
+	env.glow_bloom = 0.0
+	env.glow_hdr_threshold = 1.35
+	env.glow_hdr_scale = 2.0
+	env.glow_hdr_luminance_cap = 14.0
+	for i in 7:                             # Stufen: enger Schein und weicher Hof
+		env.set_glow_level(i, [0.0, 0.8, 1.0, 0.7, 0.35, 0.0, 0.0][i])
 
 
 func _ready() -> void:
+	add_to_group("wetter")
 	_compat = RenderingServer.get_current_rendering_method() == "gl_compatibility"
 	_sky_mat = ShaderMaterial.new()
 	_sky_mat.shader = load("res://shaders/sky.gdshader")
@@ -532,6 +586,7 @@ func apply() -> void:
 	env.ambient_light_sky_contribution = 0.45
 	env.ambient_light_energy = (lerpf(0.12, 1.0, dayf) * (1.0 + 0.3 * cloud + 0.25 * snow)
 		* (0.7 if _compat else 1.0) * (1.0 - (0.35 if _compat else 0.9) * storm))
+	daylight = dayf
 	_apply_near_light()
 	_amb_energy = env.ambient_light_energy
 	env.tonemap_exposure = (0.9 if _compat else 1.0) * lerpf(0.9, 1.0, dayf)
@@ -560,8 +615,8 @@ func apply() -> void:
 		_rain.amount = drops
 	_snow.emitting = snow > 0.0
 	# Jahreszeit: Wärme (Kurve über das Jahr), Badetag, Laub
-	daylight = dayf
 	_storm_fog()
+	_beach_beams(up, golden, haze, mist, hor)
 	rain_now = rain
 	wet_now = maxf(rain, _val(p, "wet"))
 	snow_now = snow
@@ -713,6 +768,28 @@ func _storm_fog() -> void:
 	env.volumetric_fog_length = 110.0
 	env.volumetric_fog_ambient_inject = 0.6
 	env.volumetric_fog_sky_affect = 0.0
+
+
+## Strand-Modus: ganz feiner Dunst, in dem Bäume, Palmen und Dächer Lichtstrahlen werfen (nur Forward+). Stark bei tiefer Sonne und
+## Morgendunst, mittags fast nichts; nicht nachts und nicht ohne Sonnenschatten. Der Dunst bekommt etwas Eigenlicht in der
+## Farbe des Horizonts, sonst schluckt er die Ferne dunkel.
+func _beach_beams(up: float, golden: float, haze: float, mist: float, hor: Color) -> void:
+	sun.light_volumetric_fog_energy = 1.0
+	if storm > 0.0 or not near_light or not volumetric or _compat or not sun.shadow_enabled or up < 0.05 or not BEAMS_ON or NEAR_BEAMS <= 0.0:
+		return
+	var amount := clampf(0.12 + golden * 0.6 + haze * 0.45 + mist * 0.4, 0.0, 1.0)
+	env.volumetric_fog_enabled = true
+	env.volumetric_fog_density = 0.011 * amount * NEAR_BEAM_FOG
+	env.volumetric_fog_albedo = Color(1.0, 0.98, 0.95)
+	env.volumetric_fog_emission = hor
+	env.volumetric_fog_emission_energy = 0.25
+	env.volumetric_fog_anisotropy = 0.6        # Strahlen vor allem mit Blick zur Sonne
+	env.volumetric_fog_length = 72.0
+	env.volumetric_fog_detail_spread = 2.0
+	env.volumetric_fog_ambient_inject = 0.15
+	env.volumetric_fog_sky_affect = 0.35
+	env.volumetric_fog_temporal_reprojection_amount = 0.9
+	sun.light_volumetric_fog_energy = lerpf(1.7, 0.45, clampf(haze * 0.5 + mist * 0.6, 0.0, 1.0)) * NEAR_BEAMS   # im Morgendunst ist es schon hell
 
 
 func _light_sheets(f: float) -> void:

@@ -328,6 +328,7 @@ static func _build_garlands(parent: Node3D, mesh: Mesh, xf: Transform3D) -> Mesh
 		m.set_shader_parameter("rau", src.roughness)
 		if src.emission_enabled:
 			m.set_shader_parameter("leuchten", src.emission * src.emission_energy_multiplier)
+			Weather.lamp(m)
 		var mi := MeshInstance3D.new()
 		mi.name = "Strand_ketten"
 		mi.mesh = (tools[s] as SurfaceTool).commit()
@@ -445,6 +446,7 @@ static func _build_bar(parent: Node3D, mesh: Mesh, xf: Transform3D, model: Strin
 		if key == "licht":
 			m.set_shader_parameter("farbe", Color(1.0, 0.86, 0.62))
 			m.set_shader_parameter("leuchten", glow)
+			Weather.lamp(m)
 			m.set_shader_parameter("rau", 0.3)
 		else:
 			m.set_shader_parameter("mit_bild", true)
@@ -716,6 +718,14 @@ static var _raised := {}                             # Material -> [Rauheit, Tex
 ## Maserung, Fugen und Poren auf Holz, Beton, Masten und Palmenstämmen, die auf das Licht reagieren. Nur aus der Nähe zu sehen,
 ## darum nur im Strand-Modus und nur am Desktop: beim Fahren sind die Materialien wie immer, im Web-Paket fehlen die Bilder.
 ## Zum Vergleich ohne: --ohne-relief
+static var RELIEF_ON := true            # Relief auf Holz, Beton und Palmenstämmen (Strand-Modus)
+
+
+## F4-Panel: Schalter gleich anwenden.
+static func debug_changed() -> void:
+	(Engine.get_main_loop() as SceneTree).call_group("strand_modus", "refresh_relief")
+
+
 static func set_relief(beach: Node, on: bool) -> void:
 	for m: Material in _raised:
 		if m is ShaderMaterial:

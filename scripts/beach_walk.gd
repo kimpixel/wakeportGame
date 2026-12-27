@@ -114,6 +114,7 @@ static func house_dir(u: float, w: float) -> Vector3:
 func enter(at := START) -> void:
 	leave()
 	active = true
+	add_to_group("strand_modus")
 	ShopInside.hide_from_collision(game.beach)
 	_build_collision()
 	_build_details()
@@ -171,12 +172,18 @@ func leave() -> void:
 ## auch Muster und helle Kanten, an denen MSAA versagt; gibt es im Web-Renderer nicht). Beim Fahren alles wieder aus.
 func _set_near_light(on: bool) -> void:
 	(game.beach as Beach).set_deco_shadows(on)
-	BeachProps.set_relief(game.beach, on)
+	BeachProps.set_relief(game.beach, on and BeachProps.RELIEF_ON)
 	var weather: Weather = game.weather
 	weather.near_light = on
 	weather.apply()
 	if RenderingServer.get_current_rendering_method() != "gl_compatibility":
 		get_viewport().screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA if on else Viewport.SCREEN_SPACE_AA_DISABLED
+
+
+## F4-Panel: Relief an/aus.
+func refresh_relief() -> void:
+	if active:
+		BeachProps.set_relief(game.beach, BeachProps.RELIEF_ON)
 
 
 ## Zurück an den Startplatz (Blick auf den Shop).

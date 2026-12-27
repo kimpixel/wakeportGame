@@ -6,6 +6,7 @@ extends CanvasLayer
 ## damit man sie in den Code übernehmen kann. Tasten bleiben beim Spiel (Regler nehmen keinen Fokus).
 
 ## Gruppen: [Name, [[Skript, Parameter, min, max], …]]. min/max weglassen = automatisch (0 … 3 × Standard).
+## bool-Werte werden Ein/Aus-Schalter: [Skript, Parameter, Beschriftung].
 const GROUPS := [
 	["Haut (Test)", [["look", "SKIN_NEW", 0.0, 1.0], ["rig", "SHOULDERS", 0.0, 0.5], ["walk", "GAIT_NEW", 0.0, 1.0], ["walk", "PEOPLE_ON", 0.0, 1.0], ["wetter", "WIND_SCALE", 0.0, 4.0], ["strandwetter", "DEBRIS", 0.0, 3.0], ["strandwetter", "CRATER_SIZE", 0.4, 2.0], ["stoff", "WIND", 0.0, 3.0], ["stoff", "ON", 0.0, 1.0]]],
 	["Drift-Press", [
@@ -42,10 +43,14 @@ const GROUPS := [
 	["Punkte", [
 		["rider", "SLIDE_BASE"], ["rider", "SLIDE_PER_S"], ["rider", "BOARDSLIDE_BONUS"], ["rider", "PRESS_BONUS"], ["rider", "TRANSFER_BONUS"],
 		["rider", "SWITCH_BONUS"], ["rider", "AIR_PER_S"], ["rider", "RALEY_POINTS"], ["rider", "INVERT_POINTS"], ["rider", "FLIP_POINTS"]]],
+	["Strand-Licht", [["wetter", "BEAMS_ON", "Lichtstrahlen (volumetrisch)"], ["wetter", "GLOW_ON", "Glow"], ["wetter", "AO_ON", "Kontaktschatten (SSAO)"],
+		["props", "RELIEF_ON", "Relief auf Holz und Beton"], ["shop", "BAKED_ON", "Shop: gebackenes Licht"],
+		["wetter", "NEAR_BEAMS", 0.0, 4.0], ["wetter", "NEAR_BEAM_FOG", 0.0, 4.0], ["wetter", "NEAR_GLOW", 0.0, 3.0],
+		["wetter", "NEAR_SUN", 0.5, 2.0], ["wetter", "NEAR_AMBIENT", 0.2, 1.5], ["wetter", "NEAR_AO", 0.0, 4.0]]],
 	["Features", [["feature", "WET_DARK", 0.0, 1.0], ["feature", "WET_FRESNEL", 0.0, 1.0], ["feature", "WET_ROUGH", 0.0, 0.5],
 		["feature", "WET_COAT", 0.0, 1.0], ["feature", "REFLECT", 0.0, 2.0]]],
 ]
-const SCRIPTS := {"wetter": "res://scripts/weather.gd", "rig": "res://scripts/human_rig.gd", "walk": "res://scripts/beach_walk.gd", "strandwetter": "res://scripts/beach_weather.gd", "stoff": "res://scripts/npcs/cloth_sim.gd", "look": "res://scripts/rider_look.gd", "rider": "res://scripts/rider.gd", "challenge": "res://scripts/challenge.gd", "sheet": "res://scripts/spray_sheet.gd",
+const SCRIPTS := {"props": "res://scripts/beach_props.gd", "shop": "res://scripts/shop_inside.gd", "wetter": "res://scripts/weather.gd", "rig": "res://scripts/human_rig.gd", "walk": "res://scripts/beach_walk.gd", "strandwetter": "res://scripts/beach_weather.gd", "stoff": "res://scripts/npcs/cloth_sim.gd", "look": "res://scripts/rider_look.gd", "rider": "res://scripts/rider.gd", "challenge": "res://scripts/challenge.gd", "sheet": "res://scripts/spray_sheet.gd",
 	"feature": "res://scripts/features/feature_part.gd"}
 
 var rider: Rider                 # Live-Werte oben im Fenster
@@ -69,6 +74,13 @@ func _init() -> void:
 const W := 360                    # px Breite
 const FONT := 12
 
+static var show_fps := false     # FPS-Anzeige bleibt auch bei geschlossenem Panel (bis zum Beenden)
+
+var walk: BeachWalk              # im Strand-Modus geht das Panel mit „Strand-Licht“ auf
+var _pick: OptionButton
+var _fps: Label
+var _fps_t := 0.0
+var _fps_n := 0
 var _panel: PanelContainer
 var _pages: Array[Control] = []
 
@@ -101,6 +113,7 @@ func _ready() -> void:
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 3)
 	var pick := OptionButton.new()
+	_pick = pick
 	pick.focus_mode = Control.FOCUS_NONE
 	pick.add_theme_font_size_override("font_size", FONT)
 	pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -114,6 +127,10 @@ func _ready() -> void:
 	head.add_child(reset)
 	head.add_child(_button("×", func() -> void: toggle()))
 	box.add_child(head)
+	var fps_box := _check("FPS-Anzeige (auch bei geschlossenem Panel)", show_fps)
+	fps_box.toggled.connect(func(on: bool) -> void: show_fps = on)
+	box.add_child(fps_box)
+	_build_fps()
 	_live = Label.new()
 	_live.add_theme_font_size_override("font_size", FONT - 1)
 	_live.add_theme_color_override("font_color", Color(1, 1, 1, 0.75))
@@ -132,10 +149,66 @@ func _ready() -> void:
 			_add_row(list, e, notes)
 	box.add_child(HSeparator.new())
 	box.add_child(_live)                        # Live-Werte unten (oben würde der Kopf springen)
-	pick.item_selected.connect(func(i: int) -> void:
-		for k in _pages.size():
-			_pages[k].visible = k == i
-		_panel.reset_size())
+	pick.item_selected.connect(_show_page)
+
+
+func _show_page(i: int) -> void:
+	for k in _pages.size():
+		_pages[k].visible = k == i
+	_panel.reset_size()
+
+
+## Bereich nach Namen öffnen (Strand-Modus, Test --debug-params=NAME).
+func open_page(title: String) -> void:
+	for i in GROUPS.size():
+		if GROUPS[i][0] == title:
+			_pick.select(i)
+			_show_page(i)
+
+
+func _check(text: String, on: bool) -> CheckBox:
+	var c := CheckBox.new()
+	c.text = text
+	c.button_pressed = on
+	c.focus_mode = Control.FOCUS_NONE
+	c.add_theme_font_size_override("font_size", FONT)
+	c.add_theme_color_override("checkbox_unchecked_color", Color(5.0, 5.0, 5.0))     # leeres Kästchen sonst kaum zu sehen
+	return c
+
+
+## Unten links: Bilder je Sekunde, Zeit je Bild und Rechenzeit der Grafikkarte. Mit V-Sync sind die FPS gedeckelt, dann zeigt nur
+## die GPU-Zeit, was ein Schalter kostet.
+func _build_fps() -> void:
+	_fps = Label.new()
+	_fps.add_theme_font_size_override("font_size", 14)
+	_fps.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	_fps.add_theme_constant_override("outline_size", 4)
+	_fps.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fps.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 6)
+	_fps.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_fps.position.y -= 34.0                    # über dem Hinweis „H: Hilfe“
+	add_child(_fps)
+
+
+func _step_fps(delta: float) -> void:
+	var on := show_fps or _dim.visible
+	if _fps.visible != on or _fps.text == "":
+		_fps.visible = on
+		_fps.text = "… FPS"
+		RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), on)
+		_fps_t = 0.0
+		_fps_n = 0
+		return
+	if not on:
+		return
+	_fps_t += delta / maxf(Engine.time_scale, 0.001)
+	_fps_n += 1
+	if _fps_t < 0.5:
+		return
+	var gpu := RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid())
+	_fps.text = "%d FPS   %.1f ms   GPU %.1f ms" % [roundi(_fps_n / _fps_t), _fps_t / _fps_n * 1000.0, gpu]
+	_fps_t = 0.0
+	_fps_n = 0
 
 
 func _button(text: String, cb: Callable) -> Button:
@@ -155,6 +228,9 @@ func _add_row(list: VBoxContainer, e: Array, notes: Dictionary) -> void:
 	var v: Variant = script.get(pname)
 	if v == null:
 		push_warning("DebugParams: %s.%s ist keine static var" % [e[0], pname])
+		return
+	if v is bool:
+		_add_switch(list, e, notes.get(pname, ""))
 		return
 	var is_int := v is int
 	var def := float(v)
@@ -206,8 +282,23 @@ func _add_row(list: VBoxContainer, e: Array, notes: Dictionary) -> void:
 	_show(r)
 
 
+## Ein/Aus-Schalter für eine bool-Variable.
+func _add_switch(list: VBoxContainer, e: Array, note: String) -> void:
+	var script: Script = load(SCRIPTS[e[0]])
+	var on: bool = script.get(e[1])
+	var c := _check(e[2], on)
+	c.tooltip_text = "%s\n%s" % [e[1], note]
+	list.add_child(c)
+	var r := {"script": script, "file": e[0], "name": e[1], "default": float(on), "int": false, "check": c, "label": c}
+	_rows.append(r)
+	c.toggled.connect(func(x: bool) -> void: _apply(r, float(x)))
+
+
 func _apply(r: Dictionary, x: float) -> void:
-	r["script"].set(r["name"], roundi(x) if r["int"] else x)
+	if r.has("check"):
+		r["script"].set(r["name"], x > 0.5)
+	else:
+		r["script"].set(r["name"], roundi(x) if r["int"] else x)
 	if r["script"].has_method("debug_changed"):
 		r["script"].call("debug_changed")      # z. B. Features: neue Werte in die Materialien übertragen
 	_show(r)
@@ -215,7 +306,8 @@ func _apply(r: Dictionary, x: float) -> void:
 
 func _show(r: Dictionary) -> void:
 	var cur := float(r["script"].get(r["name"]))
-	r["value"].text = _fmt(cur, r["int"])
+	if r.has("value"):
+		r["value"].text = _fmt(cur, r["int"])
 	var changed := not is_equal_approx(cur, r["default"])
 	r["label"].add_theme_color_override("font_color", Hud.ACCENT if changed else Color.WHITE)
 
@@ -228,7 +320,10 @@ func _fmt(x: float, is_int: bool) -> String:
 
 func _reset_all() -> void:
 	for r: Dictionary in _rows:
-		r["slider"].value = r["default"]
+		if r.has("check"):
+			r["check"].set_pressed_no_signal(r["default"] > 0.5)
+		else:
+			r["slider"].value = r["default"]
 		_apply(r, r["default"])
 
 
@@ -237,7 +332,10 @@ func _copy() -> void:
 	var lines: PackedStringArray = []
 	for r: Dictionary in _rows:
 		var cur := float(r["script"].get(r["name"]))
-		if not is_equal_approx(cur, r["default"]):
+		if r.has("check"):
+			if not is_equal_approx(cur, r["default"]):
+				lines.append("%s.gd: static var %s := %s" % [r["file"], r["name"], cur > 0.5])
+		elif not is_equal_approx(cur, r["default"]):
 			lines.append("%s.gd: static var %s := %s   # war %s" % [r["file"], r["name"],
 				_fmt(cur, r["int"]) if r["int"] else str(snappedf(cur, 0.001)), _fmt(r["default"], r["int"])])
 	DisplayServer.clipboard_set("\n".join(lines) if not lines.is_empty() else "(nichts geändert)")
@@ -272,13 +370,16 @@ func _input(event: InputEvent) -> void:
 
 func toggle() -> void:
 	_dim.visible = not _dim.visible
+	if _dim.visible and walk and walk.active and _pick.selected == 0:
+		open_page("Strand-Licht")
 
 
 func is_open() -> bool:
 	return _dim.visible
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_step_fps(delta)
 	if not _dim.visible or rider == null:
 		return
 	if _live.text.ends_with("kopiert") and Engine.get_process_frames() % 180 != 0:
