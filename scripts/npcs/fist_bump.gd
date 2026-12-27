@@ -47,7 +47,9 @@ func _exit_tree() -> void:
 
 ## Bleibt die Figur gerade für den Spieler stehen?
 static func held(node: Node3D) -> bool:
-	return now != null and now._phase in ["reicht", "stoss"] and now._who["node"] == node
+	if now == null or now._phase == "" or now._who["node"] != node:
+		return false
+	return now._phase != "zurueck" or (now._hit and now._pause(now._who) <= 0.0)      # ohne Pause bleibt er gleich für den nächsten stehen
 
 
 ## Drehung zum Spieler hin (Welt-yaw), für Figuren mit held().
@@ -149,7 +151,7 @@ func step(delta: float) -> void:
 			elif not _hit and _pt >= HIT:
 				_hit = true
 				count += 1
-				_free[_id(_who)] = _t + PAUSE
+				_free[_id(_who)] = _t + _pause(_who)
 				walk.tap(1.55, -9.0, 25, 0.35)
 				if walk.game._quit_after > 0.0:
 					print("FISTBUMP ", _name(_who), " Nr. ", count, " t=%.1f" % _t, " Schultern %.2f m" % _shoulders())
@@ -211,6 +213,11 @@ func _id(c: Dictionary) -> int:
 	return (c["node"] as Node3D).get_instance_id()
 
 
+## s bis zum nächsten Mal
+func _pause(c: Dictionary) -> float:
+	return c.get("pause", PAUSE)
+
+
 func _name(c: Dictionary) -> String:
 	return c["name"]
 
@@ -218,19 +225,20 @@ func _name(c: Dictionary) -> String:
 func _find() -> void:
 	if walk._air > 0.0:
 		return
-	var best := SEE
+	var best := SEE * 2.0
 	var pick := {}
 	for c in _all:
 		var n: Variant = c["node"]
 		if not is_instance_valid(n) or not (n as Node3D).is_visible_in_tree() or float(_free.get(_id(c), 0.0)) > _t:
 			continue
 		var d := _dist(c)
-		if d >= best or absf(walk._body.global_position.y - (n as Node3D).global_position.y) > 0.75:
+		var rank := d + (SEE if _pause(c) <= 0.0 else 0.0)      # wer immer will, lässt den anderen den Vortritt
+		if d >= SEE or rank >= best or absf(walk._body.global_position.y - (n as Node3D).global_position.y) > 0.75:
 			continue
 		var side: String = (c["side"] as Callable).call()
 		if side == "" or (c["fix"] and not _turnable(n, side)) or not _sight(n):
 			continue
-		best = d
+		best = rank
 		pick = c
 	if not pick.is_empty():
 		_who = pick
@@ -262,7 +270,7 @@ func _collect() -> void:
 		if c is BeachPeople:
 			for s: Dictionary in (c as BeachPeople)._all:
 				var service: AvaService = s["service"]
-				_all.append({"node": s["fig"], "rig": s["rig"], "fix": false, "name": s["d"]["id"],
+				_all.append({"node": s["fig"], "rig": s["rig"], "fix": false, "name": s["d"]["id"], "pause": s["d"].get("bump", PAUSE),
 					"side": func() -> String: return service.freie_hand() if service else "r"})
 				if service:
 					_all[-1]["tablett"] = service._ist_tablett
