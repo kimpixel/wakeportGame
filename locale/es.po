@@ -81,6 +81,24 @@ msgstr "Bomba"
 msgid "Aus der Luft ins Becken des 6-Stair Pools gestürzt. Platsch!"
 msgstr "Caíste desde el aire en la piscina del 6-Stair Pool. ¡Chof!"
 
+msgid "Nochmal versuchen"
+msgstr "Reintentar"
+
+msgid "Zurück"
+msgstr "Atrás"
+
+msgid "Strand wird geladen"
+msgstr "Cargando la playa"
+
+msgid "%d von %d MB"
+msgstr "%d de %d MB"
+
+msgid "Strand nicht geladen"
+msgstr "Playa no cargada"
+
+msgid "Bitte prüfe deine Internetverbindung."
+msgstr "Comprueba tu conexión a Internet."
+
 msgid "Pfeile: laufen     Finger ziehen: umsehen     Menü oben links: zurück zur Startseite"
 msgstr "Flechas: andar     Arrastrar el dedo: mirar     Menú arriba a la izquierda: volver al inicio"
 
@@ -1779,9 +1797,6 @@ msgstr "Siguiente tema"
 
 msgid "Startseite"
 msgstr "Inicio"
-
-msgid "Zurück"
-msgstr "Atrás"
 
 msgid "SETUP-EDITOR"
 msgstr "EDITOR DE SETUP"

@@ -81,6 +81,24 @@ msgstr "Bomba"
 msgid "Aus der Luft ins Becken des 6-Stair Pools gestürzt. Platsch!"
 msgstr "Spadłeś z powietrza do basenu 6-Stair Pool. Plusk!"
 
+msgid "Nochmal versuchen"
+msgstr "Spróbuj ponownie"
+
+msgid "Zurück"
+msgstr "Wstecz"
+
+msgid "Strand wird geladen"
+msgstr "Wczytywanie plaży"
+
+msgid "%d von %d MB"
+msgstr "%d z %d MB"
+
+msgid "Strand nicht geladen"
+msgstr "Nie wczytano plaży"
+
+msgid "Bitte prüfe deine Internetverbindung."
+msgstr "Sprawdź połączenie z internetem."
+
 msgid "Pfeile: laufen     Finger ziehen: umsehen     Menü oben links: zurück zur Startseite"
 msgstr "Strzałki: chodzenie     Przeciągnij palcem: rozglądanie     Menu u góry po lewej: ekran startowy"
 
@@ -1783,9 +1801,6 @@ msgstr "Następny utwór"
 
 msgid "Startseite"
 msgstr "Ekran startowy"
-
-msgid "Zurück"
-msgstr "Wstecz"
 
 msgid "SETUP-EDITOR"
 msgstr "EDYTOR SETUPU"

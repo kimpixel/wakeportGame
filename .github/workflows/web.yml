@@ -71,6 +71,23 @@ jobs:
           touch build/web/.nojekyll
           test -f build/web/index.wasm
 
+      # Figuren, die es nur im Strand-Modus gibt: eigenes Paket daneben, das Spiel lädt es bei „Strand erkunden“ nach
+      # (scripts/beach_pack.gd; welche Dateien: exclude_filter in export_presets.cfg)
+      - name: Strand-Paket
+        run: |
+          "$RUNNER_TEMP/godot" --headless --path . -s tools/build_strand_pack.gd -- build/web/strand.pck
+          test -s build/web/strand.pck
+
+      # GitHub nimmt keine Datei über 100 MB an (dann scheitert erst das Veröffentlichen, schwer zu sehen)
+      - name: Dateigrößen
+        run: |
+          ls -l build/web
+          for f in build/web/*.pck; do
+            mb=$(( $(stat -c %s "$f") / 1000000 ))
+            if [ "$mb" -ge 100 ]; then echo "::error::$f hat $mb MB, GitHub erlaubt 100 MB"; exit 1; fi
+            if [ "$mb" -ge 85 ]; then echo "::warning::$f hat $mb MB, Grenze 100 MB"; fi
+          done
+
       # Spiel-Musik (assets/music/, .gdignore: nicht im Spielpaket) als einzelne Dateien daneben legen,
       # das Spiel lädt sie nach (scripts/music.gd); index.json = Liste der Dateinamen
       - name: Spiel-Musik

@@ -182,7 +182,7 @@ func _apply_skin() -> void:
 			mi.set_surface_override_material(0, _skin_mat(mname.begins_with("rider.low-poly")) if on else null)
 
 
-## Handy 1K, Web 2K, beide nur Farbe; Desktop 2K mit feiner Hautstruktur und Rauheit.
+## Farbe am Handy 1K, sonst 2K; feine Hautstruktur und Rauheit überall gleich (Nutzervorgabe: auch im Web und am Handy).
 static func _skin_mat(eye: bool) -> StandardMaterial3D:
 	if _skin_mats.has(eye):
 		return _skin_mats[eye]
@@ -195,13 +195,11 @@ static func _skin_mat(eye: bool) -> StandardMaterial3D:
 	else:
 		var phone := OS.has_feature("web_android") or OS.has_feature("web_ios") or OS.has_feature("mobile")
 		m.albedo_texture = load(DIR + ("1k.jpg" if phone else "2k.jpg"))
-		m.roughness = 0.55
-		if not phone and not OS.has_feature("web"):
-			m.normal_enabled = true
-			m.normal_texture = load(DIR + "normal.jpg")
-			m.normal_scale = 0.35
-			m.roughness = 1.0
-			m.roughness_texture = load(DIR + "rau.jpg")
+		m.normal_enabled = true
+		m.normal_texture = load(DIR + "normal.jpg")
+		m.normal_scale = 0.35
+		m.roughness = 1.0
+		m.roughness_texture = load(DIR + "rau.jpg")
 	_skin_mats[eye] = m
 	return m
 

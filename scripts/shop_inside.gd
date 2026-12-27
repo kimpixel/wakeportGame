@@ -1,0 +1,287 @@
+class_name ShopInside
+extends Node3D
+## Shop von innen, nur im Strand-Modus (gebaut in BeachWalk.enter(), weg in leave(); beim Fahren bleibt die Tür eine dunkle Nische).
+## Modell: tools/strand/build_shop_innen.py -> Blender-Master Neu_shop_innen -> assets/buildings/strand/shop_innen.glb/.json
+##  * shop_innen = alles Sichtbare, shop_innen_wand = Kollision für Figur und Kamera, shop_innen_moebel = Kollision nur für die Figur
+##    (über freie Ständer und niedrige Möbel schaut die Kamera hinweg, sonst zuckt sie ständig heran)
+##  * brett_N_shop, helm_N_shop: nur die Lage, hier stehen die Modelle des Spiels (Bretter ohne Bindung)
+##  * Licht: Spots an den Strahlern der Decke (RAILS) und über dem Tresen werfen Schatten, warme Birnen und ein schwacher Widerschein vom
+##    Boden hellen auf, durch die Tür fällt Tageslicht. Alles nur für die Ebene VISUAL (leuchtet nicht durch die Wände auf die
+##    Terrasse), Grundlicht über eine Innenraum-Probe. Figuren, die hineingehen, bekommen die Ebene in _process dazu.
+##  * Material: shaders/shop_inside.gdshader (Glanz und Relief je Bereich des Atlas)
+##  * Links der Gastro-Raum (GASTRO) mit Tür zum Shop und offenem Verkaufsfenster zur Terrasse, hinten die Öffnung zum überdachten Lager
+##    (Tageslicht: DAY_LAMP folgt dem Wetter); auf dem Fernseher läuft das Live-Bild der Fahrer (ShopTv)
+##  * Gezeichnet nur, wenn man drin ist oder von vorne nah genug davorsteht; sonst wieder die dunklen Scheiben der Fassade
+
+const KIND := "shop_innen"
+const SOFT := 1 << 13                # Physik-Ebene der Möbel
+const VISUAL := 1 << 14              # Sichtbarkeits-Ebene für die Lampen
+const SEE := 32.0                    # m vor der Front
+const ROOM := AABB(Vector3(0.0, 0.0, 0.05), Vector3(7.5, 2.5, 6.6))      # u, Höhe, w
+const GASTRO := AABB(Vector3(-6.2, 0.0, 3.6), Vector3(6.3, 2.5, 2.6))
+## Material der Fassade, das im Strand-Modus verschwindet (Türnische, Scheiben der beiden Fenster und des Verkaufsfensters)
+const FACADE := ["ShopN_Nische", "ShopN_Scheibe"]
+## Strahler-Schienen an der Decke (Lage wie licht() in build_shop_innen.py): Mitte, Richtung der Schiene, Ziel an der Wand, Stärke je Strahler
+const RAILS := [[Vector3(1.35, 2.2, 2.35), Vector3(0, 0, 1), Vector3(0.05, 1.1, 2.35), 2.7],
+	[Vector3(6.2, 2.2, 2.2), Vector3(0, 0, 1), Vector3(7.45, 1.1, 2.0), 2.7],
+	[Vector3(3.85, 2.2, 4.55), Vector3(1, 0, 0), Vector3(3.85, 1.2, 6.4), 1.7]]
+const RAIL_GAP := 0.27               # m zwischen den drei Strahlern einer Schiene
+const RAIL_FAN := 3.2                # so viel weiter liegen ihre Lichtkegel an der Wand auseinander
+## Kugellichter ohne Schatten: u, Höhe, w, Stärke, Reichweite, warm (0..1), Glanz
+const FILL := [[2.75, 1.86, 3.38, 0.2, 2.6, 1.0, 0.4], [3.75, 1.86, 3.38, 0.2, 2.6, 1.0, 0.4], [4.75, 1.86, 3.38, 0.2, 2.6, 1.0, 0.4],
+	[1.9, 0.5, 2.0, 0.17, 4.2, 0.5, 0.0], [5.6, 0.5, 2.0, 0.17, 4.2, 0.5, 0.0]]      # die letzten beiden: Widerschein vom Holzboden
+## Spots nach unten: u, Höhe, w, Stärke, Winkel, warm, Schatten
+const DOWN := [[3.75, 2.3, 3.38, 1.6, 68.0, 0.7, true], [-1.6, 2.3, 4.9, 1.5, 72.0, 0.1, false], [-4.6, 2.3, 4.9, 1.5, 72.0, 0.1, false]]
+## Tageslicht durch die Tür: von, nach, Stärke am Tag
+const DOOR := [Vector3(3.75, 1.9, -2.4), Vector3(3.75, 0.0, 2.0), 2.4]
+const AMBIENT := 0.14                # Grundlicht; mehr = flacher
+## Tageslicht unter dem Wellplattendach des Lagers (Stärke am Tag)
+const DAY_LAMP := [2.1, 2.1, 6.6, 0.9, 2.4]
+
+var _walk: BeachWalk
+var _facade: Array[MeshInstance3D] = []
+var tv: ShopTv
+var _day: OmniLight3D
+var _door: SpotLight3D
+var _inside := {}                    # Instanz-Nummer -> true: hat gerade die Innen-Ebene
+var _t := 0.0
+
+
+static func hide_from_collision(beach: Node) -> void:
+	for mi in _facade_parts(beach):
+		mi.set_meta(BeachProps.NO_COLLIDE, true)
+
+
+static func _facade_parts(beach: Node) -> Array[MeshInstance3D]:
+	var out: Array[MeshInstance3D] = []
+	for mi: MeshInstance3D in beach.find_children("Shop_*", "MeshInstance3D", true, false):
+		for f: String in FACADE:
+			if str(mi.name).ends_with(f):
+				out.append(mi)
+	return out
+
+
+func setup(walk: BeachWalk, quality: int) -> void:
+	_walk = walk
+	_facade = _facade_parts(walk.game.beach)
+	var meshes := BeachProps.load_meshes(KIND)
+	if meshes.is_empty():
+		push_error("Shop innen fehlt")
+		return
+	var boards := {}
+	for it: Dictionary in BeachProps.items(KIND):
+		var model: String = it["model"]
+		var xf := BeachProps.place(it, true)
+		var id := int(model.get_slice("_", 1))
+		if model.begins_with("shop_innen_"):
+			_solid(meshes[model], xf, BeachWalk.LAYER if model == "shop_innen_wand" else SOFT)
+		elif model == KIND:
+			var mi := MeshInstance3D.new()
+			mi.mesh = meshes[model]
+			_materials(mi, quality)
+			mi.transform = xf
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED     # Wände haben nur eine Seite
+			add_child(mi)
+		elif model.begins_with("brett_"):
+			var bd := BoardLibrary.make(id)
+			for c in bd.get_children():              # im Regal ohne Bindungen, in der Ferne mit weniger Dreiecken
+				if c is MeshInstance3D:
+					(c as MeshInstance3D).mesh = _board_mesh((c as MeshInstance3D).mesh)
+				else:
+					c.hide()
+					c.queue_free()
+			if quality > 0:
+				bd.transform = xf
+				add_child(bd)
+			else:                                    # Niedrig: jedes zweite reicht
+				boards[id] = int(boards.get(id, 0)) + 1
+				if boards[id] % 2 == 1:
+					bd.transform = xf
+					add_child(bd)
+				else:
+					bd.free()
+		elif model.begins_with("helm_"):
+			var helmet := Helmet.for_beach("helm_%d_haengend" % id)
+			helmet.transform = xf
+			add_child(helmet)
+	for mi: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+		mi.layers |= VISUAL
+	_lights(quality)
+	if quality > 0:
+		tv = ShopTv.new()
+		add_child(tv)
+	_show(true)
+
+
+## Stoff matt, Holz mit Relief, Flaschen und Edelstahl glänzend: ein Shader für Atlas und Boden (Metall und Glas bleiben, wie sie sind).
+func _materials(mi: MeshInstance3D, quality: int) -> void:
+	for i in mi.mesh.get_surface_count():
+		var src := mi.mesh.surface_get_material(i) as StandardMaterial3D
+		if src == null or not src.resource_name in ["Innen_Atlas", "Innen_Boden"]:
+			continue
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shaders/shop_inside.gdshader")
+		m.set_shader_parameter("bild", src.albedo_texture)
+		m.set_shader_parameter("boden", src.resource_name == "Innen_Boden")
+		m.set_shader_parameter("relief", 1.0 if quality > 0 else 0.0)
+		mi.set_surface_override_material(i, m)
+
+
+func _solid(mesh: Mesh, xf: Transform3D, layer: int) -> void:
+	var body := StaticBody3D.new()
+	body.collision_layer = layer
+	body.collision_mask = 0
+	var shape := mesh.create_trimesh_shape()
+	shape.backface_collision = true
+	var col := CollisionShape3D.new()
+	col.shape = shape
+	body.add_child(col)
+	body.transform = xf
+	_walk.add_child(body)                            # nicht hier: bleibt auch fest, wenn der Raum gerade nicht gezeichnet wird
+
+
+static var _board: Mesh
+
+## Brettform mit Fern-Stufen (13 Bretter nebeneinander, je knapp 10.000 Dreiecke).
+static func _board_mesh(full: Mesh) -> Mesh:
+	if _board == null:
+		var im := ImporterMesh.new()
+		for i in full.get_surface_count():
+			im.add_surface(Mesh.PRIMITIVE_TRIANGLES, full.surface_get_arrays(i), [], {}, StandardMaterial3D.new())
+		im.generate_lods(60.0, 25.0, [])
+		_board = im.get_mesh()
+	return _board
+
+
+## Punkt im Shop: u, Höhe über der Terrasse, w.
+static func at(u: float, y: float, w: float) -> Vector3:
+	var p := BeachWalk.house(u, w)
+	return Vector3(p.x, BeachWalk.DECK_Y + y, p.y)
+
+
+## Spiel -> Haus (u, Höhe, w).
+static func local(p: Vector3) -> Vector3:
+	var d := Vector2(p.x, p.z) - Terrain.SHOP_CORNER
+	var s := sin(Terrain.SHOP_YAW)
+	var c := cos(Terrain.SHOP_YAW)
+	return Vector3(-d.x * s + d.y * c, p.y - BeachWalk.DECK_Y, d.x * c + d.y * s)
+
+
+func _lights(quality: int) -> void:
+	var web := RenderingServer.get_current_rendering_method() == "gl_compatibility"
+	# Je Strahler ein Spot nur auf Hoch; sonst je Schiene einer mit der ganzen Stärke (der Web-Renderer kann nur 8 Spots je Netz)
+	var each := quality >= 2 and not web
+	for r: Array in RAILS:
+		var back: bool = r[1].x > 0.0
+		for k: int in ([-1, 0, 1] if each else [0]):
+			var aside: Vector3 = r[1] * RAIL_GAP * k
+			var s := _spot(r[0] + aside, r[2] + aside * RAIL_FAN, float(r[3]) * (1.0 if each else (0.8 if web else 1.35)), 40.0 if each else 58.0, 0.35,
+				quality > 0 and (not back or (each and k == 0)))
+			if not each:
+				s.spot_angle_attenuation = 1.6           # ein breiter Kegel: Rand weich auslaufen lassen
+	for d: Array in DOWN:
+		_spot(Vector3(d[0], d[1], d[2]), Vector3(d[0], 0.0, d[2]), d[3], d[4], d[5], d[6] and quality > 0 and not web)
+	_door = _spot(DOOR[0], DOOR[1], DOOR[2], 40.0, 0.0, quality > 0 and not web)
+	_door.light_color = Color(0.88, 0.94, 1.0)
+	_door.visible = _door.shadow_enabled             # ohne Schatten schiene es durch die Wand
+	for l: Array in FILL:
+		var o := OmniLight3D.new()
+		o.position = at(l[0], l[1], l[2])
+		o.light_energy = l[3]
+		o.omni_range = l[4]
+		o.light_color = _warm(l[5])
+		o.light_cull_mask = VISUAL
+		o.light_specular = l[6]
+		add_child(o)
+	_day = OmniLight3D.new()
+	_day.position = at(DAY_LAMP[0], DAY_LAMP[1], DAY_LAMP[2])
+	_day.omni_range = DAY_LAMP[4]
+	_day.light_color = Color(0.92, 0.97, 1.0)
+	_day.light_cull_mask = VISUAL
+	_day.light_specular = 0.2
+	add_child(_day)
+	_probe(Vector3(7.36, 2.6, 6.55), at(3.75, 1.2, 3.36))
+	_probe(Vector3(6.1, 2.6, 2.44), at(-3.05, 1.2, 4.89))
+
+
+static func _warm(w: float) -> Color:
+	return Color(1.0, 0.95, 0.88).lerp(Color(1.0, 0.72, 0.42), w)
+
+
+## Spot von a nach b (u, Höhe, w).
+func _spot(a: Vector3, b: Vector3, energy: float, angle: float, warm: float, shadow: bool) -> SpotLight3D:
+	var s := SpotLight3D.new()
+	var p := at(a.x, a.y, a.z)
+	var dir := (at(b.x, b.y, b.z) - p).normalized()
+	s.transform = Transform3D(Basis.looking_at(dir, Vector3.UP if absf(dir.y) < 0.95 else BeachWalk.house_dir(1.0, 0.0)), p)
+	s.light_energy = energy
+	s.spot_range = 6.0
+	s.spot_angle = angle
+	s.spot_angle_attenuation = 0.7
+	s.light_color = _warm(warm)
+	s.light_cull_mask = VISUAL
+	s.light_specular = 0.4
+	s.shadow_enabled = shadow
+	s.shadow_blur = 1.6
+	s.shadow_bias = 0.04
+	s.shadow_normal_bias = 1.2
+	add_child(s)
+	return s
+
+
+## Umgebungslicht eines Raums (Größe u, Höhe, w).
+func _probe(room: Vector3, mid: Vector3) -> void:
+	var probe := ReflectionProbe.new()
+	probe.interior = true
+	probe.box_projection = true
+	probe.size = room
+	probe.blend_distance = 0.05
+	probe.transform = Transform3D(Basis(BeachWalk.house_dir(1.0, 0.0), Vector3.UP, BeachWalk.house_dir(1.0, 0.0).cross(Vector3.UP)), mid)
+	probe.ambient_mode = ReflectionProbe.AMBIENT_COLOR
+	probe.ambient_color = Color(1.0, 0.93, 0.84)
+	probe.ambient_color_energy = AMBIENT
+	probe.intensity = 0.6
+	probe.cull_mask = VISUAL
+	probe.update_mode = ReflectionProbe.UPDATE_ONCE
+	add_child(probe)
+
+
+func _process(delta: float) -> void:
+	_t -= delta
+	if _t > 0.0:
+		return
+	_t = 0.1
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var c := local(cam.global_position)
+	_show(_in_rooms(c, 0.2) or ((c.z < 0.3 or (c.x < 0.0 and c.z < 3.6)) and Vector2(c.x - 3.75, c.z).length() < SEE))
+	_day.light_energy = float(DAY_LAMP[3]) * (_walk.game.weather as Weather).daylight
+	_door.light_energy = float(DOOR[2]) * (_walk.game.weather as Weather).daylight
+	for f in _walk.figures():
+		var on := _in_rooms(local(f.global_position) + Vector3.UP * 0.5, 0.35)
+		if on != _inside.has(f.get_instance_id()):
+			if on:
+				_inside[f.get_instance_id()] = true
+			else:
+				_inside.erase(f.get_instance_id())
+			for v: GeometryInstance3D in f.find_children("*", "GeometryInstance3D", true, false):
+				v.layers = v.layers | VISUAL if on else v.layers & ~VISUAL
+
+
+func _in_rooms(p: Vector3, margin: float) -> bool:
+	return ROOM.grow(margin).has_point(p) or GASTRO.grow(margin).has_point(p)
+
+
+func _show(on: bool) -> void:
+	if visible == on and _facade.size() > 0 and _facade[0].visible != on:
+		return
+	visible = on
+	for mi in _facade:
+		mi.visible = not on
+
+
+func _exit_tree() -> void:
+	for mi in _facade:
+		if is_instance_valid(mi):
+			mi.visible = true
