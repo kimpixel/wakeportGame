@@ -25,6 +25,8 @@ const KINDS := {
 	"muelltonne": {"range": 100.0},
 	"fahne": {},                        # Tuch und Beachflags bewegt der Wind (_build_flags)
 	"zelt": {},                         # Plane bewegt der Wind (_build_tarp)
+	"sonnenschirm": {"range": 50.0},   # gilt für Gestell und Hülse (dünner als ein Bildpunkt); Tuch bewegt der Wind (_build_parasol)
+	"kreidetafel": {"range": 50.0},
 	"zaun": {"range": 130.0},
 	"flechtzaun": {"range": 130.0},
 	"stromkasten": {"range": 130.0},
@@ -71,6 +73,9 @@ static func build(parent: Node3D) -> void:
 				continue
 			if model == "partyzelt" and flags:
 				_add(near, _build_tarp(parent, meshes[model], xf), xf)
+				continue
+			if model == "sonnenschirm" and flags:
+				_add(near, _build_parasol(parent, meshes[model], xf), xf)
 				continue
 			_add(near, meshes[model], xf, flags and kind == "fahne")
 			_add(far, meshes.get(model + "_fern", meshes[model]), xf)
@@ -509,6 +514,60 @@ static func _build_tarp(parent: Node3D, mesh: Mesh, xf: Transform3D) -> Mesh:
 		mi.extra_cull_margin = 0.5
 		if window:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF     # Licht fällt durch die Folie
+		parent.add_child(mi)
+	return rest
+
+
+## Sonnenschirm vor dem Shop: das Tuch (Material "Plane_…") als eigenes Netz, zwischen den Streben bewegt es parasol.gdshader.
+## Zurück kommt das feste Gestell mit Bodenhülse.
+static func _build_parasol(parent: Node3D, mesh: Mesh, xf: Transform3D) -> Mesh:
+	var rest := ArrayMesh.new()
+	for s in mesh.get_surface_count():
+		var mat := mesh.surface_get_material(s) as StandardMaterial3D
+		var arr := mesh.surface_get_arrays(s)
+		if not mat.resource_name.begins_with("Plane_"):
+			rest.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			rest.surface_set_material(rest.get_surface_count() - 1, mat)
+			continue
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+		var wide := 0.0                    # halbe Breite (Ecken)
+		var top_y := -INF
+		var rim_y := INF
+		for p in v:
+			wide = maxf(wide, minf(absf(p.x), absf(p.z)))
+			top_y = maxf(top_y, p.y)
+			rim_y = minf(rim_y, p.y)
+		var tool := SurfaceTool.new()
+		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		tool.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
+		tool.set_custom_format(1, SurfaceTool.CUSTOM_RGBA_FLOAT)
+		for j in range(0, idx.size(), 3):
+			# Schirmseite aus der Mitte des Dreiecks: an den Graten gehört jeder Punkt zu seiner Seite
+			var c := (v[idx[j]] + v[idx[j + 1]] + v[idx[j + 2]]) / 3.0
+			var side := Vector3(signf(c.x), 0.0, 0.0) if absf(c.x) > absf(c.z) else Vector3(0.0, 0.0, signf(c.z))
+			var out := (xf.basis * side).normalized()
+			# Saum: senkrechte Fläche, nur die Unterkante hängt frei
+			var hem := absf((v[idx[j + 1]] - v[idx[j]]).cross(v[idx[j + 2]] - v[idx[j]]).normalized().y) < 0.2
+			var top := maxf(v[idx[j]].y, maxf(v[idx[j + 1]].y, v[idx[j + 2]].y))
+			for k in 3:
+				var i := idx[j + k]
+				tool.set_normal((xf.basis * n[i]).normalized())
+				tool.set_custom(0, Color(v[i].x, v[i].z, wide, top - v[i].y if hem and top - v[i].y > 0.03 else 0.0))
+				tool.set_custom(1, Color(out.x, out.y, out.z, 0.0))
+				tool.add_vertex(xf * v[i])
+		tool.index()
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shaders/parasol.gdshader")
+		m.set_shader_parameter("farbe", mat.albedo_color)
+		m.set_shader_parameter("neigung", Vector2(top_y - rim_y, wide).normalized())
+		var mi := MeshInstance3D.new()
+		mi.name = "Strand_sonnenschirm_tuch"
+		mi.mesh = tool.commit()
+		mi.material_override = m
+		mi.extra_cull_margin = 0.3
+		mi.set_meta(NO_COLLIDE, true)
 		parent.add_child(mi)
 	return rest
 
