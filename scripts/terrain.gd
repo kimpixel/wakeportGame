@@ -25,6 +25,7 @@ const SAND_COLOR := Color(0.83, 0.773, 0.676)   # wie sand_color im Gelände-Sha
 const GRASS_COLOR := Color(0.36, 0.45, 0.2)       # gemaltes Gras: grün
 const DRY_COLOR := Color(0.58, 0.55, 0.33)        # … und trocken
 const EARTH_COLOR := Color(0.46, 0.36, 0.26)      # gemalte Erde
+const GRAVEL_COLOR := Color(0.5, 0.49, 0.475)     # gemalter Schotter (Maske: Sand und Erde zugleich voll)
 
 var _material: ShaderMaterial
 var tracks := {}              # Spuren am Strand (strand_spuren.json): rect, lines = gezeichnete Linien für BeachWalk
@@ -62,7 +63,7 @@ func _ready() -> void:
 	var sc := SAND_COLOR if compat else SAND_COLOR.srgb_to_linear()
 	_material.set_shader_parameter("sand_color", Vector3(sc.r, sc.g, sc.b))
 	_material.set_shader_parameter("meadow_tex", load(Geo.DIR + "wiese.jpg"))
-	for k: Array in [["grass_color", GRASS_COLOR], ["dry_color", DRY_COLOR], ["earth_color", EARTH_COLOR]]:
+	for k: Array in [["grass_color", GRASS_COLOR], ["dry_color", DRY_COLOR], ["earth_color", EARTH_COLOR], ["gravel_color", GRAVEL_COLOR]]:
 		var c: Color = k[1] if compat else (k[1] as Color).srgb_to_linear()
 		_material.set_shader_parameter(k[0], Vector3(c.r, c.g, c.b))
 	_material.set_shader_parameter("area_rect", Vector4(Geo.area.position.x, Geo.area.position.y, Geo.area.end.x, Geo.area.end.y))
@@ -103,6 +104,10 @@ func _build_vegetation() -> void:
 	if _sand and _sand.is_compressed():
 		_sand.decompress()
 	_tents = _load_tents()
+	_way_sides.clear()
+	for it: Dictionary in BeachProps.items("zugang"):
+		if (it["model"] as String).begins_with("wildzaun_feld"):
+			_way_sides.append(BeachProps.place(it).affine_inverse())
 	_build_trees()
 	_build_grass()
 	_build_shore()
@@ -640,7 +645,7 @@ func _build_trees() -> void:
 			var tz := z + rng.randf_range(-1.5, 1.5)
 			z += TREE_SPACING
 			iz += 1
-			if not Geo.in_area(tx, tz) or Plants.is_managed("gehoelz", tx, tz) or _on_shop(tx, tz, 0.8):
+			if not Geo.in_area(tx, tz) or Plants.is_managed("gehoelz", tx, tz) or _on_shop(tx, tz, 0.8) or _on_way(tx, tz):
 				continue
 			var ground := Geo.height(tx, tz)
 			if ground < 0.2:
@@ -883,6 +888,19 @@ const GATE_WAY := Rect2(-0.4, 1.6, 2.8, 2.6)       # Weg davor
 const T1_POS := Vector2(29.5, -5.75)
 const T1_YAW := deg_to_rad(36.6)
 const T1_RECTS: Array[Rect2] = [Rect2(-0.1, -0.35, 7.9, 4.6), Rect2(7.65, -1.6, 1.65, 2.65), Rect2(6.0, -6.3, 2.0, 6.0)]
+## Zugang und Duschen: hier keine Bäume und kein Wiesengras, Modellname (Anfang) -> Grundriss in seinen Achsen (tools/strand/build_zugang.py)
+const WAY_RECTS := {
+	"tor_blau": Rect2(-3.0, -3.4, 10.4, 9.8),             # Tor, Häuschen und Platz davor
+	"foto_tafel": Rect2(-2.0, -0.4, 4.0, 4.0),
+	"holzzaun_feld": Rect2(0.0, -0.3, 1.8, 0.6),
+	"gitterfeld": Rect2(0.0, -0.3, 2.5, 0.6),
+	"bambusfeld": Rect2(0.0, -0.3, 2.0, 0.6),
+	"schriftzug": Rect2(-1.8, -1.2, 3.6, 1.6),
+	"dusche": Rect2(-4.4, -0.4, 8.0, 2.7),
+}
+## Wegseite des Wildzauns: keine Bäume der Automatik, Grasbüschel nur direkt am Zaun (Achsen des Zaunfelds, vorne = Weg)
+const WAY_SIDE := Rect2(-0.5, -0.8, 4.2, 5.8)
+var _way_sides: Array[Transform3D] = []
 var _tents: Array = []                  # [Lage umgekehrt, Grundriss], erst in _ready: braucht die Geländehöhen
 
 
@@ -896,7 +914,19 @@ static func _load_tents() -> Array:
 			if spot[0] == "tor" and it.get("model", "") != "gelaendetor":
 				continue
 			out.append([BeachProps.place(it).affine_inverse(), spot[1]])
+	for it: Dictionary in BeachProps.items("zugang") + BeachProps.items("dusche"):
+		for part: String in WAY_RECTS:
+			if (it["model"] as String).begins_with(part):
+				out.append([BeachProps.place(it).affine_inverse(), WAY_RECTS[part]])
 	return out
+
+
+func _on_way(x: float, z: float, ab := -0.8) -> bool:
+	for t: Transform3D in _way_sides:
+		var q := t * Vector3(x, 0.0, z)
+		if q.z > ab and WAY_SIDE.has_point(Vector2(q.x, q.z)):
+			return true
+	return false
 
 
 func _chunk_add(chunks: Dictionary, x: float, z: float, art: int, t: Transform3D, c: Color) -> void:
@@ -994,7 +1024,7 @@ func _build_grass() -> void:
 				if not Geo.in_area(gx, gz) or Plants.is_managed("boden", gx, gz):
 					continue
 				# auf gemaltem Gras wächst das Wiesengras auch am Strand
-				if (_at_beach(gx, gz) and _painted(Geo.game_to_rel(gx, gz)).g < 0.5) or _on_shop(gx, gz, 0.4):
+				if (_at_beach(gx, gz) and _painted(Geo.game_to_rel(gx, gz)).g < 0.5) or _on_shop(gx, gz, 0.4) or _on_way(gx, gz, 0.1):
 					continue
 				var ground := Geo.height(gx, gz)
 				if ground < 0.25 or ground > 9.0:

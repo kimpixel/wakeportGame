@@ -32,6 +32,8 @@ const KINDS := {
 	"stromkasten": {"range": 130.0},
 	"pipiboxen": {"range": 60.0},      # Lichterkette bewegt der Wind (_build_bar)
 	"tor": {"range": 60.0},            # Geländetor mit Bannern, Sichtzaun, blaue Fässer
+	"zugang": {"range": WAY_RANGE},    # Weg vom blauen Tor zum Strand (build_zugang.py); Planen bewegt der Wind (_build_bar)
+	"dusche": {"range": 40.0},         # Duschen neben dem Shop; Pflanze im Wind (_build_bar)
 	"aussenbar": {},                    # Wimpel, Lichterketten und Pflanzen bewegt der Wind (_build_bar)
 }
 const GAME_MODELS := ["wakeboard", "helm", "weste", "leihweste", "shop_innen"]    # stellt Beach._boards_and_helmets hin (Leihwesten: Modell aus dem glb, pendeln einzeln), shop_innen: ShopInside, nur im Strand-Modus
@@ -68,7 +70,7 @@ static func build(parent: Node3D) -> void:
 			if model == "grillhuette" and flags:
 				_add(near, _build_garlands(parent, meshes[model], xf), xf)
 				continue
-			if model in ["aussenbar", "pipiboxen", "gelaendetor"] and flags:
+			if model in ["aussenbar", "pipiboxen", "gelaendetor", "tor_blau", "werbung_sandbox", "werbung_liquid", "dusche"] and flags:
 				_add(near, _build_bar(parent, meshes[model], xf, model), xf)
 				continue
 			if model == "partyzelt" and flags:
@@ -366,6 +368,7 @@ static func _parts(v: PackedVector3Array, idx: PackedInt32Array) -> Array:
 
 
 const BAR_RANGE := 130.0           # m: bis hier sieht man Ketten und Pflanzen der Außenbar
+const WAY_RANGE := 50.0            # m: Zugang; vom Wasser aus verdecken ihn die Bäume, beim Fahren kostet er so nichts
 
 ## Außenbar (tools/strand/build_aussenbar.py): Materialien "Kette_…" (Schnur und Wimpel, Birnen) schwingen mit garland.gdshader,
 ## "Halme" (Kräuter, Schilfbündel) biegt bar_plant.gdshader. Die zweite UV-Ebene aus Blender sagt, welche Kette und wo auf ihr
@@ -453,7 +456,7 @@ static func _build_bar(parent: Node3D, mesh: Mesh, xf: Transform3D, model: Strin
 		mi.mesh = tool.commit()
 		mi.material_override = m
 		mi.extra_cull_margin = 0.5
-		mi.visibility_range_end = BAR_RANGE
+		mi.visibility_range_end = BAR_RANGE if model in ["aussenbar", "pipiboxen", "gelaendetor"] else WAY_RANGE
 		mi.set_meta(NO_COLLIDE, true)
 		parent.add_child(mi)
 	return rest

@@ -14,6 +14,7 @@ from mathutils.geometry import interpolate_bezier
 
 BODEN, MASKE = "Gelaende_Kern", "Strand_Sandmaske"
 SAND, GRAS, ERDE, LEER = (1, 0, 0), (0, 1, 0), (0, 0, 1), (0, 0, 0)       # Farben in der Maske
+SCHOTTER = (1, 0, 1)                                                      # Sand und Erde zugleich = grauer Schotter
 
 
 SETZT = {"nr": 0, "was": ""}      # welches Setzen-Werkzeug gilt: jedes neue Werkzeug und jede andere Taste beendet das alte
@@ -732,7 +733,7 @@ class STRAND_PT_boden(bpy.types.Panel):
         l.label(text="Boden malen")
         g = l.grid_flow(row_major=True, columns=2, align=True)
         g.scale_y = 1.3
-        for f, text, icon in ((SAND, "Sand", "BRUSH_DATA"), (GRAS, "Gras", "BRUSH_DATA"), (ERDE, "Erde", "BRUSH_DATA"), (LEER, "Radieren", "X")):
+        for f, text, icon in ((SAND, "Sand", "BRUSH_DATA"), (GRAS, "Gras", "BRUSH_DATA"), (ERDE, "Erde", "BRUSH_DATA"), (SCHOTTER, "Schotter", "BRUSH_DATA"), (LEER, "Radieren", "X")):
             k = g.operator("strand.malen", text=text, icon=icon, depress=jetzt == f and bild == MASKE)
             k.wert, k.bild = f, MASKE
         if bpy.data.images.get(SPUREN):
