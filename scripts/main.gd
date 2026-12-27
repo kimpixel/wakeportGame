@@ -30,6 +30,7 @@ extends Node3D
 ##   --plane=S[,nah|weit[,start|landung]] Test: sofort ein Jet, S m vor dem See (negativ) bzw. danach; nah = tief über dem See
 ##   --pike-at=SEK     Test: zu dieser Zeit springt der Hecht knapp vor dem Fahrer (Erfolg "fisch")
 ##   --blitz-at=S[,DIST[,GRAD]]  Test (mit --scenario=gewitter): Blitz schlägt DIST m voraus ein (Standard 20), GRAD zur Seite
+##   --blitz-mast=S[,N]  Test: Blitz in einen Mast (0 T2 Ufer, 1 T2 See, 2 T1 Ufer, 3 T1 See)
 ##   --sup-at=SEK      Test: ein SUP aus der Seemitte kommt herüber, das rote Boot vertreibt ihn
 ##   --drop-at=S[,x,y,z|,boot]  Test: Fahrer zu dieser Zeit in die Luft setzen (Standard: über den Startsteg, Erfolg "steg";
 ##                     boot = über das rote Boot am Liegeplatz, Erfolg "boot")
@@ -178,6 +179,7 @@ var _view_arg := PackedFloat32Array()
 var _lane_arg := NAN
 var _crash_at := -1.0          # Test: Sturz zu dieser Zeit auslösen
 var _pike_at := -1.0           # Test: Hecht springt zu dieser Zeit knapp vor dem Fahrer
+var _blitz_mast := PackedFloat64Array() # Test: Zeit, Mast (Storm.strike_mast)
 var _blitz_at := PackedFloat64Array()   # Test: Zeit, Abstand, Winkel (Storm.strike_ahead)
 var _sup_at := -1.0            # Test: ein SUP aus der Seemitte kommt zu dieser Zeit herüber
 var _drop_at := -1.0           # Test: Fahrer zu dieser Zeit an _drop_pos in die Luft setzen
@@ -402,6 +404,8 @@ func _ready() -> void:
 	storm.sfx = sfx
 	storm.water = water
 	storm.player = rider
+	storm.walk = walk
+	storm.cables = [cable, cable_t1]
 	add_child(storm)
 	var season := func() -> void:
 		ambient.apply_season(weather)
@@ -458,6 +462,7 @@ func _ready() -> void:
 	rider.landed_on_dock.connect(func() -> void:
 		hud.show_trick(tr("Steg-Landung!"))
 		_unlock_achievement("steg"))
+	settings.no_save = not OS.get_cmdline_user_args().is_empty()
 	if not _test_log:
 		settings.load_file(mobile.active)     # Tests laufen immer mit Standardwerten
 		if _lang_web != "-" and settings.values["lang"] != _lang_web:   # Browser: Sprache aus dem localStorage gilt
@@ -741,12 +746,18 @@ func _roll_scenario() -> void:
 		weather.set_scenario(fixed)
 
 
-## Im Spiel neues Szenario würfeln (Z, Touchpad, ☰-Menü): stellt auf Zufällig und zeigt den Namen.
-func _shuffle_scenario() -> void:
-	settings.set_v("scenario", "")
-	weather.set_scenario(Weather.random_scenario(weather.scenario))
+## Im Spiel das nächste Szenario (Z, Share, ☰-Menü): alle der Reihe nach, bleibt wie von Hand gewählt eingestellt; zeigt den Namen.
+func _next_scenario() -> void:
+	var id := Weather.next_scenario(weather.scenario)
+	settings.set_v("scenario", id)
+	weather.set_scenario(id)
 	start_screen.sync_settings()
-	hud.show_trick(tr(weather.scenario_name()))
+	var title := tr(weather.scenario_name())
+	if walk.active:
+		walk.show_title(title)               # am Strand ist das HUD aus
+	else:
+		hud.show_trick(title)
+	print("SZENARIO ", title)
 
 
 ## "Spiel starten": Competition beginnt direkt mit Countdown, die Spielmodi mit ihrer Aufgabe.
@@ -1270,7 +1281,7 @@ func _on_pad_menu(id: String) -> void:
 		"rope_rip":
 			_toggle_rope_rip()
 		"shuffle":
-			_shuffle_scenario()
+			_next_scenario()
 
 
 ## Finger weg: nicht mehr schwimmen.
@@ -1340,7 +1351,11 @@ func _physics_process(delta: float) -> void:
 	if _crash_at > 0.0 and _elapsed >= _crash_at:
 		_crash_at = -1.0
 		rider.crash("Teststurz")
-	if not _blitz_at.is_empty():
+	if not _blitz_at.is_empty() or not _blitz_mast.is_empty():
+		storm.auto = false
+	if not _blitz_mast.is_empty() and _elapsed >= _blitz_mast[0]:
+		storm.strike_mast(int(_blitz_mast[1]) if _blitz_mast.size() > 1 else 0)
+		_blitz_mast = PackedFloat64Array()
 		storm.auto = false
 	if not _blitz_at.is_empty() and _elapsed >= _blitz_at[0]:
 		storm.strike_ahead(_blitz_at[1] if _blitz_at.size() > 1 else 20.0, deg_to_rad(_blitz_at[2]) if _blitz_at.size() > 2 else 0.0)
@@ -1735,7 +1750,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if walk.active and _beach_input(event):
 		return
 	if event.is_action_pressed("shuffle") and not start_screen.visible:
-		_shuffle_scenario()
+		_next_scenario()
 	elif event.is_action_pressed("settings"):
 		if pause_menu.can_pause.call():          # O / Options: Einstellungen direkt über dem pausierten Spiel
 			pause_menu.set_paused(true)
@@ -1864,7 +1879,7 @@ func _setup_input() -> void:
 	_bind("hitbox", [KEY_F3], [], [])  # Debug: Fangzonen der Slider zeigen
 	_bind("rope_rip", [KEY_G], [], [])  # Seil-Abreißen an/aus
 	_bind("start", [KEY_SPACE], [JOY_BUTTON_A], [])
-	_bind("reset", [KEY_R], [JOY_BUTTON_TOUCHPAD], [])   # Touchpad im Spiel = Neustart (Share würfelt das Szenario)
+	_bind("reset", [KEY_R], [JOY_BUTTON_TOUCHPAD], [])   # Touchpad im Spiel = Neustart (Share = nächstes Szenario)
 	_bind("speed_up", [KEY_PAGEUP], [], [], [KEY_PLUS, KEY_KP_ADD])        # Anlagen-Tempo nur Tastatur
 	_bind("speed_down", [KEY_PAGEDOWN], [], [], [KEY_MINUS, KEY_KP_SUBTRACT])
 	_bind("jump_analog", [], [], [[JOY_AXIS_TRIGGER_RIGHT, 1.0]])   # R2: Sprung analog aufladen
@@ -1877,7 +1892,7 @@ func _setup_input() -> void:
 	# Menüs (MenuNav): Enter / PS / Touchpad = Start, O / Options = Einstellungen, Esc / PS = Pause
 	_bind("menu_start", [KEY_ENTER, KEY_KP_ENTER], [JOY_BUTTON_GUIDE, JOY_BUTTON_TOUCHPAD], [])
 	_bind("settings", [KEY_O], [JOY_BUTTON_START], [])
-	_bind("shuffle", [], [JOY_BUTTON_BACK], [], [KEY_Z])   # Szenario würfeln (Z wie Zufall, Share): Startseite und im Spiel
+	_bind("shuffle", [], [JOY_BUTTON_BACK], [], [KEY_Z])   # nächstes Szenario (Z, Share): Startseite und im Spiel
 	_bind("pause", [KEY_ESCAPE], [JOY_BUTTON_GUIDE], [])
 	# Godot-Menüaktionen: Leertaste / Kreuz drückt den Knopf mit Fokus (Enter startet, s. menu_start),
 	# Esc / Kreis zurück, Steuerkreuz und linker Stick bewegen den Fokus
@@ -2181,6 +2196,8 @@ func _parse_args() -> void:
 				_drop_pos = Vector3(v[1], v[2], v[3])
 		elif arg.begins_with("--blitz-at="):
 			_blitz_at = arg.substr(11).split_floats(",")
+		elif arg.begins_with("--blitz-mast="):
+			_blitz_mast = arg.substr(13).split_floats(",")
 		elif arg.begins_with("--pike-at="):
 			_pike_at = arg.substr(10).to_float()
 		elif arg.begins_with("--erfolg="):

@@ -93,6 +93,13 @@ func track_material() -> ShaderMaterial:
 	return m
 
 
+## Boden-Material für einen Blitzkrater (Strand-Modus, terrain_krater.gdshader).
+func crater_material() -> ShaderMaterial:
+	var m: ShaderMaterial = _material.duplicate()
+	m.shader = load("res://shaders/terrain_krater.gdshader")
+	return m
+
+
 ## Wald, Gras und Uferpflanzen (Automatik + von Hand gemalt, siehe Plants).
 func _build_vegetation() -> void:
 	Plants.ensure_loaded()

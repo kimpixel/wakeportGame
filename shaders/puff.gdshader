@@ -6,6 +6,7 @@ render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabl
 uniform vec4 albedo : source_color = vec4(1.0);
 uniform sampler2D tex : source_color, filter_linear_mipmap;
 uniform float soft = 1.0;          // m über dem Wasser bis zur vollen Deckkraft
+uniform float base = 0.0;          // Höhe von Wasser bzw. Boden (Strand)
 uniform vec3 along = vec3(0.0);    // ungleich 0: Fahne liegt in dieser Richtung (Wind) statt zur Kamera gedreht
 
 varying float v_y;
@@ -40,5 +41,5 @@ void vertex() {
 void fragment() {
 	vec4 c = texture(tex, UV);
 	ALBEDO = albedo.rgb * COLOR.rgb * c.rgb;
-	ALPHA = albedo.a * COLOR.a * c.a * v_edge * smoothstep(0.0, soft, v_y);
+	ALPHA = albedo.a * COLOR.a * c.a * v_edge * smoothstep(0.0, soft, v_y - base);
 }

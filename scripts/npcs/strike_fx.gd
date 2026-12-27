@@ -267,13 +267,13 @@ func _build(at: Vector3, near: float) -> void:
 
 
 ## Gezackter Weg durch wiederholtes Verschieben der Mitte; nahe am Einschlag (dort schaut man hin) feiner.
-func _path(a: Vector3, b: Vector3, rough: float) -> PackedVector3Array:
+static func _path(a: Vector3, b: Vector3, rough: float) -> PackedVector3Array:
 	var out := PackedVector3Array([a])
 	_divide(out, a, b, rough, b.y, 0)
 	return out
 
 
-func _divide(out: PackedVector3Array, a: Vector3, b: Vector3, rough: float, y0: float, depth: int) -> void:
+static func _divide(out: PackedVector3Array, a: Vector3, b: Vector3, rough: float, y0: float, depth: int) -> void:
 	var l := a.distance_to(b)
 	if depth >= 9 or l < maxf(0.8, (minf(a.y, b.y) - y0) * 0.035):
 		out.append(b)
@@ -287,7 +287,7 @@ func _divide(out: PackedVector3Array, a: Vector3, b: Vector3, rough: float, y0: 
 
 
 ## Band entlang des Wegs (Breite in m oben/unten); die Drehung zur Kamera macht der Shader.
-func _ribbon(st: SurfaceTool, p: PackedVector3Array, w0: float, w1: float, bright: float) -> void:
+static func _ribbon(st: SurfaceTool, p: PackedVector3Array, w0: float, w1: float, bright: float) -> void:
 	var n := p.size()
 	if n < 2:
 		return
@@ -307,7 +307,7 @@ func _ribbon(st: SurfaceTool, p: PackedVector3Array, w0: float, w1: float, brigh
 
 # --- Bausteine ----------------------------------------------------------------------------------
 
-func _bolt_mat(halo: float) -> ShaderMaterial:
+static func _bolt_mat(halo: float) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/bolt.gdshader")
 	m.set_shader_parameter("halo", halo)
@@ -315,7 +315,7 @@ func _bolt_mat(halo: float) -> ShaderMaterial:
 	return m
 
 
-func _flare_mat(core: float) -> ShaderMaterial:
+static func _flare_mat(core: float) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/flare.gdshader")
 	m.set_shader_parameter("core", core)
@@ -348,7 +348,7 @@ static func puff_mat(priority: int, soft: float) -> ShaderMaterial:
 	return m
 
 
-func _sprite_mat(priority: int) -> StandardMaterial3D:
+static func _sprite_mat(priority: int) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -386,7 +386,7 @@ func _emitter(amount: int, life: float, m: Material, size: Vector2) -> CPUPartic
 	return p
 
 
-func _curve(from: float, to: float) -> Curve:
+static func _curve(from: float, to: float) -> Curve:
 	var c := Curve.new()
 	c.max_value = 4.0
 	c.add_point(Vector2(0.0, from))
@@ -395,7 +395,7 @@ func _curve(from: float, to: float) -> Curve:
 
 
 ## Deckkraft über das Leben: Anfang, Mitte, dann weich weg.
-func _ramp(a: float, mid: float) -> Gradient:
+static func _ramp(a: float, mid: float) -> Gradient:
 	var g := Gradient.new()
 	g.set_color(0, Color(1, 1, 1, a))
 	g.set_color(1, Color(1, 1, 1, 0.0))

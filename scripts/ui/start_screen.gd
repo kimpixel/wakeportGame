@@ -102,7 +102,7 @@ var _detail_title: Label
 var _detail_text: Label
 var _preview: FeaturePreview
 var _syncers: Array[Callable] = []
-var _shuffle_btn: Button         # Szenario würfeln (auch Z / Share, Aktion "shuffle")
+var _shuffle_btn: Button         # nächstes Szenario (auch Z / Share, Aktion "shuffle")
 var _tab_buttons: Array[Button] = []
 var _lang_row: Control
 var _font: Font
@@ -220,7 +220,7 @@ func build(terminals: Array, terminal_names: Array, setup_names: Array) -> void:
 	# Szenario (Datum, Uhrzeit, Wetter): Standard Zufällig = nach jedem Spiel ein neues
 	if weather and settings:
 		left.add_child(_small(tr("SZENARIO")))
-		var scenes := Weather.scenario_list()
+		var scenes := Weather.SCENARIOS
 		var ss := _select(18)
 		ss.add_item(tr("Zufällig"))
 		for sc: Dictionary in scenes:
@@ -233,15 +233,16 @@ func build(terminals: Array, terminal_names: Array, setup_names: Array) -> void:
 				settings.set_v("scenario", scenes[i - 1]["id"])
 				weather.set_scenario(scenes[i - 1]["id"]))
 		ss.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		# Shuffle: sofort ein anderes Szenario würfeln (stellt auf Zufällig)
+		# Weiter: alle Szenarien der Reihe nach (wie in der Liste gewählt)
 		var shuffle := _button("", 18)
-		shuffle.tooltip_text = tr("Neues Szenario würfeln  (Z, Gamepad: Share)")
+		shuffle.tooltip_text = tr("Nächstes Szenario  (Z, Gamepad: Share)")
 		shuffle.custom_minimum_size = Vector2(56, 0)
-		shuffle.draw.connect(func() -> void: _draw_shuffle(shuffle))
+		shuffle.draw.connect(func() -> void: _draw_next(shuffle))
 		shuffle.pressed.connect(func() -> void:
-			settings.set_v("scenario", "")
-			ss.select(0)
-			weather.set_scenario(Weather.random_scenario(weather.scenario)))
+			var id := Weather.next_scenario(weather.scenario)
+			settings.set_v("scenario", id)
+			ss.select(Weather.SCENARIOS.find_custom(func(sc: Dictionary) -> bool: return sc["id"] == id) + 1)
+			weather.set_scenario(id))
 		_shuffle_btn = shuffle
 		var srow := HBoxContainer.new()
 		srow.add_theme_constant_override("separation", 8)
@@ -447,26 +448,12 @@ func _make_theme() -> Theme:
 	return th
 
 
-## Shuffle-Symbol: zwei gekreuzte Pfeile nach rechts (gezeichnet, Emoji fehlen im Browser-Font).
-func _draw_shuffle(b: Button) -> void:
+## Weiter-Symbol: Dreieck und Strich (gezeichnet, Symbole fehlen in der Web-Schrift).
+func _draw_next(b: Button) -> void:
 	var c := b.size * 0.5
-	var w := minf(b.size.x, b.size.y) * 0.22
-	var col := Color.WHITE
-	var lw := maxf(2.0, w * 0.18)
-	var a0 := c + Vector2(-w * 1.3, -w * 0.7)
-	var a1 := c + Vector2(w * 1.1, w * 0.7)
-	var b0 := c + Vector2(-w * 1.3, w * 0.7)
-	var b1 := c + Vector2(w * 1.1, -w * 0.7)
-	b.draw_line(a0, a0 + Vector2(w * 0.5, 0.0), col, lw, true)
-	b.draw_line(a0 + Vector2(w * 0.5, 0.0), a1 - Vector2(w * 0.5, 0.0), col, lw, true)
-	b.draw_line(a1 - Vector2(w * 0.5, 0.0), a1, col, lw, true)
-	b.draw_line(b0, b0 + Vector2(w * 0.5, 0.0), col, lw, true)
-	b.draw_line(b0 + Vector2(w * 0.5, 0.0), b1 - Vector2(w * 0.5, 0.0), col, lw, true)
-	b.draw_line(b1 - Vector2(w * 0.5, 0.0), b1, col, lw, true)
-	for tip: Vector2 in [a1, b1]:
-		var h := w * 0.45
-		b.draw_colored_polygon(PackedVector2Array([tip + Vector2(h * 0.6, 0.0), tip + Vector2(-h * 0.5, -h * 0.7),
-			tip + Vector2(-h * 0.5, h * 0.7)]), col)
+	var w := minf(b.size.x, b.size.y) * 0.24
+	b.draw_colored_polygon(PackedVector2Array([c + Vector2(-w * 0.9, -w), c + Vector2(w * 0.6, 0.0), c + Vector2(-w * 0.9, w)]), Color.WHITE)
+	b.draw_line(c + Vector2(w * 0.85, -w), c + Vector2(w * 0.85, w), Color.WHITE, maxf(2.0, w * 0.3), true)
 
 
 func _box(c: Color, r: int, margin := 10) -> StyleBoxFlat:
@@ -1830,7 +1817,7 @@ func _input(event: InputEvent) -> void:
 			_close_popups()
 		start_pressed.emit()
 	elif event.is_action_pressed("shuffle") and _shuffle_btn and not _popup_open():
-		_shuffle_btn.pressed.emit()          # Z / Share: neues Szenario würfeln
+		_shuffle_btn.pressed.emit()          # Z / Share: nächstes Szenario
 	else:
 		return
 	get_viewport().set_input_as_handled()

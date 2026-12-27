@@ -271,7 +271,7 @@ func _collect() -> void:
 			for s: Dictionary in (c as BeachPeople)._all:
 				var service: AvaService = s["service"]
 				_all.append({"node": s["fig"], "rig": s["rig"], "fix": false, "name": s["d"]["id"], "pause": s["d"].get("bump", PAUSE),
-					"side": func() -> String: return service.freie_hand() if service else "r"})
+					"side": func() -> String: return service.freie_hand() if service else ("" if s.has("flee") and not s["safe"] else "r")})      # auf der Flucht vor dem Gewitter nicht
 				if service:
 					_all[-1]["tablett"] = service._ist_tablett
 		elif c is BeachGuests:

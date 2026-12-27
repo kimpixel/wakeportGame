@@ -24,11 +24,9 @@ const PRESETS := [
 # i18n-end
 
 ## Szenarien: day = Tag im Jahr (2026), hour = deutsche Uhrzeit, preset = Wetter-id; Extras überschreiben
-## das Wetter (cloud, rain, haze, mist = Bodennebel, rainbow, trails = Kondensstreifen, hot = Hitzetag: viele Badegäste).
+## das Wetter (cloud, rain, haze, mist = Bodennebel, rainbow, trails = Kondensstreifen, wet = Boden am Strand noch nass, hot = Hitzetag: viele Badegäste).
 ## wind = mittlerer Wind in m/s (nur Optik: Fahnen, Kleidung, Pflanzen; nie Wellen oder Fahrphysik).
-## only = "MM-TT": nur an diesem echten Kalendertag im Würfel (dann immer), sonst nicht in der Liste.
-## pick = false: nicht gewürfelt (Nacht und Blaue Stunde sind zu dunkel, vor allem im Web/am Handy – schwerer, unfair
-## für die Rangliste), nur gezielt wählbar.
+## only = "MM-TT": an diesem echten Kalendertag nimmt „Zufällig“ immer dieses (sonst ist es eins wie alle anderen).
 # i18n-begin name
 const SCENARIOS := [
 	{"id": "afterhour", "name": "After Hour Raley Session", "day": 230, "hour": 19.75, "preset": "sonnig"},
@@ -37,15 +35,15 @@ const SCENARIOS := [
 	{"id": "hochsommer", "name": "Hochsommer. Was für eine Hitze", "day": 187, "hour": 12.0, "preset": "sonnig",
 		"haze": 0.25, "hot": 1.0, "wind": 0.3},
 	{"id": "regen", "name": "Schöne Regen-Session", "day": 196, "hour": 16.5, "preset": "regen"},
-	{"id": "nacht", "name": "Night Session", "day": 222, "hour": 22.75, "preset": "sonnig", "wind": 1.2, "pick": false},
+	{"id": "nacht", "name": "Night Session", "day": 222, "hour": 22.75, "preset": "sonnig", "wind": 1.2},
 	{"id": "baumschatten", "name": "Sonne hinter den Bäumen", "day": 265, "hour": 18.9, "preset": "sonnig"},
 	{"id": "regenbogen", "name": "Nach dem Schauer", "day": 200, "hour": 19.25, "preset": "schauer",
-		"rain": 0.15, "rainbow": 1.0},
-	{"id": "blauestunde", "name": "Blaue Stunde", "day": 172, "hour": 21.9, "preset": "sonnig", "pick": false},
+		"rain": 0.0, "wet": 0.15, "rainbow": 1.0, "wind": 0.6},
+	{"id": "blauestunde", "name": "Blaue Stunde", "day": 172, "hour": 21.9, "preset": "sonnig"},
 	{"id": "oktober", "name": "Goldener Oktober", "day": 285, "hour": 16.25, "preset": "heiter", "haze": 0.15, "wind": 5.5},
 	{"id": "kondens", "name": "Chemtrails, oder Kondensstreifen? ;-)", "day": 160, "hour": 15.0, "preset": "sonnig",
 		"trails": 1.0},
-	{"id": "gewitter", "name": "Gewitter – YOLO", "day": 205, "hour": 18.25, "preset": "gewitter", "pick": false},
+	{"id": "gewitter", "name": "Gewitter – YOLO", "day": 205, "hour": 18.25, "preset": "gewitter"},
 	{"id": "nikolaus", "name": "Nikolaus-Session", "day": 340, "hour": 15.0, "preset": "schnee", "only": "12-06"},
 ]
 # i18n-end
@@ -108,6 +106,7 @@ var warm := 1.0                   # 0 Mitte Januar … 1 Mitte Juli
 var heat := 0.0                   # heißer Badetag (Sommer, Sonne, Nachmittag; Szenario hot): viele SUPs, Badegäste
 var daylight := 1.0               # 0 Nacht … 1 Tag
 var rain_now := 0.0
+var wet_now := 0.0                  # nasser Boden am Strand: Regen oder Schauer gerade vorbei
 var snow_now := 0.0
 var storm := 0.0                  # Gewitter (Blitze: Storm)
 var autumn := 0.0                 # Herbstfärbung der Laubbäume
@@ -134,8 +133,11 @@ var _spindrift_mat: ShaderMaterial
 var volumetric := true            # Grafikqualität: volumetrischer Dunst im Gewitter (nur Desktop-Renderer)
 var _snow: CPUParticles3D
 var _fluff: CPUParticles3D        # Pappelflug im Mai (weiße Samenflocken)
-var _drop_mat: StandardMaterial3D
-var _flake_mat: StandardMaterial3D
+var _drop_mat: ShaderMaterial
+var _flake_mat: ShaderMaterial
+var roof_ready := false            # Dachkarte des Strands fertig (BeachRoof), gilt danach auch beim Fahren
+var roof_tex: Texture2D
+var roof_rect := Rect2()
 var _mist: MeshInstance3D
 var _mist_mat: ShaderMaterial
 var _sky_energy := 1.0
@@ -214,10 +216,9 @@ func _ready() -> void:
 	_rain.gravity = Vector3.ZERO
 	var drop := BoxMesh.new()
 	drop.size = Vector3(0.012, 0.45, 0.012)
-	_drop_mat = StandardMaterial3D.new()
-	_drop_mat.albedo_color = Color(0.75, 0.8, 0.88, 0.45)
-	_drop_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_drop_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_drop_mat = ShaderMaterial.new()
+	_drop_mat.shader = load("res://shaders/precip.gdshader")
+	_drop_mat.set_shader_parameter("tint", Color(0.75, 0.8, 0.88, 0.45))
 	drop.material = _drop_mat
 	_rain.mesh = drop
 	_rain.local_coords = false
@@ -244,11 +245,10 @@ func _ready() -> void:
 	_snow.scale_amount_max = 1.4
 	var flake := QuadMesh.new()
 	flake.size = Vector2(0.045, 0.045)
-	_flake_mat = StandardMaterial3D.new()
-	_flake_mat.albedo_color = Color(0.95, 0.96, 1.0, 0.9)
-	_flake_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_flake_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_flake_mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	_flake_mat = ShaderMaterial.new()
+	_flake_mat.shader = _drop_mat.shader
+	_flake_mat.set_shader_parameter("flake", true)
+	_flake_mat.set_shader_parameter("tint", Color(0.95, 0.96, 1.0, 0.9))
 	flake.material = _flake_mat
 	_snow.mesh = flake
 	_snow.local_coords = false
@@ -308,13 +308,6 @@ func find_preset(id: String) -> int:
 
 # ---------------------------------------------------------------- Szenarien
 
-## Szenarien, die in der Liste stehen und gewürfelt werden (ohne die an einen Kalendertag gebundenen,
-## außer heute ist dieser Tag).
-static func scenario_list() -> Array:
-	var today := Time.get_datetime_string_from_system().substr(5, 5)    # "MM-TT"
-	return SCENARIOS.filter(func(s: Dictionary) -> bool: return not s.has("only") or s["only"] == today)
-
-
 static func find_scenario(id: String) -> Dictionary:
 	for s: Dictionary in SCENARIOS:
 		if s["id"] == id:
@@ -322,14 +315,22 @@ static func find_scenario(id: String) -> Dictionary:
 	return {}
 
 
-## Zufälliges Szenario (nicht wieder avoid); an seinem Kalendertag gewinnt das gebundene (Nikolaus) immer.
+## Zufälliges Szenario aus allen (nicht wieder avoid); an seinem Kalendertag gewinnt das gebundene (Nikolaus) immer.
 static func random_scenario(avoid := "") -> String:
-	var list := scenario_list()
-	for s: Dictionary in list:
-		if s.has("only"):
+	var today := Time.get_datetime_string_from_system().substr(5, 5)    # "MM-TT"
+	for s: Dictionary in SCENARIOS:
+		if s.get("only", "") == today:
 			return s["id"]
-	list = list.filter(func(s: Dictionary) -> bool: return s.get("pick", true) and s["id"] != avoid)
+	var list := SCENARIOS.filter(func(s: Dictionary) -> bool: return s["id"] != avoid)
 	return list[randi() % list.size()]["id"]
+
+
+## Das nächste in der Reihenfolge von SCENARIOS, nach dem letzten wieder das erste (Taste Z). Wetter von Hand: beginnt vorne.
+static func next_scenario(id: String) -> String:
+	for i in SCENARIOS.size():
+		if SCENARIOS[i]["id"] == id:
+			return SCENARIOS[(i + 1) % SCENARIOS.size()]["id"]
+	return SCENARIOS[0]["id"]
 
 
 func scenario_name() -> String:
@@ -346,7 +347,7 @@ func set_scenario(id: String) -> void:
 	hour = s["hour"]
 	preset = find_preset(s["preset"])
 	_extra = {}
-	for k: String in ["cloud", "rain", "haze", "mist", "rainbow", "trails", "hot"]:
+	for k: String in ["cloud", "rain", "haze", "mist", "rainbow", "trails", "hot", "wind", "wet"]:
 		if s.has(k):
 			_extra[k] = s[k]
 	apply()
@@ -550,6 +551,7 @@ func apply() -> void:
 	daylight = dayf
 	_storm_fog()
 	rain_now = rain
+	wet_now = maxf(rain, _val(p, "wet"))
 	snow_now = snow
 	warm = 0.5 - 0.5 * cos(TAU * (day - 20) / 365.0)
 	var afternoon := smoothstep(10.0, 13.0, hour) * (1.0 - smoothstep(19.0, 21.0, hour))
@@ -568,9 +570,9 @@ func apply() -> void:
 
 	# unbeleuchtete Materialien mit dem Licht abdunkeln
 	lum = clampf(lerpf(0.13, 1.0, dayf) * (1.0 - 0.25 * cloud) * (1.0 - 0.25 * storm), 0.0, 1.0)
-	_drop_mat.albedo_color = Color(0.75 * lum, 0.8 * lum, 0.88 * lum, 0.45)
+	_drop_mat.set_shader_parameter("tint", Color(0.75 * lum, 0.8 * lum, 0.88 * lum, 0.45))
 	_light_sheets(0.0)
-	_flake_mat.albedo_color = Color(0.95 * lum, 0.96 * lum, lum, 0.9)
+	_flake_mat.set_shader_parameter("tint", Color(0.95 * lum, 0.96 * lum, lum, 0.9))
 	SpraySheet.set_light(lum)
 	reflect = lerpf(0.12, 1.0, dusk) * (1.0 - 0.3 * cloud)
 	if is_inside_tree():
@@ -579,6 +581,23 @@ func apply() -> void:
 				(pr as ReflectionProbe).intensity = FeaturePart.REFLECT * reflect
 	Spray.set_light(lum)
 	changed.emit()
+
+
+## Dachkarte des Strands: Regen und Schnee nur noch, wo kein Dach ist.
+func set_roof(tex: Texture2D, rect: Rect2) -> void:
+	roof_tex = tex
+	roof_rect = rect
+	var mats: Array[ShaderMaterial] = [_drop_mat, _flake_mat]
+	for s in _sheets:
+		mats.append(s.material_override)
+	for m in mats:
+		roof_params(m)
+
+
+func roof_params(m: ShaderMaterial) -> void:
+	m.set_shader_parameter("dach", roof_tex)
+	m.set_shader_parameter("dach_rect", Vector4(roof_rect.position.x, roof_rect.position.y, roof_rect.size.x, roof_rect.size.y))
+	m.set_shader_parameter("dach_an", roof_tex != null)
 
 
 ## Zwei Regenvorhänge um die Kamera (Zylinder, rain_sheet.gdshader), nur im Gewitter sichtbar.
@@ -631,9 +650,7 @@ func _storm_rain() -> void:
 	_rain.particle_flag_align_y = on
 	(_rain.mesh as BoxMesh).size = Vector3(0.007, 0.38, 0.007) if on and not _compat else Vector3(0.012, 0.45, 0.012)
 	# ganz nahe Tropfen ausblenden, sonst stehen sie als dicke Balken im Bild
-	_drop_mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA if on else BaseMaterial3D.DISTANCE_FADE_DISABLED
-	_drop_mat.distance_fade_min_distance = 1.0
-	_drop_mat.distance_fade_max_distance = 4.0
+	_drop_mat.set_shader_parameter("near_fade", 4.0 if on else 0.0)
 
 
 ## Sturmwehen: lange weiche Fahnen knapp über dem Wasser, ziehen mit dem Wind.

@@ -11,6 +11,7 @@ extends Node3D
 ## oder --strand-weg=x,z;x,z;… (Spielkoordinaten ablaufen, Ausgabe WEG), dazu --hold=pitch_front@1-3; Ausgabe STRAND.
 
 const LAYER := 1 << 12
+const ROOF := 1 << 13                # nur fürs Wetter (Tuch des Sonnenschirms: hält Regen ab, man stößt nicht daran)
 const MODEL := "res://assets/characters/rider.glb"
 const WALK := 1.7                    # m/s
 const RUN := 4.2
@@ -50,6 +51,8 @@ var _cam: Camera3D
 var _ui: CanvasLayer
 var _hint: Label
 var _hint_t := 0.0
+var _title: Label                    # Name des Szenarios nach dem Wechsel (wie Hud.show_trick)
+var _title_t := 0.0
 var test_path: Array[Vector2] = []   # nur Test (--strand-weg): Spiel-x/z, erster Punkt = Start, dann der Reihe nach hinlaufen
 var _test_t := 0.0
 var test_yaw := NAN                  # nur Test (--strand=u,w,GRAD)
@@ -83,6 +86,11 @@ var _land_t := 9.0                   # s seit der Landung
 var _land_k := 0.0                   # Wucht der Landung 0..1
 var _eye_y := NAN                    # Höhe des Kamera-Blickpunkts, weich
 var _bump: FistBump
+var people: BeachPeople
+var fx: BeachWeather                 # Laub im Wind, Blitzkrater
+var _ground := {}                    # Gelände-Kacheln der Kollision: Vector2i -> CollisionShape3D
+var _shove := Vector3.ZERO           # Druckwelle eines nahen Blitzes (m/s, klingt ab)
+var _scare := 0.0                    # erschrockener Hüpfer: Tempo nach oben beim nächsten Schritt
 var _log := 0.0
 
 
@@ -124,6 +132,10 @@ func enter(at := START) -> void:
 		var p: Vector2 = test_path.pop_front()
 		_body.position = Vector3(p.x, _floor_at(p.x, p.y) + 0.05, p.y)
 	_cam.current = true
+	fx = BeachWeather.new()
+	add_child(fx)
+	var q: int = game.settings.get_v("quality")
+	fx.setup(self, clampi(mini(q, 1) if game.mobile.active else q, 0, 2))
 	_set_near_light(true)
 
 
@@ -138,6 +150,11 @@ func leave() -> void:
 	_rig = null
 	_cam = null
 	_bump = null
+	fx = null
+	people = null
+	_ground.clear()
+	_shove = Vector3.ZERO
+	_scare = 0.0
 	_prints = null
 	_track_mat = null
 
@@ -192,6 +209,17 @@ func _build_collision() -> void:
 		col.shape = shape
 		solid.add_child(col)
 		col.global_transform = mi.global_transform
+	var cloth := StaticBody3D.new()
+	cloth.collision_layer = ROOF
+	cloth.collision_mask = 0
+	add_child(cloth)
+	for mi: MeshInstance3D in (game.beach as Beach).find_children("Strand_sonnenschirm_tuch*", "MeshInstance3D", true, false):
+		var tc := CollisionShape3D.new()
+		var tuch := mi.mesh.create_trimesh_shape()
+		tuch.backface_collision = true
+		tc.shape = tuch
+		cloth.add_child(tc)
+		tc.global_transform = mi.global_transform
 	for foot in BeachProps.trunks:        # Palmen: nur der Stamm
 		var cyl := CylinderShape3D.new()
 		cyl.radius = BeachProps.TRUNK_R
@@ -200,27 +228,61 @@ func _build_collision() -> void:
 		tc.shape = cyl
 		tc.position = foot + Vector3(0.0, 1.2, 0.0)
 		solid.add_child(tc)
-	# Gelände rundherum (gleiche Höhen wie die Grafik), Raster 0,5 m wie am geformten Ufer
+	# Gelände rundherum (gleiche Höhen wie die Grafik) in Kacheln, damit ein Blitzkrater nur seine eigene neu baut
+	for iz in range(floori((AREA.position.y - 3.0) / TILE), ceili((AREA.end.y + 3.0) / TILE)):
+		for ix in range(floori((AREA.position.x - 3.0) / TILE), ceili((AREA.end.x + 3.0) / TILE)):
+			var body := StaticBody3D.new()
+			body.collision_layer = LAYER
+			body.collision_mask = 0
+			var gc := CollisionShape3D.new()
+			gc.shape = _tile_shape(ix, iz, 0.5)          # Raster 0,5 m wie am geformten Ufer
+			body.add_child(gc)
+			add_child(body)
+			_ground[Vector2i(ix, iz)] = gc
+
+
+const TILE := 8.0                    # m
+
+
+func _tile_shape(ix: int, iz: int, step: float) -> ConcavePolygonShape3D:
+	var n := int(TILE / step)
 	var verts := PackedVector3Array()
-	var row := int(AREA.size.x) * 2 + 13
-	var rows := int(AREA.size.y) * 2 + 13
-	for iz in rows:
-		for ix in row:
-			var x := AREA.position.x + ix * 0.5 - 3.0
-			var z := AREA.position.y + iz * 0.5 - 3.0
-			verts.append(Vector3(x, Geo.height(x, z), z))
+	for j in n + 1:
+		for i in n + 1:
+			var x := ix * TILE + i * step
+			var z := iz * TILE + j * step
+			verts.append(Vector3(x, Geo.height(x, z) + (fx.offset(x, z) if fx else 0.0), z))
 	var faces := PackedVector3Array()
-	for iz in rows - 1:
-		for ix in row - 1:
-			var i := iz * row + ix
-			for k: int in [i, i + 1, i + row, i + 1, i + row + 1, i + row]:
+	for j in n:
+		for i in n:
+			var a := j * (n + 1) + i
+			for k: int in [a, a + 1, a + n + 1, a + 1, a + n + 2, a + n + 1]:
 				faces.append(verts[k])
-	var ground := ConcavePolygonShape3D.new()
-	ground.set_faces(faces)
-	ground.backface_collision = true
-	var gc := CollisionShape3D.new()
-	gc.shape = ground
-	solid.add_child(gc)
+	var shape := ConcavePolygonShape3D.new()
+	shape.set_faces(faces)
+	shape.backface_collision = true
+	return shape
+
+
+## Boden um eine Stelle neu (Krater entstanden oder zugespült), feiner als sonst.
+func retile(at: Vector3, r: float) -> void:
+	for iz in range(floori((at.z - r) / TILE), floori((at.z + r) / TILE) + 1):
+		for ix in range(floori((at.x - r) / TILE), floori((at.x + r) / TILE) + 1):
+			var gc: CollisionShape3D = _ground.get(Vector2i(ix, iz))
+			if gc:
+				gc.shape = _tile_shape(ix, iz, 0.25)
+
+
+## Blitz ganz in der Nähe: Druckwelle schiebt einen weg, man hüpft erschrocken, Handy und Gamepad vibrieren.
+func shock(at: Vector3) -> void:
+	var away := _body.position - at
+	away.y = 0.0
+	var k := 1.0 - smoothstep(4.0, 13.0, away.length())
+	if k <= 0.0:
+		return
+	_shove = away.normalized() * 3.2 * k
+	_scare = 1.0 + 1.2 * k
+	tap(0.5, lerpf(-22.0, -8.0, k), int(60 + 180 * k), k)
 
 
 ## Bindungen der Leihbretter: viele Dreiecke, für die Kollision unwichtig (das Brett selbst bleibt).
@@ -409,7 +471,7 @@ func _build_figure() -> void:
 func _build_people() -> void:
 	if PEOPLE_ON < 0.5 or _rig == null:
 		return
-	var people := BeachPeople.new()
+	people = BeachPeople.new()
 	add_child(people)
 	people.setup(self, _rig.rest_global("pelvis").origin.y)
 	var guests := BeachGuests.new()
@@ -453,7 +515,27 @@ func _build_hint() -> void:
 		_hint.grow_vertical = Control.GROW_DIRECTION_END
 		_hint.offset_top = 24.0
 		_hint.offset_left = 130.0
+	_title = Label.new()
+	_title.anchor_right = 1.0
+	_title.anchor_top = 0.2
+	_title.anchor_bottom = 0.2
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_title.add_theme_font_size_override("font_size", 42)
+	_title.add_theme_constant_override("outline_size", 8)
+	_title.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	_title.add_theme_color_override("font_color", Color(1.0, 0.85, 0.2))
+	_title.visible = false
+	_ui.add_child(_title)
 	show_help()
+
+
+## Kurze Meldung oben in der Mitte (Szenario-Name), das HUD ist am Strand aus.
+func show_title(text: String) -> void:
+	_title.text = text
+	_title.visible = true
+	_title_t = 2.0
 
 
 func show_help() -> void:
@@ -485,7 +567,7 @@ func _floor_at(x: float, z: float) -> float:
 		var p := Vector2(d.dot(Vector2(-sin(Terrain.SHOP_YAW), cos(Terrain.SHOP_YAW))), d.dot(Vector2(cos(Terrain.SHOP_YAW), sin(Terrain.SHOP_YAW))))
 		if r.has_point(p):
 			y = maxf(y, DECK_Y)
-	return y
+	return y + (fx.offset(x, z) if fx else 0.0)
 
 
 func _physics_process(delta: float) -> void:
@@ -498,7 +580,8 @@ func _physics_process(delta: float) -> void:
 	if not test_path.is_empty():
 		dir = _test_dir(delta)
 	var run := Input.is_action_pressed("release") or Input.is_physical_key_pressed(KEY_SHIFT)
-	var want := _bounded(dir * (RUN if run else WALK), delta)
+	var want := _bounded(dir * (RUN if run else WALK) + _shove, delta)
+	_shove *= exp(-5.0 * delta)
 	var v := _body.velocity
 	var ground := _body.is_on_floor()
 	var h := Vector3(v.x, 0.0, v.z).lerp(want, 1.0 - exp(-(ACCEL if ground else AIR_ACCEL) * delta))
@@ -513,6 +596,13 @@ func _physics_process(delta: float) -> void:
 		_air += delta
 		h = _bounded(h, delta)               # der Schwung trägt einen auch im Sprung nicht ins Wasser
 		v.y -= (FALL if v.y <= 0.0 else (RISE if Input.is_action_pressed("jump") or not _jumped else RISE_CUT)) * delta
+	if _scare > 0.0 and ground and _prep < 0.0:
+		_jumped = true
+		_leap = 0.0
+		_land_t = 9.0
+		v.y = _scare
+		_body.floor_snap_length = 0.0
+	_scare = 0.0
 	_buffer = BUFFER if Input.is_action_just_pressed("jump") else _buffer - delta
 	if _prep < 0.0 and _buffer > 0.0 and not _jumped and _air < COYOTE:
 		_buffer = 0.0
@@ -534,7 +624,7 @@ func _physics_process(delta: float) -> void:
 	_body.move_and_slide()
 	var real := _body.get_real_velocity()
 	_speed = lerpf(_speed, Vector2(real.x, real.z).length(), 1.0 - exp(-12.0 * delta))
-	if h.length() > 0.2:
+	if h.length() > 0.2 and _shove.length() < 0.4:
 		_fig.rotation.y = lerp_angle(_fig.rotation.y, atan2(h.x, h.z), 1.0 - exp(-TURN * delta))
 	elif _bump and not is_nan(_bump.my_yaw()):         # im Stehen zu dem drehen, der die Faust hinhält
 		_fig.rotation.y = lerp_angle(_fig.rotation.y, _bump.my_yaw(), 1.0 - exp(-8.0 * delta))
@@ -700,6 +790,8 @@ func _process(delta: float) -> void:
 		_bump.step(delta)
 	_pose(delta)
 	_fade_prints(delta)
+	_title_t -= delta
+	_title.visible = _title_t > 0.0
 	_hint_t = maxf(_hint_t - delta, 0.0)
 	_hint.modulate.a = clampf(_hint_t, 0.0, 1.0)
 

@@ -4,6 +4,8 @@ render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabl
 // Böen, die als hellere Schleier durchziehen. Füllt die Ferne, die die einzelnen Tropfen (Partikel) nicht
 // erreichen, und kostet nur zwei Flächen.
 
+#include "res://shaders/roof.gdshaderinc"
+
 uniform float t = 0.0;
 uniform float columns = 220.0;     // Streifen rundum (ganze Zahl, sonst Naht)
 uniform float streak = 1.6;        // m Länge eines Streifens samt Lücke
@@ -15,16 +17,21 @@ uniform vec3 tint = vec3(0.6, 0.66, 0.72);
 uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
 
 varying float v_y;
+varying vec3 v_w;
 
 float h1(float n) {
 	return fract(sin(n * 12.9898) * 43758.5453);
 }
 
 void vertex() {
-	v_y = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y;
+	v_w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_y = v_w.y;
 }
 
 void fragment() {
+	if (v_w.y < roof_y(v_w.xz)) {
+		discard;
+	}
 	float ang = UV.x * TAU;
 	float lean = dot(wind, vec2(cos(ang), -sin(ang)));      // Wind quer zur Blickrichtung
 	float u = UV.x * columns + v_y * lean * columns / (TAU * radius);

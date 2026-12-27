@@ -95,6 +95,7 @@ const DEFAULT_CHANGES := {
 }
 
 var values := DEFAULTS.duplicate()
+var no_save := false               # Tests: nie speichern (sie laufen mit Standardwerten und löschten sonst die echten Einstellungen)
 var _mobile := false
 
 
@@ -161,6 +162,8 @@ func _old_default(key: String, v: Variant, ver: int) -> bool:
 
 ## Speichert nur Werte, die vom Standard abweichen (sonst greift ein später geänderter Standard nicht).
 func save_file() -> void:
+	if no_save:
+		return
 	var cfg := ConfigFile.new()
 	cfg.load(FILE)
 	if cfg.has_section("anlage"):      # frühere Version, sonst käme die alte Seillänge zurück
