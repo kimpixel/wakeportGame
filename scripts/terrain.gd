@@ -879,11 +879,18 @@ const BOX_RECT := Rect2(-2.5, -2.7, 10.1, 3.1)     # Pipi-Boxen mit Waschplatz
 const LANE_RECT := Rect2(1.0, 4.0, 10.0, 3.4)      # Sichtzaun und Fässer gegenüber (Achsen der Pipi-Boxen)
 const GATE_RECT := Rect2(-2.4, -0.6, 4.8, 2.2)     # Geländetor
 const GATE_WAY := Rect2(-0.4, 1.6, 2.8, 2.6)       # Weg davor
+## T1: Hütte mit Durchgang, Holzbox, Podest mit Treppe in den Achsen der Hütte (tools/strand/build_t1.py HAUS: a = x, d = z)
+const T1_POS := Vector2(29.5, -5.75)
+const T1_YAW := deg_to_rad(36.6)
+const T1_RECTS: Array[Rect2] = [Rect2(-0.1, -0.35, 7.9, 4.6), Rect2(7.65, -1.6, 1.65, 2.65), Rect2(6.0, -6.3, 2.0, 6.0)]
 var _tents: Array = []                  # [Lage umgekehrt, Grundriss], erst in _ready: braucht die Geländehöhen
 
 
 static func _load_tents() -> Array:
 	var out := []
+	var t1 := Transform3D(Basis(Vector3.UP, T1_YAW), Vector3(T1_POS.x, 0.0, T1_POS.y)).affine_inverse()
+	for r in T1_RECTS:
+		out.append([t1, r])
 	for spot: Array in [["zelt", TENT_RECT], ["aussenbar", BAR_RECT], ["pipiboxen", BOX_RECT], ["pipiboxen", LANE_RECT], ["tor", GATE_RECT], ["tor", GATE_WAY]]:
 		for it: Dictionary in BeachProps.items(spot[0]):
 			if spot[0] == "tor" and it.get("model", "") != "gelaendetor":

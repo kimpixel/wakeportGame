@@ -7,9 +7,7 @@ extends Node3D
 var _wood: StandardMaterial3D
 var _wood_dark: StandardMaterial3D
 var _roof: StandardMaterial3D
-var _white: StandardMaterial3D
 var _black: StandardMaterial3D
-var _blue: StandardMaterial3D
 var _north_yaw := 0.0
 
 ## Leute im T2-Startblock (Steuermann/"Hebler" + Gäste). Von dort kommt der Jubel.
@@ -35,9 +33,7 @@ func _ready() -> void:
 	_wood = Util.mat(Color(0.66, 0.56, 0.44))
 	_wood_dark = Util.mat(Color(0.42, 0.34, 0.27))
 	_roof = Util.mat(Color(0.8, 0.8, 0.78), 0.7)
-	_white = Util.mat(Color(0.93, 0.93, 0.92), 0.7)
 	_black = Util.mat(Color(0.08, 0.08, 0.09), 0.6)
-	_blue = Util.mat(Color(0.15, 0.45, 0.8), 0.5)
 
 	# Bereich für Bereich bauen und gleich zusammenfassen (was nicht im Bild ist, fällt so weiter als Ganzes weg)
 	_stage(_build_t2_start)
@@ -247,19 +243,12 @@ func _operator(terminal: String, path: Array[Vector3], crowd: Array[Dictionary])
 # ---------------------------------------------------------------- T1-Start
 
 func _build_t1_start() -> void:
-	# Schwimmsteg mit Jetski
+	# Der Steg selbst (7,0 x 4,4 m) kommt mit Treppe und Hütte aus dem Blender-Master (tools/strand/build_t1.py, T1_Startdock);
+	# lokal: +x = zum See, +z = zum Wald. Am Ende bei −z stehen die Brettständer.
 	var dock := _node(21.9, -29.5, Lake.DOCK_T1_Y - 0.15)
-	_b(dock, Vector3(4.4, 0.3, 7.0), Vector3.ZERO, _wood)
-	_b(dock, Vector3(4.6, 0.32, 0.25), Vector3(0, -0.02, 3.5), _blue)
-	_b(dock, Vector3(0.25, 0.32, 7.0), Vector3(2.2, -0.02, 0), _blue)
-	var jet := Node3D.new()
-	jet.position = Vector3(0.4, 0.35, -1.5)
-	dock.add_child(jet)
-	_b(jet, Vector3(1.1, 0.5, 2.9), Vector3.ZERO, _white)
-	_b(jet, Vector3(0.9, 0.3, 1.0), Vector3(0, 0.35, 0.2), Util.mat(Color(0.1, 0.2, 0.35)))
-	# Steuermann für T1 am landseitigen Ende des Stegs
+	# Steuermann für T1 am landseitigen Rand des Stegs
 	var dw := func(l: Vector3) -> Vector3: return dock.global_transform * l
-	_operator("T1", [dw.call(Vector3(-1.5, 0.15, -2.6)), dw.call(Vector3(-1.6, 0.15, 0.5)),
+	_operator("T1", [dw.call(Vector3(-1.6, 0.15, -1.6)), dw.call(Vector3(-1.6, 0.15, 0.5)),
 		dw.call(Vector3(-0.6, 0.15, 2.6)), dw.call(Vector3(1.2, 0.15, 2.7))], people_t1)
 	# wartender Fahrer am T1-Steg: sitzt an der Seekante, links am Rand (nicht im Weg des Startenden)
 	var east := dock.global_basis.x

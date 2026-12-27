@@ -2232,6 +2232,8 @@ func _parse_args() -> void:
 				var wp := part.split_floats(",")
 				walk.test_path.append(Vector2(wp[0], wp[1]))
 			_strand_arg = BeachWalk.START
+		elif arg.begins_with("--ava="):
+			AvaService.test_ziel = arg.substr(6)
 		elif arg == "--no-screen":
 			_no_screen = true
 		elif arg == "--screen" or arg.begins_with("--screen="):

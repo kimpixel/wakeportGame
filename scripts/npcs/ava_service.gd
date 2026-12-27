@@ -9,9 +9,9 @@ extends Node3D
 
 const TUER := Vector2(29.3, 24.0)
 const VOR := Vector2(28.1, 23.75)
-const T1_WEG := [Vector2(27.5, 22.6), Vector2(27.5, 20.2), Vector2(28.75, 18.75), Vector2(29.5, 15.5), Vector2(30.9, 13.1), Vector2(31.3, 11.25), Vector2(33.6, -4.6),
-	Vector2(31.6, -6.3), Vector2(32.0, -8.0), Vector2(33.0, -9.3), Vector2(32.9, -10.2), Vector2(31.75, -11.4), Vector2(31.4, -12.4),
-	Vector2(32.0, -13.2), Vector2(32.95, -14.1), Vector2(33.85, -15.1), Vector2(33.4, -16.0), Vector2(32.4, -17.1), Vector2(30.7, -18.7), Vector2(29.35, -19.15)]
+const T1_WEG := [Vector2(27.5, 22.6), Vector2(27.5, 20.2), Vector2(28.75, 18.75), Vector2(29.5, 15.5), Vector2(30.9, 13.1), Vector2(31.3, 11.25), Vector2(33.2, -3.0), Vector2(31.5, -1.6),
+	Vector2(30.3, -3.3), Vector2(30.1, -4.3), Vector2(30.07, -5.74), Vector2(32.1, -7.28), Vector2(34.45, -8.99), Vector2(34.86, -10.1), Vector2(34.0, -11.46), Vector2(32.31, -13.75), Vector2(33.3, -15.31), Vector2(33.46, -17.6),
+	Vector2(32.6, -18.6), Vector2(30.7, -18.9), Vector2(29.35, -19.15)]
 const ZIELE := [
 	{"id": "terrasse", "way": [Vector2(27.5, 22.6), Vector2(27.5, 20.2), Vector2(28.75, 18.75), Vector2(28.45, 16.25)], "at": Vector2(28.16, 15.54),
 		"gaeste": [Vector2(27.42, 15.24), Vector2(28.7, 15.53)]},
@@ -193,6 +193,7 @@ func step(delta: float, me: Vector3) -> void:
 			_arm_t += delta
 			if _umsetzen():
 				phase = "plausch"
+				print("AVA stellt hin: ", _ziel["id"])
 				_t = randf_range(1.8, 3.5)
 				for g in _leute(_ziel):
 					g.watch = fig.position + Vector3(0.0, 1.55, 0.0)
