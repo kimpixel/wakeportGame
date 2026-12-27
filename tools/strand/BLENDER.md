@@ -140,6 +140,8 @@ Bauskript zusammen mit den exportierten Dateien, nur die eigenen Dateien. `.impo
 ## Wenn etwas schiefgeht
 
 - **Blender abgestürzt:** Der letzte gespeicherte Stand ist `strand_master.blend`, der davor `.blend1`; Autosave liegt im Temp-Ordner (Datei > Recover).
+- **Stärke und Größe beim Malen**: Regler in der Leiste (0–100 % = wie viel man nach einem Strich sieht, umgerechnet auf die Schwelle 0,3–0,7 der
+  Bodenmaske, `staerke_setzen`); nicht mit Umschalt+F erklären, das hat der Nutzer nicht verstanden.
 - **Leiste „Strand“ fehlt** (Taste N): Beim Öffnen Skripte erlauben oder den Text `strand_panel.py` im Texteditor ausführen. Nach Änderungen an
   `tools/strand/strand_panel.py` den Text im Master ebenfalls ersetzen, er liegt dort als Kopie.
 - **Bild fehlt (rosa):** Fotos, Google-Bild und Luftbilder sind nur verlinkt, nicht eingepackt; sie müssen an ihrem Platz im Haupt-Checkout liegen.

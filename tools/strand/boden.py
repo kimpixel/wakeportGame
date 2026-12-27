@@ -348,7 +348,8 @@ def einrichten():
     suv.inputs["Scale"].default_value = 1.0 / KACHEL
     s = an(neu("ShaderNodeSeparateColor", -520, -100), tex(-800, -100, sand, suv.outputs[0], "Sandtextur").outputs["Color"])
     # Ausgefranster Rand: Maske wird an verrauschter Stelle gelesen (Zungen und Inseln, dazu gestreute Körner). Das Spiel
-    # macht dasselbe aus der weichgezeichneten Maske (master.py sand_maske, terrain.gdshader).
+    # macht dasselbe aus der weichgezeichneten Maske (master.py SAND_WEICH, terrain.gdshader). Klein halten (vorher 8 m und 2,4 m):
+    # sonst streut die Farbe weit um den Pinsel und die gemalte Stelle bekommt Löcher (Nutzer).
     zungen = neu("ShaderNodeTexNoise", -1500, -700)
     for k, w in (("Scale", 0.55), ("Detail", 5.0), ("Roughness", 0.65)):
         zungen.inputs[k].default_value = w
@@ -356,7 +357,7 @@ def einrichten():
     raster = an(neu("ShaderNodeVectorMath", -1500, -950, operation="SNAP"), pos.outputs["Position"], (0.03, 0.03, 100.0))
     korn = an(neu("ShaderNodeTexWhiteNoise", -1330, -950), raster.outputs[0])
     versatz = None
-    for quelle, weite, y in ((zungen.outputs["Color"], 8.0, -700), (korn.outputs["Color"], 2.4, -950)):
+    for quelle, weite, y in ((zungen.outputs["Color"], 2.0, -700), (korn.outputs["Color"], 0.8, -950)):
         a = an(neu("ShaderNodeVectorMath", -1160, y, operation="SUBTRACT"), quelle, (0.5, 0.5, 0.5))
         a = an(neu("ShaderNodeVectorMath", -1000, y, operation="SCALE"), a.outputs[0])
         a.inputs["Scale"].default_value = weite / 200.0            # Bild = 200 m

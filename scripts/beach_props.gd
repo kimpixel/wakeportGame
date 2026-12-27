@@ -28,6 +28,8 @@ const KINDS := {
 	"zaun": {"range": 130.0},
 	"flechtzaun": {"range": 130.0},
 	"stromkasten": {"range": 130.0},
+	"pipiboxen": {"range": 60.0},      # Lichterkette bewegt der Wind (_build_bar)
+	"tor": {"range": 60.0},            # Geländetor mit Bannern, Sichtzaun, blaue Fässer
 	"aussenbar": {},                    # Wimpel, Lichterketten und Pflanzen bewegt der Wind (_build_bar)
 }
 const GAME_MODELS := ["wakeboard", "helm", "weste"]    # nur Lage aus Blender, das Modell baut das Spiel (Beach._boards_and_helmets)
@@ -64,8 +66,8 @@ static func build(parent: Node3D) -> void:
 			if model == "grillhuette" and flags:
 				_add(near, _build_garlands(parent, meshes[model], xf), xf)
 				continue
-			if model == "aussenbar" and flags:
-				_add(near, _build_bar(parent, meshes[model], xf), xf)
+			if model in ["aussenbar", "pipiboxen", "gelaendetor"] and flags:
+				_add(near, _build_bar(parent, meshes[model], xf, model), xf)
 				continue
 			if model == "partyzelt" and flags:
 				_add(near, _build_tarp(parent, meshes[model], xf), xf)
@@ -362,12 +364,13 @@ const BAR_RANGE := 130.0           # m: bis hier sieht man Ketten und Pflanzen d
 
 ## Außenbar (tools/strand/build_aussenbar.py): Materialien "Kette_…" (Schnur und Wimpel, Birnen) schwingen mit garland.gdshader,
 ## "Halme" (Kräuter, Schilfbündel) biegt bar_plant.gdshader. Die zweite UV-Ebene aus Blender sagt, welche Kette und wo auf ihr
-## (0..1) bzw. wie biegsam. Zurück kommt das Netz der festen Bar.
-static func _build_bar(parent: Node3D, mesh: Mesh, xf: Transform3D) -> Mesh:
+## (0..1) bzw. wie biegsam. Zurück kommt das Netz der festen Bar. Gilt auch für die Pipi-Boxen
+## (Lichterkette, Papier, Blume) und die Banner am Tor.
+static func _build_bar(parent: Node3D, mesh: Mesh, xf: Transform3D, model: String) -> Mesh:
 	var rest := ArrayMesh.new()
 	var ends := {}                         # Kette -> [Anfang, Ende]
 	for s in mesh.get_surface_count():
-		if mesh.surface_get_material(s).resource_name != "Kette_Schnur":
+		if not mesh.surface_get_material(s).resource_name.begins_with("Kette_Schnur"):
 			continue
 		var arr := mesh.surface_get_arrays(s)
 		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
@@ -387,7 +390,7 @@ static func _build_bar(parent: Node3D, mesh: Mesh, xf: Transform3D) -> Mesh:
 	for s in mesh.get_surface_count():
 		var mat := mesh.surface_get_material(s) as StandardMaterial3D
 		var arr := mesh.surface_get_arrays(s)
-		var plant := mat.resource_name == "Halme"
+		var plant := mat.resource_name.begins_with("Halme")
 		if not plant and not mat.resource_name.begins_with("Kette_"):
 			rest.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 			rest.surface_set_material(rest.get_surface_count() - 1, mat)
@@ -441,7 +444,7 @@ static func _build_bar(parent: Node3D, mesh: Mesh, xf: Transform3D) -> Mesh:
 		var tool: SurfaceTool = tools[key]
 		tool.index()
 		var mi := MeshInstance3D.new()
-		mi.name = "Strand_aussenbar_" + key
+		mi.name = "Strand_%s_%s" % [model, key]
 		mi.mesh = tool.commit()
 		mi.material_override = m
 		mi.extra_cull_margin = 0.5

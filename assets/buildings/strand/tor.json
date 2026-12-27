@@ -1,0 +1,8 @@
+{"items": [
+  {"model": "gelaendetor", "x": 7.25, "z": 64.55, "rot": 148.4, "scale": 1.0, "note": "aus dem Blender-Master"},
+  {"model": "sichtzaun", "x": 5.22, "z": 63.3, "rot": 100.8, "scale": 1.0, "note": "aus dem Blender-Master"},
+  {"model": "sichtzaun", "x": 4.75, "z": 60.84, "rot": 100.8, "scale": 1.0, "note": "aus dem Blender-Master"},
+  {"model": "sichtzaun", "x": 4.28, "z": 58.38, "rot": 100.8, "scale": 1.0, "note": "aus dem Blender-Master"},
+  {"model": "fass_blau", "x": 5.35, "z": 57.25, "rot": 20.0, "scale": 1.0, "note": "aus dem Blender-Master"},
+  {"model": "fass_blau", "x": 5.32, "z": 56.55, "rot": 75.0, "scale": 1.0, "note": "aus dem Blender-Master"}
+]}

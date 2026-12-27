@@ -84,7 +84,7 @@ void fragment() {
 		vec2 q = vec2(suv.x * 0.21 - suv.y * 0.11, suv.x * 0.11 + suv.y * 0.21);
 		float fleck = textureGrad(sand_tex, q, sdx * 0.24, sdy * 0.24).b - 0.5;
 		float gross = textureGrad(sand_tex, q.yx * 0.23, sdx * 0.055, sdy * 0.055).b - 0.5;     // Flecken von 5 bis 15 m
-		// Rand zum Grün: die Maske ist weich (ca. 4 m), Rauschen in zwei Größen macht Zungen, Inseln und gestreute Körner daraus
+		// Rand zum Grün: die Maske ist weich (ca. 1,5 m, master.py SAND_WEICH), Rauschen in zwei Größen macht Zungen, Inseln und gestreute Körner daraus
 		float rauh = (fleck * 3.5 + (s.b - 0.5) * 1.5) * 4.0 * m * (1.0 - m);
 		sand = mix(smoothstep(0.2, 0.8, m + rauh), smoothstep(0.0, 1.0, m), 0.3);   // dazu ein feiner Sandschleier
 		// Spuren: d = Neigung (xy) und Helligkeit (z)

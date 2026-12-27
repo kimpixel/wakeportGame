@@ -20,7 +20,7 @@ const JUMP := 3.6                    # m/s (ca. 65 cm hoch)
 const STEP_UP := 0.45                # so hohe Stufen steigt man einfach hinauf (Terrasse)
 const RADIUS := 0.24
 const TALL := 1.8
-const AREA := Rect2(-14.0, -34.0, 62.0, 88.0)   # hier (Spiel-x/z) darf man laufen
+const AREA := Rect2(-14.0, -34.0, 62.0, 102.0)   # hier (Spiel-x/z) darf man laufen
 const SHORE := 0.05                  # tiefer liegendes Gelände = Wasser, dort ist Schluss
 const START := Vector2(2.2, -9.5)    # Hauskoordinaten: auf dem Sand vor der Terrasse
 const EYE := 1.42
