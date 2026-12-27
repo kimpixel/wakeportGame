@@ -704,7 +704,10 @@ const RELIEF := "res://assets/buildings/relief/"     # aus tools/strand/build_re
 const CONCRETE := "Ufer_Beton"                       # Röhren und Steine: Poren nach der Lage in der Welt
 const CONCRETE_TILE := 1.0                           # m
 
-static var _raised := {}                             # Material -> Rauheit ohne Relief
+const BOARD_DEPTH := 1.34                            # Heightmap der Shop-Wand: Prozent der Kachel (2,16 m), also 2,9 cm
+
+const DECKING := "strand_gebaeude_shop_riffel"         # Riffeldielen: die Kopien in den Strand-Modellen nutzen dasselbe Relief
+static var _raised := {}                             # Material -> [Rauheit, Texturfilter] ohne Relief
 
 
 ## Maserung, Fugen und Poren auf Holz, Beton, Masten und Palmenstämmen, die auf das Licht reagieren. Nur aus der Nähe zu sehen,
@@ -721,7 +724,10 @@ static func set_relief(beach: Node, on: bool) -> void:
 		sm.normal_enabled = false
 		sm.normal_texture = null
 		sm.roughness_texture = null
-		sm.roughness = _raised[m]
+		sm.roughness = _raised[m][0]
+		sm.texture_filter = _raised[m][1]
+		sm.heightmap_enabled = false
+		sm.heightmap_texture = null
 		sm.detail_enabled = false
 		sm.detail_albedo = null
 		sm.detail_normal = null
@@ -748,7 +754,7 @@ static func _raise(m: Material) -> void:
 			return
 		var bark := _maps(sh.get_shader_parameter("bild"))
 		if not bark.is_empty():
-			_raised[m] = 0.0
+			_raised[m] = []
 			sh.set_shader_parameter("relief", bark[0])
 			sh.set_shader_parameter("rau", bark[1])
 			sh.set_shader_parameter("relief_an", true)
@@ -759,7 +765,7 @@ static func _raise(m: Material) -> void:
 	if sm.albedo_texture.resource_path.get_file().get_basename().ends_with(CONCRETE):
 		if not ResourceLoader.exists(RELIEF + "beton_fein_relief.jpg"):
 			return
-		_raised[m] = sm.roughness
+		_raised[m] = [sm.roughness, sm.texture_filter]
 		sm.normal_enabled = true
 		sm.detail_enabled = true
 		sm.detail_uv_layer = BaseMaterial3D.DETAIL_UV_2
@@ -773,16 +779,30 @@ static func _raise(m: Material) -> void:
 	var maps := _maps(sm.albedo_texture)
 	if maps.is_empty():
 		return
-	_raised[m] = sm.roughness
+	_raised[m] = [sm.roughness, sm.texture_filter]
+	# Rillen und Fugen der Dielen bleiben auch flach gesehen scharf
+	sm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	sm.normal_enabled = true
 	sm.normal_texture = maps[0]
 	sm.roughness = 1.0
 	sm.roughness_texture = maps[1]
+	# Shop-Wand: glatte Fläche, die hinteren Bretter liegen nur durch die Heightmap tiefer
+	var height := RELIEF + sm.albedo_texture.resource_path.get_file().get_basename() + "_hoehe.jpg"
+	if ResourceLoader.exists(height):
+		sm.heightmap_enabled = true
+		sm.heightmap_deep_parallax = true
+		sm.heightmap_min_layers = 8
+		sm.heightmap_max_layers = 32
+		sm.heightmap_scale = BOARD_DEPTH
+		sm.heightmap_texture = load(height)
 
 
 ## [Normalen, Rauheit] zu einem Farbbild, leer wenn es keine gibt.
 static func _maps(color: Texture2D) -> Array:
-	var base := RELIEF + color.resource_path.get_file().get_basename() if color else ""
+	var file := color.resource_path.get_file().get_basename() if color else ""
+	if file.ends_with(DECKING):
+		file = DECKING
+	var base := RELIEF + file if color else ""
 	if base.is_empty() or not ResourceLoader.exists(base + "_relief.jpg"):
 		return []
 	return [load(base + "_relief.jpg"), load(base + "_rau.jpg")]

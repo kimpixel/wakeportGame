@@ -1,11 +1,13 @@
 # Relief und Rauheit für Holz, Beton, Masten und Palmenstämme am Strand, abgeleitet aus den vorhandenen Farbbildern:
 #   assets/buildings/relief/NAME_relief.jpg  Normalen (OpenGL, Grün nach oben)
 #   assets/buildings/relief/NAME_rau.jpg     Rauheit (0 glatt, 1 matt)
+#   assets/buildings/relief/NAME_hoehe.jpg   nur Shop-Wand: Höhe (hell = vordere Bretter), im Spiel als Heightmap mit Parallaxe
 #   assets/buildings/relief/beton_fein_*.jpg Poren für Beton und Steine, kachelt auf 1 m (Lage in der Welt, keine UV)
 # Dunkel = tief (Fugen, Maserung, Risse), dazu feine Fasern in Holzrichtung, weil die Farbbilder grob sind. Die Farben bleiben, wie
 # sie sind. Zugeschaltet werden die Karten nur im Strand-Modus am Desktop (BeachProps.set_relief); im Web-Paket fehlen sie.
 # NAME = Dateiname des Farbbilds. Nach einer Änderung an einem Farbbild erneut ausführen, danach --import:
 #   blender -b --factory-startup --python tools/strand/build_relief.py -- assets/buildings
+import math
 import os
 import sys
 
@@ -20,9 +22,11 @@ ZIEL = os.path.join(QUELLE, "relief")
 # holz_h/holz_v = Faserrichtung waagrecht/senkrecht, lack = gestrichenes Holz, metall, beton, rinde, ("glatt", Rauheit)
 ALLES = (0, 0, 1 << 20, 1 << 20)
 BILDER = {
-    "strand_gebaeude_holz_sand_verwittert.jpg": [(ALLES, "holz_v")],
-    "strand_gebaeude_holz_grau_verwittert.jpg": [(ALLES, "holz_v")],
     "strand_gebaeude_shop_dielen.jpg": [(ALLES, "holz_v")],
+    "strand_gebaeude_shop_riffel.jpg": [(ALLES, "holz_v")],
+    "strand_gebaeude_shop_wand.jpg": [(ALLES, "holz_v")],
+    "strand_gebaeude_Riffeldielen.jpg": [(ALLES, "holz_v")],
+    "strand_gebaeude_shop_pflaster.jpg": [(ALLES, "beton")],
     "strand_gebaeude_Shop_Bretter_grau.jpg": [(ALLES, "holz_v")],
     "strand_gebaeude_Shop_Bretter_hell.jpg": [(ALLES, "holz_v")],
     "strand/holzsteg_strand_gebaeude_shop_dielen.jpg": [(ALLES, "holz_v")],
@@ -52,6 +56,7 @@ ART = {
     "metall": (0.8, 0.1, 0.42, 0.7),
     "beton": (2.5, 0.4, 0.86, 0.98),
 }
+WAND = "strand_gebaeude_shop_wand.jpg"      # glatte Fläche: der Versatz der vorderen und hinteren Bretter kommt nur von hier
 GLATT = 0.85                      # Rauheit außerhalb der Felder (wie bisher)
 MIN_BREITE = 1024                 # kleine Bilder werden dafür hochgerechnet, sonst wären die Fasern Klötze
 
@@ -133,9 +138,22 @@ def bauen(datei, felder):
         ny[s] = gy[s] * a + fy[s] * b
         rau[s] = oben + (unten - oben) * tief[s] + 0.02 * faser[art][s]
     name = os.path.splitext(os.path.basename(datei))[0]
+    if datei == WAND:
+        h = weich(wand_hoehe(hell.shape), 1.3, 0.01)
+        nx += steigung(h)[0] * 7
+        speichern(np.clip(0.04 + 0.92 * h + 0.03 * np.clip(faser["holz_v"], -1, 1), 0, 1), name + "_hoehe.jpg")
     speichern(normalen(nx, ny), name + "_relief.jpg")
     speichern(rau, name + "_rau.jpg")
     print("RELIEF", name, hell.shape[::-1], "mittlere Neigung %.2f" % np.hypot(nx, ny).mean())
+
+
+def wand_hoehe(form):
+    """1 = vorderes Brett, 0 = hinteres. Kanten wie kanten() in build_bretter.py, immer in beiden ändern."""
+    h = np.zeros(form)
+    for i in range(8):
+        m, b = 128 + round(4 * math.sin(i * 2.4)), 73 + round(4 * math.sin(i * 1.7 + 1))
+        h[:, 256 * i + m - b:256 * i + m + b] = 1
+    return h
 
 
 def beton_fein(n=1024):

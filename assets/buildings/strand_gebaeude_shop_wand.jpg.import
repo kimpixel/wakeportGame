@@ -2,27 +2,29 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c7yjyj01lkufm"
-path.s3tc="res://.godot/imported/strand_gebaeude_holz_grau_verwittert_relief.jpg-9600ed1534c13ce549eb17e7d5102f9b.s3tc.ctex"
+uid="uid://d1647ub5skyql"
+path="res://.godot/imported/strand_gebaeude_shop_wand.jpg-e8f2745cf885070f90ea98cd64a6f6d6.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
+}
+generator_parameters={
+"md5": "b98fbebb7145d7f8f10b31a7d8044437"
 }
 
 [deps]
 
-source_file="res://assets/buildings/relief/strand_gebaeude_holz_grau_verwittert_relief.jpg"
-dest_files=["res://.godot/imported/strand_gebaeude_holz_grau_verwittert_relief.jpg-9600ed1534c13ce549eb17e7d5102f9b.s3tc.ctex"]
+source_file="res://assets/buildings/strand_gebaeude_shop_wand.jpg"
+dest_files=["res://.godot/imported/strand_gebaeude_shop_wand.jpg-e8f2745cf885070f90ea98cd64a6f6d6.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=1
+compress/normal_map=0
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
@@ -38,4 +40,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=0
+detect_3d/compress_to=1
