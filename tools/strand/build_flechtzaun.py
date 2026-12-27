@@ -1,4 +1,5 @@
 # Erzeugt den Flechtzaun (Lamellen-Sichtschutz) links neben dem Partyzelt, nach einem Foto des Nutzers: ein Feld mit einem Pfosten.
+# Zweites Modell "flechtzaun_feld" (1,95 m): Zaun vor dem Zelt und bis hinter die Außenbar (felder_in_master()).
 #
 # Vorschau (aus dem Projektordner):
 #   blender -b --factory-startup --python tools/strand/build_flechtzaun.py -- BILD.png
@@ -39,7 +40,7 @@ def bild():
     return im
 
 
-def build():
+def build(name="flechtzaun", breit=BREIT, felder=3, latten=LATTEN):
     v, f, uv = [], [], []
 
     def streifen(k, a, b):
@@ -74,19 +75,19 @@ def build():
 
     d = PFOSTEN / 2
     balken(0, PFOSTEN, -d, d, TIEF, P_HOCH, 1)
-    x0, x1, r = PFOSTEN + .01, BREIT, .045
+    x0, x1, r = PFOSTEN + .01, breit, .045
     z0, z1 = UNTEN, UNTEN + HOCH - .06
     balken(x0, x0 + r, -.022, .022, z0, z1, 3)
     balken(x1 - r, x1, -.022, .022, z0, z1, 4)
     balken(x0 + r, x1 - r, -.022, .022, z1 - r, z1, 5)
     balken(x0 + r, x1 - r, -.022, .022, z0, z0 + r, 6)
     ix0, ix1, iz0, iz1 = x0 + r, x1 - r, z0 + r, z1 - r
-    felder = 3                                                  # zwei senkrechte Leisten, darum geflochten
+    # felder - 1 senkrechte Leisten, darum geflochten
     for i in range(1, felder):
         x = ix0 + (ix1 - ix0) * i / felder
         balken(x - .012, x + .012, -.008, .008, iz0, iz1, i)
-    seg, hh = felder * 4, (iz1 - iz0) / LATTEN
-    for k in range(LATTEN):
+    seg, hh = felder * 4, (iz1 - iz0) / latten
+    for k in range(latten):
         z = iz0 + k * hh
         s = 1 if k % 2 else -1
         for seite in (1, -1):                                   # dünne Latte: Vorder- und Rückseite
@@ -100,7 +101,7 @@ def build():
                 if seite > 0:
                     p, u = p[::-1], u[::-1]
                 viereck(p, u)
-    me = bpy.data.meshes.new("flechtzaun")
+    me = bpy.data.meshes.new(name)
     me.from_pydata(v, [], f)
     me.uv_layers.new(name="UVMap").data.foreach_set("uv", np.array(uv, np.float32).ravel())
     m = bpy.data.materials.get("Flechtzaun_Holz") or bpy.data.materials.new("Flechtzaun_Holz")
@@ -146,6 +147,44 @@ def in_master():
     ob.rotation_euler = (0, 0, zelt.to_euler().z)
     bpy.context.view_layer.update()
     return ob
+
+
+FELD = 1.95
+
+
+def boden(x, y):
+    g = bpy.data.objects["Gelaende_Kern"]
+    return (g.matrix_world @ g.ray_cast(g.matrix_world.inverted() @ Vector((x, y, 50)), (0, 0, -1))[1]).z
+
+
+def felder_in_master():
+    """Einmalig aufstellen; stehen schon Felder da, wird nur ihr Netz ersetzt."""
+    assert bpy.data.filepath.endswith("strand_master.blend") and bpy.context.mode == "OBJECT"
+    assert not any(len(w.modal_operators) for w in bpy.context.window_manager.windows)
+    me = build("flechtzaun_feld", FELD, 4, 17)
+    col = bpy.data.collections["Neu_flechtzaun"]
+    da = [o for o in col.objects if o.name.startswith("flechtzaun_feld")]
+    if da:
+        alt = da[0].data
+        for o in da:
+            o.data = me
+        if alt.users == 0:
+            bpy.data.meshes.remove(alt)
+        me.name = "flechtzaun_feld"
+        return da
+    zelt = bpy.data.objects["partyzelt"].matrix_world
+    w = zelt.to_euler().z
+    ecke = zelt @ Vector((5.88 - 5 * FELD, 3.9, 0))             # Luftbild: 0,9 m vor dem Zelt, ab Wand des Lagercontainers
+    lage = [(zelt @ Vector((5.88 - i * FELD, 3.9, 0)), w) for i in range(1, 6)]
+    r = (Vector((27.1, -44.5, 0)) - Vector((ecke.x, ecke.y, 0))).normalized()                  # von der Ecke hinter die Bar
+    lage.append((ecke + r * FELD, math.atan2(-r.y, -r.x)))
+    for p, rot in lage:
+        o = bpy.data.objects.new("flechtzaun_feld", me)
+        o.location, o.rotation_euler = (p.x, p.y, boden(p.x, p.y)), (0, 0, rot)
+        col.objects.link(o)
+        da.append(o)
+    bpy.context.view_layer.update()
+    return da
 
 
 if __name__ == "__main__":
