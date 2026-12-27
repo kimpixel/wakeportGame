@@ -66,7 +66,7 @@ msgid "Ein Haubentaucher ist direkt unter dir durchgetaucht."
 msgstr "Potápka roháč se potopila přímo pod tebou."
 
 #: scripts/achievements.gd:19
-#: scripts/main.gd:421
+#: scripts/main.gd:423
 msgid "Schwanenliebe"
 msgstr "Labutí láska"
 
@@ -132,15 +132,15 @@ msgstr "Pláž se nenačetla"
 msgid "Bitte prüfe deine Internetverbindung."
 msgstr "Zkontroluj připojení k internetu."
 
-#: scripts/beach_walk.gd:509
+#: scripts/beach_walk.gd:578
 msgid "Pfeile: laufen     Finger ziehen: umsehen     Menü oben links: zurück zur Startseite"
 msgstr "Šipky: chůze     Tažení prstem: rozhlížení     Menu vlevo nahoře: zpět na úvodní obrazovku"
 
-#: scripts/beach_walk.gd:511
-msgid "Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite"
-msgstr "Šipky / WASD: chůze     Shift: běh     Mezerník: skok     Myš (klik): rozhlížení     R: zpět na začátek     Tab: úvodní obrazovka"
+#: scripts/beach_walk.gd:580
+msgid "Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite     K: Outfit würfeln     Z / 1 – 9: Szenario"
+msgstr "Šipky / WASD: chůze     Shift: běh     Mezerník: skok     Myš (klik): rozhlížení     R: zpět na začátek     Tab: úvodní obrazovka     K: náhodné oblečení     Z / 1 – 9: scénář"
 
-#: scripts/beach_walk.gd:669
+#: scripts/beach_walk.gd:739
 msgid "Weiter geht es hier noch nicht."
 msgstr "Dál to tady zatím nejde."
 
@@ -365,9 +365,9 @@ msgid "als %s"
 msgstr "jako %s"
 
 #: scripts/challenge.gd:919
-#: scripts/main.gd:1490
-#: scripts/main.gd:1495
-#: scripts/main.gd:1496
+#: scripts/main.gd:1567
+#: scripts/main.gd:1572
+#: scripts/main.gd:1573
 msgid "Rangliste: %s"
 msgstr "Žebříček: %s"
 
@@ -424,13 +424,13 @@ msgid "Bestwert %s"
 msgstr "Rekord %s"
 
 #: scripts/challenge.gd:111
-#: scripts/main.gd:1648
+#: scripts/main.gd:1725
 msgid "VERSUCH"
 msgstr "POKUS"
 
 #: scripts/challenge.gd:129
 #: scripts/hud.gd:263
-#: scripts/main.gd:1648
+#: scripts/main.gd:1725
 msgid "ZEIT"
 msgstr "ČAS"
 
@@ -523,7 +523,7 @@ msgid ""
 "Start mit Countdown 3 – 2 – 1 – GO (Runde 7:30)     R  zurück zum Steg (−2:00, dann Countdown), in den Spielmodi: neuer Versuch     + / -  Anlagentempo\n"
 "Nach Sturz:  Leertaste halten = zur Handle schwimmen     Strg = sofort weiter (−1:00)     R = Steg (−2:00)\n"
 "C  Kamera     Maus: umsehen (Klick fängt Maus), Rad: Zoom     Esc  Pause     P  Pause ohne Menü     O  Einstellungen\n"
-"Z  Nächstes Szenario     I  Autopilot     M  Ton aus/an     G  Seil-Abreißen an/aus (aus: keine Rangliste)     H  Hilfe ein/aus     F11  Vollbild     F3  Hitboxen + Drift-Winkel (Debug)     F4  Parameter (Debug, nur lokal)\n"
+"Z  Nächstes Szenario     1 – 9, 0 und die Taste links neben der 1  Szenario direkt (Reihenfolge wie auf der Startseite)     K  Outfit würfeln     I  Autopilot     M  Ton aus/an     G  Seil-Abreißen an/aus (aus: keine Rangliste)     H  Hilfe ein/aus     F11  Vollbild     F3  Hitboxen + Drift-Winkel (Debug)     F4  Parameter (Debug, nur lokal)\n"
 "Tab  Startseite (Terminal, Feature-Setup, Einstellungen)     Menüs: Tab / Pfeile wählen, Leertaste drücken, Enter Start, Esc zurück\n"
 "Gamepad: Stick/Steuerkreuz lenken, Kreuz oder R2 (analog) Sprung, Kreis Drift, L1/R1 in der Luft: schnelle 180, rechter Stick umsehen (R3 halten + ↕: Zoom = Kamera-Abstand, R3 tippen: Zoom zurück), Touchpad Steg, Share Nächstes Szenario, PS Pause, Options Einstellungen"
 msgstr ""
@@ -534,7 +534,7 @@ msgstr ""
 "Start s odpočtem 3 – 2 – 1 – GO (kolo 7:30)     R  zpět na molo (−2:00, pak odpočet), v herních módech: nový pokus     + / -  rychlost vleku\n"
 "Po pádu:  drž mezerník = plavat k hrazdě     Ctrl = hned dál (−1:00)     R = molo (−2:00)\n"
 "C  Kamera     Myš: rozhlížení (klik zachytí myš), kolečko: zoom     Esc  Pauza     P  Pauza bez menu     O  Nastavení\n"
-"Z  Další scénář     I  Autopilot     M  Zvuk vyp./zap.     G  Vytržení lana zap./vyp. (vyp.: bez žebříčku)     H  Nápověda zap./vyp.     F11  Celá obrazovka     F3  Hitboxy + úhel driftu (debug)     F4  Parametry (debug, jen lokálně)\n"
+"Z  Další scénář     1 – 9, 0 a klávesa vlevo od 1  Scénář přímo (pořadí jako na úvodní obrazovce)     K  Náhodné oblečení     I  Autopilot     M  Zvuk vyp./zap.     G  Vytržení lana zap./vyp. (vyp.: bez žebříčku)     H  Nápověda zap./vyp.     F11  Celá obrazovka     F3  Hitboxy + úhel driftu (debug)     F4  Parametry (debug, jen lokálně)\n"
 "Tab  Úvodní obrazovka (terminál, setup, nastavení)     Menu: Tab / šipky výběr, mezerník stisk, Enter start, Esc zpět\n"
 "Gamepad: páčka/kříž řízení, Křížek nebo R2 (analogově) skok, Kolečko drift, L1/R1 ve vzduchu: rychlá 180, pravá páčka rozhlížení (R3 držet + ↕: zoom = vzdálenost kamery, R3 ťuknout: zoom zpět), touchpad molo, Share další scénář, PS pauza, Options nastavení"
 
@@ -668,89 +668,89 @@ msgstr "Jméno: jen písmena, číslice, mezery, . _ -"
 msgid "Diesen Namen bitte nicht"
 msgstr "Tohle jméno prosím ne"
 
-#: scripts/main.gd:332
+#: scripts/main.gd:334
 msgid "Abgesoffen!"
 msgstr "Potopil ses!"
 
-#: scripts/main.gd:418
+#: scripts/main.gd:420
 msgid "Was ein Frechdachs!"
 msgstr "To je ale rošťák!"
 
-#: scripts/main.gd:426
+#: scripts/main.gd:428
 msgid "Badegast nass gespritzt!"
 msgstr "Koupající postříkán!"
 
-#: scripts/main.gd:430
+#: scripts/main.gd:432
 msgid "Zugvogel!"
 msgstr "Tažný pták!"
 
-#: scripts/main.gd:445
+#: scripts/main.gd:447
 msgid "Hecht erwischt!"
 msgstr "Štika trefena!"
 
-#: scripts/main.gd:451
+#: scripts/main.gd:453
 msgid "SUP nass gespritzt!"
 msgstr "SUP postříkán!"
 
-#: scripts/main.gd:454
+#: scripts/main.gd:456
 msgid "Igitt – Insekt verschluckt!"
 msgstr "Fuj – spolknutý hmyz!"
 
-#: scripts/main.gd:460
+#: scripts/main.gd:462
 msgid "Arschbombe!"
 msgstr "Bomba!"
 
-#: scripts/main.gd:463
+#: scripts/main.gd:465
 msgid "Steg-Landung!"
 msgstr "Přistání na molu!"
 
-#: scripts/main.gd:1085
+#: scripts/main.gd:1157
 msgid "Seil reißt ab: an"
 msgstr "Vytržení lana: zap."
 
-#: scripts/main.gd:1085
+#: scripts/main.gd:1157
 msgid "Seil reißt ab: aus – keine Rangliste"
 msgstr "Vytržení lana: vyp. – bez žebříčku"
 
-#: scripts/main.gd:1202
+#: scripts/main.gd:1274
 msgid "Setup: %s"
 msgstr "Setup: %s"
 
-#: scripts/main.gd:1429
+#: scripts/main.gd:1506
 msgid "Strafzeit −%d:%02d"
 msgstr "Trest −%d:%02d"
 
-#: scripts/main.gd:1443
+#: scripts/main.gd:1520
 msgid "Zeit um!  %d Punkte"
 msgstr "Čas vypršel!  %d b."
 
-#: scripts/main.gd:1452
-#: scripts/main.gd:1489
+#: scripts/main.gd:1529
+#: scripts/main.gd:1566
 msgid "Letzte Runde: %d Punkte"
 msgstr "Poslední kolo: %d b."
 
-#: scripts/main.gd:1482
+#: scripts/main.gd:1559
 msgid "Rangliste …"
 msgstr "Žebříček …"
 
-#: scripts/main.gd:1488
+#: scripts/main.gd:1565
 msgid "Platz %d von %d"
 msgstr "Místo %d z %d"
 
-#: scripts/main.gd:1490
-#: scripts/main.gd:1493
+#: scripts/main.gd:1567
+#: scripts/main.gd:1570
 msgid "Dein Bestwert: %s"
 msgstr "Tvůj rekord: %s"
 
-#: scripts/main.gd:1491
+#: scripts/main.gd:1568
 msgid "PLATZ %d von %d"
 msgstr "MÍSTO %d Z %d"
 
-#: scripts/main.gd:1646
+#: scripts/main.gd:1723
 msgid "FREI"
 msgstr "VOLNĚ"
 
-#: scripts/main.gd:1652
+#: scripts/main.gd:1729
 msgid ""
 "Fahrer %d km/h   ·   Anlage %s: %s (Tempo %d km/h)\n"
 "Wenden %d   ·   Kamera: %s%s"
@@ -758,58 +758,58 @@ msgstr ""
 "Jezdec %d km/h   ·   Vlek %s: %s (rychlost %d km/h)\n"
 "Otočky %d   ·   Kamera: %s%s"
 
-#: scripts/main.gd:1682
+#: scripts/main.gd:1759
 msgid "STURZ  –  der Operator bringt dir die Handle"
 msgstr "PÁD  –  operátor ti nese hrazdu"
 
-#: scripts/main.gd:1683
+#: scripts/main.gd:1760
 msgid "STURZ  –  die Handle liegt bereit"
 msgstr "PÁD  –  hrazda je připravená"
 
-#: scripts/main.gd:1685
+#: scripts/main.gd:1762
 msgid "ca. %d s"
 msgstr "cca %d s"
 
-#: scripts/main.gd:1687
+#: scripts/main.gd:1764
 msgid "SCHWIMMEN halten"
 msgstr "Drž PLAVAT"
 
-#: scripts/main.gd:1687
-#: scripts/main.gd:1691
+#: scripts/main.gd:1764
+#: scripts/main.gd:1768
 msgid "Zur Handle schwimmen"
 msgstr "Plavat k hrazdě"
 
-#: scripts/main.gd:1688
+#: scripts/main.gd:1765
 #: scripts/ui/touch_pad.gd:242
 msgid "SKIP"
 msgstr "SKIP"
 
-#: scripts/main.gd:1688
-#: scripts/main.gd:1692
+#: scripts/main.gd:1765
+#: scripts/main.gd:1769
 msgid "Sofort weiterfahren"
 msgstr "Hned jet dál"
 
-#: scripts/main.gd:1688
-#: scripts/main.gd:1689
-#: scripts/main.gd:1692
-#: scripts/main.gd:1693
+#: scripts/main.gd:1765
+#: scripts/main.gd:1766
+#: scripts/main.gd:1769
+#: scripts/main.gd:1770
 msgid "keine Strafzeit"
 msgstr "bez trestu"
 
-#: scripts/main.gd:1689
-#: scripts/main.gd:1693
+#: scripts/main.gd:1766
+#: scripts/main.gd:1770
 msgid "Zurück zum Steg"
 msgstr "Zpět na molo"
 
-#: scripts/main.gd:1691
+#: scripts/main.gd:1768
 msgid "LEERTASTE halten"
 msgstr "Drž MEZERNÍK"
 
-#: scripts/main.gd:1692
+#: scripts/main.gd:1769
 msgid "STRG"
 msgstr "CTRL"
 
-#: scripts/main.gd:1704
+#: scripts/main.gd:1781
 msgid ""
 "Neigungssensor nicht verfügbar –\n"
 "Bewegungssensoren im Browser erlauben"
@@ -817,43 +817,43 @@ msgstr ""
 "Senzor náklonu není k dispozici –\n"
 "povol senzory pohybu v prohlížeči"
 
-#: scripts/main.gd:1709
+#: scripts/main.gd:1786
 msgid "SPRUNG-START  %d %%"
 msgstr "START Z MOLA  %d %%"
 
-#: scripts/main.gd:1778
+#: scripts/main.gd:1863
 msgid "Hitboxen an"
 msgstr "Hitboxy zap."
 
-#: scripts/main.gd:1778
+#: scripts/main.gd:1863
 msgid "Hitboxen aus"
 msgstr "Hitboxy vyp."
 
-#: scripts/main.gd:1821
+#: scripts/main.gd:1906
 msgid "Wende um die Boje"
 msgstr "Otočka kolem bóje"
 
-#: scripts/main.gd:1821
+#: scripts/main.gd:1906
 msgid "Saubere Wende"
 msgstr "Čistá otočka"
 
-#: scripts/main.gd:1982
+#: scripts/main.gd:2068
 msgid "Ins Boot gefahren!"
 msgstr "Vjel jsi do lodi!"
 
-#: scripts/main.gd:1983
+#: scripts/main.gd:2069
 msgid "Boot crash!"
 msgstr "Srážka s lodí!"
 
-#: scripts/main.gd:122
+#: scripts/main.gd:123
 msgid "Terminal 1"
 msgstr "Terminál 1"
 
-#: scripts/main.gd:122
+#: scripts/main.gd:123
 msgid "Terminal 2"
 msgstr "Terminál 2"
 
-#: scripts/main.gd:1648
+#: scripts/main.gd:1725
 msgid "MODUS"
 msgstr "REŽIM"
 
@@ -866,7 +866,7 @@ msgstr "Hudba"
 msgid "Musik hinzufügen"
 msgstr "Přidat hudbu"
 
-#: scripts/npcs/storm.gd:96
+#: scripts/npcs/storm.gd:106
 msgid "Vom Blitz getroffen!"
 msgstr "Zasažen bleskem!"
 

@@ -21,7 +21,7 @@ var _roofs := 0
 
 func setup(f: BeachWeather) -> void:
 	fx = f
-	_rect = BeachWalk.AREA.grow(4.0)
+	_rect = BeachWalk.AREA.merge(BeachWalk.WAY).grow(4.0)
 	set_process(false)
 
 

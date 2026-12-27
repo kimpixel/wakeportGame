@@ -51,6 +51,7 @@ extends Node3D
 ##   --hitbox          Fangzonen der Slider zeigen (im Spiel: F3)
 ##   --set=NAME=WERT   Test: Einstellung setzen (ohne zu speichern), z. B. --set=goofy=true
 ##   --music=DATEI[,…] Test: Musik aus diesen Dateien (nichts kopiert; eigene Titel werden im Test nie gespielt)
+##   --ohne-relief     Strand-Modus ohne Relief auf Holz und Beton (Vergleich); --view=… gilt mit --strand auch dort
 ##   --strand[=u,w]    Strand-Modus (BeachWalk) direkt starten, wahlweise an Hauskoordinaten des Shops; laufen mit --hold=pitch_front@1-3
 ##   --strand-paket=URL  Strand-Figuren von dort nachladen (Spiel ohne sie gestartet: --main-pack DATEI.pck, siehe scripts/beach_pack.gd)
 ##   --mode=ID[:N]     Spielmodus (wende, kicker, slider, raley, sprungstart, drift, transfer) mit Aufgabe N (ab 1) direkt starten;
@@ -156,6 +157,7 @@ var cable_t1: CableSystem
 var features: FeatureSet
 var npc: Rider
 var _npc_crash_t := 0.0
+var beach_npc: Rider             # Strand-Modus: fährt auf der eigenen Anlage, damit auf beiden Bahnen etwas los ist
 var buoys: TurnBuoys
 var beach: Beach
 
@@ -748,7 +750,11 @@ func _roll_scenario() -> void:
 
 ## Im Spiel das nächste Szenario (Z, Share, ☰-Menü): alle der Reihe nach, bleibt wie von Hand gewählt eingestellt; zeigt den Namen.
 func _next_scenario() -> void:
-	var id := Weather.next_scenario(weather.scenario)
+	_pick_scenario(Weather.next_scenario(weather.scenario))
+
+
+## Szenario direkt wählen (1 – 9, 0, Taste links neben der 1): bleibt gewählt wie in der Auswahl der Startseite.
+func _pick_scenario(id: String) -> void:
 	settings.set_v("scenario", id)
 	weather.set_scenario(id)
 	start_screen.sync_settings()
@@ -758,6 +764,16 @@ func _next_scenario() -> void:
 	else:
 		hud.show_trick(title)
 	print("SZENARIO ", title)
+
+
+## Outfit würfeln (K): beim Fahren und am Strand, bleibt gespeichert wie von Hand gewählt.
+func _shuffle_outfit() -> void:
+	var o := settings.random_outfit()
+	rider.set_outfit(o["helmet"], o["vest"], o["pants"], o["top"])
+	settings.set_many(o)
+	start_screen.sync_settings()
+	if _test_log:
+		print("OUTFIT ", o)
 
 
 ## "Spiel starten": Competition beginnt direkt mit Countdown, die Spielmodi mit ihrer Aufgabe.
@@ -792,16 +808,65 @@ func _enter_beach(at := BeachWalk.START) -> void:
 	if touch_pad:
 		touch_pad.set_walk(true)
 	walk.enter(at)
+	_add_beach_npc()
 
 
 func _leave_beach() -> void:
 	if not walk.active:
 		return
 	walk.leave()
+	_remove_beach_npc()
 	rider.visible = true
 	if touch_pad:
 		touch_pad.set_walk(false)
 		_apply_setting("steer")
+
+
+## Strand-Modus: zweiter NPC auf der Anlage des Spielers (der ist ja zu Fuß). Gibt es nur hier, beim Fahren kostet er nichts.
+## Am Strand fahren immer beide, auch wenn „Fahrer auf der anderen Anlage“ aus ist (die Einstellung gilt nur beim Fahren).
+func _add_beach_npc() -> void:
+	if beach_npc:
+		return
+	_set_npc(true)
+	beach_npc = Rider.new()
+	beach_npc.water = water
+	beach_npc.features = features
+	beach_npc.cable = pc
+	beach_npc.is_npc = true
+	beach_npc.autopilot = true
+	beach_npc.vest_color = Color(0.95, 0.42, 0.2)
+	beach_npc.model_path = "res://assets/characters/guest_f.glb"
+	beach_npc.shorts_color = Color(0.12, 0.3, 0.34)
+	beach_npc.board_design = 2
+	beach_npc.helmet_design = 4
+	add_child(beach_npc)
+	beach_npc.rope_length = Rider.ROPE_LENGTH
+	beach_npc.grabbed.connect(func() -> void: pc.resume())
+	beach_npc.crashed.connect(func(reason: String) -> void:
+		if _test_log:
+			print("STRAND-NPC CRASH: ", reason))
+	_place_rider(beach_npc, pc, _start[terminal])
+	pc.reset()
+	pc.start()
+	ambient.set_watch(beach_npc if terminal == "T2" else npc, beach_npc if terminal == "T1" else npc)
+	if walk.shop.tv:
+		walk.shop.tv.riders = [npc, beach_npc]
+		walk.shop.tv.names = [TERMINAL_NAMES[TERMINALS.find("T1" if terminal == "T2" else "T2")], TERMINAL_NAMES[TERMINALS.find(terminal)]]
+
+
+func _remove_beach_npc() -> void:
+	if beach_npc == null:
+		return
+	var id := beach_npc.get_instance_id()
+	for d: Dictionary in [_lost_t, _fetch_lock, _on_steg]:
+		d.erase(id)
+	if is_instance_valid(walk.shop) and walk.shop.tv:
+		walk.shop.tv.riders = []
+	beach_npc.queue_free()
+	beach_npc = null
+	pc.reset()
+	_set_npc(bool(settings.get_v("npc")))
+	ambient.set_watch(rider if terminal == "T2" else npc, rider if terminal == "T1" else npc)
 
 
 ## Competition: 3 – 2 – 1 – GO, dann fährt die Anlage los (Runde beginnt).
@@ -1044,7 +1109,8 @@ func _apply_setting(key: String) -> void:
 		"planes":
 			airplanes.rate = int(v)
 		"npc":
-			_set_npc(bool(v))
+			if not walk.active:                # am Strand fahren immer beide
+				_set_npc(bool(v))
 		"vol_fx":
 			Sfx.set_volume(Sfx.BUS_FX, float(v))
 		"vol_cheer":
@@ -1317,6 +1383,11 @@ func _physics_process(delta: float) -> void:
 		npc.step(delta)
 		_check_buoy(npc)
 		_recover(npc, nc, delta)
+	if beach_npc:
+		pc.step(delta, pc.local_vz(beach_npc.vel) if beach_npc.attached else 0.0, beach_npc.rope_slack())
+		beach_npc.step(delta)
+		_check_buoy(beach_npc)
+		_recover(beach_npc, pc, delta)
 	if not walk.active:                    # Strand-Modus: der eigene Fahrer ist zu Fuß unterwegs
 		rider.step(delta)
 		if not is_nan(_load_arg):
@@ -1747,6 +1818,14 @@ func _take_shot() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if not start_screen.visible:                 # beim Fahren und am Strand
+		var scene := Weather.scenario_of_key(event)
+		if scene != "":
+			_pick_scenario(scene)
+			return
+		if event.is_action_pressed("outfit"):
+			_shuffle_outfit()
+			return
 	if walk.active and _beach_input(event):
 		return
 	if event.is_action_pressed("shuffle") and not start_screen.visible:
@@ -1893,6 +1972,7 @@ func _setup_input() -> void:
 	_bind("menu_start", [KEY_ENTER, KEY_KP_ENTER], [JOY_BUTTON_GUIDE, JOY_BUTTON_TOUCHPAD], [])
 	_bind("settings", [KEY_O], [JOY_BUTTON_START], [])
 	_bind("shuffle", [], [JOY_BUTTON_BACK], [], [KEY_Z])   # nächstes Szenario (Z, Share): Startseite und im Spiel
+	_bind("outfit", [KEY_K], [], [])         # Outfit würfeln (K wie Klamotten): beim Fahren und am Strand
 	_bind("pause", [KEY_ESCAPE], [JOY_BUTTON_GUIDE], [])
 	# Godot-Menüaktionen: Leertaste / Kreuz drückt den Knopf mit Fokus (Enter startet, s. menu_start),
 	# Esc / Kreis zurück, Steuerkreuz und linker Stick bewegen den Fokus
@@ -2219,6 +2299,7 @@ func _parse_args() -> void:
 			_lane_arg = arg.substr(7).to_float()
 		elif arg.begins_with("--view="):
 			_view_arg = PackedFloat32Array(Array(arg.substr(7).split(",")).map(func(v: String) -> float: return v.to_float()))
+			walk.test_view = _view_arg
 		elif arg.begins_with("--game-time="):
 			_game_time = arg.substr(12).to_float()
 		elif arg.begins_with("--scenario="):

@@ -107,6 +107,12 @@ def export(dest, dry):
                 if not any(o.data.get("modell") == it["model"] and
                            (o.matrix_world.translation - Vector((it["x"], -it["z"], it["y"]))).length < 0.02 for o in obs):
                     print(f"MASTER WARNUNG {it['model']} wurde verschoben oder gelöscht: nicht übernommen (Seil/Physik)")
+            # Die Lage bleibt gesperrt, ein umgebautes Modell (z. B. andere Bretter am Ankerblock) kommt aber ins Spiel
+            neu = {o.data["modell"]: o.data for o in obs if "modell" in o.data and mesh_hash(o.data) != o.data.get("hash")}
+            if neu:
+                print(f"MASTER {kind}: Modell {', '.join(sorted(neu))} ist umgebaut (Lage gesperrt)")
+                if not dry:
+                    write_glb(os.path.join(out, kind + ".glb"), {**{o["modell"]: o.data for o in lib.values() if o["art"] == kind}, **neu})
             continue
         # Modelle: unverändert = Name der Vorlage, verändert/neu = eigener Name und neues glb
         names, models, changed = {}, {}, False

@@ -30,6 +30,7 @@ const STEP_UP := 0.45                # so hohe Stufen steigt man einfach hinauf 
 const RADIUS := 0.24
 const TALL := 1.8
 const AREA := Rect2(-14.0, -34.0, 62.0, 102.0)   # hier (Spiel-x/z) darf man laufen
+const WAY := Rect2(44.0, -50.0, 53.0, 43.1)       # … und hier: der Weg zum blauen Tor (Wald daneben: Zaun)
 const SHORE := 0.05                  # tiefer liegendes Gelände = Wasser, dort ist Schluss
 const START := Vector2(2.2, -9.5)    # Hauskoordinaten: auf dem Sand vor der Terrasse
 const EYE := 1.42
@@ -45,8 +46,10 @@ var mobile: MobileInput
 
 var _body: CharacterBody3D
 var _fig: Node3D
+var shop: ShopInside                 # Shop von innen
 var _rig: HumanRig
 var _look := RiderLook.new()
+var _look_dirty := false
 var _cam: Camera3D
 var _ui: CanvasLayer
 var _hint: Label
@@ -58,6 +61,7 @@ var _test_t := 0.0
 var test_yaw := NAN                  # nur Test (--strand=u,w,GRAD)
 var test_pitch := -0.16              # nur Test, vierter Wert: Blick nach unten in Grad, fünfter: Abstand
 var test_dist := 4.6
+var test_view := PackedFloat32Array()   # nur Test (--view=x,y,z,lx,ly,lz mit --strand): feste Kamera ohne Figur
 var _yaw := 0.0                      # Blickrichtung der Kamera
 var _pitch := -0.16
 var _dist := 4.6
@@ -110,11 +114,16 @@ static func house_dir(u: float, w: float) -> Vector3:
 func enter(at := START) -> void:
 	leave()
 	active = true
+	ShopInside.hide_from_collision(game.beach)
 	_build_collision()
 	_build_details()
 	_build_tracks()
 	_build_figure()
 	_build_people()
+	shop = ShopInside.new()
+	add_child(shop)
+	var q: int = game.settings.get_v("quality")
+	shop.setup(self, mini(q, 1) if game.mobile.active else q)
 	_cam = Camera3D.new()
 	_cam.fov = FOV
 	_cam.near = 0.08
@@ -134,7 +143,6 @@ func enter(at := START) -> void:
 	_cam.current = true
 	fx = BeachWeather.new()
 	add_child(fx)
-	var q: int = game.settings.get_v("quality")
 	fx.setup(self, clampi(mini(q, 1) if game.mobile.active else q, 0, 2))
 	_set_near_light(true)
 
@@ -163,6 +171,7 @@ func leave() -> void:
 ## auch Muster und helle Kanten, an denen MSAA versagt; gibt es im Web-Renderer nicht). Beim Fahren alles wieder aus.
 func _set_near_light(on: bool) -> void:
 	(game.beach as Beach).set_deco_shadows(on)
+	BeachProps.set_relief(game.beach, on)
 	var weather: Weather = game.weather
 	weather.near_light = on
 	weather.apply()
@@ -197,7 +206,8 @@ func _build_collision() -> void:
 	add_child(solid)
 	for mi: MeshInstance3D in (game.beach as Beach).find_children("*", "MeshInstance3D", true, false):
 		var box := mi.global_transform * mi.get_aabb()
-		if not Rect2(box.position.x, box.position.z, box.size.x, box.size.z).intersects(AREA) or mi.skin != null \
+		var plan := Rect2(box.position.x, box.position.z, box.size.x, box.size.z)
+		if not (plan.intersects(AREA) or plan.intersects(WAY)) or mi.skin != null \
 				or (mi.get_parent() is Wakeboard and mi.get_aabb().get_longest_axis_size() < 1.0) or _on_boot(mi) \
 				or mi.has_meta(BeachProps.FAR) or mi.has_meta(BeachProps.NO_COLLIDE):
 			continue
@@ -229,8 +239,18 @@ func _build_collision() -> void:
 		tc.position = foot + Vector3(0.0, 1.2, 0.0)
 		solid.add_child(tc)
 	# Gelände rundherum (gleiche Höhen wie die Grafik) in Kacheln, damit ein Blitzkrater nur seine eigene neu baut
-	for iz in range(floori((AREA.position.y - 3.0) / TILE), ceili((AREA.end.y + 3.0) / TILE)):
-		for ix in range(floori((AREA.position.x - 3.0) / TILE), ceili((AREA.end.x + 3.0) / TILE)):
+	_build_ground(AREA)
+	_build_ground(WAY)
+
+
+const TILE := 8.0                    # m
+
+
+func _build_ground(area: Rect2) -> void:
+	for iz in range(floori((area.position.y - 3.0) / TILE), ceili((area.end.y + 3.0) / TILE)):
+		for ix in range(floori((area.position.x - 3.0) / TILE), ceili((area.end.x + 3.0) / TILE)):
+			if _ground.has(Vector2i(ix, iz)):            # Strand und Weg überlappen sich
+				continue
 			var body := StaticBody3D.new()
 			body.collision_layer = LAYER
 			body.collision_mask = 0
@@ -239,9 +259,6 @@ func _build_collision() -> void:
 			body.add_child(gc)
 			add_child(body)
 			_ground[Vector2i(ix, iz)] = gc
-
-
-const TILE := 8.0                    # m
 
 
 func _tile_shape(ix: int, iz: int, step: float) -> ConcavePolygonShape3D:
@@ -371,7 +388,8 @@ func _build_tracks() -> void:
 	mm.multimesh = _prints
 	mm.material_override = _track_mat
 	mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mm.custom_aabb = AABB(Vector3(AREA.position.x, -2.0, AREA.position.y), Vector3(AREA.size.x, 20.0, AREA.size.y))
+	var all := AREA.merge(WAY)
+	mm.custom_aabb = AABB(Vector3(all.position.x, -2.0, all.position.y), Vector3(all.size.x, 20.0, all.size.y))
 	add_child(mm)
 
 
@@ -434,7 +452,7 @@ const DECK_Y := 4.78                 # Oberkante der Terrasse
 func _build_figure() -> void:
 	_body = CharacterBody3D.new()
 	_body.collision_layer = 0
-	_body.collision_mask = LAYER
+	_body.collision_mask = LAYER | ShopInside.SOFT
 	_body.floor_max_angle = deg_to_rad(50.0)
 	_body.floor_snap_length = 0.3
 	var cap := CapsuleShape3D.new()
@@ -483,8 +501,24 @@ func _build_people() -> void:
 	_bump.setup(self)
 
 
-## Aussehen in den Einstellungen geändert: Figur neu bauen, Platz behalten.
+## Alle, die den Shop betreten können (ShopInside gibt ihnen dort das Innenlicht).
+func figures() -> Array[Node3D]:
+	var out: Array[Node3D] = [_fig]
+	if is_instance_valid(AvaService.ava):
+		out.append(AvaService.ava)
+	return out
+
+
+## Aussehen geändert (Einstellungen, Taste K): Figur neu bauen, Platz behalten – einmal je Bild, auch wenn sich
+## mehrere Teile zugleich ändern.
 func refresh_look() -> void:
+	if not _look_dirty:
+		_look_dirty = true
+		_rebuild_look.call_deferred()
+
+
+func _rebuild_look() -> void:
+	_look_dirty = false
 	if not active:
 		return
 	var at := _body.position
@@ -542,7 +576,7 @@ func show_help() -> void:
 	if mobile and mobile.active:
 		_say(tr("Pfeile: laufen     Finger ziehen: umsehen     Menü oben links: zurück zur Startseite"), 8.0)
 	else:
-		_say(tr("Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite"), 10.0)
+		_say(tr("Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite     K: Outfit würfeln     Z / 1 – 9: Szenario"), 10.0)
 
 
 func toggle_help() -> void:
@@ -636,6 +670,8 @@ func _physics_process(delta: float) -> void:
 		var d := Vector2(_body.position.x, _body.position.z) - Terrain.SHOP_CORNER
 		print("STRAND x=%.2f z=%.2f u=%.2f w=%.2f y=%.2f v=%.1f boden=%s" % [_body.position.x, _body.position.z, d.dot(Vector2(-sin(Terrain.SHOP_YAW), cos(Terrain.SHOP_YAW))),
 			d.dot(Vector2(cos(Terrain.SHOP_YAW), sin(Terrain.SHOP_YAW))), _body.position.y, _speed, ground])
+		for r: Rider in [game.npc, game.beach_npc]:
+			print("  FAHRER %s x=%.1f z=%.1f %s %.1f km/h" % ["Terminal 2" if r.cable == game.cable else "Terminal 1", r.pos.x, r.pos.z, Rider.Mode.keys()[r.mode], r.horizontal_speed() * 3.6])
 
 
 ## Wieder am Boden (fall = Tempo nach unten): abfedern, Ton, Abdrücke; nach einem Satz geht der Schritt mit dem vorderen Bein weiter.
@@ -694,11 +730,10 @@ func _bounded(v: Vector3, delta: float) -> Vector3:
 		return v
 	var p := _body.position
 	var next := p + v * delta * 4.0
-	var rim := AREA.grow(-1.0)
-	if not rim.has_point(Vector2(next.x, next.z)):
-		if (next.x < rim.position.x and v.x < 0.0) or (next.x > rim.end.x and v.x > 0.0):
+	if not _allowed(next.x, next.z):
+		if not _allowed(next.x, p.z):
 			v.x = 0.0
-		if (next.z < rim.position.y and v.z < 0.0) or (next.z > rim.end.y and v.z > 0.0):
+		if not _allowed(p.x + v.x * delta * 4.0, next.z):
 			v.z = 0.0
 		_say(tr("Weiter geht es hier noch nicht."), 2.0)
 	for turn: float in [0.0, 0.7, -0.7, 1.3, -1.3]:
@@ -706,6 +741,10 @@ func _bounded(v: Vector3, delta: float) -> Vector3:
 		if w.length() < 0.05 or _dry(p, w, delta):
 			return w
 	return Vector3.ZERO
+
+
+func _allowed(x: float, z: float) -> bool:
+	return AREA.grow(-1.0).has_point(Vector2(x, z)) or WAY.grow(-1.0).has_point(Vector2(x, z))
 
 
 ## Ist in dieser Richtung gleich noch Land oder ein Steg?
@@ -814,6 +853,9 @@ func _place_cam(delta: float) -> void:
 	_dist_now = room if room < _dist_now else lerpf(_dist_now, room, 1.0 - exp(-delta * 4.0))
 	_cam.look_at_from_position(eye - view * maxf(_dist_now, 0.05), eye + view, Vector3.UP)
 	_fig.visible = _dist_now > 0.7           # ganz nah: durch die Augen der Figur
+	if test_view.size() == 6:
+		_cam.look_at_from_position(Vector3(test_view[0], test_view[1], test_view[2]), Vector3(test_view[3], test_view[4], test_view[5]), Vector3.UP)
+		_fig.visible = false
 
 
 static func _load_gait() -> bool:

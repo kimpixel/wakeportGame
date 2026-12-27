@@ -32,9 +32,11 @@ const KINDS := {
 	"stromkasten": {"range": 130.0},
 	"pipiboxen": {"range": 60.0},      # Lichterkette bewegt der Wind (_build_bar)
 	"tor": {"range": 60.0},            # Geländetor mit Bannern, Sichtzaun, blaue Fässer
+	"zugang": {"range": WAY_RANGE},    # Weg vom blauen Tor zum Strand (build_zugang.py); Planen bewegt der Wind (_build_bar)
+	"dusche": {"range": 40.0},         # Duschen neben dem Shop; Pflanze im Wind (_build_bar)
 	"aussenbar": {},                    # Wimpel, Lichterketten und Pflanzen bewegt der Wind (_build_bar)
 }
-const GAME_MODELS := ["wakeboard", "helm", "weste", "leihweste"]    # stellt Beach._boards_and_helmets hin (Leihwesten: Modell aus dem glb, pendeln einzeln)
+const GAME_MODELS := ["wakeboard", "helm", "weste", "leihweste", "shop_innen"]    # stellt Beach._boards_and_helmets hin (Leihwesten: Modell aus dem glb, pendeln einzeln), shop_innen: ShopInside, nur im Strand-Modus
 const TILT_MAX := 0.2              # höchstens so stark neigen (rad)
 const FAR := "fern"                # Meta: grobes Netz, keine Kollision im Strand-Modus
 const NO_COLLIDE := "ohne_kollision"
@@ -68,7 +70,7 @@ static func build(parent: Node3D) -> void:
 			if model == "grillhuette" and flags:
 				_add(near, _build_garlands(parent, meshes[model], xf), xf)
 				continue
-			if model in ["aussenbar", "pipiboxen", "gelaendetor"] and flags:
+			if model in ["aussenbar", "pipiboxen", "gelaendetor", "tor_blau", "werbung_sandbox", "werbung_liquid", "dusche"] and flags:
 				_add(near, _build_bar(parent, meshes[model], xf, model), xf)
 				continue
 			if model == "partyzelt" and flags:
@@ -366,6 +368,7 @@ static func _parts(v: PackedVector3Array, idx: PackedInt32Array) -> Array:
 
 
 const BAR_RANGE := 130.0           # m: bis hier sieht man Ketten und Pflanzen der Außenbar
+const WAY_RANGE := 50.0            # m: Zugang; vom Wasser aus verdecken ihn die Bäume, beim Fahren kostet er so nichts
 
 ## Außenbar (tools/strand/build_aussenbar.py): Materialien "Kette_…" (Schnur und Wimpel, Birnen) schwingen mit garland.gdshader,
 ## "Halme" (Kräuter, Schilfbündel) biegt bar_plant.gdshader. Die zweite UV-Ebene aus Blender sagt, welche Kette und wo auf ihr
@@ -453,7 +456,7 @@ static func _build_bar(parent: Node3D, mesh: Mesh, xf: Transform3D, model: Strin
 		mi.mesh = tool.commit()
 		mi.material_override = m
 		mi.extra_cull_margin = 0.5
-		mi.visibility_range_end = BAR_RANGE
+		mi.visibility_range_end = BAR_RANGE if model in ["aussenbar", "pipiboxen", "gelaendetor"] else WAY_RANGE
 		mi.set_meta(NO_COLLIDE, true)
 		parent.add_child(mi)
 	return rest
@@ -580,6 +583,7 @@ static func _build_palms(parent: Node3D, rows: Array, meshes: Dictionary, suffix
 	var pos := PackedVector3Array()
 	var nor := PackedVector3Array()
 	var uvs := PackedVector2Array()
+	var tan := PackedFloat32Array()        # nur für das Relief des Stamms (set_relief)
 	var data := PackedFloat32Array()
 	var ids := PackedInt32Array()
 	var tex: Texture2D
@@ -593,6 +597,7 @@ static func _build_palms(parent: Node3D, rows: Array, meshes: Dictionary, suffix
 		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
 		var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+		var ta: PackedFloat32Array = arr[Mesh.ARRAY_TANGENT]
 		# Kronenansatz = Mitte des obersten Stammrings (Rinde: Feld links unten in der Textur)
 		var high := 0.0
 		for i in v.size():
@@ -617,6 +622,8 @@ static func _build_palms(parent: Node3D, rows: Array, meshes: Dictionary, suffix
 			pos.append(xf * v[i])
 			nor.append((xf.basis * n[i]).normalized())
 			uvs.append(uv[i])
+			var t := (xf.basis * Vector3(ta[i * 4], ta[i * 4 + 1], ta[i * 4 + 2])).normalized()
+			tan.append_array([t.x, t.y, t.z, ta[i * 4 + 3]])
 			data.append_array([top.x, top.y, top.z, rel])
 		for i: int in arr[Mesh.ARRAY_INDEX]:
 			ids.append(first + i)
@@ -628,6 +635,7 @@ static func _build_palms(parent: Node3D, rows: Array, meshes: Dictionary, suffix
 	all[Mesh.ARRAY_VERTEX] = pos
 	all[Mesh.ARRAY_NORMAL] = nor
 	all[Mesh.ARRAY_TEX_UV] = uvs
+	all[Mesh.ARRAY_TANGENT] = tan
 	all[Mesh.ARRAY_CUSTOM0] = data
 	all[Mesh.ARRAY_INDEX] = ids
 	var am := ArrayMesh.new()
@@ -691,3 +699,113 @@ static func _commit(parent: Node3D, groups: Dictionary, label: String) -> Array[
 		parent.add_child(mi)
 		out.append(mi)
 	return out
+
+
+# ---------------------------------------------------------------- Relief (nur Strand-Modus)
+
+const RELIEF := "res://assets/buildings/relief/"     # aus tools/strand/build_relief.py, NAME = Dateiname des Farbbilds
+const CONCRETE := "Ufer_Beton"                       # Röhren und Steine: Poren nach der Lage in der Welt
+const CONCRETE_TILE := 1.0                           # m
+
+const BOARD_DEPTH := 1.34                            # Heightmap der Shop-Wand: Prozent der Kachel (2,16 m), also 2,9 cm
+
+const DECKING := "strand_gebaeude_shop_riffel"         # Riffeldielen: die Kopien in den Strand-Modellen nutzen dasselbe Relief
+static var _raised := {}                             # Material -> [Rauheit, Texturfilter] ohne Relief
+
+
+## Maserung, Fugen und Poren auf Holz, Beton, Masten und Palmenstämmen, die auf das Licht reagieren. Nur aus der Nähe zu sehen,
+## darum nur im Strand-Modus und nur am Desktop: beim Fahren sind die Materialien wie immer, im Web-Paket fehlen die Bilder.
+## Zum Vergleich ohne: --ohne-relief
+static func set_relief(beach: Node, on: bool) -> void:
+	for m: Material in _raised:
+		if m is ShaderMaterial:
+			(m as ShaderMaterial).set_shader_parameter("relief_an", false)
+			(m as ShaderMaterial).set_shader_parameter("relief", null)
+			(m as ShaderMaterial).set_shader_parameter("rau", null)
+			continue
+		var sm := m as StandardMaterial3D
+		sm.normal_enabled = false
+		sm.normal_texture = null
+		sm.roughness_texture = null
+		sm.roughness = _raised[m][0]
+		sm.texture_filter = _raised[m][1]
+		sm.heightmap_enabled = false
+		sm.heightmap_texture = null
+		sm.detail_enabled = false
+		sm.detail_albedo = null
+		sm.detail_normal = null
+		sm.uv2_triplanar = false
+		sm.uv2_world_triplanar = false
+	_raised.clear()
+	if not on or OS.has_feature("web") or RenderingServer.get_current_rendering_method() == "gl_compatibility" \
+			or "--ohne-relief" in OS.get_cmdline_user_args():
+		return
+	for mi: MeshInstance3D in beach.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null or mi.has_meta(FAR):
+			continue
+		for s in mi.mesh.get_surface_count():
+			_raise(mi.get_active_material(s))
+	print("RELIEF an: %d Materialien" % _raised.size())
+
+
+static func _raise(m: Material) -> void:
+	if m == null or _raised.has(m):
+		return
+	if m is ShaderMaterial:
+		var sh := m as ShaderMaterial
+		if sh.shader != preload("res://shaders/palm.gdshader"):
+			return
+		var bark := _maps(sh.get_shader_parameter("bild"))
+		if not bark.is_empty():
+			_raised[m] = []
+			sh.set_shader_parameter("relief", bark[0])
+			sh.set_shader_parameter("rau", bark[1])
+			sh.set_shader_parameter("relief_an", true)
+		return
+	var sm := m as StandardMaterial3D
+	if sm == null or sm.albedo_texture == null:
+		return
+	if sm.albedo_texture.resource_path.get_file().get_basename().ends_with(CONCRETE):
+		if not ResourceLoader.exists(RELIEF + "beton_fein_relief.jpg"):
+			return
+		_raised[m] = [sm.roughness, sm.texture_filter]
+		sm.normal_enabled = true
+		sm.detail_enabled = true
+		sm.detail_uv_layer = BaseMaterial3D.DETAIL_UV_2
+		sm.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
+		sm.detail_albedo = load(RELIEF + "beton_fein_farbe.jpg")
+		sm.detail_normal = load(RELIEF + "beton_fein_relief.jpg")
+		sm.uv2_triplanar = true
+		sm.uv2_world_triplanar = true
+		sm.uv2_scale = Vector3.ONE / CONCRETE_TILE
+		return
+	var maps := _maps(sm.albedo_texture)
+	if maps.is_empty():
+		return
+	_raised[m] = [sm.roughness, sm.texture_filter]
+	# Rillen und Fugen der Dielen bleiben auch flach gesehen scharf
+	sm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	sm.normal_enabled = true
+	sm.normal_texture = maps[0]
+	sm.roughness = 1.0
+	sm.roughness_texture = maps[1]
+	# Shop-Wand: glatte Fläche, die hinteren Bretter liegen nur durch die Heightmap tiefer
+	var height := RELIEF + sm.albedo_texture.resource_path.get_file().get_basename() + "_hoehe.jpg"
+	if ResourceLoader.exists(height):
+		sm.heightmap_enabled = true
+		sm.heightmap_deep_parallax = true
+		sm.heightmap_min_layers = 8
+		sm.heightmap_max_layers = 32
+		sm.heightmap_scale = BOARD_DEPTH
+		sm.heightmap_texture = load(height)
+
+
+## [Normalen, Rauheit] zu einem Farbbild, leer wenn es keine gibt.
+static func _maps(color: Texture2D) -> Array:
+	var file := color.resource_path.get_file().get_basename() if color else ""
+	if file.ends_with(DECKING):
+		file = DECKING
+	var base := RELIEF + file if color else ""
+	if base.is_empty() or not ResourceLoader.exists(base + "_relief.jpg"):
+		return []
+	return [load(base + "_relief.jpg"), load(base + "_rau.jpg")]

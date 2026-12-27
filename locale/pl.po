@@ -66,7 +66,7 @@ msgid "Ein Haubentaucher ist direkt unter dir durchgetaucht."
 msgstr "Perkoz dwuczuby zanurkował tuż pod tobą."
 
 #: scripts/achievements.gd:19
-#: scripts/main.gd:421
+#: scripts/main.gd:423
 msgid "Schwanenliebe"
 msgstr "Łabędzia miłość"
 
@@ -132,15 +132,15 @@ msgstr "Nie wczytano plaży"
 msgid "Bitte prüfe deine Internetverbindung."
 msgstr "Sprawdź połączenie z internetem."
 
-#: scripts/beach_walk.gd:509
+#: scripts/beach_walk.gd:578
 msgid "Pfeile: laufen     Finger ziehen: umsehen     Menü oben links: zurück zur Startseite"
 msgstr "Strzałki: chodzenie     Przeciągnij palcem: rozglądanie     Menu u góry po lewej: ekran startowy"
 
-#: scripts/beach_walk.gd:511
-msgid "Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite"
-msgstr "Strzałki / WASD: chodzenie     Shift: bieg     Spacja: skok     Mysz (klik): rozglądanie     R: powrót na początek     Tab: ekran startowy"
+#: scripts/beach_walk.gd:580
+msgid "Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite     K: Outfit würfeln     Z / 1 – 9: Szenario"
+msgstr "Strzałki / WASD: chodzenie     Shift: bieg     Spacja: skok     Mysz (klik): rozglądanie     R: powrót na początek     Tab: ekran startowy     K: losuj strój     Z / 1 – 9: scenariusz"
 
-#: scripts/beach_walk.gd:669
+#: scripts/beach_walk.gd:739
 msgid "Weiter geht es hier noch nicht."
 msgstr "Dalej jeszcze nie można przejść."
 
@@ -365,9 +365,9 @@ msgid "als %s"
 msgstr "jako %s"
 
 #: scripts/challenge.gd:919
-#: scripts/main.gd:1490
-#: scripts/main.gd:1495
-#: scripts/main.gd:1496
+#: scripts/main.gd:1567
+#: scripts/main.gd:1572
+#: scripts/main.gd:1573
 msgid "Rangliste: %s"
 msgstr "Ranking: %s"
 
@@ -424,13 +424,13 @@ msgid "Bestwert %s"
 msgstr "Rekord %s"
 
 #: scripts/challenge.gd:111
-#: scripts/main.gd:1648
+#: scripts/main.gd:1725
 msgid "VERSUCH"
 msgstr "PRÓBA"
 
 #: scripts/challenge.gd:129
 #: scripts/hud.gd:263
-#: scripts/main.gd:1648
+#: scripts/main.gd:1725
 msgid "ZEIT"
 msgstr "CZAS"
 
@@ -523,7 +523,7 @@ msgid ""
 "Start mit Countdown 3 – 2 – 1 – GO (Runde 7:30)     R  zurück zum Steg (−2:00, dann Countdown), in den Spielmodi: neuer Versuch     + / -  Anlagentempo\n"
 "Nach Sturz:  Leertaste halten = zur Handle schwimmen     Strg = sofort weiter (−1:00)     R = Steg (−2:00)\n"
 "C  Kamera     Maus: umsehen (Klick fängt Maus), Rad: Zoom     Esc  Pause     P  Pause ohne Menü     O  Einstellungen\n"
-"Z  Nächstes Szenario     I  Autopilot     M  Ton aus/an     G  Seil-Abreißen an/aus (aus: keine Rangliste)     H  Hilfe ein/aus     F11  Vollbild     F3  Hitboxen + Drift-Winkel (Debug)     F4  Parameter (Debug, nur lokal)\n"
+"Z  Nächstes Szenario     1 – 9, 0 und die Taste links neben der 1  Szenario direkt (Reihenfolge wie auf der Startseite)     K  Outfit würfeln     I  Autopilot     M  Ton aus/an     G  Seil-Abreißen an/aus (aus: keine Rangliste)     H  Hilfe ein/aus     F11  Vollbild     F3  Hitboxen + Drift-Winkel (Debug)     F4  Parameter (Debug, nur lokal)\n"
 "Tab  Startseite (Terminal, Feature-Setup, Einstellungen)     Menüs: Tab / Pfeile wählen, Leertaste drücken, Enter Start, Esc zurück\n"
 "Gamepad: Stick/Steuerkreuz lenken, Kreuz oder R2 (analog) Sprung, Kreis Drift, L1/R1 in der Luft: schnelle 180, rechter Stick umsehen (R3 halten + ↕: Zoom = Kamera-Abstand, R3 tippen: Zoom zurück), Touchpad Steg, Share Nächstes Szenario, PS Pause, Options Einstellungen"
 msgstr ""
@@ -534,7 +534,7 @@ msgstr ""
 "Start z odliczaniem 3 – 2 – 1 – GO (runda 7:30)     R  powrót na pomost (−2:00, potem odliczanie), w trybach gry: nowa próba     + / -  prędkość wyciągu\n"
 "Po upadku:  trzymaj Spację = płyń do rączki     Ctrl = od razu dalej (−1:00)     R = pomost (−2:00)\n"
 "C  Kamera     Mysz: rozglądanie (klik łapie mysz), kółko: zoom     Esc  Pauza     P  Pauza bez menu     O  Ustawienia\n"
-"Z  Następny scenariusz     I  Autopilot     M  Dźwięk wył./wł.     G  Wyrywanie liny wł./wył. (wył.: bez rankingu)     H  Pomoc wł./wył.     F11  Pełny ekran     F3  Hitboxy + kąt driftu (debug)     F4  Parametry (debug, tylko lokalnie)\n"
+"Z  Następny scenariusz     1 – 9, 0 i klawisz na lewo od 1  Wybór scenariusza (kolejność jak na ekranie startowym)     K  Losuj strój     I  Autopilot     M  Dźwięk wył./wł.     G  Wyrywanie liny wł./wył. (wył.: bez rankingu)     H  Pomoc wł./wył.     F11  Pełny ekran     F3  Hitboxy + kąt driftu (debug)     F4  Parametry (debug, tylko lokalnie)\n"
 "Tab  Ekran startowy (terminal, setup, ustawienia)     Menu: Tab / strzałki wybór, Spacja naciśnij, Enter start, Esc wstecz\n"
 "Pad: gałka/krzyżak skręcanie, Krzyżyk lub R2 (analogowo) skok, Kółko drift, L1/R1 w powietrzu: szybkie 180, prawa gałka rozglądanie (R3 trzymane + ↕: zoom = odległość kamery, stuknij R3: reset zoomu), touchpad pomost, Share następny scenariusz, PS pauza, Options ustawienia"
 
@@ -668,89 +668,89 @@ msgstr "Nazwa: tylko litery, cyfry, spacje, . _ -"
 msgid "Diesen Namen bitte nicht"
 msgstr "Wybierz proszę inną nazwę"
 
-#: scripts/main.gd:332
+#: scripts/main.gd:334
 msgid "Abgesoffen!"
 msgstr "Zatonąłeś!"
 
-#: scripts/main.gd:418
+#: scripts/main.gd:420
 msgid "Was ein Frechdachs!"
 msgstr "Ale łobuz!"
 
-#: scripts/main.gd:426
+#: scripts/main.gd:428
 msgid "Badegast nass gespritzt!"
 msgstr "Plażowicz ochlapany!"
 
-#: scripts/main.gd:430
+#: scripts/main.gd:432
 msgid "Zugvogel!"
 msgstr "Ptak wędrowny!"
 
-#: scripts/main.gd:445
+#: scripts/main.gd:447
 msgid "Hecht erwischt!"
 msgstr "Trafiony szczupak!"
 
-#: scripts/main.gd:451
+#: scripts/main.gd:453
 msgid "SUP nass gespritzt!"
 msgstr "SUP ochlapany!"
 
-#: scripts/main.gd:454
+#: scripts/main.gd:456
 msgid "Igitt – Insekt verschluckt!"
 msgstr "Fuj – połknięty owad!"
 
-#: scripts/main.gd:460
+#: scripts/main.gd:462
 msgid "Arschbombe!"
 msgstr "Bomba!"
 
-#: scripts/main.gd:463
+#: scripts/main.gd:465
 msgid "Steg-Landung!"
 msgstr "Lądowanie na pomoście!"
 
-#: scripts/main.gd:1085
+#: scripts/main.gd:1157
 msgid "Seil reißt ab: an"
 msgstr "Wyrywanie liny: wł."
 
-#: scripts/main.gd:1085
+#: scripts/main.gd:1157
 msgid "Seil reißt ab: aus – keine Rangliste"
 msgstr "Wyrywanie liny: wył. – bez rankingu"
 
-#: scripts/main.gd:1202
+#: scripts/main.gd:1274
 msgid "Setup: %s"
 msgstr "Setup: %s"
 
-#: scripts/main.gd:1429
+#: scripts/main.gd:1506
 msgid "Strafzeit −%d:%02d"
 msgstr "Kara −%d:%02d"
 
-#: scripts/main.gd:1443
+#: scripts/main.gd:1520
 msgid "Zeit um!  %d Punkte"
 msgstr "Koniec czasu!  %d pkt"
 
-#: scripts/main.gd:1452
-#: scripts/main.gd:1489
+#: scripts/main.gd:1529
+#: scripts/main.gd:1566
 msgid "Letzte Runde: %d Punkte"
 msgstr "Ostatnia runda: %d pkt"
 
-#: scripts/main.gd:1482
+#: scripts/main.gd:1559
 msgid "Rangliste …"
 msgstr "Ranking …"
 
-#: scripts/main.gd:1488
+#: scripts/main.gd:1565
 msgid "Platz %d von %d"
 msgstr "Miejsce %d z %d"
 
-#: scripts/main.gd:1490
-#: scripts/main.gd:1493
+#: scripts/main.gd:1567
+#: scripts/main.gd:1570
 msgid "Dein Bestwert: %s"
 msgstr "Twój rekord: %s"
 
-#: scripts/main.gd:1491
+#: scripts/main.gd:1568
 msgid "PLATZ %d von %d"
 msgstr "MIEJSCE %d Z %d"
 
-#: scripts/main.gd:1646
+#: scripts/main.gd:1723
 msgid "FREI"
 msgstr "WOLNA"
 
-#: scripts/main.gd:1652
+#: scripts/main.gd:1729
 msgid ""
 "Fahrer %d km/h   ·   Anlage %s: %s (Tempo %d km/h)\n"
 "Wenden %d   ·   Kamera: %s%s"
@@ -758,58 +758,58 @@ msgstr ""
 "Rider %d km/h   ·   Wyciąg %s: %s (prędkość %d km/h)\n"
 "Nawroty %d   ·   Kamera: %s%s"
 
-#: scripts/main.gd:1682
+#: scripts/main.gd:1759
 msgid "STURZ  –  der Operator bringt dir die Handle"
 msgstr "UPADEK  –  operator przynosi ci rączkę"
 
-#: scripts/main.gd:1683
+#: scripts/main.gd:1760
 msgid "STURZ  –  die Handle liegt bereit"
 msgstr "UPADEK  –  rączka jest gotowa"
 
-#: scripts/main.gd:1685
+#: scripts/main.gd:1762
 msgid "ca. %d s"
 msgstr "ok. %d s"
 
-#: scripts/main.gd:1687
+#: scripts/main.gd:1764
 msgid "SCHWIMMEN halten"
 msgstr "Trzymaj PŁYŃ"
 
-#: scripts/main.gd:1687
-#: scripts/main.gd:1691
+#: scripts/main.gd:1764
+#: scripts/main.gd:1768
 msgid "Zur Handle schwimmen"
 msgstr "Płyń do rączki"
 
-#: scripts/main.gd:1688
+#: scripts/main.gd:1765
 #: scripts/ui/touch_pad.gd:242
 msgid "SKIP"
 msgstr "SKIP"
 
-#: scripts/main.gd:1688
-#: scripts/main.gd:1692
+#: scripts/main.gd:1765
+#: scripts/main.gd:1769
 msgid "Sofort weiterfahren"
 msgstr "Od razu dalej"
 
-#: scripts/main.gd:1688
-#: scripts/main.gd:1689
-#: scripts/main.gd:1692
-#: scripts/main.gd:1693
+#: scripts/main.gd:1765
+#: scripts/main.gd:1766
+#: scripts/main.gd:1769
+#: scripts/main.gd:1770
 msgid "keine Strafzeit"
 msgstr "bez kary"
 
-#: scripts/main.gd:1689
-#: scripts/main.gd:1693
+#: scripts/main.gd:1766
+#: scripts/main.gd:1770
 msgid "Zurück zum Steg"
 msgstr "Powrót na pomost"
 
-#: scripts/main.gd:1691
+#: scripts/main.gd:1768
 msgid "LEERTASTE halten"
 msgstr "Trzymaj SPACJĘ"
 
-#: scripts/main.gd:1692
+#: scripts/main.gd:1769
 msgid "STRG"
 msgstr "CTRL"
 
-#: scripts/main.gd:1704
+#: scripts/main.gd:1781
 msgid ""
 "Neigungssensor nicht verfügbar –\n"
 "Bewegungssensoren im Browser erlauben"
@@ -817,43 +817,43 @@ msgstr ""
 "Czujnik przechyłu niedostępny –\n"
 "zezwól na czujniki ruchu w przeglądarce"
 
-#: scripts/main.gd:1709
+#: scripts/main.gd:1786
 msgid "SPRUNG-START  %d %%"
 msgstr "START Z POMOSTU  %d %%"
 
-#: scripts/main.gd:1778
+#: scripts/main.gd:1863
 msgid "Hitboxen an"
 msgstr "Hitboxy wł."
 
-#: scripts/main.gd:1778
+#: scripts/main.gd:1863
 msgid "Hitboxen aus"
 msgstr "Hitboxy wył."
 
-#: scripts/main.gd:1821
+#: scripts/main.gd:1906
 msgid "Wende um die Boje"
 msgstr "Nawrót dookoła boi"
 
-#: scripts/main.gd:1821
+#: scripts/main.gd:1906
 msgid "Saubere Wende"
 msgstr "Czysty nawrót"
 
-#: scripts/main.gd:1982
+#: scripts/main.gd:2068
 msgid "Ins Boot gefahren!"
 msgstr "Wjechałeś w łódź!"
 
-#: scripts/main.gd:1983
+#: scripts/main.gd:2069
 msgid "Boot crash!"
 msgstr "Kraksa z łodzią!"
 
-#: scripts/main.gd:122
+#: scripts/main.gd:123
 msgid "Terminal 1"
 msgstr "Terminal 1"
 
-#: scripts/main.gd:122
+#: scripts/main.gd:123
 msgid "Terminal 2"
 msgstr "Terminal 2"
 
-#: scripts/main.gd:1648
+#: scripts/main.gd:1725
 msgid "MODUS"
 msgstr "TRYB"
 
@@ -866,7 +866,7 @@ msgstr "Muzyka"
 msgid "Musik hinzufügen"
 msgstr "Dodaj muzykę"
 
-#: scripts/npcs/storm.gd:96
+#: scripts/npcs/storm.gd:106
 msgid "Vom Blitz getroffen!"
 msgstr "Trafiony piorunem!"
 

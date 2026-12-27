@@ -41,13 +41,14 @@ def export_mat(name, image):
 
 
 def run():
-    src = bpy.data.images["Holz_verwittert"]
-    braun = bpy.data.materials["Holz_verwittert_braun"]
-    tint = list(next(n for n in braun.node_tree.nodes if n.type == "MIX").inputs[7].default_value[:3])
-    swap = {
-        "Shop_Holz_verwittert": export_mat("Holz_grau_verwittert", small_copy("holz_grau_verwittert", src)),
-        "Holz_verwittert_braun": export_mat("Holz_sand_verwittert", small_copy("holz_sand_verwittert", src, tint)),
-    }
+    # Die alten Holz-Materialien mit Mapping-Node gibt es nur noch, solange ein Gebäude sie benutzt
+    src, swap = bpy.data.images.get("Holz_verwittert"), {}
+    if src and "Shop_Holz_verwittert" in bpy.data.materials:
+        swap["Shop_Holz_verwittert"] = export_mat("Holz_grau_verwittert", small_copy("holz_grau_verwittert", src))
+    braun = bpy.data.materials.get("Holz_verwittert_braun")
+    if src and braun:
+        tint = list(next(n for n in braun.node_tree.nodes if n.type == "MIX").inputs[7].default_value[:3])
+        swap["Holz_verwittert_braun"] = export_mat("Holz_sand_verwittert", small_copy("holz_sand_verwittert", src, tint))
     col = bpy.data.collections.get("_Export") or bpy.data.collections.new("_Export")
     if col.name not in bpy.context.scene.collection.children: bpy.context.scene.collection.children.link(col)
     for o in list(col.objects): bpy.data.objects.remove(o, do_unlink=True)

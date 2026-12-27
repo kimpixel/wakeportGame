@@ -47,6 +47,9 @@ const SCENARIOS := [
 	{"id": "nikolaus", "name": "Nikolaus-Session", "day": 340, "hour": 15.0, "preset": "schnee", "only": "12-06"},
 ]
 # i18n-end
+## Tasten je Szenario in der Reihenfolge der Liste (1 … 9, 0, dann die Taste links neben der 1; Lage auf der Tastatur,
+## nicht das Zeichen). Neue Szenarien hinten anhängen, sonst verschieben sich die Tasten. Nikolaus hat keine.
+const SCENARIO_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_0, KEY_QUOTELEFT]
 const NIKOLAUS_DAY := 340         # 6. Dezember: im Schnee fahren = geheimer Erfolg "nikolaus"
 const CITY_BEARING := 65.0        # Frankfurt (Stadt + Flughafen) von Raunheim aus: Lichtglocke am Nachthimmel
 const MIST_DENSITY := 0.012       # 1/m: Bodennebel direkt über dem Wasser bei mist = 1 (nach oben dünner, shaders/mist.gdshader)
@@ -307,6 +310,15 @@ func find_preset(id: String) -> int:
 
 
 # ---------------------------------------------------------------- Szenarien
+
+## Szenario zu einer gedrückten Zifferntaste ("" = keine).
+static func scenario_of_key(event: InputEvent) -> String:
+	var k := event as InputEventKey
+	if k == null or not k.pressed or k.echo:
+		return ""
+	var i := SCENARIO_KEYS.find(k.physical_keycode)
+	return SCENARIOS[i]["id"] if i >= 0 else ""
+
 
 static func find_scenario(id: String) -> Dictionary:
 	for s: Dictionary in SCENARIOS:

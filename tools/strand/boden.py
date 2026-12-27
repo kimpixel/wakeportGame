@@ -2,7 +2,7 @@
 #   WAKEPORT_ROOT = Projektordner setzen, dann ausführen und speichern. Ein zweiter Lauf baut nur das Material neu, die
 #   gemalte Maske bleibt.
 # Boden = Gelaende_Kern (200 x 200 m um die Anlagen), gemalt wird das Bild Strand_Sandmaske (2048 px, ca. 10 cm je Pixel,
-# rot = Sand, grün = Gras, blau = Erde, schwarz = Luftbild). Umgeschaltet wird über Objekt-Eigenschaften am Boden, die Tasten dazu liefert der Text strand_panel.py.
+# rot = Sand, grün = Gras, blau = Erde, rot + blau = grauer Schotter, schwarz = Luftbild). Umgeschaltet wird über Objekt-Eigenschaften am Boden, die Tasten dazu liefert der Text strand_panel.py.
 # tools/export_strand.ps1 schreibt die Maske nach assets/geo/sand_maske.png, shaders/terrain.gdshader mischt genauso.
 # Das Google-Bild (Sat 2) ist nur Malvorlage in Blender und darf nicht ins Spiel.
 import os
@@ -145,6 +145,57 @@ def ufer_ton(t, sandfarbe):
     t.links.new(sandfarbe, ein["A_Color"])
     t.links.new(mal(sandfarbe, mal(nass, steil, -700, -1300), -600, -1450), ein["B_Color"])
     return next(s for s in mix.outputs if s.identifier == "Result_Color")
+
+
+SCHOTTER = (0.214, 0.205, 0.192)       # linear, wie GRAVEL_COLOR in terrain.gd
+
+
+def schotter_nachruesten():
+    """Grauer Schotter (Maske: rot und blau zugleich voll) ins vorhandene Material einbauen, wie terrain.gdshaderinc"""
+    t = bpy.data.objects["Gelaende_Kern"].material_slots[0].material.node_tree
+    if any(n.label == "Schotter" for n in t.nodes):
+        return print("SCHOTTER schon da")
+    maske = next(n for n in t.nodes if n.label.startswith("Bodenmaske")).outputs["Color"].links[0].to_node
+    wiese = next(n for n in t.nodes if n.label == "Gras und Erde")
+    # die letzte Bodenfarbe vor dem Mischen mit dem Luftbild: Erde kommt über einen GREATER_THAN-Schalter auf Blau dazu
+    schalter = next(l.to_node for l in maske.outputs[2].links if l.to_node.type == "MATH" and l.to_node.operation == "GREATER_THAN")
+    boden = schalter.outputs[0].links[0].to_node
+    farbe = next(s for s in boden.outputs if s.identifier == "Result_Color")
+    ziele = [l.to_socket for l in farbe.links]
+
+    def neu(typ, x, y, **kw):
+        n = t.nodes.new(typ)
+        n.location = (x, y)
+        for k, v in kw.items():
+            setattr(n, k, v)
+        return n
+    summe = neu("ShaderNodeMath", 0, 1000, operation="ADD")
+    t.links.new(maske.outputs[0], summe.inputs[0])
+    t.links.new(maske.outputs[2], summe.inputs[1])
+    voll = neu("ShaderNodeMapRange", 160, 1000, interpolation_type="SMOOTHSTEP")
+    t.links.new(summe.outputs[0], voll.inputs["Value"])
+    voll.inputs["From Min"].default_value, voll.inputs["From Max"].default_value = 1.25, 1.75
+    klein = neu("ShaderNodeVectorMath", -500, 1250, operation="SCALE")
+    t.links.new(wiese.inputs[0].links[0].from_socket, klein.inputs[0])
+    klein.inputs["Scale"].default_value = 2.3
+    bild = neu("ShaderNodeTexImage", -300, 1250, image=wiese.image)
+    t.links.new(klein.outputs[0], bild.inputs[0])
+    st = neu("ShaderNodeSeparateColor", 0, 1250)
+    t.links.new(bild.outputs["Color"], st.inputs[0])
+    hell = neu("ShaderNodeMath", 160, 1250, operation="MULTIPLY_ADD")
+    t.links.new(st.outputs[1], hell.inputs[0])
+    hell.inputs[1].default_value, hell.inputs[2].default_value = 1.1, 0.45
+    grau = neu("ShaderNodeVectorMath", 320, 1250, operation="SCALE")
+    grau.inputs[0].default_value = SCHOTTER
+    t.links.new(hell.outputs[0], grau.inputs["Scale"])
+    mix = neu("ShaderNodeMix", 480, 1000, data_type="RGBA", label="Schotter")
+    ein = {s.identifier: s for s in mix.inputs}
+    t.links.new(voll.outputs[0], ein["Factor_Float"])
+    t.links.new(farbe, ein["A_Color"])
+    t.links.new(grau.outputs[0], ein["B_Color"])
+    for z in ziele:
+        t.links.new(next(s for s in mix.outputs if s.identifier == "Result_Color"), z)
+    print("SCHOTTER eingebaut", len(ziele))
 
 
 TRITT_KACHEL = 5.2                     # wie TRITT_TILE im Shader
@@ -413,6 +464,7 @@ def einrichten():
 
     sandbilder()
     spuren_nachruesten()
+    schotter_nachruesten()
     wasser(ob)
 
     # Tasten: als Text im Master, läuft beim Öffnen (Blender fragt ggf. „Ausführung erlauben“)

@@ -4,7 +4,8 @@
 // Luftbilder (DOP20, Hessen) – Nord oben, in UTM ausgerichtet.
 uniform sampler2D dop_wide : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D dop_core : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
-// Strandboden, in Blender gemalt (tools/strand/boden.py): Maske wie dop_core ausgerichtet, r = Sand, g = Gras, b = Erde.
+// Strandboden, in Blender gemalt (tools/strand/boden.py): Maske wie dop_core ausgerichtet, r = Sand, g = Gras, b = Erde,
+// r und b zugleich voll = grauer Schotter (so reichen drei Kanäle; ein Übergang Sand/Erde kommt zusammen nie über 1).
 // Sandtextur (build_sand.py): rg = Neigung, b = Helligkeit. Wiese (build_wiese.py): r = Gras, g = Erde, b = trocken
 uniform sampler2D sand_mask : filter_linear_mipmap, repeat_disable, hint_default_black;
 uniform sampler2D sand_tex : filter_linear_mipmap_anisotropic, repeat_enable;
@@ -13,6 +14,7 @@ uniform sampler2D meadow_tex : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 grass_color = vec3(0.09, 0.15, 0.03);      // setzt Terrain (GRASS_COLOR …), wie GRAS … in boden.py
 uniform vec3 dry_color = vec3(0.3, 0.26, 0.1);
 uniform vec3 earth_color = vec3(0.16, 0.1, 0.055);
+uniform vec3 gravel_color = vec3(0.2, 0.195, 0.19);
 const float SAND_TILE = 4.0;        // m
 const float TRITT_TILE = 5.2;
 uniform sampler2D tritt_tex : filter_linear_mipmap_anisotropic, repeat_enable;   // tief zertretener Sand (build_sand.py)
@@ -173,6 +175,13 @@ void fragment() {
 			vec3 erde = earth_color * (0.45 + 1.1 * w.g) * (1.0 + fleck * 0.8);
 			sc = sc * g.r + gras * g.g + erde * g.b;
 			anteil = g.r;
+			// Schotter: feine graue Steinchen (Erdtextur in halber Größe), am Rand mit Sand verweht
+			float schotter = smoothstep(0.25, 0.75, mk.r + mk.b - 1.0 + (fleck * 2.0 + (w.g - 0.5) * 0.7) * mk.b * (1.0 - mk.b) * 4.0);
+			if (schotter > 0.004) {
+				float st = textureGrad(meadow_tex, suv.yx * 2.3, sdx.yx * 2.3, sdy.yx * 2.3).g;
+				sc = mix(sc, gravel_color * (0.45 + 1.1 * st) * (1.0 + fleck * 0.7 + gross * 0.8), schotter);
+				anteil = mix(anteil, 0.12, schotter);
+			}
 		}
 		float nass_hier = nass;
 		if (nass > 0.0 && dach_an) {              // unter Dächern trocken, am Rand ausgefranst
