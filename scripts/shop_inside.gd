@@ -5,8 +5,9 @@ extends Node3D
 ##  * shop_innen = alles Sichtbare, shop_innen_wand = Kollision für Figur und Kamera, shop_innen_moebel = Kollision nur für die Figur
 ##    (über freie Ständer und niedrige Möbel schaut die Kamera hinweg, sonst zuckt sie ständig heran)
 ##  * brett_N_shop, helm_N_shop: nur die Lage, hier stehen die Modelle des Spiels (Bretter ohne Bindung)
-##  * Licht: eigene Lampen nur für die Ebene VISUAL (leuchten nicht durch die Wände auf die Terrasse), Umgebungslicht über eine
-##    Innenraum-Probe. Figuren, die hineingehen, bekommen die Ebene in _process dazu.
+##  * Licht: Spots an den Strahlern der Decke (RAILS) und über dem Tresen werfen Schatten, warme Birnen und ein schwacher Widerschein vom
+##    Boden hellen auf, durch die Tür fällt Tageslicht. Alles nur für die Ebene VISUAL (leuchtet nicht durch die Wände auf die
+##    Terrasse), Grundlicht über eine Innenraum-Probe. Figuren, die hineingehen, bekommen die Ebene in _process dazu.
 ##  * Links der Gastro-Raum (GASTRO) mit Tür zum Shop und offenem Verkaufsfenster zur Terrasse, hinten die Öffnung zum überdachten Lager
 ##    (Tageslicht: DAY_LAMP folgt dem Wetter); auf dem Fernseher läuft das Live-Bild der Fahrer (ShopTv)
 ##  * Gezeichnet nur, wenn man drin ist oder von vorne nah genug davorsteht; sonst wieder die dunklen Scheiben der Fassade
@@ -19,10 +20,20 @@ const ROOM := AABB(Vector3(0.0, 0.0, 0.05), Vector3(7.5, 2.5, 6.6))      # u, H�
 const GASTRO := AABB(Vector3(-6.2, 0.0, 3.6), Vector3(6.3, 2.5, 2.6))
 ## Material der Fassade, das im Strand-Modus verschwindet (Türnische, Scheiben der beiden Fenster und des Verkaufsfensters)
 const FACADE := ["ShopN_Nische", "ShopN_Scheibe"]
-## u, Höhe, w, Stärke, Reichweite, warm (0..1)
-const LAMPS := [[2.75, 1.86, 3.38, 0.42, 3.4, 1.0], [3.75, 1.86, 3.38, 0.42, 3.4, 1.0], [4.75, 1.86, 3.38, 0.42, 3.4, 1.0],
-	[1.35, 2.2, 1.9, 0.36, 4.4, 0.35], [6.1, 2.2, 1.9, 0.36, 4.4, 0.35], [3.6, 2.2, 4.75, 0.3, 3.6, 0.35], [6.3, 2.1, 4.9, 0.3, 2.6, 0.35],
-	[-1.6, 2.2, 4.9, 0.36, 3.4, 0.1], [-4.4, 2.2, 4.9, 0.36, 3.4, 0.1]]
+## Strahler-Schienen an der Decke (Lage wie licht() in build_shop_innen.py): Mitte, Richtung der Schiene, Ziel an der Wand, Stärke je Strahler
+const RAILS := [[Vector3(1.35, 2.2, 2.35), Vector3(0, 0, 1), Vector3(0.05, 1.1, 2.35), 2.7],
+	[Vector3(6.2, 2.2, 2.2), Vector3(0, 0, 1), Vector3(7.45, 1.1, 2.0), 2.7],
+	[Vector3(3.85, 2.2, 4.55), Vector3(1, 0, 0), Vector3(3.85, 1.2, 6.4), 1.7]]
+const RAIL_GAP := 0.27               # m zwischen den drei Strahlern einer Schiene
+const RAIL_FAN := 3.2                # so viel weiter liegen ihre Lichtkegel an der Wand auseinander
+## Kugellichter ohne Schatten: u, Höhe, w, Stärke, Reichweite, warm (0..1), Glanz
+const FILL := [[2.75, 1.86, 3.38, 0.2, 2.6, 1.0, 0.4], [3.75, 1.86, 3.38, 0.2, 2.6, 1.0, 0.4], [4.75, 1.86, 3.38, 0.2, 2.6, 1.0, 0.4],
+	[1.9, 0.5, 2.0, 0.17, 4.2, 0.5, 0.0], [5.6, 0.5, 2.0, 0.17, 4.2, 0.5, 0.0]]      # die letzten beiden: Widerschein vom Holzboden
+## Spots nach unten: u, Höhe, w, Stärke, Winkel, warm, Schatten
+const DOWN := [[3.75, 2.3, 3.38, 1.6, 68.0, 0.7, true], [-1.6, 2.3, 4.9, 1.5, 72.0, 0.1, false], [-4.6, 2.3, 4.9, 1.5, 72.0, 0.1, false]]
+## Tageslicht durch die Tür: von, nach, Stärke am Tag
+const DOOR := [Vector3(3.75, 1.9, -2.4), Vector3(3.75, 0.0, 2.0), 2.4]
+const AMBIENT := 0.14                # Grundlicht; mehr = flacher
 ## Tageslicht unter dem Wellplattendach des Lagers (Stärke am Tag)
 const DAY_LAMP := [2.1, 2.1, 6.6, 0.9, 2.4]
 
@@ -30,6 +41,7 @@ var _walk: BeachWalk
 var _facade: Array[MeshInstance3D] = []
 var tv: ShopTv
 var _day: OmniLight3D
+var _door: SpotLight3D
 var _inside := {}                    # Instanz-Nummer -> true: hat gerade die Innen-Ebene
 var _t := 0.0
 
@@ -140,18 +152,30 @@ static func local(p: Vector3) -> Vector3:
 
 
 func _lights(quality: int) -> void:
-	for l: Array in LAMPS:
+	var web := RenderingServer.get_current_rendering_method() == "gl_compatibility"
+	# Je Strahler ein Spot nur auf Hoch; sonst je Schiene einer mit der ganzen Stärke (der Web-Renderer kann nur 8 Spots je Netz)
+	var each := quality >= 2 and not web
+	for r: Array in RAILS:
+		var back: bool = r[1].x > 0.0
+		for k: int in ([-1, 0, 1] if each else [0]):
+			var aside: Vector3 = r[1] * RAIL_GAP * k
+			var s := _spot(r[0] + aside, r[2] + aside * RAIL_FAN, float(r[3]) * (1.0 if each else (0.8 if web else 1.35)), 40.0 if each else 58.0, 0.35,
+				quality > 0 and (not back or (each and k == 0)))
+			if not each:
+				s.spot_angle_attenuation = 1.6           # ein breiter Kegel: Rand weich auslaufen lassen
+	for d: Array in DOWN:
+		_spot(Vector3(d[0], d[1], d[2]), Vector3(d[0], 0.0, d[2]), d[3], d[4], d[5], d[6] and quality > 0 and not web)
+	_door = _spot(DOOR[0], DOOR[1], DOOR[2], 40.0, 0.0, quality > 0 and not web)
+	_door.light_color = Color(0.88, 0.94, 1.0)
+	_door.visible = _door.shadow_enabled             # ohne Schatten schiene es durch die Wand
+	for l: Array in FILL:
 		var o := OmniLight3D.new()
 		o.position = at(l[0], l[1], l[2])
 		o.light_energy = l[3]
 		o.omni_range = l[4]
-		o.light_color = Color(1.0, 0.95, 0.88).lerp(Color(1.0, 0.72, 0.42), l[5])
+		o.light_color = _warm(l[5])
 		o.light_cull_mask = VISUAL
-		o.light_specular = 0.4
-		o.shadow_enabled = quality > 0 and l[2] < 2.0       # die beiden vorn, wo man herumläuft
-		o.shadow_blur = 2.0
-		o.shadow_bias = 0.06
-		o.shadow_normal_bias = 2.5
+		o.light_specular = l[6]
 		add_child(o)
 	_day = OmniLight3D.new()
 	_day.position = at(DAY_LAMP[0], DAY_LAMP[1], DAY_LAMP[2])
@@ -164,6 +188,31 @@ func _lights(quality: int) -> void:
 	_probe(Vector3(6.1, 2.6, 2.44), at(-3.05, 1.2, 4.89))
 
 
+static func _warm(w: float) -> Color:
+	return Color(1.0, 0.95, 0.88).lerp(Color(1.0, 0.72, 0.42), w)
+
+
+## Spot von a nach b (u, Höhe, w).
+func _spot(a: Vector3, b: Vector3, energy: float, angle: float, warm: float, shadow: bool) -> SpotLight3D:
+	var s := SpotLight3D.new()
+	var p := at(a.x, a.y, a.z)
+	var dir := (at(b.x, b.y, b.z) - p).normalized()
+	s.transform = Transform3D(Basis.looking_at(dir, Vector3.UP if absf(dir.y) < 0.95 else BeachWalk.house_dir(1.0, 0.0)), p)
+	s.light_energy = energy
+	s.spot_range = 6.0
+	s.spot_angle = angle
+	s.spot_angle_attenuation = 0.7
+	s.light_color = _warm(warm)
+	s.light_cull_mask = VISUAL
+	s.light_specular = 0.4
+	s.shadow_enabled = shadow
+	s.shadow_blur = 1.6
+	s.shadow_bias = 0.04
+	s.shadow_normal_bias = 1.2
+	add_child(s)
+	return s
+
+
 ## Umgebungslicht eines Raums (Größe u, Höhe, w).
 func _probe(room: Vector3, mid: Vector3) -> void:
 	var probe := ReflectionProbe.new()
@@ -174,7 +223,7 @@ func _probe(room: Vector3, mid: Vector3) -> void:
 	probe.transform = Transform3D(Basis(BeachWalk.house_dir(1.0, 0.0), Vector3.UP, BeachWalk.house_dir(1.0, 0.0).cross(Vector3.UP)), mid)
 	probe.ambient_mode = ReflectionProbe.AMBIENT_COLOR
 	probe.ambient_color = Color(1.0, 0.93, 0.84)
-	probe.ambient_color_energy = 0.3
+	probe.ambient_color_energy = AMBIENT
 	probe.intensity = 0.6
 	probe.cull_mask = VISUAL
 	probe.update_mode = ReflectionProbe.UPDATE_ONCE
@@ -192,6 +241,7 @@ func _process(delta: float) -> void:
 	var c := local(cam.global_position)
 	_show(_in_rooms(c, 0.2) or ((c.z < 0.3 or (c.x < 0.0 and c.z < 3.6)) and Vector2(c.x - 3.75, c.z).length() < SEE))
 	_day.light_energy = float(DAY_LAMP[3]) * (_walk.game.weather as Weather).daylight
+	_door.light_energy = float(DOOR[2]) * (_walk.game.weather as Weather).daylight
 	for f in _walk.figures():
 		var on := _in_rooms(local(f.global_position) + Vector3.UP * 0.5, 0.35)
 		if on != _inside.has(f.get_instance_id()):
