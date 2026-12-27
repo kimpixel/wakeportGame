@@ -48,6 +48,7 @@ var _fig: Node3D
 var shop: ShopInside                 # Shop von innen
 var _rig: HumanRig
 var _look := RiderLook.new()
+var _look_dirty := false
 var _cam: Camera3D
 var _ui: CanvasLayer
 var _hint: Label
@@ -445,8 +446,16 @@ func figures() -> Array[Node3D]:
 	return out
 
 
-## Aussehen in den Einstellungen geändert: Figur neu bauen, Platz behalten.
+## Aussehen geändert (Einstellungen, Taste K): Figur neu bauen, Platz behalten – einmal je Bild, auch wenn sich
+## mehrere Teile zugleich ändern.
 func refresh_look() -> void:
+	if not _look_dirty:
+		_look_dirty = true
+		_rebuild_look.call_deferred()
+
+
+func _rebuild_look() -> void:
+	_look_dirty = false
 	if not active:
 		return
 	var at := _body.position
@@ -484,7 +493,7 @@ func show_help() -> void:
 	if mobile and mobile.active:
 		_say(tr("Pfeile: laufen     Finger ziehen: umsehen     Menü oben links: zurück zur Startseite"), 8.0)
 	else:
-		_say(tr("Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite"), 10.0)
+		_say(tr("Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite     K: Outfit würfeln     Z / 1 – 9: Szenario"), 10.0)
 
 
 func toggle_help() -> void:
