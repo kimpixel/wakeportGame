@@ -385,6 +385,10 @@ func _build_people() -> void:
 	var people := BeachPeople.new()
 	add_child(people)
 	people.setup(self, _rig.rest_global("pelvis").origin.y)
+	var guests := BeachGuests.new()
+	add_child(guests)
+	var q: int = game.settings.get_v("quality")
+	guests.setup(self, mini(q, 1) if game.mobile.active else q)
 
 
 ## Aussehen in den Einstellungen geändert: Figur neu bauen, Platz behalten.

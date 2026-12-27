@@ -1,17 +1,17 @@
 class_name BeachPeople
 extends Node3D
 ## Figuren am Strand (nur im Strand-Modus, BeachWalk baut sie in enter() auf und in leave() wieder ab):
-## Schnelli rennt barfuß über den Sand, Ava spaziert, Cliff erklärt Flippy etwas. Kein Name über dem Kopf (Nutzervorgabe).
+## Schnelli rennt barfuß über den Sand, Ava bedient (AvaService), Cliff erklärt Flippy etwas. Kein Name über dem Kopf (Nutzervorgabe).
 ## Modelle: assets/characters/npc/NAME.glb (MakeHuman-Skelett wie der Fahrer, eigene Größe), Gehen/Rennen aus dem Clip von BeachWalk.
 
 const DIR := "res://assets/characters/npc/"
 ## Neue Figur: Modell bauen (tools/character/npc/ANLEITUNG.md) und hier eintragen. Wege und Plätze in Hauskoordinaten des Shops (BeachWalk.house).
 ## Läuft: way = Punkte im Kreis, speed in m/s (bis ca. 1,7 Gehen, ab ca. 3,4 Rennen), an jedem every-ten Punkt wait Sekunden Pause.
 ## Steht: at = Platz, face = Punkt, zu dem man schaut; hip = linke Hand in der Hüfte, talk = erklärt mit der rechten Hand, nod = nickt zu.
-## scale = Größe, lift = Höhe über dem Boden (Schlappen).
+## service = Bedienung: Weg, Speisen und Arme macht AvaService. scale = Größe, lift = Höhe über dem Boden (Schlappen).
 const PEOPLE := [
 	{"id": "schnelli", "scale": 1.05, "speed": 3.6, "way": [Vector2(-5, -8.3), Vector2(1, -8.5), Vector2(6, -8.6), Vector2(6.3, -10.4), Vector2(1, -10.7), Vector2(-5, -10.4)], "wait": Vector2(1.5, 4.0), "every": 5},
-	{"id": "ava", "scale": 1.04, "speed": 1.25, "way": [Vector2(13, -11.3), Vector2(3, -12.0), Vector2(-7, -12.6), Vector2(3, -11.7)], "wait": Vector2(4.0, 9.0), "every": 1},
+	{"id": "ava", "scale": 1.04, "at": Vector2(3.7, 0.0), "face": Vector2(3.7, -1.0), "service": true},
 	{"id": "cliff", "scale": 1.0, "at": Vector2(4.0, -5.0), "face": Vector2(5.3, -5.5), "lift": 0.016, "hip": true, "talk": true},
 	{"id": "flippy", "scale": 1.0, "at": Vector2(5.3, -5.5), "face": Vector2(4.0, -5.0), "hip": true, "nod": true},
 ]
@@ -58,7 +58,12 @@ func setup(w: BeachWalk, hip: float) -> void:
 		var cloth := ClothSim.new(rig, model)
 		_all.append({"cloth": cloth, "d": d, "fig": fig, "rig": rig, "next": 1, "v": 0.0, "cycle": randf(), "wait": 0.0, "t": randf() * 20.0,
 			"look": 0.0, "side": 0.0, "seed": randf() * 40.0, "k": rig.rest_global("pelvis").origin.y / ref_hip,
-			"arm": rig.rest_global("upperarm_l").origin.distance_to(rig.rest_global("lowerarm_l").origin) + rig.rest_global("lowerarm_l").origin.distance_to(rig.rest_global("hand_l").origin)})
+			"service": null, "arm": rig.rest_global("upperarm_l").origin.distance_to(rig.rest_global("lowerarm_l").origin) + rig.rest_global("lowerarm_l").origin.distance_to(rig.rest_global("hand_l").origin)})
+		if d.get("service", false):
+			var service := AvaService.new()
+			add_child(service)
+			service.setup(self, _all[-1])
+			_all[-1]["service"] = service
 
 
 func _process(delta: float) -> void:
@@ -69,6 +74,8 @@ func _process(delta: float) -> void:
 		s["t"] += delta
 		if s["d"].has("way"):
 			_go(s, delta, me)
+		elif s["service"]:
+			(s["service"] as AvaService).step(delta, me)
 		var fig: Node3D = s["fig"]
 		var dist := fig.position.distance_to(me)
 		_pose(s, delta, me, dist)
@@ -83,6 +90,10 @@ func _go(s: Dictionary, delta: float, me: Vector3) -> void:
 	var way: Array = d["way"]
 	var here := Vector2(fig.position.x, fig.position.z)
 	var you := Vector2(me.x, me.z)
+	if is_instance_valid(AvaService.ava):     # Ava mit dem Essen genauso ausweichen wie dem Spieler (wer näher ist, zählt)
+		var ava := Vector2(AvaService.ava.position.x, AvaService.ava.position.z)
+		if ava.distance_to(here) < you.distance_to(here):
+			you = ava
 	var goal := BeachWalk.house(way[s["next"]].x, way[s["next"]].y)
 	var to := goal - here
 	var want: float = d["speed"]
@@ -155,6 +166,7 @@ func _pose(s: Dictionary, delta: float, me: Vector3, dist: float) -> void:
 	var arm: float = s["arm"]
 	var k: float = s["k"]
 	rig.begin()
+	var service: AvaService = s["service"]
 	StandPose.apply(rig, t, s["seed"], not d.has("face"), 0.72)
 	if d.get("hip", false):
 		StandPose.hand_on_hip(rig, "l", 1.0)
@@ -167,6 +179,8 @@ func _pose(s: Dictionary, delta: float, me: Vector3, dist: float) -> void:
 	if s["v"] > 0.02:
 		var run := smoothstep(1.7, 3.4, float(s["v"]))
 		s["cycle"] = BeachWalk.gait_pose(rig, s["cycle"], delta * float(s["v"]) / (float(s["d"]["scale"]) * k), run, clampf(float(s["v"]) / 0.8, 0.0, 1.0), k)
+	if service:
+		service.pose(rig)
 	# Blick: zum Spieler, wenn er nah ist und nicht im Rücken steht, sonst geradeaus bzw. zum Gegenüber
 	var fig: Node3D = s["fig"]
 	var head := rig.global_pose("head").origin
@@ -175,6 +189,13 @@ func _pose(s: Dictionary, delta: float, me: Vector3, dist: float) -> void:
 	s["look"] = move_toward(s["look"], 1.0 if see else 0.0, delta * 1.8)
 	var nod := 0.04 * sin(t * 3.1) * smoothstep(0.3, 0.8, sin(t * 0.8)) if d.get("nod", false) else 0.0
 	var front := head + Vector3(0.12 * sin(t * 0.31), 0.02 + nod * 3.0, 1.5)
-	var w := smoothstep(0.0, 1.0, float(s["look"]))
-	if w > 0.0 or d.has("face") or s["v"] > 0.3:      # sonst schaut sie im Stehen von selbst umher
+	if service and service.blick() != Vector3.INF:      # schaut beim Hinstellen auf ihre Hände
+		s["work"] = move_toward(float(s.get("work", 0.0)), 1.0, delta * 3.0)
+		s["work_at"] = service.blick()
+	else:
+		s["work"] = move_toward(float(s.get("work", 0.0)), 0.0, delta * 2.0)
+	if float(s["work"]) > 0.0:
+		front = front.lerp(rig.to_skel(s["work_at"]), float(s["work"]))
+	var w := smoothstep(0.0, 1.0, float(s["look"])) * (1.0 - float(s["work"]))
+	if w > 0.0 or d.has("face") or s["v"] > 0.3 or float(s["work"]) > 0.0:      # sonst schaut sie im Stehen von selbst umher
 		rig.look_at(head + (front - head).normalized().lerp((eye - head).normalized(), w) * 2.0, 1.0)

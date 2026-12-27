@@ -1,0 +1,574 @@
+class_name BeachGuest
+extends Node3D
+## Ein Badegast (BeachGuests stellt sie auf): Körper aus dem Baukasten (assets/characters, build_leute.py), Kleidung über RiderLook
+## (gleiche Netze, andere Farben und Muster), Haltung und Tätigkeit gerechnet. Der Knoten steht auf dem Boden, vorne = lokal +Z.
+## d-Felder:
+##  who = Modell, tall = Größe in m (Kinder), pose = Haltung, act = Tätigkeit der Hände (siehe _act), seat = Sitzhöhe (m)
+##  shirt/shorts = Farbe, muster = Webmuster (cloth.gdshader) + mfarbe, hat = sonnenhut/kappe, hcol = Hutfarbe, shades = Sonnenbrille
+##  vest = Westen-Design, helmet = Helm-Design auf dem Kopf, outfit = RiderLook-Felder des Fahrers (rider.glb), board = Brett-Design
+##  look = wohin der Blick meist geht (Welt): Vector3; ohne = umher
+
+const DIR := "res://assets/characters/"
+const REAL := {"kind_f": 1.27, "kind_m": 1.12, "kleinkind": 0.92, "baby": 0.72}     # Größe in m, gebaut sind sie 1,6 m
+const LYING := ["ruecken", "bauch"]
+
+var d := {}
+var rig: HumanRig
+var speed := 0.0                     # Gehtempo (setzt BeachGuests)
+var me := Vector3.INF                # Spieler (Welt)
+var kick := 9.0                      # Schuss: s ab dem Treffer (vorher negativ = ausholen)
+var foot := 0.0                      # 0..1: Fußsohle auf dem Ball
+var watch := Vector3.INF             # Ding, dem der Blick folgt (Welt)
+var _fig: Node3D
+var _look: RiderLook
+var _s := 1.0                        # Maßstab des Modells
+var _u := 0.95                       # Beckenhöhe im Stand (Skelettraum)
+var _a := 0.5                        # Armlänge
+var _head_s := 1.0                   # Kopfgröße gegenüber den Hüten
+var _eyes := Vector3.ZERO            # Mitte zwischen den Augen, Ruhelage
+var _props := {}
+var _t := 0.0
+var _seed := 0.0
+var _cycle := 0.0
+var _way := 0.0
+var _wait := 0.0
+var _gaze := Vector3.ZERO            # geglättetes Blickziel (Skelettraum)
+var _see := 0.0
+
+
+func setup(data: Dictionary) -> bool:
+	d = data
+	var path: String = DIR + str(d["who"]) + ".glb"
+	if not ResourceLoader.exists(path):
+		return false
+	_fig = (load(path) as PackedScene).instantiate()
+	_s = float(d.get("tall", REAL.get(d["who"], 1.6))) / 1.6 if REAL.has(d["who"]) else float(d.get("tall", 1.0))
+	_fig.scale = Vector3.ONE * _s
+	add_child(_fig)
+	rig = HumanRig.new(HumanRig.find_skeleton(_fig))
+	rig.relax = 0.6
+	_seed = d.get("seed", randf() * 100.0)
+	_t = _seed
+	_u = rig.rest_global("pelvis").origin.y
+	_a = rig.rest_global("upperarm_l").origin.distance_to(rig.rest_global("lowerarm_l").origin) \
+		+ rig.rest_global("lowerarm_l").origin.distance_to(rig.rest_global("hand_l").origin)
+	_look = RiderLook.new()
+	var fit: Dictionary = d.get("outfit", {})
+	_look.top = fit.get("top", 0)
+	_look.pants = fit.get("pants", 0)
+	_look.vest = fit.get("vest", d.get("vest", 0))
+	_look.vest_over = d.has("vest")
+	_look.vest_color = d.get("shirt", Color(0.86, 0.85, 0.82))
+	_look.shorts_color = d.get("shorts", Color(0.13, 0.2, 0.32))
+	_look.dress(_fig)
+	if d.has("muster"):
+		for e: Array in _look._cloth:
+			if not e[1]:
+				(e[0] as ShaderMaterial).set_shader_parameter("muster", d["muster"])
+				(e[0] as ShaderMaterial).set_shader_parameter("muster_farbe", d.get("mfarbe", Color(0.92, 0.91, 0.87)))
+	for mi: MeshInstance3D in _fig.find_children("*", "MeshInstance3D", true, false):      # Augen, Wimpern, Brauen, Zähne: klein, also ohne Schatten und nur nah
+		var part := String(mi.name).to_lower()
+		if "low-poly" in part or "eyelash" in part or "eyebrow" in part or "teeth" in part or "tongue" in part:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.visibility_range_end = 22.0
+		elif "body" in part and str(d["who"]) != "rider":
+			mi.set_surface_override_material(0, _skin(mi.mesh.surface_get_material(0), d.get("haut", Color(1.0, 0.89, 0.80))))
+	_measure_head()
+	if d.has("helmet"):
+		_wear(Helmet.new(d["helmet"]), Vector3.ZERO, 1.0)
+	if d.has("hat"):
+		_wear(BeachGuests.ding(d["hat"], d.get("hcol", Color(0.85, 0.78, 0.62))), _eyes - rig.rest_global("head").origin, _head_s * 1.05)
+	if d.get("shades", false):
+		_wear(BeachGuests.ding("sonnenbrille"), _eyes - rig.rest_global("head").origin, _head_s)
+	pose(0.0)
+	return true
+
+
+static var _skins := {}
+
+## Hautton: die Texturen sind sehr blass, in der Sonne wirkten sie wie Porzellan. Je Figur und Ton ein Material.
+static func _skin(m: Material, tint: Color) -> Material:
+	if not m is BaseMaterial3D:
+		return m
+	var key := [m, tint]
+	if not _skins.has(key):
+		var c := m.duplicate() as BaseMaterial3D
+		c.albedo_color = (m as BaseMaterial3D).albedo_color * tint
+		_skins[key] = c
+	return _skins[key]
+
+
+## Augen und Scheitel aus den Netzen (Ruhelage): danach sitzen Hut und Brille auf jedem Kopf, auch bei Kindern.
+func _measure_head() -> void:
+	var top := 0.0
+	_eyes = rig.rest_global("head").origin + Vector3(0.0, 0.07, 0.1)
+	for mi: MeshInstance3D in _fig.find_children("*", "MeshInstance3D", true, false):
+		var box := mi.mesh.get_aabb()
+		if "low-poly" in String(mi.name):
+			_eyes = Vector3(0.0, box.get_center().y, box.end.z)
+		elif "body" in String(mi.name):
+			top = box.end.y
+	_head_s = clampf((top - _eyes.y) / 0.115, 0.8, 1.9)
+
+
+func _wear(n: Node3D, at: Vector3, size: float) -> void:
+	var att := BoneAttachment3D.new()
+	att.bone_name = "head"
+	rig.skeleton.add_child(att)
+	var b := rig.rest_global("head").basis.orthonormalized().inverse()
+	n.transform = Transform3D(b.scaled_local(Vector3.ONE * size), b * at)
+	att.add_child(n)
+
+
+## Ding für die Hand, einmal gebaut (Kind des Skeletts, also im Skelettraum).
+func _prop(ding: String, col := Color.WHITE) -> Node3D:
+	if not _props.has(ding):
+		var n: Node3D
+		if AvaService.HALTEN.has(ding):          # Flaschen und Gläser aus dem Shop stehen auf ihrem Ursprung: Griffhöhe herausrechnen
+			n = Node3D.new()
+			var g := AvaService._getraenk(ding)
+			g.position.y = -float(AvaService.HALTEN[ding])
+			n.add_child(g)
+		else:
+			n = BeachGuests.ding(ding, col)
+		rig.skeleton.add_child(n)
+		n.scale = Vector3.ONE / _s if _s < 0.95 else Vector3.ONE
+		_props[ding] = n
+	(_props[ding] as Node3D).show()
+	return _props[ding]
+
+
+var _orig := {}                      # Tätigkeit vor dem Essen
+var _satt := 0.0
+var _from := []
+var _mix := 1.0
+
+## Sitzt er so, dass er etwas von Ava nehmen kann?
+func kann_nehmen() -> bool:
+	return _orig.is_empty() and not REAL.has(d["who"]) and d.get("pose", "") in ["stuhl", "boden"] and not d.get("stuetz", false)
+
+
+## Isst oder trinkt dauer Sekunden etwas aus dem Shop, danach wieder wie vorher.
+func nimm(act: String, ding: String, dauer: float) -> void:
+	_orig = {"act": d.get("act", ""), "ding": d.get("ding", null)}
+	_satt = dauer
+	_switch(act, ding)
+
+
+func _switch(act: String, ding: Variant) -> void:
+	_from = rig.snapshot()
+	_mix = 0.0
+	d["act"] = act
+	if ding == null:
+		d.erase("ding")
+	else:
+		d["ding"] = ding
+	for p: String in _props:
+		(_props[p] as Node3D).hide()
+
+
+func add_way(m: float) -> void:
+	_way += m
+
+
+## Punkt im Raum des Knotens (m) -> Skelettraum.
+func _l(p: Vector3) -> Vector3:
+	return p / _s
+
+
+func _chest() -> Basis:
+	return (rig.global_pose("spine_03").basis * rig.rest_global("spine_03").basis.inverse()).orthonormalized()
+
+
+func _head_basis() -> Basis:
+	return (rig.global_pose("head").basis * rig.rest_global("head").basis.inverse()).orthonormalized()
+
+
+func _mouth() -> Vector3:
+	var h := rig.global_pose("head").origin
+	return h + _head_basis() * (_eyes - rig.rest_global("head").origin + Vector3(0.0, -0.066, 0.006) * _head_s)
+
+
+## Neue Haltung rechnen; delta = Zeit seit der letzten.
+func pose(delta: float) -> void:
+	_t += delta
+	rig.begin()
+	var kind: String = d.get("pose", "steht")
+	var breath := sin(_t * 1.5)
+	match kind:
+		"steht", "geht":
+			StandPose.apply(rig, _t, _seed, d.get("act", "") == "")
+			if speed > 0.02 or _way != 0.0:
+				var run := smoothstep(1.7, 3.2, speed)
+				_cycle = BeachWalk.gait_pose(rig, _cycle, _way / (_s * _u), run, clampf(speed / 0.7, 0.0, 1.0), _u)
+			_way = 0.0
+			_ball_leg()
+		"stuhl":
+			_sit_chair(breath)
+		"boden":
+			_sit_ground(breath)
+		"kniet":
+			_kneel(breath)
+		"ruecken":
+			_lie_back(breath)
+		"bauch":
+			_lie_front(breath)
+	if _satt > 0.0:
+		_satt -= delta
+		if _satt <= 0.0:
+			_switch(_orig["act"], _orig["ding"])
+			_orig = {}
+	_act(d.get("act", ""), delta)
+	if _mix < 1.0:
+		_mix = minf(_mix + delta * 1.4, 1.0)
+		rig.blend_from(_from, 1.0 - smoothstep(0.0, 1.0, _mix))
+	_gaze_step(delta)
+	var axes := RiderLook.body_axes(rig.skeleton)
+	_look.update_cloth(ClothSim.air(), Vector3.ZERO, axes[0], axes[1], delta)
+
+
+# ---------------------------------------------------------------- Haltungen
+
+## Rechtes Bein am Ball: ausholen, treffen, ausschwingen bzw. Sohle auf den Ball; der Körper geht mit, die Arme halten das Gleichgewicht.
+func _ball_leg() -> void:
+	var w := smoothstep(-0.24, -0.16, kick) * (1.0 - smoothstep(0.22, 0.45, kick))
+	if w <= 0.0 and foot <= 0.0:
+		return
+	var from := rig.snapshot()
+	var back := Vector3(-0.09, 0.27, -0.30)
+	var hit := Vector3(-0.06, 0.10, 0.30)
+	var high := Vector3(-0.02, 0.34, 0.50)
+	var at := back.lerp(hit, smoothstep(-0.12, 0.0, kick)).lerp(high, smoothstep(0.0, 0.16, kick)) if w > 0.0 else Vector3(-0.07, 0.29, 0.40)
+	var k := w if w > 0.0 else smoothstep(0.0, 1.0, foot)
+	var swing := (smoothstep(-0.12, 0.12, kick) * 2.0 - 1.0) * w
+	rig.bend_spine(Quaternion(Vector3.UP, 0.28 * swing) * Quaternion(Vector3.RIGHT, 0.10 * w - 0.06 * swing))
+	rig.leg("r", _l(at), _l(Vector3(-0.15, 0.7, 1.6)))
+	rig.set_end_basis("foot_r", Basis(Vector3.RIGHT, 0.45 * w if w > 0.0 else -0.25) * rig.rest_global("foot_r").basis)
+	for side: String in ["l", "r"]:
+		var sx := 1.0 if side == "l" else -1.0
+		rig.arm(side, _before(sx * (0.55 + 0.45 * k), -0.62, sx * 0.45 * swing), _elbow(side))
+	rig.blend_from(from, 1.0 - k)
+
+
+## lean = Rücken nach hinten (rad), feet = wie weit die Füße vor dem Becken stehen (m)
+func _sit_chair(breath: float) -> void:
+	var seat: float = d.get("seat", 0.44)
+	var lean: float = d.get("lean", 0.1)
+	var out: float = d.get("feet", 0.42)
+	rig.set_pelvis(_l(Vector3(0.0, seat + 0.09 * _s, 0.0)), Basis(Vector3.RIGHT, -lean * 0.7))
+	rig.bend_spine(Quaternion(Vector3.UP, 0.05 * sin(_t * 0.37)) * Quaternion(Vector3.RIGHT, -lean * 0.3 - 0.012 * breath + float(d.get("vor", 0.0))))
+	StandPose.relax_arms(rig)
+	var crossed: bool = d.get("ueber", false)
+	var hang := seat > 0.3 + 0.55 * _u * _s * 0.8               # Kinderbeine reichen nicht auf den Boden
+	for side: String in ["l", "r"]:
+		var sx := 1.0 if side == "l" else -1.0
+		var foot := Vector3(sx * 0.12, 0.085 * _s + float(d.get("boden", 0.0)), out + 0.06 * sin(_seed * 3.0 + sx))
+		if hang:
+			foot = Vector3(sx * 0.07, seat - 0.36 * _s * _u, 0.40 * _s * _u + 0.05 * sin(_t * 2.6 + sx * 1.6))
+		if crossed and side == "r":
+			foot = Vector3(0.17, seat - 0.05, out + 0.10)
+		rig.leg(side, _l(foot), _l(Vector3(sx * 0.16, seat + 0.7, out + 0.8)))
+		if not hang and not (crossed and side == "r"):
+			_flat_foot(side, sx * 0.18)
+	_rest_lap()
+
+
+func _flat_foot(side: String, yaw: float) -> void:
+	rig.set_end_basis("foot_" + side, Basis(Vector3.UP, yaw) * rig.rest_global("foot_" + side).basis)
+
+
+## beine: "lang" ausgestreckt, "knie" angewinkelt, "schneider" gekreuzt; stuetz = Hände hinten auf dem Boden
+func _sit_ground(breath: float) -> void:
+	var beine: String = d.get("beine", "lang")
+	var stuetz: bool = d.get("stuetz", false)
+	var lean := 0.38 if stuetz else (-0.10 if beine == "schneider" else -0.20)
+	rig.set_pelvis(Vector3(0.0, 0.105, 0.0), Basis(Vector3.RIGHT, -0.12 - maxf(lean, 0.0) * 0.6))
+	rig.bend_spine(Quaternion(Vector3.UP, 0.06 * sin(_t * 0.31)) * Quaternion(Vector3.RIGHT, 0.12 - lean * 0.6 - 0.012 * breath))
+	StandPose.relax_arms(rig)
+	for side: String in ["l", "r"]:
+		var sx := 1.0 if side == "l" else -1.0
+		var foot := Vector3(sx * 0.12, 0.09, 0.90 * _u)
+		var knee := Vector3(sx * 0.2, 1.0, 0.5)
+		if beine == "knie" or (beine == "halb" and side == "l"):
+			foot = Vector3(sx * 0.13, 0.085, 0.47 * _u)
+			knee = Vector3(sx * 0.25, 2.0, 0.6)
+		elif beine == "schneider":
+			foot = Vector3(-sx * 0.13, 0.075, (0.28 if side == "l" else 0.38) * _u)
+			knee = Vector3(sx * 1.6, 0.35, 0.5)
+		rig.leg(side, foot, knee)
+		if beine == "knie" or (beine == "halb" and side == "l"):
+			_flat_foot(side, sx * 0.15)
+		elif beine == "lang" or beine == "halb":
+			rig.set_end_basis("foot_" + side, Basis(Vector3.UP, sx * 0.35) * Basis(Vector3.RIGHT, -1.1) * rig.rest_global("foot_" + side).basis)
+	for side: String in ["l", "r"]:
+		var sx := 1.0 if side == "l" else -1.0
+		if stuetz:
+			rig.arm(side, Vector3(sx * 0.27, 0.05, -0.36 * _u), Vector3(sx * 0.6, 0.4, -1.2))
+			rig.lay_hand(side, Vector3(sx * 0.6, -0.1, -0.7), Vector3.DOWN, 0.08)
+		elif beine == "knie":
+			rig.arm(side, Vector3(sx * 0.10, 0.44 * _u, 0.44 * _u), Vector3(sx * 0.9, 0.3, 0.0))
+			rig.lay_hand(side, Vector3(-sx * 0.7, -0.4, 0.5), Vector3(0.0, -0.4, -0.8), 0.25)
+	if beine != "knie" and not stuetz:
+		_rest_lap()
+
+
+## Hände auf den Oberschenkeln
+func _rest_lap() -> void:
+	for side: String in ["l", "r"]:
+		var sx := 1.0 if side == "l" else -1.0
+		var hip := rig.global_pose("thigh_" + side).origin
+		var knee := rig.global_pose("calf_" + side).origin
+		var up := (Vector3.UP - (knee - hip).normalized() * (knee - hip).normalized().y).normalized()
+		var at := hip.lerp(knee, 0.66) + up * 0.115
+		rig.arm(side, at - (knee - hip).normalized() * 0.09, rig.global_pose("upperarm_" + side).origin + _chest() * Vector3(sx * 0.6, -0.4, -0.5))
+		rig.lay_hand(side, (knee - hip).normalized() + Vector3(-sx * 0.25, 0.0, 0.0), -up, 0.16)
+
+
+func _kneel(breath: float) -> void:
+	var fwd := 0.45 if d.get("act", "") in ["buddeln", "bauen"] else 0.1
+	rig.set_pelvis(Vector3(0.0, 0.27 * _u, 0.0), Basis(Vector3.RIGHT, 0.15))
+	rig.bend_spine(Quaternion(Vector3.RIGHT, fwd + 0.02 * breath))
+	StandPose.relax_arms(rig)
+	for side: String in ["l", "r"]:
+		var sx := 1.0 if side == "l" else -1.0
+		rig.leg(side, Vector3(sx * 0.10, 0.07, -0.10 * _u), Vector3(sx * 0.22, 0.12, 2.0))
+		rig.set_end_basis("foot_" + side, Basis(Vector3.RIGHT, 1.25) * rig.rest_global("foot_" + side).basis)
+	_rest_lap()
+
+
+## Auf dem Rücken, Kopf nach -Z; ein Bein ab und zu angewinkelt, Hände je nach act
+func _lie_back(breath: float) -> void:
+	rig.set_pelvis(Vector3(0.0, 0.115, 0.0), Basis(Vector3.RIGHT, -PI * 0.5))
+	rig.bend_spine(Quaternion(Vector3.RIGHT, 0.06 + 0.01 * breath))
+	for side: String in ["l", "r"]:
+		var sx := 1.0 if side == "l" else -1.0
+		var up := side == ("l" if fposmod(_seed, 2.0) < 1.0 else "r") and fposmod(_seed, 3.0) < 1.8
+		var foot := Vector3(sx * 0.13, 0.085, 0.90 * _u) if not up else Vector3(sx * 0.13, 0.085, 0.52 * _u)
+		rig.leg(side, foot, Vector3(sx * 0.22, 2.0, 0.5))
+		if up:
+			_flat_foot(side, 0.0)
+		var sh := rig.global_pose("upperarm_" + side).origin
+		if d.get("act", "") == "schlafen" and fposmod(_seed, 2.0) < 1.0:          # Hände unter dem Kopf
+			rig.arm(side, rig.global_pose("head").origin + Vector3(sx * 0.07, -0.045, -0.06), sh + Vector3(sx * 0.9, 0.0, -0.35))
+		else:
+			rig.arm(side, Vector3(sx * 0.33, 0.07, sh.z + _a * 0.86), sh + Vector3(sx * 0.8, 0.25, 0.3))
+			rig.lay_hand(side, Vector3(sx * 0.1, 0.0, 1.0), Vector3.DOWN, 0.15)
+
+
+## Auf dem Bauch, Kopf nach +Z, auf die Ellbogen gestützt
+func _lie_front(breath: float) -> void:
+	rig.set_pelvis(Vector3(0.0, 0.125, 0.0), Basis(Vector3.RIGHT, PI * 0.5))
+	rig.bend_spine(Quaternion(Vector3.RIGHT, -0.62 - 0.012 * breath))
+	for side: String in ["l", "r"]:
+		var sx := 1.0 if side == "l" else -1.0
+		var kick := smoothstep(0.2, 0.8, sin(_t * 0.22 + _seed + sx)) if d.get("kick", true) else 0.0
+		var swing := 0.12 * sin(_t * 1.7 + sx)
+		var foot := Vector3(sx * 0.12, 0.07, -0.90 * _u).lerp(Vector3(sx * 0.10, 0.44 * _u, -0.52 * _u + swing), kick)
+		rig.leg(side, foot, Vector3(sx * 0.2, -1.2, -0.6))
+		var sh := rig.global_pose("upperarm_" + side).origin
+		rig.arm(side, Vector3(sx * 0.07, 0.10, sh.z + 0.30), Vector3(sx * 0.26, -0.6, sh.z + 0.02))
+		rig.lay_hand(side, Vector3(-sx * 0.3, 0.05, 1.0), Vector3.DOWN, 0.15)
+
+
+# ---------------------------------------------------------------- Tätigkeiten
+
+## Punkt vor der Brust: x zur Mitte hin + = links, y über der Schulterhöhe, z nach vorne (Anteile der Armlänge)
+func _before(x: float, y: float, z: float) -> Vector3:
+	var mid := (rig.global_pose("upperarm_l").origin + rig.global_pose("upperarm_r").origin) * 0.5
+	return mid + _chest() * (Vector3(x, y, z) * _a)
+
+
+func _elbow(side: String) -> Vector3:
+	var sx := 1.0 if side == "l" else -1.0
+	return rig.global_pose("upperarm_" + side).origin + _chest() * Vector3(sx * 0.35, -0.6, -0.15)
+
+
+## Ding mit der Hand halten: at = Griffpunkt, up = Achse des Dings (seine +Y), back = seine -Z-Seite bzw. Bildschirm/Seiten (Spiel -Z)
+func _hold(side: String, prop: Node3D, at: Vector3, up: Vector3, front: Vector3, pole: Vector3, grip_off := Vector3.ZERO) -> void:
+	var y := up.normalized()
+	var z := (front - y * front.dot(y)).normalized()
+	var b := Basis(y.cross(z), y, z)
+	prop.transform = Transform3D(b.scaled_local(prop.scale), at)
+	rig.grip(side, at + b * grip_off, y, pole)
+
+
+## Anteil 0..1, wie weit die Hand gerade zum Mund gehoben ist (alle period s, hold s lang).
+func _lift(period: float, hold: float) -> float:
+	var p := fposmod(_t + _seed * 1.3, period)
+	return smoothstep(0.0, 0.9, p) * (1.0 - smoothstep(0.9 + hold, 1.8 + hold, p))
+
+
+var _focus := Vector3.INF            # Blickziel der Tätigkeit (Skelettraum)
+var _tilt := 0.0
+
+func _act(act: String, _delta: float) -> void:
+	_focus = Vector3.INF
+	_tilt = 0.0
+	var c := _chest()
+	var hand: String = d.get("hand", "r")
+	var sx := 1.0 if hand == "l" else -1.0
+	match act:
+		"trinken", "trinken_reden":
+			var n: String = d.get("ding", "dose")
+			var top: float = {"flasche": 0.13, "dose": 0.058, "becher": 0.055, "bier": 0.138, "limo": 0.137, "spritz": 0.158, "hugo": 0.068}[n] / minf(_s, 1.0)
+			var w := _lift(d.get("takt", 13.0), 1.3)
+			var hb := _head_basis()
+			var up := (Vector3.UP * (1.0 - w) + (hb * Vector3(0.0, 0.30, -0.95)) * w).normalized()
+			var rest := _before(sx * 0.42, -0.52, 0.62)
+			if d.get("pose", "") == "boden" or d.get("pose", "") == "stuhl":
+				rest = _before(sx * 0.42, -0.62, 0.66)
+			var at := rest.lerp(_mouth() - up * top, w)
+			_hold(hand, _prop(n), at, up, c * Vector3(0, 0, 1), _elbow(hand))
+			_tilt = 0.18 * w
+			if act == "trinken_reden":
+				_talk("l" if hand == "r" else "r", 1.0 - w)
+		"essen":
+			var n: String = d.get("ding", "brot")
+			var w := _lift(d.get("takt", 8.0), 0.9)
+			if n.ends_with("stueck"):                # flach auf der Hand, Spitze zum Mund
+				var b := Basis(c * Vector3(-1, 0, 0), c * Vector3(0, 1, 0), c * Vector3(0, 0, -1)) * Basis(Vector3.RIGHT, 0.25 * w)
+				var p := _prop(n)
+				var at := _before(sx * 0.28, -0.46, 0.62).lerp(_mouth() + c * Vector3(0.0, -0.005, 0.105), w)
+				p.transform = Transform3D(b.scaled_local(p.scale), at)
+				rig.arm(hand, at + b * Vector3(0.0, -0.028, -0.075), _elbow(hand))
+				rig.lay_hand(hand, b * Vector3(sx * 0.2, 0.0, 1.0), b * Vector3.UP, 0.12)
+				return
+			var up := c * Vector3(-sx * 0.8, 0.15, 0.3) if n == "brot" else (Vector3.UP + c * Vector3(0, 0, -0.35 * w)).normalized()
+			var off := c * Vector3(0.0, -0.02, 0.035) if n == "brot" else -up * 0.10 / minf(_s, 1.0)
+			_hold(hand, _prop(n), _before(sx * 0.30, -0.42, 0.58).lerp(_mouth() + off, w), up, c * Vector3(0, 0, 1), _elbow(hand),
+				Vector3.ZERO if n == "brot" else Vector3(0, -0.02, 0))
+		"handy":
+			var up_ := 0.10 if d.get("pose", "") == "ruecken" else 0.0
+			var at := _before(sx * 0.12, -0.34 + up_, 0.66)
+			if d.get("pose", "") == "bauch":
+				at = _l(Vector3(sx * 0.02, 0.19, 0.0)) + Vector3(0.0, 0.0, rig.global_pose("upperarm_l").origin.z + 0.27)
+			var eye := rig.global_pose("head").origin + _head_basis() * Vector3(0.0, 0.05, 0.1)
+			var to_eye := (eye - at).normalized()
+			var side_v := c * Vector3(1, 0, 0)
+			var up := to_eye.cross(side_v).normalized()
+			if up.dot(c * Vector3(0, 1, 0.6)) < 0.0:
+				up = -up
+			_hold(hand, _prop("handy"), at, up, -to_eye, _elbow(hand), Vector3(sx * 0.012, -0.03, 0.02))
+			_focus = at
+			if d.get("tippen", true) and d.get("pose", "") != "bauch":
+				var o := "l" if hand == "r" else "r"
+				var tip := sin(_t * 7.0 + _seed) * 0.012 * smoothstep(-0.2, 0.3, sin(_t * 0.6))
+				rig.arm(o, at - to_eye * -0.05 - up * (0.075 - tip) + side_v * -sx * 0.055, _elbow(o))
+				rig.lay_hand(o, up * 0.7 + side_v * sx * 0.75, -to_eye, 0.45)
+		"lesen":
+			var at := _before(0.0, -0.36, 0.70)
+			if d.get("pose", "") == "bauch":
+				at = Vector3(0.0, 0.13, rig.global_pose("upperarm_l").origin.z + 0.36)
+			elif d.get("pose", "") == "ruecken":
+				at = _before(0.0, -0.05, 0.80)
+			var eye := rig.global_pose("head").origin + _head_basis() * Vector3(0.0, 0.05, 0.1)
+			var to_eye := (eye - at).normalized()
+			var up := (c * Vector3(1, 0, 0)).cross(-to_eye).normalized()
+			var turn := smoothstep(0.93, 0.96, fposmod(_t / 19.0 + _seed, 1.0)) * (1.0 - smoothstep(0.97, 1.0, fposmod(_t / 19.0 + _seed, 1.0)))
+			var b := _prop("buch", d.get("buch", Color(0.72, 0.25, 0.2)))
+			var z := -to_eye
+			b.transform = Transform3D(Basis(up.cross(z), up, z).scaled_local(b.scale), at)
+			for s: String in ["l", "r"]:
+				var q := 1.0 if s == "l" else -1.0
+				var side_v := c * Vector3(q, 0, 0)
+				var p := at + side_v * 0.115 - up * 0.045 + z * 0.012
+				if s == "r":
+					p += (-side_v * 0.12 + to_eye * 0.07) * turn
+				rig.grip(s, p, (up - side_v * 0.25).normalized(), _elbow(s))
+			_focus = at + (c * Vector3(1, 0, 0)) * 0.05 * sin(_t * 0.9)
+		"reden":
+			_talk(hand, 1.0)
+		"zeigen":
+			var w := smoothstep(-0.1, 0.35, sin(_t * 0.5 + _seed))
+			var from := rig.snapshot()
+			var sh := rig.global_pose("upperarm_" + hand).origin
+			var to := (rig.to_skel(d.get("look", global_position)) - sh).normalized()
+			rig.arm(hand, sh + to * _a * 0.95, _elbow(hand))
+			rig.lay_hand(hand, to, Vector3.DOWN, 0.3)
+			rig.blend_from(from, 1.0 - w)
+		"buddeln", "bauen":
+			var p := sin(_t * (2.6 if act == "buddeln" else 1.4) + _seed)
+			var q := cos(_t * (2.6 if act == "buddeln" else 1.4) + _seed)
+			var reach := 0.62 * _u
+			if act == "buddeln":
+				var at := Vector3(sx * 0.10 + 0.05 * q, 0.24 + 0.09 * p, reach + 0.05 * q)
+				_hold(hand, _prop("schaufel"), at, Vector3(0.0, 1.0, -0.45 + 0.35 * p), Vector3(0, 0, 1), _elbow(hand), Vector3(0, 0.08, 0))
+				var o := "l" if hand == "r" else "r"
+				rig.arm(o, Vector3(-sx * 0.17, 0.09, reach * 0.86), _elbow(o))
+				rig.lay_hand(o, Vector3(sx * 0.2, -0.2, 1.0), Vector3.DOWN, 0.1)
+			else:
+				for s: String in ["l", "r"]:
+					var k := 1.0 if s == "l" else -1.0
+					rig.arm(s, Vector3(k * (0.13 + 0.02 * p), 0.20 + 0.03 * sin(_t * 1.9 + k), reach + 0.03 * q), _elbow(s))
+					rig.lay_hand(s, Vector3(-k * 0.25, -0.35, 1.0), Vector3(-k, -0.2, 0.0), 0.25)
+			_focus = Vector3(0.0, 0.1, reach + 0.1)
+		"schieben":                                  # Kinderwagen: Griff 1,02 m hoch
+			var y := 1.02 / _s
+			for s: String in ["l", "r"]:
+				var k := 1.0 if s == "l" else -1.0
+				rig.grip(s, Vector3(k * 0.17, y, 0.44) / 1.0, Vector3(-k, 0, 0), _elbow(s))
+		"brett":                                     # Brett unter dem Arm, Bindungen nach außen
+			if not _props.has("brett"):
+				var bd := BoardLibrary.make(d.get("board", 1))
+				rig.skeleton.add_child(bd)
+				_props["brett"] = bd
+			var sway := 0.02 * sin(_cycle * TAU * 2.0)
+			var hip := rig.global_pose("pelvis").origin
+			var at := Vector3(hip.x + sx * 0.265, _u + 0.03 + sway * 0.4, 0.05)
+			(_props["brett"] as Node3D).transform = Transform3D(Basis(Vector3.RIGHT, -0.10 + sway) * Basis(Vector3.BACK, -sx * PI * 0.5), at)
+			rig.arm(hand, at + Vector3(sx * 0.075, -0.10, 0.0), rig.global_pose("upperarm_" + hand).origin + Vector3(sx * 0.7, -0.3, -0.5))
+			rig.lay_hand(hand, Vector3(-sx * 0.25, -1.0, 0.1), Vector3(-sx, 0.0, 0.0), 0.35)
+		"helm":                                      # Helm in der Hand am Gurt
+			if not _props.has("helm"):
+				var h := Helmet.new(d.get("hdesign", 1), Helmet.Strap.HANGING)
+				rig.skeleton.add_child(h)
+				_props["helm"] = h
+			var h_at := rig.global_pose("middle_01_" + hand).origin
+			(_props["helm"] as Node3D).transform = Transform3D(Basis(Vector3.UP, 0.5) * Basis(Vector3.RIGHT, PI), h_at + Vector3(0.0, -0.03, 0.02))
+			_talk("l" if hand == "r" else "r", 1.0)
+		"nuckeln":                                   # Baby: patscht mit den Händen
+			for s: String in ["l", "r"]:
+				var k := 1.0 if s == "l" else -1.0
+				var p := sin(_t * 3.1 + k) * smoothstep(-0.2, 0.4, sin(_t * 0.7 + _seed))
+				rig.arm(s, _before(k * 0.55, -0.55 + 0.16 * p, 0.60), _elbow(s))
+
+
+## Mit einer Hand reden, dazwischen Pausen.
+func _talk(side: String, w: float) -> void:
+	w *= smoothstep(-0.35, 0.15, sin(_t * 0.42 + _seed))
+	if w <= 0.01:
+		return
+	var from := rig.snapshot()
+	var sx := 1.0 if side == "l" else -1.0
+	rig.arm(side, _before(sx * (0.50 + 0.14 * sin(_t * 1.9)), -0.42 + 0.14 * sin(_t * 2.7), 0.62 + 0.10 * sin(_t * 1.4)), _elbow(side))
+	var c := _chest()
+	rig.lay_hand(side, c * Vector3(-sx * 0.2, 0.35, 1.0), c * Vector3(-sx * 0.6, 0.7, 0.1), 0.24)
+	rig.blend_from(from, 1.0 - w)
+
+
+## Kopf: Tätigkeit, Gesprächspartner / See, ab und zu der Spieler, sonst umher.
+func _gaze_step(delta: float) -> void:
+	if d.get("act", "") == "schlafen":
+		return
+	var head := rig.global_pose("head").origin
+	var c := _chest()
+	var dir := c * Vector3(0.5 * sin(_t * 0.23 + _seed), -0.08, 1.0)
+	if watch != Vector3.INF:
+		dir = rig.to_skel(watch) - head
+	elif _focus != Vector3.INF:
+		dir = _focus - head
+		if d.has("look") and fposmod(_t / 17.0 + _seed * 0.7, 1.0) > 0.78:         # schaut zwischendurch hoch
+			dir = rig.to_skel(d["look"]) - head
+	elif d.has("look"):
+		dir = rig.to_skel(d["look"]) - head
+		if fposmod(_t / 11.0 + _seed, 1.0) > 0.7:
+			dir = c * Vector3(sin(_seed * 7.0 + floorf(_t / 11.0) * 2.4) * 0.8, -0.05, 1.0)
+	dir = dir.normalized()
+	if me != Vector3.INF:
+		var to := rig.to_skel(me + Vector3(0.0, 1.55, 0.0)) - head
+		var near := to.length() * _s < 3.2 and to.normalized().dot(c * Vector3(0, 0, 1)) > 0.05 and fposmod(_t / 9.0 + _seed, 1.0) < 0.5
+		_see = move_toward(_see, 1.0 if near else 0.0, delta * 1.6)
+		dir = dir.slerp(to.normalized(), smoothstep(0.0, 1.0, _see) * 0.9) if dir.dot(to.normalized()) > -0.95 else dir
+	dir = (dir + _head_basis() * Vector3.UP * _tilt).normalized()
+	_gaze = dir if _gaze == Vector3.ZERO or delta <= 0.0 else _gaze.lerp(dir, 1.0 - exp(-4.5 * delta)).normalized()
+	rig.look_at(head + _gaze * 3.0, 1.5)

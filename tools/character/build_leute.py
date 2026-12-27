@@ -3,6 +3,7 @@
 #
 # Aufruf (aus dem Projektordner):  blender -b --factory-startup --python tools/character/build_leute.py -- NAME ausgabe.glb
 # Neue Person: Eintrag in LEUTE. Gesichter sind die von MakeHuman, nie echte Personen nachbauen.
+import copy
 import math
 import os
 import random
@@ -27,17 +28,35 @@ LEUTE = {
                      skin="middleage_caucasian_male", hair="short02", brows="eyebrow003", hair_rgb=(0.50, 0.42, 0.31), leg=0.95,
                      bart=((0.23, 0.13, 0.07), (0.66, 0.58, 0.48), 0.17), brille=(1.0, 0.62, 0.12)),
     "guest_f": dict(ph=dict(gender=0.0, age=0.45, muscle=0.5, weight=0.45, proportions=0.7, height=0.5, race=_race(.8, .1, .1)),
-                    skin="young_caucasian_female", hair="ponytail01", brows="eyebrow010", leg=0.45),
+                    skin="young_caucasian_female", hair="ponytail01", brows="eyebrow010", leg=0.45, jpeg=True),
     "guest_f2": dict(ph=dict(gender=0.0, age=0.5, muscle=0.5, weight=0.52, proportions=0.65, height=0.47, race=_race(0, .1, .9)),
-                     skin="young_african_female", hair="braid01", brows="eyebrow009", hair_rgb=(0.035, 0.028, 0.025), leg=0.7),
+                     skin="young_african_female", hair="braid01", brows="eyebrow009", hair_rgb=(0.035, 0.028, 0.025), leg=0.7, jpeg=True),
     "guest_f3": dict(ph=dict(gender=0.0, age=0.48, muscle=0.45, weight=0.42, proportions=0.65, height=0.42, race=_race(0, 1, 0)),
-                     skin="young_asian_female", hair="toigo_blunt_bob", brows="eyebrow011", hair_rgb=(0.05, 0.04, 0.04), leg=0.5),
+                     skin="young_asian_female", hair="toigo_blunt_bob", brows="eyebrow011", hair_rgb=(0.05, 0.04, 0.04), leg=0.5, jpeg=True),
     "guest_m": dict(ph=dict(gender=1.0, age=0.42, muscle=0.6, weight=0.5, proportions=0.6, height=0.6, race=_race(.1, .05, .85)),
                     skin="young_african_male", hair="short01", brows="eyebrow002", leg=1.0),
     "guest_m2": dict(ph=dict(gender=1.0, age=0.47, muscle=0.62, weight=0.46, proportions=0.65, height=0.56, race=_race(1, 0, 0)),
                      skin="young_caucasian_male2", hair="short04", brows="eyebrow001", hair_rgb=(0.36, 0.23, 0.12), leg=0.9),
     "guest_m3": dict(ph=dict(gender=1.0, age=0.66, muscle=0.5, weight=0.64, proportions=0.5, height=0.52, race=_race(.1, .9, 0)),
                      skin="middleage_asian_male", hair="short02", brows="eyebrow003", hair_rgb=(0.10, 0.09, 0.09), leg=1.0),
+    # Badegäste (scripts/npcs/beach_guests.gd): weste = Impact-Weste über dem Shirt, im Spiel zuschaltbar; jpeg = Haut als JPEG (spart ca. 1 MB)
+    "guest_f4": dict(ph=dict(gender=0.0, age=0.56, muscle=0.52, weight=0.47, proportions=0.7, height=0.55, race=_race(1, 0, 0)), jpeg=True,
+                     skin="young_caucasian_female2", hair="long01", brows="eyebrow010", hair_rgb=(0.62, 0.47, 0.28), leg=0.6, weste=True),
+    "guest_m4": dict(ph=dict(gender=1.0, age=0.60, muscle=0.58, weight=0.58, proportions=0.6, height=0.6, race=_race(1, 0, 0)), jpeg=True,
+                     skin="middleage_caucasian_male", hair="short01", brows="eyebrow002", hair_rgb=(0.30, 0.17, 0.08), leg=1.0, weste=True),
+    "oma": dict(ph=dict(gender=0.0, age=0.86, muscle=0.45, weight=0.6, proportions=0.5, height=0.42, race=_race(1, 0, 0)), jpeg=True,
+                skin="old_caucasian_female", hair="bob01", brows="eyebrow009", hair_rgb=(0.72, 0.70, 0.67), leg=1.0),
+    "opa": dict(ph=dict(gender=1.0, age=0.86, muscle=0.45, weight=0.62, proportions=0.5, height=0.5, race=_race(1, 0, 0)), jpeg=True,
+                skin="old_caucasian_male", hair="short02", brows="eyebrow003", hair_rgb=(0.74, 0.73, 0.71), leg=1.0),
+    # Kinder: gross = Bauhöhe in m. Gebaut werden sie so groß wie Erwachsene (Stoffmaße und Falten passen dann), das Spiel verkleinert sie.
+    "kind_f": dict(ph=dict(gender=0.0, age=0.15, muscle=0.5, weight=0.45, proportions=0.6, height=0.5, race=_race(.8, .1, .1)), gross=1.6, jpeg=True,
+                   skin="young_caucasian_female", hair="ponytail01", brows="eyebrow010", hair_rgb=(0.42, 0.27, 0.14), leg=0.8),
+    "kind_m": dict(ph=dict(gender=1.0, age=0.11, muscle=0.5, weight=0.45, proportions=0.6, height=0.5, race=_race(.8, .1, .1)), gross=1.6, jpeg=True,
+                   skin="young_caucasian_male", hair="short04", brows="eyebrow001", hair_rgb=(0.55, 0.40, 0.22), leg=0.95),
+    "kleinkind": dict(ph=dict(gender=0.5, age=0.05, muscle=0.5, weight=0.5, proportions=0.6, height=0.5, race=_race(.3, .5, .2)), gross=1.6, jpeg=True,
+                      skin="young_asian_female", hair="short03", brows="eyebrow011", hair_rgb=(0.12, 0.08, 0.06), leg=0.95),
+    "baby": dict(ph=dict(gender=0.5, age=0.0, muscle=0.5, weight=0.6, proportions=0.5, height=0.5, race=_race(1, 0, 0)), gross=1.6, jpeg=True,
+                 skin="young_caucasian_female", hair="", brows="eyebrow010", hair_rgb=(0.55, 0.42, 0.28), leg=0.95),
 }
 SHIRT = dict(bc.SHIRTS["top_tee"], sleeve=0.72)
 TEX = {"skin": 1024, "hair": 512, "other": 256}
@@ -53,12 +72,21 @@ def build(name, out):
     if p["ph"]["gender"] < 0.5:
         info["phenotype"].update(cupsize=0.3, firmness=0.7)
     info.update(rig="game_engine", eyes="low-poly/low-poly.mhclo", eyebrows="%s/%s.mhclo" % (p["brows"], p["brows"]),
-                eyelashes="eyelashes01/eyelashes01.mhclo", hair="%s/%s.mhclo" % (p["hair"], p["hair"]), clothes=[],
+                eyelashes="eyelashes01/eyelashes01.mhclo", hair="%s/%s.mhclo" % (p["hair"], p["hair"]) if p["hair"] else "", clothes=[],
                 skin_mhmat="%s/%s.mhmat" % (p["skin"], p["skin"]), skin_material_type="GAMEENGINE", eyes_material_type="MAKESKIN",
                 clothes_material_type="MAKESKIN", name=name, targets=[{"target": t, "value": 1.0} for t in ("nipple-point-decr", "nipple-size-decr")])
     settings = hs.get_default_deserialization_settings()
     settings["subdiv_levels"] = 0
-    body = hs.deserialize_from_dict(info, settings)
+    body = hs.deserialize_from_dict(copy.deepcopy(info), settings)
+    if p.get("gross"):                                                         # erst messen, dann im passenden Maßstab neu bauen
+        z = [c.z for c, a in zip(bc._mixed_coords(body.data), bc._group_weights(body, "body")) if a > 0.5]
+        print("GROSS", name, "%.3f m" % (max(z) - min(z)))
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        bc.addon_utils.enable("bl_ext.user_default.mpfb", default_set=True)
+        settings["scale"] *= p["gross"] / (max(z) - min(z))
+        body = hs.deserialize_from_dict(info, settings)
+    if p.get("jpeg"):
+        _calm(body)
 
     co = bc._mixed_coords(body.data)
     inb = bc._group_weights(body, "body")
@@ -77,9 +105,9 @@ def build(name, out):
                    lambda c: bc.SHORTS_GAP + bc.SHORTS_LOOSE * ramp(c.z, crotch + 0.05, hem), bc.SHORTS_GAP, 8,
                    [bc._new_mat("leute_shorts", (0.9, 0.9, 0.9), 0.85)], bc.SHORTS_THICK, lambda c: ramp(c.z, waist - 0.04, hem) ** 1.3)
     # Frauen: weiter und viel stärker geglättet, der Stoff fällt locker und zeichnet nichts ab
-    bc.SHIRTS["leute_shirt"] = SHIRT if p["ph"]["gender"] > 0.5 else dict(SHIRT, chest=0.015, belly=0.034, smooth=60)
+    bc.SHIRTS["leute_shirt"] = SHIRT if p["ph"]["gender"] > 0.5 and not p.get("jpeg") else dict(SHIRT, chest=0.015, belly=0.034, smooth=60)
     bc._make_shirt(body, skin, "leute_shirt")
-    _drape(co, polys, [c for c, a in zip(co, bc._group_weights(body, "nippleTip")) if a > 0.5], waist, bone("neck_01").z, bone("upperarm_l").x)
+    _drape(co, polys, [] if p.get("jpeg") else [c for c, a in zip(co, bc._group_weights(body, "nippleTip")) if a > 0.5], waist, bone("neck_01").z, bone("upperarm_l").x)
     bc._bake_ao(_inset(co, polys, 0.02), polys, ["leute_shorts", "leute_shirt"])
     me = bpy.data.objects["leute_shirt"].data                                  # Innenseite so hell wie die Außenseite
     col = me.color_attributes.active_color
@@ -90,6 +118,8 @@ def build(name, out):
     else:
         print("AO-Farbe nicht je Punkt:", col and col.domain)
     _hide_covered(body, co, inb, ["leute_shorts", "leute_shirt"])
+    if p.get("weste"):
+        _vest(body, skin, bone)
 
     face = _landmarks(body, co, inb)
     if p.get("bart"):
@@ -112,6 +142,39 @@ def build(name, out):
     bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_apply=True, export_animations=False, export_skins=True,
                               export_yup=True, export_vertex_color="ACTIVE", export_image_format="AUTO")
     print("EXPORTED", out, os.path.getsize(out) // 1024, "KB")
+
+
+def _calm(body):
+    """Brust unter dem Stoff glattziehen (als eigener Shape Key): Es soll sich nichts abzeichnen, die Haut dort sieht man nie."""
+    co = np.array([c[:] for c in bc._mixed_coords(body.data)])
+    tips = [co[i] for i, a in enumerate(bc._group_weights(body, "nippleTip")) if a > 0.5]
+    mid = [np.mean([t for t in tips if t[0] * s > 0], axis=0) for s in (1, -1)]
+    d = np.min([np.linalg.norm(co - m, axis=1) for m in mid], axis=0)
+    w = np.clip((0.055 - d) / 0.02, 0, 1) * np.array([a > 0.5 for a in bc._group_weights(body, "body")])
+    e = np.array([k.vertices[:] for k in body.data.edges])
+    new = _relax(co, e, 200, 0.6 * w[:, None])
+    if not body.data.shape_keys:
+        body.shape_key_add(name="Basis")
+    kb = body.shape_key_add(name="glatt", from_mix=False)
+    for i in np.nonzero(w)[0]:
+        kb.data[i].co = kb.data[i].co + Vector(new[i] - co[i])
+    kb.value = 1.0
+
+
+def _vest(body, skin, bone):
+    """Impact-Weste wie beim Fahrer, aber weit genug für das Shirt darunter (Materialnamen wie dort: RiderLook zieht ihr die Designs an)."""
+    hem, neck = bone("spine_01").z - 0.03, bone("neck_01")
+    sh = bone("upperarm_l") + Vector((0.03, 0.0, -0.03))
+
+    def arm(c):
+        rx, ry, rz = bc.VEST_ARM_R
+        return (math.sqrt(((abs(c.x) - sh.x) / rx) ** 2 + ((c.y - sh.y) / ry) ** 2 + ((c.z - sh.z) / rz) ** 2) - 1.0) * rx
+
+    def field(c):
+        hals = max(math.hypot(c.x, c.y - neck.y + 0.02) - bc.VEST_NECK_R, neck.z - 0.13 - c.z)
+        return min(c.z - hem, neck.z + 0.02 - c.z, hals, arm(c), sh.x - abs(c.x))
+    bc.VEST_GAP = 0.046
+    bc._make_body_vest(body, skin, field, hem).name = "leute_weste"
 
 
 def _relax(co, e, times, k):
@@ -452,8 +515,11 @@ def _textures(p):
             lum = q[:, :3].mean(1)
             mid = lum[q[:, 3] > 0.5].mean() if (q[:, 3] > 0.5).any() else lum.mean()
             k = 0.7 if brow else 1.0
-            q[:, :3] = np.clip((lum / max(mid, 1e-3))[:, None] ** 0.8 * np.array(p["hair_rgb"]) * k, 0, 1)
+            hell = 0.35 if max(p["hair_rgb"]) > 0.5 and not brow else 0.8       # helle Haare: die Vorlagen haben dunkle Spitzen
+            q[:, :3] = np.clip((lum / max(mid, 1e-3))[:, None] ** hell * np.array(p["hair_rgb"]) * k, 0, 1)
             im.pixels.foreach_set(px)
+        if p.get("jpeg") and lim == TEX["skin"]:
+            im.file_format = "JPEG"
         im.pack()
 
 

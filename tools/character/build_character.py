@@ -521,6 +521,8 @@ def _make_shirt(body, skin, name, vest_hem=None, under=None) -> None:
         return neck.z + cfg["neck"] + (c.y - neck.y) * cfg["tilt"] - c.z if math.hypot(c.x, c.y - neck.y) < 0.13 else 1.0
 
     def field(c):
+        if c.z > neck.z + 0.06:                       # Kopf (bei Kindern breiter als die Schultern)
+            return -1.0
         if on_arm(c):
             return end - along(c)
         return min(c.z - hem_z, collar(c))

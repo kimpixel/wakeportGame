@@ -166,6 +166,9 @@ func _apply_near_light() -> void:
 	sun.shadow_normal_bias = NEAR_SHADOW_BIAS if on else 2.0
 	sun.shadow_bias = 0.03 if on else 0.1
 	sun.light_angular_distance = NEAR_SUN_SIZE if on and not _compat else 0.0
+	# weicher Schattenrand mit wenigen Proben = Punktmuster (Fliegengitter) auf Gesichtern und Hälsen; beim Fahren wie im Projekt
+	RenderingServer.directional_soft_shadow_filter_set_quality(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality")
+		if not on or _compat else (RenderingServer.SHADOW_QUALITY_SOFT_HIGH if shadow_splits == 4 else RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM))
 	if on and sun.shadow_enabled:         # nicht nachts und bei dichten Wolken; der Web-Renderer ist schon kontrastreich
 		sun.light_energy *= 1.0 if _compat else NEAR_SUN
 		_sun_energy = sun.light_energy

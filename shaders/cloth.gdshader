@@ -204,10 +204,32 @@ vec4 logo_at(vec2 uv) {
 	return vec4(0.0);
 }
 
+// Webmuster (Badegäste am Strand): 1 Ringel, 2 breiter Brustblock, 3 Karo, 4 helle Tupfen; aus derselben UV, weiche Kanten
+uniform int muster = 0;
+uniform vec3 muster_farbe : source_color = vec3(0.9);
+
+float band(float q, float breit) {        // 1 im Streifen (Anteil breit je Periode), geglättet
+	float w = max(fwidth(q), 0.001);
+	float d = abs(fract(q) - 0.5);
+	return mix(smoothstep(breit * 0.5 + w, breit * 0.5 - w, d), breit, clamp(w * 2.0 - 0.6, 0.0, 1.0));
+}
+
+float muster_at(vec2 uv) {
+	float quer = uv.x > 15.0 ? (uv.x - floor(uv.x)) * 0.16 : (uv.x > 5.0 ? uv.x - 10.0 : uv.x);
+	if (muster == 1) return band(uv.y / 0.045, 0.45);
+	if (muster == 2) return uv.x < 15.0 ? smoothstep(1.16, 1.163, uv.y) * (1.0 - smoothstep(1.30, 1.303, uv.y)) : 0.0;
+	if (muster == 3) return 0.5 * band(uv.y / 0.06, 0.5) + 0.5 * band(quer / 0.06, 0.5);
+	vec2 q = vec2(quer / 0.05, uv.y / 0.05);
+	q.x += 0.5 * mod(floor(q.y), 2.0);
+	float r = length(fract(q) - 0.5);
+	float w = max(fwidth(q.y), 0.001);
+	return smoothstep(0.2 + w, 0.2 - w, r) * (1.0 - smoothstep(0.4, 1.0, w));
+}
+
 void fragment() {
 	vec2 uv = vec2(UV.x, 1.0 - UV.y);         // glTF speichert V gespiegelt
 	vec4 lg = (logo_chest > 0 || logo_back) ? logo_at(uv) : vec4(0.0);
-	ALBEDO = mix(albedo, lg.rgb, lg.a);
+	ALBEDO = mix(muster > 0 ? mix(albedo, muster_farbe, muster_at(uv)) : albedo, lg.rgb, lg.a);
 	if (folds > 0.0) {
 		float e = 1.0 - UV2.y;                // Abstand zum Rand: umgenähter Saum mit Naht
 		float sm = seam;

@@ -52,6 +52,7 @@ var vest := 8            # VEST_DESIGNS
 var shorts_color := Color(0.15, 0.35, 0.7)    # nur andere Figuren (Cargohose)
 var pants := 0           # GameSettings.PANTS: 0/1 Boardshorts blau/schwarz, 2 lange Hose, 3 Neopren
 var top := 0             # TOPS (0 = nur Weste)
+var vest_over := false   # Leute am See mit eigener Weste (leute_weste): über dem Shirt anziehen
 var sim_rig: HumanRig    # gesetzt = Stoffsimulation (nur eigener Fahrer, nicht am Handy), sonst die Näherung im Shader
 var _sims: Array[ClothSim] = []
 var _phase := 0.0                       # Flattern: aufsummiert, sonst springt es bei wechselndem Wind
@@ -325,6 +326,8 @@ func _dress_mesh(mi: MeshInstance3D) -> void:
 		cloth = {"albedo": NEOPRENE_COLOR, "legs": true, "flutter": 0.0, "roughness": 0.45, "specular": 0.55, "folds": 0.35}
 	elif lname.begins_with("leute_shirt"):           # Leute am See (build_leute.py): Farben je Figur
 		cloth = {"albedo": vest_color, "legs": false, "roughness": 0.85, "wind_amp": 0.02, "sag": 0.03, "folds": 1.15}
+	elif lname.begins_with("leute_weste"):           # weiter unten bekommt sie ihr Design
+		mi.visible = vest_over
 	elif lname.begins_with("leute_shorts"):
 		cloth = {"albedo": shorts_color, "legs": true, "folds": 1.0}
 	elif lname.begins_with("top_"):

@@ -126,3 +126,5 @@ Pfaden von damals; vor einer neuen Fahrerhaut die Pfade am Anfang anpassen. Eing
 - Augen aus der KI-Textur sind unbrauchbar: MakeHuman-Auge mit umgefärbter Iris.
 - glTF dreht die V-Achse der UV2 um (sonst steht der Stoff im Spiel auf dem Kopf).
 - `meshy/n1/retexture` ist unscharf und wirkt gemalt, `v7` ist besser.
+
+Ava läuft keinen festen Weg mehr: Sie bedient (`"service": true` in `PEOPLE`), Wege, Speisen und Armhaltung stehen in `scripts/npcs/ava_service.gd`.
