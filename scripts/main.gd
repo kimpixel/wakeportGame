@@ -51,6 +51,7 @@ extends Node3D
 ##   --set=NAME=WERT   Test: Einstellung setzen (ohne zu speichern), z. B. --set=goofy=true
 ##   --music=DATEI[,…] Test: Musik aus diesen Dateien (nichts kopiert; eigene Titel werden im Test nie gespielt)
 ##   --strand[=u,w]    Strand-Modus (BeachWalk) direkt starten, wahlweise an Hauskoordinaten des Shops; laufen mit --hold=pitch_front@1-3
+##   --strand-paket=URL  Strand-Figuren von dort nachladen (Spiel ohne sie gestartet: --main-pack DATEI.pck, siehe scripts/beach_pack.gd)
 ##   --mode=ID[:N]     Spielmodus (wende, kicker, slider, raley, sprungstart, drift, transfer) mit Aufgabe N (ab 1) direkt starten;
 ##                     mit --go=SEK: Aufgaben-Fenster zu dieser Zeit bestätigen; --mode-auto: Autopilot fährt
 
@@ -79,6 +80,7 @@ var cam: ChaseCamera
 var hud: Hud
 var mobile: MobileInput
 var pause_menu: PauseMenu
+var beach_pack: BeachPack        # Browser: Strand-Figuren erst bei „Strand erkunden“ laden
 var drift_debug: DriftDebug     # Balance-Bogen im Drift-Press, F3: Winkel-Linien am Brett
 var trick_log: TrickLog         # F3: Liveprotokoll der Tricks
 var debug_params: DebugParams   # F4, nur lokal (null in der Web-Version)
@@ -478,6 +480,8 @@ func _ready() -> void:
 	add_child(walk)
 	_build_start_screen()
 	# Pause (Esc): Spiel anhalten, Fenster mit Weiter / Hilfe / Startseite
+	beach_pack = BeachPack.new()
+	add_child(beach_pack)
 	pause_menu = PauseMenu.new()
 	pause_menu.music = music
 	pause_menu.can_pause = func() -> bool: return not start_screen.visible and (hud.visible or walk.active) and not task_panel.is_open() and not round_panel.is_open() and not hud._count.visible
@@ -575,7 +579,7 @@ func _ready() -> void:
 		_export_scene.call_deferred()
 		return
 	if _strand_arg != Vector2.INF:
-		_enter_beach(_strand_arg)
+		beach_pack.fetch(_enter_beach.bind(_strand_arg))
 		return
 	# Das Spiel beginnt mit dem Startbildschirm (Testläufe gehen direkt ins Spiel)
 	if not _screen_arg and not _no_screen and not _test_log and _shot_path == "" and _view_arg.is_empty() and _closeup == Vector3.INF and _mode_arg == "":
@@ -747,6 +751,11 @@ func _shuffle_scenario() -> void:
 
 ## "Spiel starten": Competition beginnt direkt mit Countdown, die Spielmodi mit ihrer Aufgabe.
 func _on_start_pressed() -> void:
+	if beach_pack.visible:                   # Strand wird gerade geladen
+		return
+	if game_mode == Training.BEACH and BeachPack.missing():
+		beach_pack.fetch(_on_start_pressed)
+		return
 	if game_mode == Training.BEACH:
 		Analytics.count("start/strand")
 		_close_start_screen()
@@ -2227,6 +2236,8 @@ func _parse_args() -> void:
 				walk.test_pitch = deg_to_rad(sa[3])
 			if sa.size() > 4:
 				walk.test_dist = sa[4]
+		elif arg.begins_with("--strand-paket="):
+			BeachPack.test_url = arg.substr(15)
 		elif arg.begins_with("--strand-weg="):
 			for part in arg.substr(13).split(";"):
 				var wp := part.split_floats(",")

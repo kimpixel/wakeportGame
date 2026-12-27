@@ -81,6 +81,24 @@ msgstr "Cannonball"
 msgid "Aus der Luft ins Becken des 6-Stair Pools gestürzt. Platsch!"
 msgstr "Crashed from the air into the basin of the 6-Stair Pool. Splash!"
 
+msgid "Nochmal versuchen"
+msgstr "Try again"
+
+msgid "Zurück"
+msgstr "Back"
+
+msgid "Strand wird geladen"
+msgstr "Loading the beach"
+
+msgid "%d von %d MB"
+msgstr "%d of %d MB"
+
+msgid "Strand nicht geladen"
+msgstr "Beach not loaded"
+
+msgid "Bitte prüfe deine Internetverbindung."
+msgstr "Please check your internet connection."
+
 msgid "Pfeile: laufen     Finger ziehen: umsehen     Menü oben links: zurück zur Startseite"
 msgstr "Arrows: walk     Drag a finger: look around     Menu top left: back to the home screen"
 
@@ -1779,9 +1797,6 @@ msgstr "Next track"
 
 msgid "Startseite"
 msgstr "Home screen"
-
-msgid "Zurück"
-msgstr "Back"
 
 msgid "SETUP-EDITOR"
 msgstr "SETUP EDITOR"
