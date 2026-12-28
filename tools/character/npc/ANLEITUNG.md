@@ -1,6 +1,6 @@
 # NPC-Figuren hinzufügen (Haut, Retexture, Animation)
 
-So sind Schnelli, Ava, Cliff und Flippy entstanden. Eine neue Figur braucht einen Eintrag in `figuren.py`, zwei bis vier fal-Aufträge
+So sind Schnelli, Ava, Cliff, Flippy und Romy entstanden. Eine neue Figur braucht einen Eintrag in `figuren.py`, zwei bis vier fal-Aufträge
 (ca. 0,75–1 USD) und einen Eintrag in `scripts/npcs/beach_people.gd`. Reine Rechenzeit: wenige Minuten.
 
 ```
@@ -87,6 +87,10 @@ Bart und Zubehör und schreibt `assets/characters/npc/NAME.glb`. Die UV2 darin (
 `NAME_kontrolle_kopf/ganz/stoff.png` ansehen. Probelauf in einen anderen Ordner: `NPC_ZIEL=C:/…`. `fertig` ist wiederholbar: gleiche Eingabe = gleiche Datei.
 
 Häufige Nacharbeit: Farbreste am Shirt → `shirt_rein`; Bart zu flach/zu dick → `bart`; Kappe, Brille, Uhr usw. → `kappe`/`extras`.
+**Kleid**: `kleid=dict(saum=…)` legt ein Latzkleid aus Jeans über Shirt und Shorts (`kleid.py`: eigenes Netz, gerechnete Textur, keine KI; der Rock hängt an der
+Stoffsimulation). Zum Retexture geht die Figur ohne Kleid. Lehren: doppelte Ecken an den Nähten brauchen gleiche Gewichte (sonst Spalt), Träger folgen dem
+Schlüsselbein statt dem Oberarm (sonst Zacken), schmale Randflächen nach außen drehen (sonst Löcher).
+**Haarknoten**: extras `haarknoten` (`haar.py`, Grundlage `ponytail01`), dunkler Ansatz mit `ansatz`, Sonnenröte der KI abschwächen mit `roete` (1 = wie gemalt).
 Neues Zubehör in `fertig.py` als eigenen Block mit neuem Namen in `extras` ergänzen (Bausteine `add`, `tube`, `ring`, Farben mit `pal`), nicht per KI:
 Brille und Kappe von Meshy/KI waren unbrauchbar. Feine Striche von Haarkarten auf der Haut zeigt nur die Blender-Vorschau, im Spiel sind sie nicht da.
 
@@ -127,4 +131,5 @@ Pfaden von damals; vor einer neuen Fahrerhaut die Pfade am Anfang anpassen. Eing
 - glTF dreht die V-Achse der UV2 um (sonst steht der Stoff im Spiel auf dem Kopf).
 - `meshy/n1/retexture` ist unscharf und wirkt gemalt, `v7` ist besser.
 
-Ava läuft keinen festen Weg mehr: Sie bedient (`"service": true` in `PEOPLE`), Wege, Speisen und Armhaltung stehen in `scripts/npcs/ava_service.gd`.
+Wer im Shop arbeitet, läuft keinen festen Weg: `"service": "ava"` bzw. `"romy"` in `PEOPLE`, Ablauf und Armhaltung stehen in `scripts/npcs/ava_service.gd` (Bedienung) und
+`romy_service.gd` (Beratung), Gehen und Ausweichen in der gemeinsamen Grundlage `shop_service.gd`.

@@ -17,6 +17,7 @@ extends Node3D
 
 const KIND := "shop_innen"
 const SOFT := 1 << 13                # Physik-Ebene der Möbel
+const FIGUR := "shop_figur"          # Gruppe: Figuren, die im Shop das Licht des Raums brauchen (BeachWalk.figures)
 const VISUAL := 1 << 14              # Sichtbarkeits-Ebene für die Lampen
 const MOVING := 1 << 15              # dazu alles ohne eingebackenes Licht (Figuren, Bretter, Helme)
 const SEE := 32.0                    # m vor der Front
@@ -33,10 +34,12 @@ const RAIL_FAN := 3.2                # so viel weiter liegen ihre Lichtkegel an 
 ## Kugellichter ohne Schatten: u, Höhe, w, Stärke, Reichweite, warm (0..1), Glanz
 const FILL := [[2.75, 1.86, 3.38, 0.2, 2.6, 1.0, 0.4], [3.75, 1.86, 3.38, 0.2, 2.6, 1.0, 0.4], [4.75, 1.86, 3.38, 0.2, 2.6, 1.0, 0.4],
 	[1.9, 0.5, 2.0, 0.17, 4.2, 0.5, 0.0], [5.6, 0.5, 2.0, 0.17, 4.2, 0.5, 0.0]]      # die letzten beiden: Widerschein vom Holzboden
-## Spots nach unten: u, Höhe, w, Stärke, Winkel, warm, Schatten
-const DOWN := [[3.75, 2.3, 3.38, 1.6, 68.0, 0.7, true], [-1.6, 2.3, 4.9, 1.5, 72.0, 0.1, false], [-4.6, 2.3, 4.9, 1.5, 72.0, 0.1, false]]
+## Spots nach unten: u, Höhe, w, Stärke, Winkel, warm, Leuchtröhre (Deckenleuchten im Gastro-Raum: mit Schatten als
+## Rundum-Licht, ein so breiter Spot hätte zu grobe Schatten und eine Kante an den Wänden)
+const DOWN := [[3.75, 2.3, 3.38, 1.6, 68.0, 0.7, false], [-1.6, 2.3, 4.9, 1.5, 84.0, 0.1, true], [-4.6, 2.3, 4.9, 1.5, 84.0, 0.1, true]]
 ## Tageslicht durch die Tür: von, nach, Stärke am Tag
 const DOOR := [Vector3(3.75, 1.9, -2.4), Vector3(3.75, 0.0, 2.0), 2.4]
+const TUBE := 0.5                    # Rundum-Licht gegenüber dem Spot derselben Leuchte
 const AMBIENT := 0.14                # Grundlicht; mehr = flacher
 ## Lichtgitter: Anfang (u, Höhe, w), Zelle in m und Zellen in u und Höhe wie in bake_shop_licht.py; Stärke der Lampen und des Himmels
 const LIGHT_FROM := Vector3(-6.2, 0.0, 0.0)
@@ -221,7 +224,12 @@ func _lights(quality: int) -> void:
 			if not each:
 				s.spot_angle_attenuation = 1.6           # ein breiter Kegel: Rand weich auslaufen lassen
 	for d: Array in DOWN:
-		_spot(Vector3(d[0], d[1], d[2]), Vector3(d[0], 0.0, d[2]), d[3], d[4], d[5], d[6] and quality > 0 and not web)
+		if d[6] and quality > 0 and not web:
+			_tube(at(d[0], d[1], d[2]), float(d[3]) * TUBE, d[5])
+			continue
+		var s := _spot(Vector3(d[0], d[1], d[2]), Vector3(d[0], 0.0, d[2]), d[3], d[4], d[5], quality > 0 and not web)
+		if d[6]:
+			s.spot_angle_attenuation = 1.0               # Stärke nach dem Cosinus: kein Rand an den Wänden
 	_door = _spot(DOOR[0], DOOR[1], DOOR[2], 40.0, 0.0, quality > 0 and not web)
 	_door.light_color = Color(0.88, 0.94, 1.0)
 	_door.visible = _door.shadow_enabled             # ohne Schatten schiene es durch die Wand
@@ -260,6 +268,23 @@ func apply_baked() -> void:
 
 static func _warm(w: float) -> Color:
 	return Color(1.0, 0.95, 0.88).lerp(Color(1.0, 0.72, 0.42), w)
+
+
+## Deckenleuchte im Gastro-Raum.
+func _tube(p: Vector3, energy: float, warm: float) -> void:
+	var o := OmniLight3D.new()
+	o.position = p
+	o.light_energy = energy
+	o.omni_range = 5.0
+	o.light_color = _warm(warm)
+	o.light_cull_mask = VISUAL
+	o.light_specular = 0.4
+	o.shadow_enabled = true
+	o.omni_shadow_mode = OmniLight3D.SHADOW_CUBE
+	o.shadow_blur = 2.0                              # nicht light_size: gibt Engine-Fehler (softshadow_count)
+	o.shadow_bias = 0.04
+	o.shadow_normal_bias = 1.2
+	add_child(o)
 
 
 ## Spot von a nach b (u, Höhe, w).

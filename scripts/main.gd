@@ -55,6 +55,7 @@ extends Node3D
 ##   --ohne-relief     Strand-Modus ohne Relief auf Holz und Beton (Vergleich); --view=… gilt mit --strand auch dort
 ##   --strand[=u,w]    Strand-Modus (BeachWalk) direkt starten, wahlweise an Hauskoordinaten des Shops; laufen mit --hold=pitch_front@1-3
 ##   --strand-licht=STRAHLEN,DUNST,GLOW  Faktoren für das Licht im Strand-Modus (Weather.NEAR_*, Vergleich ohne: 0,0,0)
+##   --romy=WARE       Romy zeigt im Shop immer dieses Teil und gleich (bindung, brett, helm; mit --strand)
 ##   --strand-paket=URL  Strand-Figuren von dort nachladen (Spiel ohne sie gestartet: --main-pack DATEI.pck, siehe scripts/beach_pack.gd)
 ##   --mode=ID[:N]     Spielmodus (wende, kicker, slider, raley, sprungstart, drift, transfer) mit Aufgabe N (ab 1) direkt starten;
 ##                     mit --go=SEK: Aufgaben-Fenster zu dieser Zeit bestätigen; --mode-auto: Autopilot fährt
@@ -679,6 +680,7 @@ func _build_start_screen() -> void:
 		pc.start()
 		start_screen.refresh(terminal, _setup_idx))
 	start_screen.start_pressed.connect(_on_start_pressed)
+	start_screen.beach_pressed.connect(_on_beach_pressed)
 	start_screen.mode_chosen.connect(func(id: String) -> void:
 		game_mode = id
 		_task_idx = 0
@@ -792,14 +794,6 @@ func _shuffle_outfit() -> void:
 func _on_start_pressed() -> void:
 	if beach_pack.visible:                   # Strand wird gerade geladen
 		return
-	if game_mode == Training.BEACH and BeachPack.missing():
-		beach_pack.fetch(_on_start_pressed)
-		return
-	if game_mode == Training.BEACH:
-		Analytics.count("start/strand")
-		_close_start_screen()
-		_enter_beach()
-		return
 	_remember_game()
 	_count_start()
 	_close_start_screen()
@@ -807,6 +801,18 @@ func _on_start_pressed() -> void:
 		_countdown_start()
 	else:
 		_enter_training()
+
+
+## „Strand erkunden“ auf der Startseite; der gewählte Spielmodus bleibt für danach stehen.
+func _on_beach_pressed() -> void:
+	if beach_pack.visible:                   # Strand wird gerade geladen
+		return
+	if BeachPack.missing():
+		beach_pack.fetch(_on_beach_pressed)
+		return
+	Analytics.count("start/strand")
+	_close_start_screen()
+	_enter_beach()
 
 
 ## Strand-Modus: zu Fuß am Shop (BeachWalk). Der eigene Fahrer verschwindet vom Steg, seine Anlage steht still; der NPC
@@ -821,6 +827,31 @@ func _enter_beach(at := BeachWalk.START) -> void:
 		touch_pad.set_walk(true)
 	walk.enter(at)
 	_add_beach_npc()
+
+
+## Vom Strand aufs Wasser (BeachActions, mit dem Brett am Startsteg): Runde an diesem Terminal mit dem, was man trägt.
+func ride_from_beach(t: String, look: Dictionary) -> void:
+	if not walk.active or start_screen.visible:
+		return
+	_leave_beach()
+	settings.set_many(look)
+	start_screen.sync_settings()
+	game_mode = Training.COMPETITION
+	_task_idx = 0
+	_round_over = false
+	_reset()
+	if t != terminal:
+		if OS.get_cmdline_user_args().is_empty():
+			_select_terminal(t)
+		else:
+			_apply_terminal(t)               # Tests speichern nichts
+	_remember_game()
+	_count_start()
+	hud.visible = true
+	cam.current = true
+	_reset()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_countdown_start()
 
 
 func _leave_beach() -> void:
@@ -1971,6 +2002,7 @@ func _setup_input() -> void:
 	_bind("pitch_back", [KEY_DOWN, KEY_S], [JOY_BUTTON_DPAD_DOWN], [[JOY_AXIS_LEFT_Y, 1.0]])
 	# Strg (zur Not Alt): Kante lösen = Driften (Gamepad: Kreis oder L2)
 	_bind("release", [KEY_CTRL, KEY_ALT], [JOY_BUTTON_B], [[JOY_AXIS_TRIGGER_LEFT, 1.0]])
+	_bind("use", [KEY_ALT], [JOY_BUTTON_Y], [])        # nur am Strand: setzen, Tür, Brett (BeachActions)
 	_bind("jump", [KEY_SPACE], [JOY_BUTTON_A], [])
 	_bind("swim", [], [], [])          # Handy: Bildschirm halten nach einem Sturz
 	_bind("hitbox", [KEY_F3], [], [])  # Debug: Fangzonen der Slider zeigen
@@ -2370,6 +2402,8 @@ func _parse_args() -> void:
 			_strand_arg = BeachWalk.START
 		elif arg.begins_with("--ava="):
 			AvaService.test_ziel = arg.substr(6)
+		elif arg.begins_with("--romy="):
+			RomyService.test_ware = arg.substr(7)
 		elif arg == "--no-screen":
 			_no_screen = true
 		elif arg == "--screen" or arg.begins_with("--screen="):

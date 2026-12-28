@@ -159,6 +159,8 @@ void fragment() {
 				ROUGHNESS = 0.35;
 			} else if (f == 24 || f == 30) {        // Blätter
 				ROUGHNESS = 0.45;
+			} else if (f == 2 || (f >= 7 && f <= 16) || f == 32) {      // Geräte und Kühlschränke schwarz, Dosen, Tüten, Plastik
+				ROUGHNESS = f == 2 ? 0.42 : 0.38;
 			}
 		}
 	}

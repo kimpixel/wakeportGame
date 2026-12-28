@@ -1,7 +1,7 @@
 class_name BeachPeople
 extends Node3D
 ## Figuren am Strand (nur im Strand-Modus, BeachWalk baut sie in enter() auf und in leave() wieder ab):
-## Schnelli rennt barfuß über den Sand, Ava bedient (AvaService), Cliff erklärt Flippy etwas. Kein Name über dem Kopf (Nutzervorgabe).
+## Schnelli rennt barfuß über den Sand, Ava bedient (AvaService), Romy berät im Shop (RomyService), Cliff erklärt Flippy etwas. Kein Name über dem Kopf (Nutzervorgabe).
 ## Modelle: assets/characters/npc/NAME.glb (MakeHuman-Skelett wie der Fahrer, eigene Größe), Gehen/Rennen aus dem Clip von BeachWalk.
 
 const DIR := "res://assets/characters/npc/"
@@ -9,12 +9,13 @@ const DIR := "res://assets/characters/npc/"
 ## Läuft: way = Punkte im Kreis, speed in m/s (bis ca. 1,7 Gehen, ab ca. 3,4 Rennen), an jedem every-ten Punkt wait Sekunden Pause.
 ## Steht: at = Platz, face = Punkt, zu dem man schaut; hip = linke Hand in der Hüfte, talk = erklärt mit der rechten Hand, nod = nickt zu.
 ## bump = s bis zum nächsten Fistbump (sonst FistBump.PAUSE); Schnelli: 0, der findet das einfach geil.
-## service = Bedienung: Weg, Speisen und Arme macht AvaService. scale = Größe, lift = Höhe über dem Boden (Schlappen).
+## service = arbeitet im Shop, Wege und Arme macht eine eigene Klasse: "ava" AvaService (Bedienung), "romy" RomyService (Beratung). scale = Größe, lift = Höhe über dem Boden (Schlappen).
 const PEOPLE := [
 	{"id": "schnelli", "scale": 1.05, "bump": 0.0, "speed": 3.6, "way": [Vector2(-5, -8.3), Vector2(1, -8.5), Vector2(6, -8.6), Vector2(6.3, -10.4), Vector2(1, -10.7), Vector2(-5, -10.4)], "wait": Vector2(1.5, 4.0), "every": 5},
-	{"id": "ava", "scale": 1.04, "at": Vector2(3.7, 0.0), "face": Vector2(3.7, -1.0), "service": true},
+	{"id": "ava", "scale": 1.04, "at": Vector2(3.7, 0.0), "face": Vector2(3.7, -1.0), "service": "ava"},
 	{"id": "cliff", "scale": 1.0, "at": Vector2(4.0, -5.0), "face": Vector2(5.3, -5.5), "lift": 0.016, "hip": true, "talk": true},
 	{"id": "flippy", "scale": 1.0, "at": Vector2(5.3, -5.5), "face": Vector2(4.0, -5.0), "hip": true, "nod": true},
+	{"id": "romy", "scale": 1.05, "at": RomyService.THEKE, "face": Vector2(3.0, 3.0), "lift": 0.016, "service": "romy"},
 ]
 ## Gewitter: Schnelli rennt beim ersten nahen Knall auf diesem Weg unter das Vordach am Shop-Fenster (um die Holzstühle herum) und bleibt dort,
 ## bis es vorbei ist. Cliff und Flippy bleiben stur stehen, ducken sich aber bei jedem Blitz, Ava ebenso in der Tür.
@@ -66,8 +67,8 @@ func setup(w: BeachWalk, hip: float) -> void:
 			"look": 0.0, "side": 0.0, "seed": randf() * 40.0, "k": rig.rest_global("pelvis").origin.y / ref_hip,
 			"service": null, "yaw": fig.rotation.y, "turn": 0.0,
 			"arm": rig.rest_global("upperarm_l").origin.distance_to(rig.rest_global("lowerarm_l").origin) + rig.rest_global("lowerarm_l").origin.distance_to(rig.rest_global("hand_l").origin)})
-		if d.get("service", false):
-			var service := AvaService.new()
+		if d.has("service"):
+			var service: ShopService = AvaService.new() if d["service"] == "ava" else RomyService.new()
 			add_child(service)
 			service.setup(self, _all[-1])
 			_all[-1]["service"] = service
@@ -135,7 +136,7 @@ func _process(delta: float) -> void:
 		elif s["d"].has("way"):
 			_go(s, delta, me)
 		elif s["service"]:
-			(s["service"] as AvaService).step(delta, me)
+			(s["service"] as ShopService).step(delta, me)
 		else:                                 # nach dem Fistbump wieder zum Gegenüber
 			_turn_to(s, s["yaw"], delta)
 		s["turn"] = lerpf(s["turn"], absf(angle_difference(yaw, (s["fig"] as Node3D).rotation.y)) / maxf(delta, 0.001), 1.0 - exp(-10.0 * delta))
@@ -263,7 +264,7 @@ func _pose(s: Dictionary, delta: float, me: Vector3, dist: float) -> void:
 	var arm: float = s["arm"]
 	var k: float = s["k"]
 	rig.begin()
-	var service: AvaService = s["service"]
+	var service: ShopService = s["service"]
 	StandPose.apply(rig, t, s["seed"], not d.has("face"), 0.72)
 	if d.get("hip", false):
 		StandPose.hand_on_hip(rig, "l", 1.0)
@@ -334,7 +335,7 @@ func _duck(s: Dictionary, delta: float, rig: HumanRig, arm: float) -> void:
 			rig.leg(side, f.origin, f.origin + Vector3(0.12 if side == "l" else -0.12, 0.5, 1.0))
 			rig.set_end_basis("foot_" + side, f.basis)
 	rig.bend_spine(Quaternion(Vector3.RIGHT, 0.55 * k))
-	var service: AvaService = s["service"]
+	var service: ShopService = s["service"]
 	if service and (service._carry > 0.0 or service.freie_hand() == ""):
 		return
 	var from := rig.snapshot()

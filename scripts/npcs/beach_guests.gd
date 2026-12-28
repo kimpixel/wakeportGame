@@ -9,7 +9,7 @@ extends Node3D
 ## Freihalten: Wege von Schnelli und Ava (BeachPeople.PEOPLE), ca. x 15–22 zwischen z 10 und 30.
 
 const DINGE := "res://assets/characters/gaeste_dinge.glb"
-const PER_FRAME := 1                 # so viele Figuren je Bild aufbauen (sonst ruckelt das Betreten)
+const PER_FRAME := 1                 # so viele Figuren je Bild aufbauen (sonst ruckelt das Betreten); Modelle nicht in Threads laden: das Spiel stürzte dann in ca. jedem zehnten Start ab (40 ms je Modell)
 const BUDGET := 6                    # höchstens so viele Haltungen je Bild außerhalb der Nähe
 const LAKE := Vector3(-8.0, 1.5, -45.0)
 
@@ -22,7 +22,8 @@ var quality := 2
 var _queue: Array[Dictionary] = []
 var _all: Array[Dictionary] = []     # {g, d, due, next, wait, body, stoff}
 var _sets: Array[Dictionary] = []    # Beiwerk {node, wann, stufe}
-var _dogs: Array[Dictionary] = []
+var _dogs: Array[Dictionary] = []     # {n, head, tail, yaw, pitch, lieb = wird gerade gestreichelt}
+var towels: Array[Node3D] = []       # freie Handtücher zum Hinlegen (BeachActions), Füße nach +Z
 var _level := 0.0
 var _ball: Node3D
 var _ball_v := Vector2.ZERO
@@ -138,6 +139,8 @@ func _list() -> Array:
 			"act": "brett", "board": 3, "helmet": 2, "outfit": {"top": 5, "pants": 0}, "wann": "immer"},
 		{"who": "guest_m4", "auf": ["holzstuhl", 14.6, 3.0, 0.33, 1], "act": "zuschauen", "vest": 5, "helmet": 6, "shirt": SCHWARZ, "shorts": BLAU, "wann": "immer"},
 		{"who": "rider", "auf": ["holzstuhl", 14.6, 3.0, -0.33, 1], "act": "trinken_reden", "ding": "flasche", "hand": "r", "outfit": {"top": 0, "vest": 0, "pants": 1}, "helmet": 7, "wann": "immer", "stufe": 1},
+		# Kundschaft im Shop bei den Brettern: Romy berät sie (RomyService)
+		{"who": "guest_f3", "haus": Vector2(1.70, 2.76), "hface": Vector2(0.4, 2.45), "act": "", "kunde": true, "shirt": GRUEN, "muster": 1, "shorts": SAND, "wann": "immer"},
 		# zwei schauen am Ufer zu
 		{"who": "guest_f3", "at": Vector2(0.6, 6.0), "face": Vector2(-3.5, -14.0), "act": "zeigen", "shirt": ORANGE, "shorts": JEANS, "look": see, "wann": "mild"},
 		{"who": "guest_m3", "at": Vector2(1.6, 5.5), "face": Vector2(-3.0, -14.0), "act": "trinken", "ding": "dose", "shirt": WEISS, "shorts": GRAU, "hat": "kappe", "hcol": GRUEN, "look": see, "wann": "mild", "stufe": 1},
@@ -154,9 +157,6 @@ func setup(w: BeachWalk, q: int) -> void:
 		last = d
 		if int(d.get("stufe", 0)) <= quality:
 			_queue.append(d)
-			var path: String = BeachGuest.DIR + str(d["who"]) + ".glb"
-			if not ResourceLoader.has_cached(path) and ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-				ResourceLoader.load_threaded_request(path)
 	_build_things()
 	var weather: Weather = w.game.weather
 	weather.changed.connect(_season)
@@ -242,6 +242,8 @@ func _build_one(d: Dictionary) -> void:
 		_pram(g)
 	var s := {"g": g, "d": d, "due": 0.0, "last": 0.0, "next": 1, "wait": 0.0, "side": 0.0}
 	d["_g"] = g
+	if d.get("kunde", false):
+		g.add_to_group(ShopInside.FIGUR)
 	s["yaw"] = g.rotation.y
 	_all.append(s)
 	_show(g, d)
@@ -291,9 +293,31 @@ func _seat(d: Dictionary) -> Transform3D:
 	var p := xf * local
 	var dir := (xf.basis * Vector3(0.0, 0.0, -1.0)) * side
 	dir = Vector3(dir.x, 0.0, dir.z).normalized()
+	match a[0]:
+		"picknicktisch":
+			d["platte"] = _table(xf, 0.75, Vector2(0.975, 0.45), p, dir)
+		"plastikstuhl":
+			for it: Dictionary in BeachProps.items("plastikstuhl"):
+				if it["model"] == "glastisch" and Vector2(float(it["x"]) - p.x, float(it["z"]) - p.z).length() < 1.1:
+					d["platte"] = _table(BeachProps.place(it), 0.72, Vector2(0.35, 0.35), p, dir)
 	var toe := p + dir * (float(d["feet"]) if d.has("feet") else 0.42)      # am Hang liegt der Boden vor dem Möbel tiefer oder höher
 	d["boden"] = clampf(_ground(toe.x, toe.z) - p.y, -0.25, 0.2)
 	return Transform3D(Basis(Vector3.UP, atan2(dir.x, dir.z)), p)
+
+
+## Tischplatte vor einem Sitz, vom Sitz aus gesehen: h = Oberkante, l/r = Abstand der Kante vor der linken/rechten Hand (INF = dort keine).
+static func _table(xf: Transform3D, top: float, half: Vector2, p: Vector3, dir: Vector3) -> Dictionary:
+	var inv := xf.affine_inverse()
+	var left := Vector3(dir.z, 0.0, -dir.x)
+	var out := {"h": (xf * (inv * (p + dir * 0.4) * Vector3(1, 0, 1) + Vector3(0.0, top, 0.0))).y - p.y, "l": INF, "r": INF}
+	for side: String in ["l", "r"]:
+		var o := p + left * (0.16 if side == "l" else -0.16)
+		for i in 60:
+			var q := inv * (o + dir * i * 0.01)
+			if absf(q.x) < half.x and absf(q.z) < half.y:
+				out[side] = i * 0.01
+				break
+	return out
 
 
 ## Kollision für den Spieler: Stehende Kapsel, Sitzende Zylinder, Liegende Kasten.
@@ -391,6 +415,17 @@ func _thing(ding_name: String, x: float, z: float, yaw := 0.0, col := Color.WHIT
 	return n
 
 
+## Handtuch ohne Gast, Füße zum See.
+func _free_towel(x: float, z: float, col: Array) -> void:
+	var n := Node3D.new()
+	n.position = Vector3(x, _ground(x, z) + 0.012, z)
+	n.rotation.y = atan2(LAKE.x - x, LAKE.z - z)
+	add_child(n)
+	_towel(n, col)
+	towels.append(n)
+	_sets.append({"node": n, "wann": "warm"})
+
+
 func _umbrella(x: float, z: float, lean: Vector2, col: Color, wann := "warm") -> void:
 	var n := Node3D.new()
 	n.position = Vector3(x, _ground(x, z), z)
@@ -434,6 +469,8 @@ func _build_things() -> void:
 	_thing("dose", 7.2, 7.1, 0.0, Color.WHITE, "warm", 0.055)
 	_thing("schuhe", 8.8, 7.5, 0.9, SAND)
 	_dog(5.0, 6.0, atan2(1.2, 0.5))
+	_free_towel(12.7, 20.2, [BLAU, WEISS])
+	_free_towel(11.6, 21.4, [ORANGE, GELB])
 	# auf den Tischen (die Mitte bleibt frei für das, was Ava bringt: AvaService.ZIELE)
 	_on_table("picknicktisch", 23.1, 1.2, [["kuehlbox", 0.72, 0.0, 0.0]])
 	_on_table("picknicktisch", 25.6, 0.5, [["pommes", 0.45, 0.15, 0.0], ["dose", 0.6, -0.2, 0.06]])
@@ -493,7 +530,8 @@ func _step_dog(s: Dictionary, delta: float, me: Vector3) -> void:
 	s["pitch"] = lerpf(s["pitch"], pitch, 1.0 - exp(-5.0 * delta))
 	(s["head"] as Node3D).basis = Basis(Vector3.UP, s["yaw"]) * Basis(Vector3.RIGHT, float(s["pitch"]) + 0.012 * sin(t * 16.0)) \
 		* Basis(Vector3.BACK, 0.18 * sin(t * 0.7) * (1.0 if near else 0.4))
-	(s["tail"] as Node3D).rotation.y = (0.55 if near else 0.22) * sin(t * (13.0 if near else 5.0))
+	var lieb: bool = s.get("lieb", false)
+	(s["tail"] as Node3D).rotation.y = (0.7 if lieb else (0.55 if near else 0.22)) * sin(t * (18.0 if lieb else (13.0 if near else 5.0)))
 
 
 # ---------------------------------------------------------------- Ablauf
@@ -503,9 +541,6 @@ func _process(delta: float) -> void:
 		return
 	for _i in PER_FRAME:
 		if _queue.is_empty():
-			break
-		var path: String = BeachGuest.DIR + str(_queue[0]["who"]) + ".glb"
-		if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			break
 		_build_one(_queue.pop_front())
 	var me := walk._body.position
