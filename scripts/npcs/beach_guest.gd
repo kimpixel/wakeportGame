@@ -62,6 +62,7 @@ func setup(data: Dictionary) -> bool:
 	_look.vest_color = d.get("shirt", Color(0.86, 0.85, 0.82))
 	_look.shorts_color = d.get("shorts", Color(0.13, 0.2, 0.32))
 	_look.dress(_fig)
+	Fabric.dress(_look)
 	if d.has("muster"):
 		for e: Array in _look._cloth:
 			if not e[1]:

@@ -504,6 +504,7 @@ func _build_figure() -> void:
 	_look.top = clampi(int(wear["top"]), 0, GameSettings.TOPS - 1)
 	_look.sim_rig = _rig
 	_look.dress(human)
+	Fabric.dress(_look)
 	if int(wear["helmet"]) < 0:
 		return
 	var att := BoneAttachment3D.new()

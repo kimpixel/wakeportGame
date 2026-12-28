@@ -344,39 +344,63 @@ func _solid(g: Node3D, d: Dictionary) -> void:
 	g.add_child(body)
 
 
-## Handtuch: folgt dem Boden, Streifen quer, leicht wellig. a = [Farbe, Streifen, Breite, Länge]
+## Handtuch: folgt dem Boden, gut 1 cm dick, mit Falten (unter der Figur flacher). a = [Farbe, Streifen, Breite, Länge]
 func _towel(g: Node3D, a: Array) -> void:
-	var half := Vector2(float(a[2]) if a.size() > 2 else 0.95, float(a[3]) if a.size() > 3 else 1.95) * 0.5
+	var size := Vector2(float(a[2]) if a.size() > 2 else 0.95, float(a[3]) if a.size() > 3 else 1.95)
 	var xf := Transform3D(Basis(Vector3.UP, g.rotation.y), g.position)
+	var sd := g.position.x * 3.7 + g.position.z * 1.9
+	# Boden nur grob abtasten (die Geländehöhe ist teuer), dazwischen geradlinig
+	const GX := 6
+	const GZ := 12
+	var soil := PackedFloat32Array()
+	for iz in GZ + 1:
+		for ix in GX + 1:
+			var w := xf * Vector3((ix / float(GX) - 0.5) * size.x, 0.0, (iz / float(GZ) - 0.5) * size.y)
+			soil.append(_ground(w.x, w.z) - g.position.y)
+	var nx := int(size.x / 0.025)
+	var nz := int(size.y / 0.025)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	const NX := 6
-	const NZ := 26
-	var grid: Array = []
-	for iz in NZ + 1:
-		for ix in NX + 1:
-			var q := Vector3((ix / float(NX) * 2.0 - 1.0) * half.x, 0.0, (iz / float(NZ) * 2.0 - 1.0) * half.y)
-			q.x += 0.012 * sin(iz * 1.3 + g.position.x) * absf(q.x)
-			var w := xf * q
-			q.y = _ground(w.x, w.z) + 0.016 + 0.006 * sin(ix * 2.1 + iz * 0.9) - g.position.y
-			grid.append(q)
-	for iz in NZ:
-		var edge := iz < 1 or iz >= NZ - 1
-		var col: Color = a[1] if edge or (iz % 13 in [3, 4, 9]) else a[0]
-		st.set_color(col)
-		for ix in NX:
-			var i := iz * (NX + 1) + ix
-			for k: int in [i, i + 1, i + NX + 1, i + 1, i + NX + 2, i + NX + 1]:
-				st.add_vertex(grid[k])
+	# ein Ring mehr als das Tuch: die Kante fällt bis in den Sand
+	for iz in range(-1, nz + 2):
+		for ix in range(-1, nx + 2):
+			var u := clampf(ix / float(nx), 0.0, 1.0)
+			var v := clampf(iz / float(nz), 0.0, 1.0)
+			var skirt := ix < 0 or iz < 0 or ix > nx or iz > nz
+			var q := Vector3((u - 0.5) * size.x, 0.0, (v - 0.5) * size.y)
+			var side := smoothstep(0.45, 1.0, maxf(absf(u * 2.0 - 1.0), absf(v * 2.0 - 1.0)))
+			# Kanten nicht schnurgerade
+			q.x += (0.014 * sin(v * 7.0 + sd) + 0.006 * sin(v * 19.0 + sd * 2.0)) * (u * 2.0 - 1.0)
+			q.z += (0.012 * sin(u * 5.0 + sd * 1.3) + 0.005 * sin(u * 13.0 + sd)) * (v * 2.0 - 1.0)
+			var h := 0.0
+			for k in 5:          # Falten: schmale Wülste schräg über das Tuch, laufen aus
+				var ang := sd * 1.7 + k * 1.25
+				var along := Vector2(cos(ang), sin(ang))
+				var c := Vector2(sin(sd + k * 2.4) * 0.42 * size.x, sin(sd * 0.7 + k * 4.1) * 0.42 * size.y)
+				var p := Vector2(q.x, q.z) - c
+				var d := p.dot(along.orthogonal()) + 0.03 * sin(p.dot(along) * 9.0 + k)
+				h += exp(-pow(d / 0.022, 2.0) - pow(p.dot(along) / 0.30, 2.0)) * lerpf(0.007, 0.022, side)
+			h += (0.003 + 0.004 * side) * (1.0 + sin(q.x * 17.0 + sd) * sin(q.z * 13.0 + sd * 0.6))
+			var fx := minf(u * GX, GX - 0.001)
+			var fz := minf(v * GZ, GZ - 0.001)
+			var o := int(fz) * (GX + 1) + int(fx)
+			var ground := lerpf(lerpf(soil[o], soil[o + 1], fposmod(fx, 1.0)), lerpf(soil[o + GX + 1], soil[o + GX + 2], fposmod(fx, 1.0)), fposmod(fz, 1.0))
+			q.y = ground + (0.012 + minf(h, 0.03) if not skirt else -0.02)
+			if skirt:
+				q.x += 0.004 * signf(ix - nx * 0.5) * float(ix < 0 or ix > nx)
+				q.z += 0.004 * signf(iz - nz * 0.5) * float(iz < 0 or iz > nz)
+			st.set_uv(Vector2(u, v) * size)
+			st.add_vertex(q)
+	var row := nx + 3
+	for iz in nz + 2:
+		for ix in nx + 2:
+			var i := iz * row + ix
+			for k: int in [i, i + 1, i + row, i + 1, i + row + 1, i + row]:
+				st.add_index(k)
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.vertex_color_is_srgb = true
-	m.roughness = 0.95
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mi.material_override = m
+	mi.material_override = Fabric.towel(a[0], a[1], size)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.top_level = true                       # bleibt gerade, auch wenn die Figur mit dem Hang kippt
 	g.add_child(mi)
