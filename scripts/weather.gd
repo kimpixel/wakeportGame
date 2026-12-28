@@ -133,7 +133,7 @@ var shadow_distance := 200.0     # Grafikqualität: 0 = keine Schatten
 var near_light := false
 static var NEAR_SHADOW_DIST := 90.0     # m
 static var NEAR_SHADOW_BIAS := 0.6      # Versatz entlang der Normale; größer = Schatten löst sich von den Füßen
-static var NEAR_SUN_SIZE := 0.6         # Grad; macht den Schattenrand mit dem Abstand weicher (echte Sonne 0,53)
+static var NEAR_SHADOW_BLUR := 2.0      # weicher Schattenrand (fest). Nicht über light_angular_distance: dessen Zufallssuche nach fernen Bäumen sprenkelt Figuren bei tiefer Sonne
 static var NEAR_SUN := 1.15             # Sonne kräftiger, Himmelslicht schwächer: sonst sind Schatten auf dem hellen Sand kaum zu sehen
 static var NEAR_AMBIENT := 0.68
 static var NEAR_AO := 1.6               # Stärke der Kontaktschatten
@@ -234,7 +234,7 @@ func _apply_near_light() -> void:
 	sun.directional_shadow_blend_splits = on
 	sun.shadow_normal_bias = NEAR_SHADOW_BIAS if on else 2.0
 	sun.shadow_bias = 0.03 if on else 0.1
-	sun.light_angular_distance = NEAR_SUN_SIZE if on and not _compat else 0.0
+	sun.shadow_blur = NEAR_SHADOW_BLUR if on and not _compat else 1.0
 	# weicher Schattenrand mit wenigen Proben = Punktmuster (Fliegengitter) auf Gesichtern und Hälsen; beim Fahren wie im Projekt
 	RenderingServer.directional_soft_shadow_filter_set_quality(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality")
 		if not on or _compat else (RenderingServer.SHADOW_QUALITY_SOFT_HIGH if shadow_splits == 4 else RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM))
@@ -265,10 +265,14 @@ func _dark() -> float:
 	return 1.0 - smoothstep(0.2, 0.8, daylight)
 
 
+## Lampen am Strand (BeachLamps, Lichterketten): 0 aus … 1 an, sobald die Sonne tief steht, bei Regen und im Gewitter.
+var lamps := 0.0
+
+
 func _apply_lamps() -> void:
 	var on := near_light and volumetric and GLOW_ON and NEAR_GLOW > 0.0 and not _compat
 	for m in _lamps:
-		m.set_shader_parameter("kraft", lerpf(1.0, 9.0, _dark()) if on else 1.0)
+		m.set_shader_parameter("kraft", lerpf(1.0, 9.0 if on else 4.0, lamps))
 
 
 ## Ausstrahlen heller Stellen (Strand-Modus, ab Mittel). Die Schwelle liegt über hellem Sand und angestrahlter Kleidung im Shop:
@@ -279,7 +283,7 @@ func _apply_glow() -> void:
 	env.glow_enabled = on
 	if not on:
 		return
-	var night := _dark()
+	var night := maxf(_dark(), lamps * 0.6)
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
 	env.glow_intensity = lerpf(0.35, 1.0, night) * NEAR_GLOW
 	env.glow_strength = 1.0
@@ -750,6 +754,7 @@ func _apply_game(z: Dictionary) -> void:
 	autumn = z["autumn"]
 	bare = z["bare"]
 	daylight = smoothstep(-8.0, 8.0, z["el"])
+	lamps = maxf(1.0 - smoothstep(0.7, 0.85, daylight), maxf(storm, smoothstep(0.15, 0.35, rain_now)))
 	warm = 0.5 - 0.5 * cos(TAU * (day - 20) / 365.0)
 	var afternoon := smoothstep(10.0, 13.0, hour) * (1.0 - smoothstep(19.0, 21.0, hour))
 	heat = clampf(smoothstep(0.75, 0.97, warm) * afternoon * (1.0 - z["cloud"]) * (1.0 - z["rain"]) * 1.3, 0.0, 1.0)
@@ -831,6 +836,8 @@ func apply() -> void:
 	env.ambient_light_sky_contribution = 0.45
 	env.ambient_light_energy = (lerpf(0.12, 1.0, dayf) * (1.0 + 0.3 * cloud + 0.25 * snow)
 		* (0.7 if _compat else 1.0) * (1.0 - (0.35 if _compat else 0.9) * storm_l))
+	if not _game_old:
+		_apply_game(ziel)                                 # vor dem Strandlicht: das braucht Tageslicht und Lampen
 	_apply_near_light()
 	_amb_energy = env.ambient_light_energy
 	env.tonemap_exposure = (0.9 if _compat else 1.0) * lerpf(0.9, 1.0, dayf)
@@ -864,8 +871,6 @@ func apply() -> void:
 	# Jahreszeit: Wärme (Kurve über das Jahr), Badetag, Laub
 	_storm_fog()
 	_beach_beams(up, golden, haze, mist, hor)
-	if not _game_old:
-		_apply_game(ziel)
 	RenderingServer.global_shader_parameter_set("autumn", v["autumn"])
 	RenderingServer.global_shader_parameter_set("bare", v["bare"])
 	_fluff.emitting = day >= 125 and day <= 160 and rain == 0.0 and dayf > 0.5

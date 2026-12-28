@@ -66,7 +66,7 @@ msgid "Ein Haubentaucher ist direkt unter dir durchgetaucht."
 msgstr "Un grèbe huppé a plongé juste sous toi."
 
 #: scripts/achievements.gd:19
-#: scripts/main.gd:427
+#: scripts/main.gd:430
 msgid "Schwanenliebe"
 msgstr "Amour de cygnes"
 
@@ -365,9 +365,9 @@ msgid "als %s"
 msgstr "en tant que %s"
 
 #: scripts/challenge.gd:919
-#: scripts/main.gd:1574
-#: scripts/main.gd:1579
-#: scripts/main.gd:1580
+#: scripts/main.gd:1577
+#: scripts/main.gd:1582
+#: scripts/main.gd:1583
 msgid "Rangliste: %s"
 msgstr "Classement : %s"
 
@@ -423,13 +423,13 @@ msgid "Bestwert %s"
 msgstr "Record %s"
 
 #: scripts/challenge.gd:111
-#: scripts/main.gd:1732
+#: scripts/main.gd:1735
 msgid "VERSUCH"
 msgstr "ESSAI"
 
 #: scripts/challenge.gd:129
 #: scripts/hud.gd:263
-#: scripts/main.gd:1732
+#: scripts/main.gd:1735
 msgid "ZEIT"
 msgstr "TEMPS"
 
@@ -671,85 +671,85 @@ msgstr "Choisis un autre nom, s'il te plaît"
 msgid "Abgesoffen!"
 msgstr "Coulé !"
 
-#: scripts/main.gd:424
+#: scripts/main.gd:427
 msgid "Was ein Frechdachs!"
 msgstr "Petit coquin !"
 
-#: scripts/main.gd:432
+#: scripts/main.gd:435
 msgid "Badegast nass gespritzt!"
 msgstr "Baigneur arrosé !"
 
-#: scripts/main.gd:436
+#: scripts/main.gd:439
 msgid "Zugvogel!"
 msgstr "Oiseau migrateur !"
 
-#: scripts/main.gd:451
+#: scripts/main.gd:454
 msgid "Hecht erwischt!"
 msgstr "Brochet percuté !"
 
-#: scripts/main.gd:457
+#: scripts/main.gd:460
 msgid "SUP nass gespritzt!"
 msgstr "SUP arrosé !"
 
-#: scripts/main.gd:460
+#: scripts/main.gd:463
 msgid "Igitt – Insekt verschluckt!"
 msgstr "Beurk – avalé un insecte !"
 
-#: scripts/main.gd:466
+#: scripts/main.gd:469
 msgid "Arschbombe!"
 msgstr "Bombe !"
 
-#: scripts/main.gd:469
+#: scripts/main.gd:472
 msgid "Steg-Landung!"
 msgstr "Atterrissage ponton !"
 
-#: scripts/main.gd:1164
+#: scripts/main.gd:1167
 msgid "Seil reißt ab: an"
 msgstr "Arrachement : on"
 
-#: scripts/main.gd:1164
+#: scripts/main.gd:1167
 msgid "Seil reißt ab: aus – keine Rangliste"
 msgstr "Arrachement : off – pas de classement"
 
-#: scripts/main.gd:1281
+#: scripts/main.gd:1284
 msgid "Setup: %s"
 msgstr "Setup : %s"
 
-#: scripts/main.gd:1513
+#: scripts/main.gd:1516
 msgid "Strafzeit −%d:%02d"
 msgstr "Pénalité −%d:%02d"
 
-#: scripts/main.gd:1527
+#: scripts/main.gd:1530
 msgid "Zeit um!  %d Punkte"
 msgstr "Temps écoulé !  %d points"
 
-#: scripts/main.gd:1536
-#: scripts/main.gd:1573
+#: scripts/main.gd:1539
+#: scripts/main.gd:1576
 msgid "Letzte Runde: %d Punkte"
 msgstr "Dernière manche : %d points"
 
-#: scripts/main.gd:1566
+#: scripts/main.gd:1569
 msgid "Rangliste …"
 msgstr "Classement …"
 
-#: scripts/main.gd:1572
+#: scripts/main.gd:1575
 msgid "Platz %d von %d"
 msgstr "Place %d sur %d"
 
-#: scripts/main.gd:1574
 #: scripts/main.gd:1577
+#: scripts/main.gd:1580
 msgid "Dein Bestwert: %s"
 msgstr "Ton record : %s"
 
-#: scripts/main.gd:1575
+#: scripts/main.gd:1578
 msgid "PLATZ %d von %d"
 msgstr "PLACE %d SUR %d"
 
-#: scripts/main.gd:1730
+#: scripts/main.gd:1733
 msgid "FREI"
 msgstr "LIBRE"
 
-#: scripts/main.gd:1736
+#: scripts/main.gd:1739
 msgid ""
 "Fahrer %d km/h   ·   Anlage %s: %s (Tempo %d km/h)\n"
 "Wenden %d   ·   Kamera: %s%s"
@@ -757,58 +757,58 @@ msgstr ""
 "Rider %d km/h   ·   Téléski %s : %s (vitesse %d km/h)\n"
 "Virages %d   ·   Caméra : %s%s"
 
-#: scripts/main.gd:1766
+#: scripts/main.gd:1769
 msgid "STURZ  –  der Operator bringt dir die Handle"
 msgstr "CHUTE  –  l'opérateur t'apporte le palonnier"
 
-#: scripts/main.gd:1767
+#: scripts/main.gd:1770
 msgid "STURZ  –  die Handle liegt bereit"
 msgstr "CHUTE  –  le palonnier est prêt"
 
-#: scripts/main.gd:1769
+#: scripts/main.gd:1772
 msgid "ca. %d s"
 msgstr "env. %d s"
 
-#: scripts/main.gd:1771
+#: scripts/main.gd:1774
 msgid "SCHWIMMEN halten"
 msgstr "Maintenir NAGER"
 
-#: scripts/main.gd:1771
-#: scripts/main.gd:1775
+#: scripts/main.gd:1774
+#: scripts/main.gd:1778
 msgid "Zur Handle schwimmen"
 msgstr "Nager jusqu'au palonnier"
 
-#: scripts/main.gd:1772
+#: scripts/main.gd:1775
 #: scripts/ui/touch_pad.gd:242
 msgid "SKIP"
 msgstr "SKIP"
 
-#: scripts/main.gd:1772
-#: scripts/main.gd:1776
+#: scripts/main.gd:1775
+#: scripts/main.gd:1779
 msgid "Sofort weiterfahren"
 msgstr "Repartir tout de suite"
 
-#: scripts/main.gd:1772
-#: scripts/main.gd:1773
+#: scripts/main.gd:1775
 #: scripts/main.gd:1776
-#: scripts/main.gd:1777
+#: scripts/main.gd:1779
+#: scripts/main.gd:1780
 msgid "keine Strafzeit"
 msgstr "pas de pénalité"
 
-#: scripts/main.gd:1773
-#: scripts/main.gd:1777
+#: scripts/main.gd:1776
+#: scripts/main.gd:1780
 msgid "Zurück zum Steg"
 msgstr "Retour au ponton"
 
-#: scripts/main.gd:1775
+#: scripts/main.gd:1778
 msgid "LEERTASTE halten"
 msgstr "Maintenir ESPACE"
 
-#: scripts/main.gd:1776
+#: scripts/main.gd:1779
 msgid "STRG"
 msgstr "CTRL"
 
-#: scripts/main.gd:1788
+#: scripts/main.gd:1791
 msgid ""
 "Neigungssensor nicht verfügbar –\n"
 "Bewegungssensoren im Browser erlauben"
@@ -816,31 +816,31 @@ msgstr ""
 "Capteur d'inclinaison indisponible –\n"
 "autorise les capteurs de mouvement dans le navigateur"
 
-#: scripts/main.gd:1793
+#: scripts/main.gd:1796
 msgid "SPRUNG-START  %d %%"
 msgstr "DÉPART PONTON  %d %%"
 
-#: scripts/main.gd:1873
+#: scripts/main.gd:1876
 msgid "Hitboxen an"
 msgstr "Hitboxes on"
 
-#: scripts/main.gd:1873
+#: scripts/main.gd:1876
 msgid "Hitboxen aus"
 msgstr "Hitboxes off"
 
-#: scripts/main.gd:1916
+#: scripts/main.gd:1919
 msgid "Wende um die Boje"
 msgstr "Virage autour de la bouée"
 
-#: scripts/main.gd:1916
+#: scripts/main.gd:1919
 msgid "Saubere Wende"
 msgstr "Virage propre"
 
-#: scripts/main.gd:2078
+#: scripts/main.gd:2081
 msgid "Ins Boot gefahren!"
 msgstr "Foncé dans le bateau !"
 
-#: scripts/main.gd:2079
+#: scripts/main.gd:2082
 msgid "Boot crash!"
 msgstr "Crash bateau !"
 
@@ -852,7 +852,7 @@ msgstr "Terminal 1"
 msgid "Terminal 2"
 msgstr "Terminal 2"
 
-#: scripts/main.gd:1732
+#: scripts/main.gd:1735
 msgid "MODUS"
 msgstr "MODE"
 
