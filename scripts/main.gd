@@ -827,6 +827,31 @@ func _enter_beach(at := BeachWalk.START) -> void:
 	_add_beach_npc()
 
 
+## Vom Strand aufs Wasser (BeachActions, mit dem Brett am Startsteg): Runde an diesem Terminal mit dem, was man trägt.
+func ride_from_beach(t: String, look: Dictionary) -> void:
+	if not walk.active or start_screen.visible:
+		return
+	_leave_beach()
+	settings.set_many(look)
+	start_screen.sync_settings()
+	game_mode = Training.COMPETITION
+	_task_idx = 0
+	_round_over = false
+	_reset()
+	if t != terminal:
+		if OS.get_cmdline_user_args().is_empty():
+			_select_terminal(t)
+		else:
+			_apply_terminal(t)               # Tests speichern nichts
+	_remember_game()
+	_count_start()
+	hud.visible = true
+	cam.current = true
+	_reset()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_countdown_start()
+
+
 func _leave_beach() -> void:
 	if not walk.active:
 		return
@@ -1972,6 +1997,7 @@ func _setup_input() -> void:
 	_bind("pitch_back", [KEY_DOWN, KEY_S], [JOY_BUTTON_DPAD_DOWN], [[JOY_AXIS_LEFT_Y, 1.0]])
 	# Strg (zur Not Alt): Kante lösen = Driften (Gamepad: Kreis oder L2)
 	_bind("release", [KEY_CTRL, KEY_ALT], [JOY_BUTTON_B], [[JOY_AXIS_TRIGGER_LEFT, 1.0]])
+	_bind("use", [KEY_ALT], [JOY_BUTTON_Y], [])        # nur am Strand: setzen, Tür, Brett (BeachActions)
 	_bind("jump", [KEY_SPACE], [JOY_BUTTON_A], [])
 	_bind("swim", [], [], [])          # Handy: Bildschirm halten nach einem Sturz
 	_bind("hitbox", [KEY_F3], [], [])  # Debug: Fangzonen der Slider zeigen

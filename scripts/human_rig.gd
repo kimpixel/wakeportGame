@@ -251,6 +251,146 @@ func lay_hand(side: String, fingers: Vector3, palm: Vector3, curl := 0.2) -> voi
 			rotate_global("%s_0%d_%s" % [finger, k + 1, side], Quaternion(axis, curl))
 
 
+# ---------------------------------------------------------------- Hände: greifen und ablegen
+
+const PALM := 0.088                  # Handgelenk bis Mitte der Handfläche
+const TIP := 0.023                   # letztes Fingergelenk bis Fingerkuppe
+
+
+func forearm(side: String) -> Vector3:
+	return (global_pose("hand_" + side).origin - global_pose("lowerarm_" + side).origin).normalized()
+
+
+## Hand drehen: Finger nach f, Handfläche nach palm (beides senkrecht zueinander, Skelettraum).
+func _aim_hand(side: String, f: Vector3, palm: Vector3) -> void:
+	var s := 1.0 if side == "l" else -1.0
+	var rh := rest_global("hand_" + side)
+	var f_rest := (rest_global("middle_01_" + side).origin - rh.origin).normalized()
+	var a_rest := rest_global("index_01_" + side).origin - rest_global("pinky_01_" + side).origin
+	set_end_basis("hand_" + side, _frame_rot(f_rest, a_rest, f, palm.cross(f) * s) * rh.basis)
+
+
+## Finger zusammen (im Modell sind sie gespreizt), Glied k um curl[k] zur Handfläche gebeugt, zum kleinen Finger hin um more stärker.
+func _bend_fingers(side: String, f: Vector3, palm: Vector3, curl: Array, more := 0.0) -> void:
+	var axis := f.cross(palm).normalized()
+	var fingers := ["index", "middle", "ring", "pinky"]
+	for i in 4:
+		var b := "%s_01_%s" % [fingers[i], side]
+		var d := global_pose(b).basis.y.normalized()
+		d = (d - palm * d.dot(palm)).normalized()
+		rotate_global(b, Quaternion(palm, d.signed_angle_to(f, palm) * 0.75))
+		for k in 3:
+			rotate_global("%s_0%d_%s" % [fingers[i], k + 1, side], Quaternion(axis, float(curl[k]) + more * i))
+
+
+## Daumenkuppe Richtung Punkt to, die vorderen Glieder leicht gebeugt.
+func _thumb_to(side: String, to: Vector3) -> void:
+	for step in 2:
+		var g := global_pose("thumb_01_" + side)
+		var t3 := global_pose("thumb_03_" + side)
+		rotate_global("thumb_01_" + side, _limited_arc(t3.origin + t3.basis.y.normalized() * TIP - g.origin, to - g.origin, 0.9))
+		g = global_pose("thumb_02_" + side)
+		t3 = global_pose("thumb_03_" + side)
+		rotate_global("thumb_02_" + side, _limited_arc(t3.origin + t3.basis.y.normalized() * TIP - g.origin, to - g.origin, 0.35))
+
+
+## Glas, Dose, Flasche: Hand um einen Zylinder (Mitte at, Achse axis, zeigt zur Daumenseite). Das Handgelenk bleibt möglichst gerade,
+## die Finger liegen am Umfang an, der Daumen auf der anderen Seite. prefer = wohin die Finger sonst zeigen sollen.
+func grasp(side: String, at: Vector3, axis: Vector3, radius: float, prefer: Vector3, pole: Vector3) -> void:
+	var s := 1.0 if side == "l" else -1.0
+	var u := axis.normalized()
+	var f := (prefer - u * prefer.dot(u)).normalized()
+	var palm := f.cross(u) * s
+	arm(side, at - f * PALM - palm * (radius + 0.012), pole)
+	for i in 3:
+		var want := forearm(side) + prefer * 0.5
+		want -= u * want.dot(u)
+		if want.length() > 0.12:
+			f = f.slerp(want.normalized(), 0.7).normalized() if f.dot(want.normalized()) > -0.9 else f
+		palm = f.cross(u) * s
+		arm(side, at - f * PALM - palm * (radius + 0.012), pole)
+	_aim_hand(side, f, palm)
+	var r := radius + 0.010
+	var a := atan(0.022 / r)
+	var b := atan(0.014 / r)
+	_bend_fingers(side, f, palm, [a, a + b, b + atan(0.011 / r)])
+	_thumb_to(side, at + (palm * 0.8 - f * 0.6) * (radius + 0.008) + u * 0.018)
+
+
+## Brot, Pizzastück: vorne zwischen Fingerkuppen (Seite n) und Daumen. at = Mitte der gegriffenen Stelle, tip = vom Griff weg zum
+## freien Ende des Stücks, n = seine Oberseite, thick = Dicke.
+func pinch(side: String, at: Vector3, tip: Vector3, n: Vector3, thick: float, pole: Vector3) -> void:
+	var t := tip.normalized()
+	n = (n - t * n.dot(t)).normalized()
+	var phi := 0.8
+	var f := t * cos(phi) + n * sin(phi)
+	var palm := t * sin(phi) - n * cos(phi)
+	arm(side, at - f * 0.15 - palm * 0.03, pole)
+	for i in 3:                              # Finger so weit gebeugt, wie es das Handgelenk am wenigsten knickt
+		var fore := forearm(side)
+		phi = lerpf(phi, clampf(atan2(fore.dot(n), fore.dot(t)), 0.55, 1.45), 0.7)
+		f = t * cos(phi) + n * sin(phi)
+		palm = t * sin(phi) - n * cos(phi)
+		arm(side, at - f * 0.15 - palm * 0.03, pole)
+	_aim_hand(side, f, palm)
+	_bend_fingers(side, f, palm, [phi * 0.48, phi * 0.36, phi * 0.16], 0.05)
+	var tips := Vector3.ZERO
+	for b: String in ["index_03_", "middle_03_"]:
+		var g := global_pose(b + side)
+		tips += (g.origin + g.basis.y.normalized() * TIP) * 0.5
+	var basis := global_pose("hand_" + side).basis
+	arm(side, global_pose("hand_" + side).origin + at + n * (thick * 0.5 + 0.008) - tips, pole)
+	set_end_basis("hand_" + side, basis)
+	_thumb_to(side, at - n * (thick * 0.5 + 0.009))
+
+
+const FIST := [1.45, 3.05, 4.3]      # Richtung der drei Fingerglieder in der Faust: Winkel von "gerade nach vorn" über die Handfläche (rad)
+const KNUCKLE := 0.002               # Haut vor den Fingerknochen
+
+
+## Geschlossene Faust, z. B. Fistbump: Knöchel vorn bei at, sie zeigen nach dir, Handfläche nach palm (Skelettraum). Das Handgelenk bleibt
+## fast gerade. Die Fingerglieder bekommen feste Richtungen (die Ruhehaltung ist schon gebeugt und gespreizt), der Daumen liegt quer davor.
+func fist(side: String, at: Vector3, dir: Vector3, palm: Vector3, pole: Vector3) -> void:
+	var f := dir.normalized()
+	var p := (palm - f * palm.dot(f)).normalized()
+	var front := f * 0.105
+	for i in 3:
+		arm(side, at - front, pole)
+		f = _limited_arc(forearm(side), dir.normalized(), 0.3) * forearm(side)
+		p = (palm - f * palm.dot(f)).normalized()
+		_aim_hand(side, f, p)
+		for finger: String in ["index", "middle", "ring", "pinky"]:
+			for k in 3:
+				var b := "%s_0%d_%s" % [finger, k + 1, side]
+				rotate_global(b, _arc(global_pose(b).basis.y.normalized(), f * cos(FIST[k]) + p * sin(FIST[k])))
+		var mid := Vector3.ZERO                  # Mitte der vorderen Fingerglieder = Fläche, mit der man trifft
+		for b: String in ["index_01_", "index_02_", "middle_01_", "middle_02_"]:
+			mid += global_pose(b + side).origin * 0.25
+		var row := (global_pose("index_01_" + side).origin + global_pose("pinky_01_" + side).origin) * 0.5      # seitlich die Mitte der ganzen Faust
+		var wide := f.cross(p)
+		front = mid + wide * (row - mid).dot(wide) + f * KNUCKLE - global_pose("hand_" + side).origin
+	var across := f.cross(p) * (1.0 if side == "l" else -1.0)      # vom Zeige- zum kleinen Finger
+	var thumb := [f * 0.66 + p * 0.80 - across * 0.10, f * 0.62 + p * 0.55 + across * 0.55, f * 0.12 - p * 0.05 + across]
+	for k in 3:
+		var b := "thumb_0%d_%s" % [k + 1, side]
+		rotate_global(b, _arc(global_pose(b).basis.y.normalized(), (thumb[k] as Vector3).normalized()))
+
+
+## Entspannte Hand (nach arm()): Finger etwa nach fingers, Handfläche nach palm, zum kleinen Finger hin stärker gebeugt; das Handgelenk
+## knickt höchstens um bend.
+func rest_hand(side: String, fingers: Vector3, palm: Vector3, curl := 0.2, bend := 0.8) -> void:
+	var f := fingers.normalized()
+	var fore := forearm(side)
+	var ang := fore.angle_to(f)
+	if ang > bend and ang < 3.1:
+		f = fore.slerp(f, bend / ang).normalized()
+	var p := (palm - f * palm.dot(f)).normalized()
+	_aim_hand(side, f, p)
+	_bend_fingers(side, f, p, [curl * 0.8, curl * 1.15, curl * 0.9], curl * 0.16)
+	var g := global_pose("thumb_01_" + side)
+	rotate_global("thumb_01_" + side, _limited_arc(g.basis.y.normalized(), (g.basis.y.normalized() + f * 0.9 + p * 0.25).normalized(), 0.35))
+
+
 ## Vorwärtsrichtung des Kopfes in Knochen-Koordinaten (aus der Ruhepose: Figur schaut nach +Z).
 func _local_forward(bone_name: String) -> Vector3:
 	return rest_global(bone_name).basis.inverse() * Vector3(0, 0, 1)

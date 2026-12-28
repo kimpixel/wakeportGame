@@ -90,6 +90,11 @@ var _land_t := 9.0                   # s seit der Landung
 var _land_k := 0.0                   # Wucht der Landung 0..1
 var _eye_y := NAN                    # Höhe des Kamera-Blickpunkts, weich
 var _bump: FistBump
+var wear := {}                       # was die Figur anhat: helmet (-1 = keiner), vest (-1 = keine), pants, top
+var acts: BeachActions               # Taste Alt: setzen, Türen, Brett tragen
+var guests: BeachGuests
+var _doors: BeachDoors
+var _board_shapes := {}              # Leihbrett -> [Kollision, Lage im Brett]
 var people: BeachPeople
 var fx: BeachWeather                 # Laub im Wind, Blitzkrater
 var _ground := {}                    # Gelände-Kacheln der Kollision: Vector2i -> CollisionShape3D
@@ -116,9 +121,13 @@ func enter(at := START) -> void:
 	active = true
 	add_to_group("strand_modus")
 	ShopInside.hide_from_collision(game.beach)
+	_doors = BeachDoors.new()                # vor der Kollision: die Türen kommen aus dem Netz der Boxen heraus
+	add_child(_doors)
+	_doors.setup(self)
 	_build_collision()
 	_build_details()
 	_build_tracks()
+	wear_casual()
 	_build_figure()
 	_build_people()
 	shop = ShopInside.new()
@@ -131,6 +140,9 @@ func enter(at := START) -> void:
 	_cam.far = 3000.0
 	add_child(_cam)
 	_build_hint()
+	acts = BeachActions.new()
+	add_child(acts)
+	acts.setup(self, _doors, _board_shapes)
 	respawn(at)
 	if not is_nan(test_yaw):
 		_yaw = test_yaw
@@ -139,8 +151,8 @@ func enter(at := START) -> void:
 		_dist_now = test_dist
 		_fig.rotation.y = _yaw
 	if not test_path.is_empty():
-		var p: Vector2 = test_path.pop_front()
-		_body.position = Vector3(p.x, _floor_at(p.x, p.y) + 0.05, p.y)
+		var p: Vector2 = test_path.pop_front()       # über Wasser: auf dem Startsteg
+		_body.position = Vector3(p.x, maxf(_floor_at(p.x, p.y), Lake.DOCK_Y) + 0.05, p.y)
 	_cam.current = true
 	fx = BeachWeather.new()
 	add_child(fx)
@@ -152,6 +164,8 @@ func enter(at := START) -> void:
 func leave() -> void:
 	if active:
 		_set_near_light(false)
+		acts.restore()
+		_doors.restore()
 	active = false
 	for n in get_children():
 		n.queue_free()
@@ -159,6 +173,10 @@ func leave() -> void:
 	_rig = null
 	_cam = null
 	_bump = null
+	acts = null
+	_doors = null
+	guests = null
+	_board_shapes.clear()
 	fx = null
 	people = null
 	_ground.clear()
@@ -188,6 +206,7 @@ func refresh_relief() -> void:
 
 ## Zurück an den Startplatz (Blick auf den Shop).
 func respawn(at := START) -> void:
+	acts.cancel()
 	var p := house(at.x, at.y)
 	_body.position = Vector3(p.x, _floor_at(p.x, p.y) + 0.05, p.y)
 	_body.velocity = Vector3.ZERO
@@ -226,6 +245,8 @@ func _build_collision() -> void:
 		col.shape = shape
 		solid.add_child(col)
 		col.global_transform = mi.global_transform
+		if mi.get_parent() is Wakeboard:
+			_board_shapes[mi.get_parent()] = [col, mi.transform]
 	var cloth := StaticBody3D.new()
 	cloth.collision_layer = ROOF
 	cloth.collision_mask = 0
@@ -478,16 +499,17 @@ func _build_figure() -> void:
 	var human: Node3D = (load(MODEL) as PackedScene).instantiate()
 	_fig.add_child(human)
 	_rig = HumanRig.new(HumanRig.find_skeleton(human))
-	var s: GameSettings = game.settings
-	_look.vest = clampi(int(s.get_v("vest")), 0, RiderLook.VEST_DESIGNS.size() - 1)
-	_look.pants = clampi(int(s.get_v("pants")), 0, GameSettings.PANTS - 1)
-	_look.top = clampi(int(s.get_v("top")), 0, GameSettings.TOPS - 1)
+	_look.vest = clampi(int(wear["vest"]), 0, RiderLook.VEST_DESIGNS.size() - 1)
+	_look.pants = clampi(int(wear["pants"]), 0, GameSettings.PANTS - 1)
+	_look.top = clampi(int(wear["top"]), 0, GameSettings.TOPS - 1)
 	_look.sim_rig = _rig
 	_look.dress(human)
+	if int(wear["helmet"]) < 0:
+		return
 	var att := BoneAttachment3D.new()
 	att.bone_name = "head"
 	_rig.skeleton.add_child(att)
-	var helmet := Helmet.new(int(s.get_v("helmet")))
+	var helmet := Helmet.new(int(wear["helmet"]))
 	helmet.transform = Transform3D(_rig.rest_global("head").basis.orthonormalized().inverse(), Vector3.ZERO)
 	att.add_child(helmet)
 
@@ -499,7 +521,7 @@ func _build_people() -> void:
 	people = BeachPeople.new()
 	add_child(people)
 	people.setup(self, _rig.rest_global("pelvis").origin.y)
-	var guests := BeachGuests.new()
+	guests = BeachGuests.new()
 	add_child(guests)
 	var q: int = game.settings.get_v("quality")
 	guests.setup(self, mini(q, 1) if game.mobile.active else q)
@@ -518,9 +540,28 @@ func figures() -> Array[Node3D]:
 	return out
 
 
-## Aussehen geändert (Einstellungen, Taste K): Figur neu bauen, Platz behalten – einmal je Bild, auch wenn sich
-## mehrere Teile zugleich ändern.
+## Ohne Ausrüstung: barfuß im T-Shirt, kein Helm, keine Weste – so kommt man an den Strand.
+func wear_casual() -> void:
+	var s: GameSettings = game.settings
+	var top := clampi(int(s.get_v("top")), 0, GameSettings.TOPS - 1)
+	wear = {"helmet": -1, "vest": -1, "pants": s.get_v("pants"), "top": 2 if top == 0 or RiderLook.TOPS[top].get("under_vest", false) else top}
+
+
+## Die eigene Ausrüstung aus den Einstellungen, wie auf dem Wasser.
+func wear_own() -> void:
+	var s: GameSettings = game.settings
+	wear = {"helmet": s.get_v("helmet"), "vest": s.get_v("vest"), "pants": s.get_v("pants"), "top": s.get_v("top")}
+
+
+## Aussehen geändert (Einstellungen, Taste K): Ausrüstung anziehen, damit man es sieht.
 func refresh_look() -> void:
+	wear_own()
+	rebuild_look()
+
+
+## Figur neu bauen, Platz behalten – einmal je Bild, auch wenn sich
+## mehrere Teile zugleich ändern.
+func rebuild_look() -> void:
 	if not _look_dirty:
 		_look_dirty = true
 		_rebuild_look.call_deferred()
@@ -583,9 +624,9 @@ func show_title(text: String) -> void:
 
 func show_help() -> void:
 	if mobile and mobile.active:
-		_say(tr("Pfeile: laufen     Finger ziehen: umsehen     Menü oben links: zurück zur Startseite"), 8.0)
+		_say(tr("Pfeile: laufen     Finger ziehen: umsehen     AKTION: setzen, Tür, Brett     Menü oben links: zurück zur Startseite"), 8.0)
 	else:
-		_say(tr("Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite     K: Outfit würfeln     Z / 1 – 9: Szenario"), 10.0)
+		_say(tr("Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Alt: Aktion (setzen, bestellen, Brett …)     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite     K: Outfit würfeln     Z / 1 – 9: Szenario"), 10.0)
 
 
 func toggle_help() -> void:
@@ -622,7 +663,12 @@ func _physics_process(delta: float) -> void:
 	var dir := (fwd * -stick.y + right * stick.x).limit_length(1.0)
 	if not test_path.is_empty():
 		dir = _test_dir(delta)
-	var run := Input.is_action_pressed("release") or Input.is_physical_key_pressed(KEY_SHIFT)
+	if acts.busy():
+		acts.move(delta, stick)
+		_shove = Vector3.ZERO
+		_scare = 0.0
+		return
+	var run := (Input.is_action_pressed("release") and not Input.is_physical_key_pressed(KEY_ALT)) or Input.is_physical_key_pressed(KEY_SHIFT)
 	var want := _bounded(dir * (RUN if run else WALK) + _shove, delta)
 	_shove *= exp(-5.0 * delta)
 	var v := _body.velocity
@@ -799,7 +845,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	var mb := event as InputEventMouseButton
 	if mb and mb.pressed:
 		if mb.button_index == MOUSE_BUTTON_WHEEL_UP:
-			_dist = maxf(_dist - 0.4, CAM_MIN)
+			_dist = maxf(_dist - 0.4, acts.cam_min())
 		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			_dist = minf(_dist + 0.4, CAM_MAX)
 		elif mb.button_index == MOUSE_BUTTON_LEFT and not (mobile and mobile.active):
@@ -833,6 +879,7 @@ func _process(delta: float) -> void:
 		var off := angle_difference(_yaw, _fig.rotation.y)
 		if absf(off) < 2.4:
 			_yaw += off * (1.0 - exp(-delta * 1.1))
+	acts.step(delta)
 	_place_cam(delta)
 	if _bump and _rig:
 		_bump.step(delta)
@@ -847,7 +894,7 @@ func _process(delta: float) -> void:
 func _place_cam(delta: float) -> void:
 	var foot_y := _body.global_position.y     # beim Springen und auf Stufen zieht die Kamera weich nach, sonst hüpft das ganze Bild mit
 	_eye_y = foot_y if is_nan(_eye_y) or absf(foot_y - _eye_y) > 1.2 else lerpf(_eye_y, foot_y, 1.0 - exp(-(6.0 if _air > 0.0 else 11.0) * delta))
-	var eye := Vector3(_body.global_position.x, _eye_y + EYE, _body.global_position.z)
+	var eye := Vector3(_body.global_position.x, _eye_y + acts.eye(), _body.global_position.z)
 	var view := Vector3(sin(_yaw) * cos(_pitch), sin(_pitch), cos(_yaw) * cos(_pitch))
 	# Wand im Weg: Kamera heran, sonst schaut man durchs Haus
 	var ball := SphereShape3D.new()
@@ -964,6 +1011,7 @@ func _pose(delta: float) -> void:
 			_rig.blend_from(ground_pose, 1.0 - air)
 		if _bump:
 			_bump.reach_me(_rig)
+		acts.pose(delta)
 		_idle_t = _idle_t + delta if _speed < 0.1 and air <= 0.0 else 0.0         # nach dem Anhalten immer mit ruhigem Stehen beginnen
 		_step_look(delta)
 		return
@@ -988,6 +1036,7 @@ func _pose(delta: float) -> void:
 		var swing := walk * lerpf(0.16, 0.3, run) * cos(ph)
 		var hand := sh + Vector3(sx * lerpf(0.1, 0.04, run), lerpf(-0.52, -0.3, run), 0.06 + 0.16 * run + swing)
 		_rig.arm(side, hand, sh + Vector3(sx * 0.2, -0.25, -0.5))
+	acts.pose(delta)
 	_step_look(delta)
 
 

@@ -50,6 +50,9 @@ var _leer_tablett: Node3D            # unter dem Arm auf dem Rückweg
 var _arm_t := 0.0
 var _glas := -1                      # welches Glas gerade umgesetzt wird
 var _beuge := 0.0                    # rad: so weit beugt sie sich zum Platz
+var _wunsch := {}                    # Bestellung der eigenen Figur: {ziel, art, trinken}
+var _fuer_mich := false              # sie bringt gerade diese Bestellung
+var _extra: Array[Dictionary] = []   # Plätze außerhalb von ZIELE, an denen noch etwas von der eigenen Figur steht
 var _steht := Vector3.INF            # wo das Brett bzw. die Gläser gerade hinkommen
 
 
@@ -76,7 +79,7 @@ static func _getraenk(id: String) -> Node3D:
 	return n
 
 
-func _make(art: String) -> Dictionary:
+func _make(art: String, trinken := "") -> Dictionary:
 	var node := Node3D.new()
 	add_child(node)
 	var teile: Array[Node3D] = []
@@ -86,7 +89,9 @@ func _make(art: String) -> Dictionary:
 		ids.shuffle()
 		if randf() < 0.45:
 			ids[1] = ids[0]                    # gern zweimal dasselbe
-		for i in 2 + randi() % 2:
+		if trinken != "":
+			ids[0] = trinken
+		for i in 1 if trinken != "" else 2 + randi() % 2:
 			var g := _getraenk(ids[i])
 			node.add_child(g)
 			g.position = Vector3(SLOTS[i].x, 0.004, SLOTS[i].y)
@@ -115,18 +120,43 @@ func _leute(z: Dictionary) -> Array[BeachGuest]:
 	return out
 
 
+## Nimmt sie gerade Bestellungen an? (Gewitter, Schnee, Nacht: nein)
+func offen() -> bool:
+	return guests != null and guests._level >= 1.0
+
+
+## Bestellung der eigenen Figur (BeachActions): ziel wie in ZIELE, art = pizza/flammkuchen/tablett, trinken = Getränk. Kommt als Nächstes dran.
+func bestellen(ziel: Dictionary, art: String, trinken := "") -> void:
+	_wunsch = {"ziel": ziel, "art": art, "trinken": trinken}
+
+
+func _annehmen() -> void:
+	_ziel = _wunsch["ziel"]
+	_raeumen = false
+	_fuer_mich = true
+	if _da.has(_ziel["id"]):                               # was dort noch steht, macht Platz
+		(_da[_ziel["id"]]["node"] as Node3D).queue_free()
+		_da.erase(_ziel["id"])
+	_extra.assign(_extra.filter(func(z: Dictionary) -> bool: return _da.has(z["id"])))
+	if not ZIELE.has(_ziel):
+		_extra.append(_ziel)
+	_ware = _make(_wunsch["art"], _wunsch["trinken"])
+	_wunsch = {}
+	_t = 1.2
+
+
 func _pick() -> bool:
 	if guests == null or guests._level < 1.0:                # Gewitter, Schnee, Nacht: niemand bestellt
 		return false
 	var leer: Array = []
 	var frei: Array = []
-	for z: Dictionary in ZIELE:
+	for z: Dictionary in ZIELE + _extra:
 		if test_ziel != "" and z["id"] != test_ziel:
 			continue
 		if _da.has(z["id"]):
 			if _da[z["id"]]["leer"]:
 				leer.append(z)
-		elif (test_ziel != "" or not z["id"] in _letzte) and (not z.has("gaeste") or not _leute(z).is_empty()):
+		elif not z in _extra and (test_ziel != "" or not z["id"] in _letzte) and (not z.has("gaeste") or not _leute(z).is_empty()):
 			frei.append(z)
 	_raeumen = not leer.is_empty() and (frei.is_empty() or randf() < 0.45)
 	var aus := leer if _raeumen else frei
@@ -150,7 +180,9 @@ func step(delta: float, me: Vector3) -> void:
 		"holen":                              # steht im Shop am Tresen, Rücken zur Tür, und nimmt die Bestellung entgegen
 			_stand(delta)
 			fig.rotation.y = lerp_angle(fig.rotation.y, _yaw_to(fig.position, Vector3(TUER.x + 1.0, 0.0, TUER.y + 0.2)), 1.0 - exp(-4.0 * delta))
-			if _t < 1.2 and _ziel.is_empty():
+			if not _wunsch.is_empty() and _ziel.is_empty():
+				_annehmen()
+			elif _t < 1.2 and _ziel.is_empty():
 				if not _pick():
 					_t = 6.0
 				elif not _raeumen:
@@ -188,9 +220,14 @@ func step(delta: float, me: Vector3) -> void:
 			var wer := _leute(_ziel)
 			if not wer.is_empty():
 				fig.rotation.y = lerp_angle(fig.rotation.y, _yaw_to(fig.position, wer[0].position), 1.0 - exp(-3.0 * delta))
+			elif _fuer_mich:
+				fig.rotation.y = lerp_angle(fig.rotation.y, _yaw_to(fig.position, me), 1.0 - exp(-3.0 * delta))
 			if _t <= 0.0:
 				for g in wer:
 					g.watch = Vector3.INF
+				if _fuer_mich:
+					_fuer_mich = false
+					people.walk.acts.serve(_ziel, _da.get(_ziel["id"], {}))
 				if not _raeumen:
 					_nehmen(wer)
 				_way.reverse()

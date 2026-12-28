@@ -94,6 +94,9 @@ func _ready() -> void:
 	jump.font_size = 22
 	_add("", "steer_left", "", Vector2.LEFT)
 	_add("", "steer_right", "", Vector2.RIGHT)
+	var use := _add(tr("AKTION"), "use")     # nur am Strand, wenn es etwas zu tun gibt (BeachActions)
+	use.font_size = 22
+	use.visible = false
 	set_steer_buttons(false)
 
 	# Menü: abgedunkelter Hintergrund, Tasten untereinander
@@ -145,7 +148,8 @@ func _layout() -> void:
 	var jump: PadButton = _buttons[4]
 	var left: PadButton = _buttons[5]
 	var right: PadButton = _buttons[6]
-	for b: PadButton in [up, down, drift, left, right]:
+	var use: PadButton = _buttons[7]
+	for b: PadButton in [up, down, drift, left, right, use]:
 		b.size = Vector2(s, s)
 	jump.size = Vector2(s, s) * 1.25
 	if _steer_buttons:
@@ -162,6 +166,7 @@ func _layout() -> void:
 		down.position = Vector2(vp.x - m - s, vp.y - m - s)
 	jump.position = Vector2(m, vp.y - m - jump.size.y)
 	drift.position = Vector2(m + (jump.size.x - s) * 0.5, jump.position.y - s * 1.15)   # über SPRUNG
+	use.position = Vector2(drift.position.x, drift.position.y - s * 1.1)
 	menu.size = Vector2(s * 0.8, s * 0.8)
 	_place_menu_button()
 	var w := minf(560.0 * _scale, vp.x - 2.0 * m)
@@ -226,6 +231,11 @@ func set_walk(on: bool) -> void:
 	_buttons[2].text = tr("RENNEN") if on else tr("DRIFT")
 	_buttons[2].font_size = 22 if on else 26
 	_buttons[2].queue_redraw()
+
+
+## Strand-Modus: Taste AKTION zeigen, solange eine Aktion möglich ist.
+func set_use(on: bool) -> void:
+	_buttons[7].visible = on
 
 
 ## Im Wasser nach einem Sturz: SPRUNG heißt SCHWIMMEN, DRIFT heißt SKIP (sofort weiter).
