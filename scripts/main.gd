@@ -417,6 +417,9 @@ func _ready() -> void:
 		bathers.apply_season(weather)
 		storm.apply_season(weather)
 	weather.changed.connect(season)
+	var lampen := BeachLamps.new()
+	beach.add_child(lampen)
+	lampen.setup(beach, weather)
 	season.call()
 	wildlife.grebe_sneaked.connect(func() -> void:
 		hud.show_trick(tr("Was ein Frechdachs!"))

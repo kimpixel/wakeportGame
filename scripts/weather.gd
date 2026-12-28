@@ -212,10 +212,14 @@ func _dark() -> float:
 	return 1.0 - smoothstep(0.2, 0.8, daylight)
 
 
+## Lampen am Strand (BeachLamps, Lichterketten): 0 aus … 1 an, sobald die Sonne tief steht, bei Regen und im Gewitter.
+var lamps := 0.0
+
+
 func _apply_lamps() -> void:
 	var on := near_light and volumetric and GLOW_ON and NEAR_GLOW > 0.0 and not _compat
 	for m in _lamps:
-		m.set_shader_parameter("kraft", lerpf(1.0, 9.0, _dark()) if on else 1.0)
+		m.set_shader_parameter("kraft", lerpf(1.0, 9.0 if on else 4.0, lamps))
 
 
 ## Ausstrahlen heller Stellen (Strand-Modus, ab Mittel). Die Schwelle liegt über hellem Sand und angestrahlter Kleidung im Shop:
@@ -226,7 +230,7 @@ func _apply_glow() -> void:
 	env.glow_enabled = on
 	if not on:
 		return
-	var night := _dark()
+	var night := maxf(_dark(), lamps * 0.6)
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
 	env.glow_intensity = lerpf(0.35, 1.0, night) * NEAR_GLOW
 	env.glow_strength = 1.0
@@ -587,6 +591,7 @@ func apply() -> void:
 	env.ambient_light_energy = (lerpf(0.12, 1.0, dayf) * (1.0 + 0.3 * cloud + 0.25 * snow)
 		* (0.7 if _compat else 1.0) * (1.0 - (0.35 if _compat else 0.9) * storm))
 	daylight = dayf
+	lamps = maxf(1.0 - smoothstep(0.7, 0.85, dayf), maxf(storm, smoothstep(0.15, 0.35, rain)))
 	_apply_near_light()
 	_amb_energy = env.ambient_light_energy
 	env.tonemap_exposure = (0.9 if _compat else 1.0) * lerpf(0.9, 1.0, dayf)
