@@ -3,6 +3,9 @@ extends SceneTree
 ## Spieldatei heraushält, samt ihren importierten Fassungen. Läuft im Web-Build nach dem Import, von Hand:
 ##   Godot --headless --path . -s tools/build_strand_pack.gd -- build/web/strand.pck
 
+const DESKTOP_ONLY := "res://assets/buildings/relief/"     # Relief gibt es im Browser nicht (BeachProps.set_relief): in keinem der beiden Pakete
+
+
 func _init() -> void:
 	var out := OS.get_cmdline_user_args()[0]
 	if not out.is_absolute_path():
@@ -21,7 +24,7 @@ func _init() -> void:
 		var hit := false
 		for p in filters:
 			hit = hit or src.trim_prefix("res://").match(p.strip_edges())
-		if not hit:
+		if not hit or src.begins_with(DESKTOP_ONLY):
 			continue
 		var imp := ConfigFile.new()
 		err = maxi(err, imp.load(f))
