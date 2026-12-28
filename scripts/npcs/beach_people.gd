@@ -146,12 +146,12 @@ func _process(delta: float) -> void:
 		(s["cloth"] as ClothSim).step(delta, dist)
 
 
-## Hält dem Spieler die Faust hin: stehen bleiben (wer gerade läuft, kommt noch auf Armlänge heran) und sich zu ihm drehen.
+## Hält dem Spieler die Faust hin: stehen bleiben (wer gerade rennt, läuft nur noch aus) und sich zu ihm drehen. Nie hinterhergehen:
+## Schnelli macht ohne Pause weiter und ließe sich sonst über den ganzen Strand ziehen (Nutzervorgabe).
 func _wait_for_me(s: Dictionary, delta: float, me: Vector3) -> void:
 	var fig: Node3D = s["fig"]
 	var gap := Vector2(me.x - fig.position.x, me.z - fig.position.z)
-	var come: bool = s["d"].has("way") and gap.length() > 1.05
-	s["v"] = move_toward(s["v"], 1.2 if come else 0.0, delta * 7.0)
+	s["v"] = move_toward(s["v"], 0.0, delta * 7.0)
 	_turn_to(s, atan2(gap.x, gap.y), delta)
 	if s["v"] > 0.05:
 		var p := Vector2(fig.position.x, fig.position.z) + gap.normalized() * float(s["v"]) * delta
