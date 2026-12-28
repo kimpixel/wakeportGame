@@ -113,7 +113,7 @@ static func _arm(rig: HumanRig, side: String, at: Vector3, dir: Vector3, eye: Ve
 	rig.look_at(head + (look + Vector3(0.0, -nod, 0.0)) * 2.0, 1.4)
 	var sh := rig.global_pose("upperarm_" + side).origin
 	var out := Vector3.UP.cross(d) * sx
-	rig.grip(side, rig.to_skel(at - dir * 0.03), -out, sh + out * 0.16 + Vector3(0.0, -0.45, 0.0) - d * 0.45)
+	rig.fist(side, rig.to_skel(at), d, Vector3.DOWN - out * 0.35, sh + out * 0.45 + Vector3(0.0, -0.17, 0.0) - d * 0.25)      # Ellenbogen leicht angehoben, nicht am Körper
 	rig.blend_from(from, 1.0 - w)
 
 
@@ -137,7 +137,7 @@ func step(delta: float) -> void:
 		"reicht":
 			_w = move_toward(_w, 1.0, delta / 0.45)
 			_aim()
-			var gone: bool = _dist(_who) > LOSE or (_who["side"] as Callable).call() != _side
+			var gone: bool = _dist(_who) > LOSE or walk.acts.busy() or (_who["side"] as Callable).call() != _side
 			if gone or _pt > WAIT:
 				_end(3.0 if gone else RETRY)
 			elif _w > 0.55 and walk._air <= 0.0 and _shoulders() < REACH and _in_front():
@@ -223,7 +223,7 @@ func _name(c: Dictionary) -> String:
 
 
 func _find() -> void:
-	if walk._air > 0.0:
+	if walk._air > 0.0 or walk.acts.busy():
 		return
 	var best := SEE * 2.0
 	var pick := {}

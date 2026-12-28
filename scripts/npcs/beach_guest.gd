@@ -203,6 +203,7 @@ func _mouth() -> Vector3:
 func pose(delta: float) -> void:
 	_t += delta
 	rig.begin()
+	_plan(d.get("act", ""))
 	var kind: String = d.get("pose", "steht")
 	var breath := sin(_t * 1.5)
 	match kind:
@@ -228,11 +229,11 @@ func pose(delta: float) -> void:
 		if _satt <= 0.0:
 			_switch(_orig["act"], _orig["ding"])
 			_orig = {}
+	_gaze_step(delta)                                # vor den Händen: Glas und Brot treffen sonst den Mund nicht
 	_act(d.get("act", ""), delta)
 	if _mix < 1.0:
 		_mix = minf(_mix + delta * 1.4, 1.0)
 		rig.blend_from(_from, 1.0 - smoothstep(0.0, 1.0, _mix))
-	_gaze_step(delta)
 	FistBump.reach(self, rig)
 	var axes := RiderLook.body_axes(rig.skeleton)
 	_look.update_cloth(ClothSim.air(), Vector3.ZERO, axes[0], axes[1], delta)
@@ -267,7 +268,7 @@ func _sit_chair(breath: float) -> void:
 	var lean: float = d.get("lean", 0.1)
 	var out: float = d.get("feet", 0.42)
 	rig.set_pelvis(_l(Vector3(0.0, seat + 0.09 * _s, 0.0)), Basis(Vector3.RIGHT, -lean * 0.7))
-	rig.bend_spine(Quaternion(Vector3.UP, 0.05 * sin(_t * 0.37)) * Quaternion(Vector3.RIGHT, -lean * 0.3 - 0.012 * breath + float(d.get("vor", 0.0))))
+	rig.bend_spine(Quaternion(Vector3.UP, 0.05 * sin(_t * 0.37)) * Quaternion(Vector3.RIGHT, -lean * 0.3 - 0.012 * breath + float(d.get("vor", 0.0)) + _bow))
 	StandPose.relax_arms(rig)
 	var crossed: bool = d.get("ueber", false)
 	var hang := seat > 0.3 + 0.55 * _u * _s * 0.8               # Kinderbeine reichen nicht auf den Boden
@@ -294,7 +295,7 @@ func _sit_ground(breath: float) -> void:
 	var stuetz: bool = d.get("stuetz", false)
 	var lean := 0.38 if stuetz else (-0.10 if beine == "schneider" else -0.20)
 	rig.set_pelvis(Vector3(0.0, 0.105, 0.0), Basis(Vector3.RIGHT, -0.12 - maxf(lean, 0.0) * 0.6))
-	rig.bend_spine(Quaternion(Vector3.UP, 0.06 * sin(_t * 0.31)) * Quaternion(Vector3.RIGHT, 0.12 - lean * 0.6 - 0.012 * breath))
+	rig.bend_spine(Quaternion(Vector3.UP, 0.06 * sin(_t * 0.31)) * Quaternion(Vector3.RIGHT, 0.12 - lean * 0.6 - 0.012 * breath + _bow))
 	StandPose.relax_arms(rig)
 	for side: String in ["l", "r"]:
 		var sx := 1.0 if side == "l" else -1.0
@@ -315,24 +316,48 @@ func _sit_ground(breath: float) -> void:
 		var sx := 1.0 if side == "l" else -1.0
 		if stuetz:
 			rig.arm(side, Vector3(sx * 0.27, 0.05, -0.36 * _u), Vector3(sx * 0.6, 0.4, -1.2))
-			rig.lay_hand(side, Vector3(sx * 0.6, -0.1, -0.7), Vector3.DOWN, 0.08)
+			rig.rest_hand(side, Vector3(sx * 0.6, -0.1, -0.7), Vector3.DOWN, 0.08)
 		elif beine == "knie":
 			rig.arm(side, Vector3(sx * 0.10, 0.44 * _u, 0.44 * _u), Vector3(sx * 0.9, 0.3, 0.0))
-			rig.lay_hand(side, Vector3(-sx * 0.7, -0.4, 0.5), Vector3(0.0, -0.4, -0.8), 0.25)
+			rig.rest_hand(side, Vector3(-sx * 0.7, -0.4, 0.5), Vector3(0.0, -0.4, -0.8), 0.25)
 	if beine != "knie" and not stuetz:
 		_rest_lap()
 
 
-## Hände auf den Oberschenkeln
+## Kante der Tischplatte vor der Hand (Skelettraum) oder INF; Höhe der Platte.
+func _table_edge(side: String) -> float:
+	return float((d["platte"] as Dictionary)[side]) / _s if d.has("platte") and d.get("pose", "stuhl") == "stuhl" else INF
+
+
+func _table_top() -> float:
+	return float((d["platte"] as Dictionary)["h"]) / _s
+
+
+## Punkt für Hand oder Ding nie in oder unter die Platte: darüber mindestens room hoch.
+func _above(p: Vector3, room: float) -> Vector3:
+	var edge := _table_edge("l" if p.x > 0.0 else "r")
+	if edge < INF:
+		p.y = lerpf(p.y, maxf(p.y, _table_top() + room), smoothstep(edge - 0.12, edge - 0.03, p.z))
+	return p
+
+
+## Hände ruhen: am Tisch die Unterarme auf der Kante, sonst auf den Oberschenkeln.
 func _rest_lap() -> void:
 	for side: String in ["l", "r"]:
 		var sx := 1.0 if side == "l" else -1.0
+		var edge := _table_edge(side)
+		if edge < INF:
+			var inward := 0.55 + 0.25 * sin(_seed * 5.0 + sx)
+			rig.arm(side, Vector3(sx * 0.17, _table_top() + 0.030, edge + 0.085 + 0.03 * sin(_seed * 2.0 + sx * 1.4)),
+				rig.global_pose("upperarm_" + side).origin + _chest() * Vector3(sx * 0.55, -0.6, -0.1))
+			rig.rest_hand(side, Vector3(-sx * inward, -0.04, 1.0), Vector3.DOWN, 0.07)
+			continue
 		var hip := rig.global_pose("thigh_" + side).origin
 		var knee := rig.global_pose("calf_" + side).origin
 		var up := (Vector3.UP - (knee - hip).normalized() * (knee - hip).normalized().y).normalized()
 		var at := hip.lerp(knee, 0.66) + up * 0.115
 		rig.arm(side, at - (knee - hip).normalized() * 0.09, rig.global_pose("upperarm_" + side).origin + _chest() * Vector3(sx * 0.6, -0.4, -0.5))
-		rig.lay_hand(side, (knee - hip).normalized() + Vector3(-sx * 0.25, 0.0, 0.0), -up, 0.16)
+		rig.rest_hand(side, (knee - hip).normalized() + Vector3(-sx * 0.25, 0.0, 0.0), -up, 0.16)
 
 
 func _kneel(breath: float) -> void:
@@ -363,7 +388,7 @@ func _lie_back(breath: float) -> void:
 			rig.arm(side, rig.global_pose("head").origin + Vector3(sx * 0.07, -0.045, -0.06), sh + Vector3(sx * 0.9, 0.0, -0.35))
 		else:
 			rig.arm(side, Vector3(sx * 0.33, 0.07, sh.z + _a * 0.86), sh + Vector3(sx * 0.8, 0.25, 0.3))
-			rig.lay_hand(side, Vector3(sx * 0.1, 0.0, 1.0), Vector3.DOWN, 0.15)
+			rig.rest_hand(side, Vector3(sx * 0.1, 0.0, 1.0), Vector3.DOWN, 0.15)
 
 
 ## Auf dem Bauch, Kopf nach +Z, auf die Ellbogen gestützt
@@ -378,7 +403,7 @@ func _lie_front(breath: float) -> void:
 		rig.leg(side, foot, Vector3(sx * 0.2, -1.2, -0.6))
 		var sh := rig.global_pose("upperarm_" + side).origin
 		rig.arm(side, Vector3(sx * 0.07, 0.10, sh.z + 0.30), Vector3(sx * 0.26, -0.6, sh.z + 0.02))
-		rig.lay_hand(side, Vector3(-sx * 0.3, 0.05, 1.0), Vector3.DOWN, 0.15)
+		rig.rest_hand(side, Vector3(-sx * 0.3, 0.05, 1.0), Vector3.DOWN, 0.15)
 
 
 # ---------------------------------------------------------------- Tätigkeiten
@@ -403,10 +428,75 @@ func _hold(side: String, prop: Node3D, at: Vector3, up: Vector3, front: Vector3,
 	rig.grip(side, at + b * grip_off, y, pole)
 
 
-## Anteil 0..1, wie weit die Hand gerade zum Mund gehoben ist (alle period s, hold s lang).
-func _lift(period: float, hold: float) -> float:
-	var p := fposmod(_t + _seed * 1.3, period)
-	return smoothstep(0.0, 0.9, p) * (1.0 - smoothstep(0.9 + hold, 1.8 + hold, p))
+# Essen und Trinken laufen als Bewegung ab: Oberkörper kommt entgegen, Hand hebt im Bogen, Schluck (erst am Mund kippen) bzw. Biss
+# (kurz festhalten, abziehen), absetzen, kauen oder schlucken.
+const UP := 1.15                     # s bis zum Mund
+const DOWN := 1.25                   # s zurück
+const SIP := 2.0                     # s am Glas
+const BITE := 0.75                   # s am Brot
+
+var _w := 0.0                        # Hand: 0 = Ruhe, 1 = am Mund
+var _k := 0.0                        # Glas gekippt
+var _tug := 0.0                      # Biss: abziehen
+var _chew := 0.0                     # kaut (Stärke)
+var _bow := 0.0                      # Oberkörper vor (rad)
+
+
+static func _soft(a: float, b: float, x: float) -> float:
+	var k := clampf((x - a) / (b - a), 0.0, 1.0)
+	return k * k * k * (k * (k * 6.0 - 15.0) + 10.0)
+
+
+## Stand der Bewegung für diesen Augenblick (vor der Haltung, der Oberkörper macht mit).
+func _plan(act: String) -> void:
+	_w = 0.0
+	_k = 0.0
+	_tug = 0.0
+	_chew = 0.0
+	_bow = 0.0
+	_tilt = 0.0
+	var sits: bool = d.get("pose", "") in ["stuhl", "boden"]
+	if act.begins_with("trinken"):
+		var p := fposmod(_t + _seed * 1.3, maxf(float(d.get("takt", 13.0)), 5.5))
+		_w = _soft(0.0, UP, p) * (1.0 - _soft(UP + SIP, UP + SIP + DOWN, p))
+		_k = _soft(UP - 0.15, UP + 0.45, p) * (1.0 - _soft(UP + SIP - 0.5, UP + SIP + 0.05, p))
+		_chew = 0.35 * smoothstep(UP + 0.4, UP + 0.7, p) * (1.0 - smoothstep(UP + SIP, UP + SIP + 0.9, p))
+		_tilt = 0.16 * _k
+		_bow = 0.10 * _soft(-0.2, UP - 0.3, p) * (1.0 - _soft(UP - 0.1, UP + 0.6, p)) if sits else 0.0
+	elif act == "essen":
+		var p := fposmod(_t + _seed * 1.3, maxf(float(d.get("takt", 8.0)), 5.0))
+		_w = _soft(0.0, UP, p) * (1.0 - _soft(UP + BITE, UP + BITE + DOWN, p))
+		_tug = _soft(UP + BITE - 0.35, UP + BITE + 0.05, p)
+		_chew = smoothstep(UP + BITE, UP + BITE + 0.4, p) * (1.0 - smoothstep(UP + BITE + 2.6, UP + BITE + 3.4, p))
+		_tilt = -0.12 * _w * (1.0 - _tug)
+		_bow = (0.17 if sits else 0.06) * _soft(-0.3, UP - 0.15, p) * (1.0 - _soft(UP + BITE - 0.2, UP + BITE + 0.9, p))
+
+
+## Weg der Hand von a nach b: im Bogen vor dem Körper statt auf einer Geraden.
+func _arc(a: Vector3, b: Vector3, w: float, sx: float) -> Vector3:
+	var m := a.lerp(b, 0.45) + _chest() * Vector3(sx * 0.05, 0.02, 0.09)
+	return a.lerp(m, w).lerp(m.lerp(b, w), w)
+
+
+## Ruheplatz eines Dings, das auf base (m unter dem Griff) steht: auf dem Tisch, sonst auf dem Oberschenkel, im Stehen vor dem Bauch.
+func _stand_at(hand: String, base: float) -> Vector3:
+	var sx := 1.0 if hand == "l" else -1.0
+	var edge := _table_edge(hand)
+	if edge < INF:
+		return Vector3(sx * 0.17, _table_top() + base + 0.002, edge + 0.13)
+	if d.get("pose", "") in ["stuhl", "boden"]:
+		var hip := rig.global_pose("thigh_" + hand).origin
+		var knee := rig.global_pose("calf_" + hand).origin
+		return hip.lerp(knee, 0.72) + Vector3(-sx * 0.01, 0.075 + base, 0.0)
+	return _before(sx * 0.42, -0.52, 0.62)
+
+
+## Glas, Dose, Eis: Ding hinstellen und die Hand herumlegen; off = Griff so weit unter dem Ursprung.
+func _carry(side: String, prop: Node3D, at: Vector3, up: Vector3, front: Vector3, size: float, off := 0.0) -> void:
+	var z := (front - up * front.dot(up)).normalized()
+	prop.transform = Transform3D(Basis(up.cross(z), up, z).scaled_local(prop.scale), at)
+	var sx := 1.0 if side == "l" else -1.0
+	rig.grasp(side, at + up * off, up, size, _chest() * Vector3(-sx * 0.35, 0.0, 0.9).lerp(Vector3(-sx * 0.9, 0.1, 0.1), _w), _elbow(side))
 
 
 var _focus := Vector3.INF            # Blickziel der Tätigkeit (Skelettraum)
@@ -414,7 +504,6 @@ var _tilt := 0.0
 
 func _act(act: String, _delta: float) -> void:
 	_focus = Vector3.INF
-	_tilt = 0.0
 	var c := _chest()
 	var hand: String = d.get("hand", "r")
 	var sx := 1.0 if hand == "l" else -1.0
@@ -422,50 +511,63 @@ func _act(act: String, _delta: float) -> void:
 		"trinken", "trinken_reden":
 			var n: String = d.get("ding", "dose")
 			var top: float = {"flasche": 0.13, "dose": 0.058, "becher": 0.055, "bier": 0.138, "limo": 0.137, "spritz": 0.158, "hugo": 0.068}[n] / minf(_s, 1.0)
-			var w := _lift(d.get("takt", 13.0), 1.3)
+			var base: float = {"flasche": 0.09, "dose": 0.06, "becher": 0.055}.get(n, AvaService.HALTEN.get(n, 0.08))
+			var size: float = {"flasche": 0.032, "dose": 0.031, "becher": 0.031, "bier": 0.032, "limo": 0.030, "spritz": 0.012, "hugo": 0.031}[n]
 			var hb := _head_basis()
-			var up := (Vector3.UP * (1.0 - w) + (hb * Vector3(0.0, 0.30, -0.95)) * w).normalized()
-			var rest := _before(sx * 0.42, -0.52, 0.62)
-			if d.get("pose", "") == "boden" or d.get("pose", "") == "stuhl":
-				rest = _before(sx * 0.42, -0.62, 0.66)
-			var at := rest.lerp(_mouth() - up * top, w)
-			_hold(hand, _prop(n), at, up, c * Vector3(0, 0, 1), _elbow(hand))
-			_tilt = 0.18 * w
+			var up := (Vector3.UP * (1.0 - _k * 0.8) + hb * Vector3(0.0, 0.05, -0.95) * (0.10 * _w + 0.85 * _k)).normalized()
+			var at := _arc(_stand_at(hand, base / minf(_s, 1.0)), _mouth() - up * top + c * Vector3(0.0, 0.0, 0.022 if n in ["dose", "becher"] else 0.0), _w, sx)
+			_carry(hand, _prop(n), at, up, c * Vector3(0, 0, 1), size)
 			if act == "trinken_reden":
-				_talk("l" if hand == "r" else "r", 1.0 - w)
+				_talk("l" if hand == "r" else "r", 1.0 - _w)
 		"essen":
 			var n: String = d.get("ding", "brot")
-			var w := _lift(d.get("takt", 8.0), 0.9)
-			if n.ends_with("stueck"):                # flach auf der Hand, Spitze zum Mund
-				var b := Basis(c * Vector3(-1, 0, 0), c * Vector3(0, 1, 0), c * Vector3(0, 0, -1)) * Basis(Vector3.RIGHT, 0.25 * w)
-				var p := _prop(n)
-				var at := _before(sx * 0.28, -0.46, 0.62).lerp(_mouth() + c * Vector3(0.0, -0.005, 0.105), w)
-				p.transform = Transform3D(b.scaled_local(p.scale), at)
-				rig.arm(hand, at + b * Vector3(0.0, -0.028, -0.075), _elbow(hand))
-				rig.lay_hand(hand, b * Vector3(sx * 0.2, 0.0, 1.0), b * Vector3.UP, 0.12)
+			var prop := _prop(n)
+			if n == "eis":
+				var up := (Vector3.UP + c * Vector3(-sx * 0.10, 0.0, -0.55) * _w).normalized()
+				var rest := _before(sx * 0.30, -0.42, 0.55)
+				_carry(hand, prop, _arc(_above(rest, 0.09), _mouth() - up * 0.10 / minf(_s, 1.0) + c * Vector3(0, 0, 0.015 + 0.03 * _tug), _w, sx), up, c * Vector3(0, 0, 1), 0.014, -0.025)
 				return
-			var up := c * Vector3(-sx * 0.8, 0.15, 0.3) if n == "brot" else (Vector3.UP + c * Vector3(0, 0, -0.35 * w)).normalized()
-			var off := c * Vector3(0.0, -0.02, 0.035) if n == "brot" else -up * 0.10 / minf(_s, 1.0)
-			_hold(hand, _prop(n), _before(sx * 0.30, -0.42, 0.58).lerp(_mouth() + off, w), up, c * Vector3(0, 0, 1), _elbow(hand),
-				Vector3.ZERO if n == "brot" else Vector3(0, -0.02, 0))
+			# Brot und Stücke: hinten zwischen Fingern und Daumen, das freie Ende zeigt in Ruhe nach vorn innen, dann zum Mund
+			var slice := n.ends_with("stueck")
+			var reach := 0.125 if slice else 0.084           # Griff bis Spitze
+			var thick := 0.016 if slice else 0.040
+			var tip := (c * Vector3(-sx * 0.75, 0.05, 0.75)).slerp(c * Vector3(-sx * 0.50, 0.62, -0.62), _w).normalized()
+			var n_up := (Vector3.UP + c * Vector3(0.0, 0.0, 0.8) * _w).normalized()
+			n_up = (n_up - tip * n_up.dot(tip)).normalized()
+			var rest := _before(sx * 0.34, -0.50, 0.55)
+			var edge := _table_edge(hand)
+			if edge < INF:
+				rest = Vector3(sx * 0.17, _table_top() + 0.085, edge + 0.10)
+			var grip_at := _arc(rest, _mouth() - tip * (reach + 0.05 * _tug - 0.012) - n_up * 0.004, _w, sx)
+			var x := n_up.cross(tip)
+			if slice:                                        # Spitze = +z, Rand hinten
+				prop.transform = Transform3D(Basis(x, n_up, tip).scaled_local(prop.scale), grip_at + tip * 0.012 - n_up * 0.010)
+			else:                                            # Brot liegt längs x
+				prop.transform = Transform3D(Basis(tip, n_up, tip.cross(n_up)).scaled_local(prop.scale), grip_at + tip * 0.024 - n_up * 0.004)
+			rig.pinch(hand, grip_at, tip, n_up, thick, _elbow(hand))
 		"handy":
 			var up_ := 0.10 if d.get("pose", "") == "ruecken" else 0.0
-			var at := _before(sx * 0.12, -0.34 + up_, 0.66)
+			var at := _before(sx * 0.12, -0.36 + up_, 0.80)
 			if d.get("pose", "") == "bauch":
 				at = _l(Vector3(sx * 0.02, 0.19, 0.0)) + Vector3(0.0, 0.0, rig.global_pose("upperarm_l").origin.z + 0.27)
+			at = _above(at, 0.12)
 			var eye := rig.global_pose("head").origin + _head_basis() * Vector3(0.0, 0.05, 0.1)
 			var to_eye := (eye - at).normalized()
 			var side_v := c * Vector3(1, 0, 0)
 			var up := to_eye.cross(side_v).normalized()
 			if up.dot(c * Vector3(0, 1, 0.6)) < 0.0:
 				up = -up
-			_hold(hand, _prop("handy"), at, up, -to_eye, _elbow(hand), Vector3(sx * 0.012, -0.03, 0.02))
+			var phone := _prop("handy")
+			phone.transform = Transform3D(Basis(up.cross(-to_eye), up, -to_eye).scaled_local(phone.scale), at)
+			rig.arm(hand, at - up * 0.105 + side_v * sx * 0.030 - to_eye * 0.030, _elbow(hand))      # liegt auf den Fingern, Daumen am Rand
+			rig.rest_hand(hand, up - side_v * sx * 0.35, to_eye, 0.30, 1.0)
+			rig._thumb_to(hand, at + to_eye * 0.012 - up * 0.02 + side_v * sx * 0.030)
 			_focus = at
 			if d.get("tippen", true) and d.get("pose", "") != "bauch":
 				var o := "l" if hand == "r" else "r"
 				var tip := sin(_t * 7.0 + _seed) * 0.012 * smoothstep(-0.2, 0.3, sin(_t * 0.6))
 				rig.arm(o, at - to_eye * -0.05 - up * (0.075 - tip) + side_v * -sx * 0.055, _elbow(o))
-				rig.lay_hand(o, up * 0.7 + side_v * sx * 0.75, -to_eye, 0.45)
+				rig.rest_hand(o, up * 0.7 + side_v * sx * 0.75, -to_eye, 0.45)
 		"lesen":
 			var at := _before(0.0, -0.36, 0.70)
 			if d.get("pose", "") == "bauch":
@@ -495,7 +597,7 @@ func _act(act: String, _delta: float) -> void:
 			var sh := rig.global_pose("upperarm_" + hand).origin
 			var to := (rig.to_skel(d.get("look", global_position)) - sh).normalized()
 			rig.arm(hand, sh + to * _a * 0.95, _elbow(hand))
-			rig.lay_hand(hand, to, Vector3.DOWN, 0.3)
+			rig.rest_hand(hand, to, Vector3.DOWN, 0.3)
 			rig.blend_from(from, 1.0 - w)
 		"buddeln", "bauen":
 			var p := sin(_t * (2.6 if act == "buddeln" else 1.4) + _seed)
@@ -506,12 +608,12 @@ func _act(act: String, _delta: float) -> void:
 				_hold(hand, _prop("schaufel"), at, Vector3(0.0, 1.0, -0.45 + 0.35 * p), Vector3(0, 0, 1), _elbow(hand), Vector3(0, 0.08, 0))
 				var o := "l" if hand == "r" else "r"
 				rig.arm(o, Vector3(-sx * 0.17, 0.09, reach * 0.86), _elbow(o))
-				rig.lay_hand(o, Vector3(sx * 0.2, -0.2, 1.0), Vector3.DOWN, 0.1)
+				rig.rest_hand(o, Vector3(sx * 0.2, -0.2, 1.0), Vector3.DOWN, 0.1)
 			else:
 				for s: String in ["l", "r"]:
 					var k := 1.0 if s == "l" else -1.0
 					rig.arm(s, Vector3(k * (0.13 + 0.02 * p), 0.20 + 0.03 * sin(_t * 1.9 + k), reach + 0.03 * q), _elbow(s))
-					rig.lay_hand(s, Vector3(-k * 0.25, -0.35, 1.0), Vector3(-k, -0.2, 0.0), 0.25)
+					rig.rest_hand(s, Vector3(-k * 0.25, -0.35, 1.0), Vector3(-k, -0.2, 0.0), 0.25)
 			_focus = Vector3(0.0, 0.1, reach + 0.1)
 		"schieben":                                  # Kinderwagen: Griff 1,02 m hoch
 			var y := 1.02 / _s
@@ -528,7 +630,7 @@ func _act(act: String, _delta: float) -> void:
 			var at := Vector3(hip.x + sx * 0.265, _u + 0.03 + sway * 0.4, 0.05)
 			(_props["brett"] as Node3D).transform = Transform3D(Basis(Vector3.RIGHT, -0.10 + sway) * Basis(Vector3.BACK, -sx * PI * 0.5), at)
 			rig.arm(hand, at + Vector3(sx * 0.075, -0.10, 0.0), rig.global_pose("upperarm_" + hand).origin + Vector3(sx * 0.7, -0.3, -0.5))
-			rig.lay_hand(hand, Vector3(-sx * 0.25, -1.0, 0.1), Vector3(-sx, 0.0, 0.0), 0.35)
+			rig.rest_hand(hand, Vector3(-sx * 0.25, -1.0, 0.1), Vector3(-sx, 0.0, 0.0), 0.35)
 		"helm":                                      # Helm in der Hand am Gurt
 			if not _props.has("helm"):
 				var h := Helmet.new(d.get("hdesign", 1), Helmet.Strap.HANGING)
@@ -551,9 +653,9 @@ func _talk(side: String, w: float) -> void:
 		return
 	var from := rig.snapshot()
 	var sx := 1.0 if side == "l" else -1.0
-	rig.arm(side, _before(sx * (0.50 + 0.14 * sin(_t * 1.9)), -0.42 + 0.14 * sin(_t * 2.7), 0.62 + 0.10 * sin(_t * 1.4)), _elbow(side))
+	rig.arm(side, _above(_before(sx * (0.50 + 0.14 * sin(_t * 1.9)), -0.42 + 0.14 * sin(_t * 2.7), 0.62 + 0.10 * sin(_t * 1.4)), 0.07), _elbow(side))
 	var c := _chest()
-	rig.lay_hand(side, c * Vector3(-sx * 0.2, 0.35, 1.0), c * Vector3(-sx * 0.6, 0.7, 0.1), 0.24)
+	rig.rest_hand(side, c * Vector3(-sx * 0.2, 0.35, 1.0), c * Vector3(-sx * 0.6, 0.7, 0.1), 0.24)
 	rig.blend_from(from, 1.0 - w)
 
 
@@ -580,6 +682,8 @@ func _gaze_step(delta: float) -> void:
 		var near := to.length() * _s < 3.2 and to.normalized().dot(c * Vector3(0, 0, 1)) > 0.05 and fposmod(_t / 9.0 + _seed, 1.0) < 0.5
 		_see = move_toward(_see, 1.0 if near else 0.0, delta * 1.6)
 		dir = dir.slerp(to.normalized(), smoothstep(0.0, 1.0, _see) * 0.9) if dir.dot(to.normalized()) > -0.95 else dir
-	dir = (dir + _head_basis() * Vector3.UP * _tilt).normalized()
+	dir = (dir.lerp(c * Vector3(0.0, -0.05, 1.0), _w * 0.75) + c * Vector3.UP * _tilt).normalized()
 	_gaze = dir if _gaze == Vector3.ZERO or delta <= 0.0 else _gaze.lerp(dir, 1.0 - exp(-4.5 * delta)).normalized()
 	rig.look_at(head + _gaze * 3.0, 1.5)
+	if _chew > 0.01:                                 # kauen, schlucken: ganz kleine Kopfbewegung
+		rig.rotate_global("head", Quaternion(_chest() * Vector3.RIGHT, 0.016 * _chew * sin(_t * 9.5)) * Quaternion(Vector3.UP, 0.010 * _chew * sin(_t * 4.7)))

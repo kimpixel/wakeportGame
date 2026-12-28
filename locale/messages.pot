@@ -64,7 +64,7 @@ msgid "Ein Haubentaucher ist direkt unter dir durchgetaucht."
 msgstr ""
 
 #: scripts/achievements.gd:19
-#: scripts/main.gd:423
+#: scripts/main.gd:425
 msgid "Schwanenliebe"
 msgstr ""
 
@@ -104,6 +104,126 @@ msgstr ""
 msgid "Aus der Luft ins Becken des 6-Stair Pools gestürzt. Platsch!"
 msgstr ""
 
+#: scripts/beach_actions.gd:240
+msgid "Bestellen: %s"
+msgstr ""
+
+#: scripts/beach_actions.gd:242
+msgid "Bei Ava bestellen"
+msgstr ""
+
+#: scripts/beach_actions.gd:243
+msgid "Aufstehen"
+msgstr ""
+
+#: scripts/beach_actions.gd:254
+msgid "Tür schließen"
+msgstr ""
+
+#: scripts/beach_actions.gd:254
+msgid "Tür öffnen"
+msgstr ""
+
+#: scripts/beach_actions.gd:258
+msgid "Dusche abstellen"
+msgstr ""
+
+#: scripts/beach_actions.gd:258
+msgid "Duschen"
+msgstr ""
+
+#: scripts/beach_actions.gd:264
+msgid "Losfahren"
+msgstr ""
+
+#: scripts/beach_actions.gd:267
+msgid "Brett zurückstellen"
+msgstr ""
+
+#: scripts/beach_actions.gd:268
+msgid "Brett ablegen"
+msgstr ""
+
+#: scripts/beach_actions.gd:281
+msgid "Hinsetzen"
+msgstr ""
+
+#: scripts/beach_actions.gd:287
+msgid "Hund streicheln"
+msgstr ""
+
+#: scripts/beach_actions.gd:291
+msgid "Hinlegen"
+msgstr ""
+
+#: scripts/beach_actions.gd:295
+msgid "Umziehen"
+msgstr ""
+
+#: scripts/beach_actions.gd:307
+msgid "Helm zurücklegen"
+msgstr ""
+
+#: scripts/beach_actions.gd:307
+msgid "Helm aufsetzen"
+msgstr ""
+
+#: scripts/beach_actions.gd:309
+msgid "Weste zurücklegen"
+msgstr ""
+
+#: scripts/beach_actions.gd:309
+msgid "Weste anziehen"
+msgstr ""
+
+#: scripts/beach_actions.gd:322
+msgid "Brett nehmen"
+msgstr ""
+
+#: scripts/beach_actions.gd:326
+msgid "An die Kante setzen"
+msgstr ""
+
+#: scripts/beach_actions.gd:499
+msgid "Bestellt: %s. Ava kommt gleich."
+msgstr ""
+
+#: scripts/beach_actions.gd:1006
+msgid "Mit dem Brett zum Startsteg gehen und losfahren."
+msgstr ""
+
+#: scripts/beach_actions.gd:1054
+msgid "Hier ist kein Platz für das Brett."
+msgstr ""
+
+#: scripts/beach_actions.gd:1211
+msgid "Dreieck"
+msgstr ""
+
+#: scripts/beach_actions.gd:34
+msgid "Pizza"
+msgstr ""
+
+#: scripts/beach_actions.gd:34
+msgid "Flammkuchen"
+msgstr ""
+
+#: scripts/beach_actions.gd:34
+msgid "Bier"
+msgstr ""
+
+#: scripts/beach_actions.gd:34
+msgid "Limo"
+msgstr ""
+
+#: scripts/beach_actions.gd:34
+msgid "Spritz"
+msgstr ""
+
+#: scripts/beach_actions.gd:34
+msgid "Hugo"
+msgstr ""
+
 #: scripts/beach_pack.gd:104
 msgid "Nochmal versuchen"
 msgstr ""
@@ -130,15 +250,15 @@ msgstr ""
 msgid "Bitte prüfe deine Internetverbindung."
 msgstr ""
 
-#: scripts/beach_walk.gd:578
-msgid "Pfeile: laufen     Finger ziehen: umsehen     Menü oben links: zurück zur Startseite"
+#: scripts/beach_walk.gd:625
+msgid "Pfeile: laufen     Finger ziehen: umsehen     AKTION: setzen, Tür, Brett     Menü oben links: zurück zur Startseite"
 msgstr ""
 
-#: scripts/beach_walk.gd:580
-msgid "Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite     K: Outfit würfeln     Z / 1 – 9: Szenario"
+#: scripts/beach_walk.gd:627
+msgid "Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Alt: Aktion (setzen, bestellen, Brett …)     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite     K: Outfit würfeln     Z / 1 – 9: Szenario"
 msgstr ""
 
-#: scripts/beach_walk.gd:739
+#: scripts/beach_walk.gd:791
 msgid "Weiter geht es hier noch nicht."
 msgstr ""
 
@@ -363,9 +483,9 @@ msgid "als %s"
 msgstr ""
 
 #: scripts/challenge.gd:919
-#: scripts/main.gd:1567
-#: scripts/main.gd:1572
-#: scripts/main.gd:1573
+#: scripts/main.gd:1597
+#: scripts/main.gd:1602
+#: scripts/main.gd:1603
 msgid "Rangliste: %s"
 msgstr ""
 
@@ -421,13 +541,13 @@ msgid "Bestwert %s"
 msgstr ""
 
 #: scripts/challenge.gd:111
-#: scripts/main.gd:1725
+#: scripts/main.gd:1755
 msgid "VERSUCH"
 msgstr ""
 
 #: scripts/challenge.gd:129
 #: scripts/hud.gd:263
-#: scripts/main.gd:1725
+#: scripts/main.gd:1755
 msgid "ZEIT"
 msgstr ""
 
@@ -650,188 +770,188 @@ msgstr ""
 msgid "Diesen Namen bitte nicht"
 msgstr ""
 
-#: scripts/main.gd:334
+#: scripts/main.gd:336
 msgid "Abgesoffen!"
 msgstr ""
 
-#: scripts/main.gd:420
+#: scripts/main.gd:422
 msgid "Was ein Frechdachs!"
 msgstr ""
 
-#: scripts/main.gd:428
+#: scripts/main.gd:430
 msgid "Badegast nass gespritzt!"
 msgstr ""
 
-#: scripts/main.gd:432
+#: scripts/main.gd:434
 msgid "Zugvogel!"
 msgstr ""
 
-#: scripts/main.gd:447
+#: scripts/main.gd:449
 msgid "Hecht erwischt!"
 msgstr ""
 
-#: scripts/main.gd:453
+#: scripts/main.gd:455
 msgid "SUP nass gespritzt!"
 msgstr ""
 
-#: scripts/main.gd:456
+#: scripts/main.gd:458
 msgid "Igitt – Insekt verschluckt!"
 msgstr ""
 
-#: scripts/main.gd:462
+#: scripts/main.gd:464
 msgid "Arschbombe!"
 msgstr ""
 
-#: scripts/main.gd:465
+#: scripts/main.gd:467
 msgid "Steg-Landung!"
 msgstr ""
 
-#: scripts/main.gd:1157
+#: scripts/main.gd:1187
 msgid "Seil reißt ab: an"
 msgstr ""
 
-#: scripts/main.gd:1157
+#: scripts/main.gd:1187
 msgid "Seil reißt ab: aus – keine Rangliste"
 msgstr ""
 
-#: scripts/main.gd:1274
+#: scripts/main.gd:1304
 msgid "Setup: %s"
 msgstr ""
 
-#: scripts/main.gd:1506
+#: scripts/main.gd:1536
 msgid "Strafzeit −%d:%02d"
 msgstr ""
 
-#: scripts/main.gd:1520
+#: scripts/main.gd:1550
 msgid "Zeit um!  %d Punkte"
 msgstr ""
 
-#: scripts/main.gd:1529
-#: scripts/main.gd:1566
+#: scripts/main.gd:1559
+#: scripts/main.gd:1596
 msgid "Letzte Runde: %d Punkte"
 msgstr ""
 
-#: scripts/main.gd:1559
+#: scripts/main.gd:1589
 msgid "Rangliste …"
 msgstr ""
 
-#: scripts/main.gd:1565
+#: scripts/main.gd:1595
 msgid "Platz %d von %d"
 msgstr ""
 
-#: scripts/main.gd:1567
-#: scripts/main.gd:1570
+#: scripts/main.gd:1597
+#: scripts/main.gd:1600
 msgid "Dein Bestwert: %s"
 msgstr ""
 
-#: scripts/main.gd:1568
+#: scripts/main.gd:1598
 msgid "PLATZ %d von %d"
 msgstr ""
 
-#: scripts/main.gd:1723
+#: scripts/main.gd:1753
 msgid "FREI"
 msgstr ""
 
-#: scripts/main.gd:1729
+#: scripts/main.gd:1759
 msgid ""
 "Fahrer %d km/h   ·   Anlage %s: %s (Tempo %d km/h)\n"
 "Wenden %d   ·   Kamera: %s%s"
 msgstr ""
 
-#: scripts/main.gd:1759
+#: scripts/main.gd:1789
 msgid "STURZ  –  der Operator bringt dir die Handle"
 msgstr ""
 
-#: scripts/main.gd:1760
+#: scripts/main.gd:1790
 msgid "STURZ  –  die Handle liegt bereit"
 msgstr ""
 
-#: scripts/main.gd:1762
+#: scripts/main.gd:1792
 msgid "ca. %d s"
 msgstr ""
 
-#: scripts/main.gd:1764
+#: scripts/main.gd:1794
 msgid "SCHWIMMEN halten"
 msgstr ""
 
-#: scripts/main.gd:1764
-#: scripts/main.gd:1768
+#: scripts/main.gd:1794
+#: scripts/main.gd:1798
 msgid "Zur Handle schwimmen"
 msgstr ""
 
-#: scripts/main.gd:1765
-#: scripts/ui/touch_pad.gd:242
+#: scripts/main.gd:1795
+#: scripts/ui/touch_pad.gd:252
 msgid "SKIP"
 msgstr ""
 
-#: scripts/main.gd:1765
-#: scripts/main.gd:1769
+#: scripts/main.gd:1795
+#: scripts/main.gd:1799
 msgid "Sofort weiterfahren"
 msgstr ""
 
-#: scripts/main.gd:1765
-#: scripts/main.gd:1766
-#: scripts/main.gd:1769
-#: scripts/main.gd:1770
+#: scripts/main.gd:1795
+#: scripts/main.gd:1796
+#: scripts/main.gd:1799
+#: scripts/main.gd:1800
 msgid "keine Strafzeit"
 msgstr ""
 
-#: scripts/main.gd:1766
-#: scripts/main.gd:1770
+#: scripts/main.gd:1796
+#: scripts/main.gd:1800
 msgid "Zurück zum Steg"
 msgstr ""
 
-#: scripts/main.gd:1768
+#: scripts/main.gd:1798
 msgid "LEERTASTE halten"
 msgstr ""
 
-#: scripts/main.gd:1769
+#: scripts/main.gd:1799
 msgid "STRG"
 msgstr ""
 
-#: scripts/main.gd:1781
+#: scripts/main.gd:1811
 msgid ""
 "Neigungssensor nicht verfügbar –\n"
 "Bewegungssensoren im Browser erlauben"
 msgstr ""
 
-#: scripts/main.gd:1786
+#: scripts/main.gd:1816
 msgid "SPRUNG-START  %d %%"
 msgstr ""
 
-#: scripts/main.gd:1863
+#: scripts/main.gd:1893
 msgid "Hitboxen an"
 msgstr ""
 
-#: scripts/main.gd:1863
+#: scripts/main.gd:1893
 msgid "Hitboxen aus"
 msgstr ""
 
-#: scripts/main.gd:1906
+#: scripts/main.gd:1936
 msgid "Wende um die Boje"
 msgstr ""
 
-#: scripts/main.gd:1906
+#: scripts/main.gd:1936
 msgid "Saubere Wende"
 msgstr ""
 
-#: scripts/main.gd:2068
+#: scripts/main.gd:2099
 msgid "Ins Boot gefahren!"
 msgstr ""
 
-#: scripts/main.gd:2069
+#: scripts/main.gd:2100
 msgid "Boot crash!"
 msgstr ""
 
-#: scripts/main.gd:123
+#: scripts/main.gd:124
 msgid "Terminal 1"
 msgstr ""
 
-#: scripts/main.gd:123
+#: scripts/main.gd:124
 msgid "Terminal 2"
 msgstr ""
 
-#: scripts/main.gd:1725
+#: scripts/main.gd:1755
 msgid "MODUS"
 msgstr ""
 
@@ -2435,12 +2555,12 @@ msgstr ""
 
 #: scripts/ui/pause_menu.gd:69
 #: scripts/ui/start_screen.gd:291
-#: scripts/ui/touch_pad.gd:109
+#: scripts/ui/touch_pad.gd:112
 msgid "Einstellungen"
 msgstr ""
 
 #: scripts/ui/pause_menu.gd:70
-#: scripts/ui/touch_pad.gd:109
+#: scripts/ui/touch_pad.gd:112
 msgid "Hilfe ein/aus"
 msgstr ""
 
@@ -2452,7 +2572,7 @@ msgstr ""
 
 #: scripts/ui/pause_menu.gd:74
 #: scripts/ui/task_panel.gd:156
-#: scripts/ui/touch_pad.gd:110
+#: scripts/ui/touch_pad.gd:113
 msgid "Startseite"
 msgstr ""
 
@@ -3600,41 +3720,45 @@ msgid "Trag deinen Namen ein – sonst stehst du als „Anonym“ in der Ranglis
 msgstr ""
 
 #: scripts/ui/touch_pad.gd:90
-#: scripts/ui/touch_pad.gd:226
-#: scripts/ui/touch_pad.gd:242
+#: scripts/ui/touch_pad.gd:231
+#: scripts/ui/touch_pad.gd:252
 msgid "DRIFT"
 msgstr ""
 
 #: scripts/ui/touch_pad.gd:93
-#: scripts/ui/touch_pad.gd:237
+#: scripts/ui/touch_pad.gd:247
 msgid "SPRUNG"
 msgstr ""
 
-#: scripts/ui/touch_pad.gd:226
+#: scripts/ui/touch_pad.gd:97
+msgid "AKTION"
+msgstr ""
+
+#: scripts/ui/touch_pad.gd:231
 msgid "RENNEN"
 msgstr ""
 
-#: scripts/ui/touch_pad.gd:237
+#: scripts/ui/touch_pad.gd:247
 msgid "SCHWIMMEN"
 msgstr ""
 
-#: scripts/ui/touch_pad.gd:109
+#: scripts/ui/touch_pad.gd:112
 msgid "Weiter"
 msgstr ""
 
-#: scripts/ui/touch_pad.gd:109
+#: scripts/ui/touch_pad.gd:112
 msgid "Zurück zum Steg  (−2:00)"
 msgstr ""
 
-#: scripts/ui/touch_pad.gd:110
+#: scripts/ui/touch_pad.gd:113
 msgid "Ton aus/an"
 msgstr ""
 
-#: scripts/ui/touch_pad.gd:110
+#: scripts/ui/touch_pad.gd:113
 msgid "Nächstes Szenario"
 msgstr ""
 
-#: scripts/ui/touch_pad.gd:110
+#: scripts/ui/touch_pad.gd:113
 msgid "Seil-Abreißen an/aus  (aus: keine Rangliste)"
 msgstr ""
 

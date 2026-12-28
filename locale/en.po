@@ -66,7 +66,7 @@ msgid "Ein Haubentaucher ist direkt unter dir durchgetaucht."
 msgstr "A great crested grebe dived right under you."
 
 #: scripts/achievements.gd:19
-#: scripts/main.gd:423
+#: scripts/main.gd:425
 msgid "Schwanenliebe"
 msgstr "Swan Love"
 
@@ -106,6 +106,126 @@ msgstr "Cannonball"
 msgid "Aus der Luft ins Becken des 6-Stair Pools gestürzt. Platsch!"
 msgstr "Crashed from the air into the basin of the 6-Stair Pool. Splash!"
 
+#: scripts/beach_actions.gd:240
+msgid "Bestellen: %s"
+msgstr "Order: %s"
+
+#: scripts/beach_actions.gd:242
+msgid "Bei Ava bestellen"
+msgstr "Order from Ava"
+
+#: scripts/beach_actions.gd:243
+msgid "Aufstehen"
+msgstr "Stand up"
+
+#: scripts/beach_actions.gd:254
+msgid "Tür schließen"
+msgstr "Close door"
+
+#: scripts/beach_actions.gd:254
+msgid "Tür öffnen"
+msgstr "Open door"
+
+#: scripts/beach_actions.gd:258
+msgid "Dusche abstellen"
+msgstr "Turn off shower"
+
+#: scripts/beach_actions.gd:258
+msgid "Duschen"
+msgstr "Take a shower"
+
+#: scripts/beach_actions.gd:264
+msgid "Losfahren"
+msgstr "Start riding"
+
+#: scripts/beach_actions.gd:267
+msgid "Brett zurückstellen"
+msgstr "Put board back"
+
+#: scripts/beach_actions.gd:268
+msgid "Brett ablegen"
+msgstr "Put board down"
+
+#: scripts/beach_actions.gd:281
+msgid "Hinsetzen"
+msgstr "Sit down"
+
+#: scripts/beach_actions.gd:287
+msgid "Hund streicheln"
+msgstr "Pet the dog"
+
+#: scripts/beach_actions.gd:291
+msgid "Hinlegen"
+msgstr "Lie down"
+
+#: scripts/beach_actions.gd:295
+msgid "Umziehen"
+msgstr "Get changed"
+
+#: scripts/beach_actions.gd:307
+msgid "Helm zurücklegen"
+msgstr "Put helmet back"
+
+#: scripts/beach_actions.gd:307
+msgid "Helm aufsetzen"
+msgstr "Put on helmet"
+
+#: scripts/beach_actions.gd:309
+msgid "Weste zurücklegen"
+msgstr "Put vest back"
+
+#: scripts/beach_actions.gd:309
+msgid "Weste anziehen"
+msgstr "Put on vest"
+
+#: scripts/beach_actions.gd:322
+msgid "Brett nehmen"
+msgstr "Take board"
+
+#: scripts/beach_actions.gd:326
+msgid "An die Kante setzen"
+msgstr "Sit on the edge"
+
+#: scripts/beach_actions.gd:499
+msgid "Bestellt: %s. Ava kommt gleich."
+msgstr "Ordered: %s. Ava will be right there."
+
+#: scripts/beach_actions.gd:1006
+msgid "Mit dem Brett zum Startsteg gehen und losfahren."
+msgstr "Take the board to the starting dock and start riding."
+
+#: scripts/beach_actions.gd:1054
+msgid "Hier ist kein Platz für das Brett."
+msgstr "No room for the board here."
+
+#: scripts/beach_actions.gd:1211
+msgid "Dreieck"
+msgstr "Triangle"
+
+#: scripts/beach_actions.gd:34
+msgid "Pizza"
+msgstr "Pizza"
+
+#: scripts/beach_actions.gd:34
+msgid "Flammkuchen"
+msgstr "Tarte flambée"
+
+#: scripts/beach_actions.gd:34
+msgid "Bier"
+msgstr "Beer"
+
+#: scripts/beach_actions.gd:34
+msgid "Limo"
+msgstr "Lemonade"
+
+#: scripts/beach_actions.gd:34
+msgid "Spritz"
+msgstr "Spritz"
+
+#: scripts/beach_actions.gd:34
+msgid "Hugo"
+msgstr "Hugo"
+
 #: scripts/beach_pack.gd:104
 msgid "Nochmal versuchen"
 msgstr "Try again"
@@ -132,15 +252,15 @@ msgstr "Beach not loaded"
 msgid "Bitte prüfe deine Internetverbindung."
 msgstr "Please check your internet connection."
 
-#: scripts/beach_walk.gd:578
-msgid "Pfeile: laufen     Finger ziehen: umsehen     Menü oben links: zurück zur Startseite"
-msgstr "Arrows: walk     Drag a finger: look around     Menu top left: back to the home screen"
+#: scripts/beach_walk.gd:625
+msgid "Pfeile: laufen     Finger ziehen: umsehen     AKTION: setzen, Tür, Brett     Menü oben links: zurück zur Startseite"
+msgstr "Arrows: walk     Drag a finger: look around     ACTION: sit, door, board     Menu top left: back to the home screen"
 
-#: scripts/beach_walk.gd:580
-msgid "Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite     K: Outfit würfeln     Z / 1 – 9: Szenario"
-msgstr "Arrows / WASD: walk     Shift: run     Space: jump     Mouse (click): look around     R: back to the start     Tab: home screen     K: shuffle outfit     Z / 1 – 9: scenario"
+#: scripts/beach_walk.gd:627
+msgid "Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Alt: Aktion (setzen, bestellen, Brett …)     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite     K: Outfit würfeln     Z / 1 – 9: Szenario"
+msgstr "Arrows / WASD: walk     Shift: run     Space: jump     Alt: action (sit, order, board …)     Mouse (click): look around     R: back to the start     Tab: home screen     K: shuffle outfit     Z / 1 – 9: scenario"
 
-#: scripts/beach_walk.gd:739
+#: scripts/beach_walk.gd:791
 msgid "Weiter geht es hier noch nicht."
 msgstr "You can't go any further here yet."
 
@@ -365,9 +485,9 @@ msgid "als %s"
 msgstr "as %s"
 
 #: scripts/challenge.gd:919
-#: scripts/main.gd:1567
-#: scripts/main.gd:1572
-#: scripts/main.gd:1573
+#: scripts/main.gd:1597
+#: scripts/main.gd:1602
+#: scripts/main.gd:1603
 msgid "Rangliste: %s"
 msgstr "Leaderboard: %s"
 
@@ -423,13 +543,13 @@ msgid "Bestwert %s"
 msgstr "Best %s"
 
 #: scripts/challenge.gd:111
-#: scripts/main.gd:1725
+#: scripts/main.gd:1755
 msgid "VERSUCH"
 msgstr "ATTEMPT"
 
 #: scripts/challenge.gd:129
 #: scripts/hud.gd:263
-#: scripts/main.gd:1725
+#: scripts/main.gd:1755
 msgid "ZEIT"
 msgstr "TIME"
 
@@ -667,89 +787,89 @@ msgstr "Name: only letters, digits, spaces, . _ -"
 msgid "Diesen Namen bitte nicht"
 msgstr "Please choose another name"
 
-#: scripts/main.gd:334
+#: scripts/main.gd:336
 msgid "Abgesoffen!"
 msgstr "Sunk!"
 
-#: scripts/main.gd:420
+#: scripts/main.gd:422
 msgid "Was ein Frechdachs!"
 msgstr "Cheeky little thing!"
 
-#: scripts/main.gd:428
+#: scripts/main.gd:430
 msgid "Badegast nass gespritzt!"
 msgstr "Soaked a bather!"
 
-#: scripts/main.gd:432
+#: scripts/main.gd:434
 msgid "Zugvogel!"
 msgstr "Migratory bird!"
 
-#: scripts/main.gd:447
+#: scripts/main.gd:449
 msgid "Hecht erwischt!"
 msgstr "Hit a pike!"
 
-#: scripts/main.gd:453
+#: scripts/main.gd:455
 msgid "SUP nass gespritzt!"
 msgstr "Soaked an SUP!"
 
-#: scripts/main.gd:456
+#: scripts/main.gd:458
 msgid "Igitt – Insekt verschluckt!"
 msgstr "Yuck – swallowed a bug!"
 
-#: scripts/main.gd:462
+#: scripts/main.gd:464
 msgid "Arschbombe!"
 msgstr "Cannonball!"
 
-#: scripts/main.gd:465
+#: scripts/main.gd:467
 msgid "Steg-Landung!"
 msgstr "Dock landing!"
 
-#: scripts/main.gd:1157
+#: scripts/main.gd:1187
 msgid "Seil reißt ab: an"
 msgstr "Rope rip: on"
 
-#: scripts/main.gd:1157
+#: scripts/main.gd:1187
 msgid "Seil reißt ab: aus – keine Rangliste"
 msgstr "Rope rip: off – no leaderboard"
 
-#: scripts/main.gd:1274
+#: scripts/main.gd:1304
 msgid "Setup: %s"
 msgstr "Setup: %s"
 
-#: scripts/main.gd:1506
+#: scripts/main.gd:1536
 msgid "Strafzeit −%d:%02d"
 msgstr "Penalty −%d:%02d"
 
-#: scripts/main.gd:1520
+#: scripts/main.gd:1550
 msgid "Zeit um!  %d Punkte"
 msgstr "Time up!  %d points"
 
-#: scripts/main.gd:1529
-#: scripts/main.gd:1566
+#: scripts/main.gd:1559
+#: scripts/main.gd:1596
 msgid "Letzte Runde: %d Punkte"
 msgstr "Last round: %d points"
 
-#: scripts/main.gd:1559
+#: scripts/main.gd:1589
 msgid "Rangliste …"
 msgstr "Leaderboard …"
 
-#: scripts/main.gd:1565
+#: scripts/main.gd:1595
 msgid "Platz %d von %d"
 msgstr "Rank %d of %d"
 
-#: scripts/main.gd:1567
-#: scripts/main.gd:1570
+#: scripts/main.gd:1597
+#: scripts/main.gd:1600
 msgid "Dein Bestwert: %s"
 msgstr "Your best: %s"
 
-#: scripts/main.gd:1568
+#: scripts/main.gd:1598
 msgid "PLATZ %d von %d"
 msgstr "RANK %d of %d"
 
-#: scripts/main.gd:1723
+#: scripts/main.gd:1753
 msgid "FREI"
 msgstr "FREE"
 
-#: scripts/main.gd:1729
+#: scripts/main.gd:1759
 msgid ""
 "Fahrer %d km/h   ·   Anlage %s: %s (Tempo %d km/h)\n"
 "Wenden %d   ·   Kamera: %s%s"
@@ -757,58 +877,58 @@ msgstr ""
 "Rider %d km/h   ·   Cable %s: %s (speed %d km/h)\n"
 "Turns %d   ·   Camera: %s%s"
 
-#: scripts/main.gd:1759
+#: scripts/main.gd:1789
 msgid "STURZ  –  der Operator bringt dir die Handle"
 msgstr "CRASH  –  the operator is bringing you the handle"
 
-#: scripts/main.gd:1760
+#: scripts/main.gd:1790
 msgid "STURZ  –  die Handle liegt bereit"
 msgstr "CRASH  –  the handle is ready"
 
-#: scripts/main.gd:1762
+#: scripts/main.gd:1792
 msgid "ca. %d s"
 msgstr "approx. %d s"
 
-#: scripts/main.gd:1764
+#: scripts/main.gd:1794
 msgid "SCHWIMMEN halten"
 msgstr "Hold SWIM"
 
-#: scripts/main.gd:1764
-#: scripts/main.gd:1768
+#: scripts/main.gd:1794
+#: scripts/main.gd:1798
 msgid "Zur Handle schwimmen"
 msgstr "Swim to the handle"
 
-#: scripts/main.gd:1765
-#: scripts/ui/touch_pad.gd:242
+#: scripts/main.gd:1795
+#: scripts/ui/touch_pad.gd:252
 msgid "SKIP"
 msgstr "SKIP"
 
-#: scripts/main.gd:1765
-#: scripts/main.gd:1769
+#: scripts/main.gd:1795
+#: scripts/main.gd:1799
 msgid "Sofort weiterfahren"
 msgstr "Continue right away"
 
-#: scripts/main.gd:1765
-#: scripts/main.gd:1766
-#: scripts/main.gd:1769
-#: scripts/main.gd:1770
+#: scripts/main.gd:1795
+#: scripts/main.gd:1796
+#: scripts/main.gd:1799
+#: scripts/main.gd:1800
 msgid "keine Strafzeit"
 msgstr "no penalty"
 
-#: scripts/main.gd:1766
-#: scripts/main.gd:1770
+#: scripts/main.gd:1796
+#: scripts/main.gd:1800
 msgid "Zurück zum Steg"
 msgstr "Back to the dock"
 
-#: scripts/main.gd:1768
+#: scripts/main.gd:1798
 msgid "LEERTASTE halten"
 msgstr "Hold SPACE"
 
-#: scripts/main.gd:1769
+#: scripts/main.gd:1799
 msgid "STRG"
 msgstr "CTRL"
 
-#: scripts/main.gd:1781
+#: scripts/main.gd:1811
 msgid ""
 "Neigungssensor nicht verfügbar –\n"
 "Bewegungssensoren im Browser erlauben"
@@ -816,43 +936,43 @@ msgstr ""
 "Tilt sensor not available –\n"
 "allow motion sensors in the browser"
 
-#: scripts/main.gd:1786
+#: scripts/main.gd:1816
 msgid "SPRUNG-START  %d %%"
 msgstr "DOCK START  %d %%"
 
-#: scripts/main.gd:1863
+#: scripts/main.gd:1893
 msgid "Hitboxen an"
 msgstr "Hitboxes on"
 
-#: scripts/main.gd:1863
+#: scripts/main.gd:1893
 msgid "Hitboxen aus"
 msgstr "Hitboxes off"
 
-#: scripts/main.gd:1906
+#: scripts/main.gd:1936
 msgid "Wende um die Boje"
 msgstr "Turn around the buoy"
 
-#: scripts/main.gd:1906
+#: scripts/main.gd:1936
 msgid "Saubere Wende"
 msgstr "Clean turn"
 
-#: scripts/main.gd:2068
+#: scripts/main.gd:2099
 msgid "Ins Boot gefahren!"
 msgstr "Rode into the boat!"
 
-#: scripts/main.gd:2069
+#: scripts/main.gd:2100
 msgid "Boot crash!"
 msgstr "Boat crash!"
 
-#: scripts/main.gd:123
+#: scripts/main.gd:124
 msgid "Terminal 1"
 msgstr "Terminal 1"
 
-#: scripts/main.gd:123
+#: scripts/main.gd:124
 msgid "Terminal 2"
 msgstr "Terminal 2"
 
-#: scripts/main.gd:1725
+#: scripts/main.gd:1755
 msgid "MODUS"
 msgstr "MODE"
 
@@ -2459,12 +2579,12 @@ msgstr "Continue  (Esc)"
 
 #: scripts/ui/pause_menu.gd:69
 #: scripts/ui/start_screen.gd:291
-#: scripts/ui/touch_pad.gd:109
+#: scripts/ui/touch_pad.gd:112
 msgid "Einstellungen"
 msgstr "Settings"
 
 #: scripts/ui/pause_menu.gd:70
-#: scripts/ui/touch_pad.gd:109
+#: scripts/ui/touch_pad.gd:112
 msgid "Hilfe ein/aus"
 msgstr "Help on/off"
 
@@ -2476,7 +2596,7 @@ msgstr "Next track"
 
 #: scripts/ui/pause_menu.gd:74
 #: scripts/ui/task_panel.gd:156
-#: scripts/ui/touch_pad.gd:110
+#: scripts/ui/touch_pad.gd:113
 msgid "Startseite"
 msgstr "Home screen"
 
@@ -3629,41 +3749,45 @@ msgid "Trag deinen Namen ein – sonst stehst du als „Anonym“ in der Ranglis
 msgstr "Enter your name – otherwise you are listed as “Anonym” on the leaderboard."
 
 #: scripts/ui/touch_pad.gd:90
-#: scripts/ui/touch_pad.gd:226
-#: scripts/ui/touch_pad.gd:242
+#: scripts/ui/touch_pad.gd:231
+#: scripts/ui/touch_pad.gd:252
 msgid "DRIFT"
 msgstr "DRIFT"
 
 #: scripts/ui/touch_pad.gd:93
-#: scripts/ui/touch_pad.gd:237
+#: scripts/ui/touch_pad.gd:247
 msgid "SPRUNG"
 msgstr "JUMP"
 
-#: scripts/ui/touch_pad.gd:226
+#: scripts/ui/touch_pad.gd:97
+msgid "AKTION"
+msgstr "ACTION"
+
+#: scripts/ui/touch_pad.gd:231
 msgid "RENNEN"
 msgstr "RUN"
 
-#: scripts/ui/touch_pad.gd:237
+#: scripts/ui/touch_pad.gd:247
 msgid "SCHWIMMEN"
 msgstr "SWIM"
 
-#: scripts/ui/touch_pad.gd:109
+#: scripts/ui/touch_pad.gd:112
 msgid "Weiter"
 msgstr "Continue"
 
-#: scripts/ui/touch_pad.gd:109
+#: scripts/ui/touch_pad.gd:112
 msgid "Zurück zum Steg  (−2:00)"
 msgstr "Back to the dock  (−2:00)"
 
-#: scripts/ui/touch_pad.gd:110
+#: scripts/ui/touch_pad.gd:113
 msgid "Ton aus/an"
 msgstr "Sound off/on"
 
-#: scripts/ui/touch_pad.gd:110
+#: scripts/ui/touch_pad.gd:113
 msgid "Nächstes Szenario"
 msgstr "Next scenario"
 
-#: scripts/ui/touch_pad.gd:110
+#: scripts/ui/touch_pad.gd:113
 msgid "Seil-Abreißen an/aus  (aus: keine Rangliste)"
 msgstr "Rope rip on/off  (off: no leaderboard)"
 
