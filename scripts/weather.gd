@@ -34,16 +34,16 @@ const SCENARIOS := [
 	{"id": "earlybird", "name": "Early Bird Session", "day": 251, "hour": 8.75, "preset": "dunst", "mist": 1.0,
 		"haze": 0.55, "cloud": 0.12, "wind": 0.6},
 	{"id": "hochsommer", "name": "Hochsommer. Was für eine Hitze", "day": 187, "hour": 12.0, "preset": "sonnig",
-		"haze": 0.25, "hot": 1.0, "wind": 0.3},
+		"haze": 0.25, "hot": 1.0, "wind": 1.7},
 	{"id": "regen", "name": "Schöne Regen-Session", "day": 196, "hour": 16.5, "preset": "regen"},
 	{"id": "nacht", "name": "Night Session", "day": 222, "hour": 22.75, "preset": "sonnig", "wind": 1.2},
-	{"id": "baumschatten", "name": "Sonne hinter den Bäumen", "day": 265, "hour": 18.9, "preset": "sonnig"},
+	{"id": "baumschatten", "name": "Sonne hinter den Bäumen", "day": 265, "hour": 18.9, "preset": "sonnig", "wind": 3.1},
 	{"id": "regenbogen", "name": "Nach dem Schauer", "day": 200, "hour": 19.25, "preset": "schauer",
 		"rain": 0.0, "cloud": 0.08, "haze": 0.02, "front": 1.0, "sun": 0.45, "wet": 0.15, "rainbow": 1.0, "wind": 0.6},
-	{"id": "blauestunde", "name": "Blaue Stunde", "day": 172, "hour": 21.9, "preset": "sonnig"},
-	{"id": "oktober", "name": "Goldener Oktober", "day": 285, "hour": 16.25, "preset": "heiter", "haze": 0.15, "wind": 5.5},
+	{"id": "blauestunde", "name": "Blaue Stunde", "day": 172, "hour": 21.9, "preset": "sonnig", "wind": 0.5},
+	{"id": "oktober", "name": "Goldener Oktober", "day": 285, "hour": 16.25, "preset": "heiter", "haze": 0.15, "wind": 7.0},
 	{"id": "kondens", "name": "Chemtrails, oder Kondensstreifen? ;-)", "day": 160, "hour": 15.0, "preset": "sonnig",
-		"trails": 1.0},
+		"trails": 1.0, "wind": 4.5},
 	{"id": "gewitter", "name": "Gewitter – YOLO", "day": 205, "hour": 18.25, "preset": "gewitter"},
 	{"id": "strahlen", "name": "Wenn der Himmel aufreißt", "day": 172, "hour": 9.5, "preset": "heiter",
 		"cloud": 0.3, "haze": 0.05, "beams": 1.0, "wind": 1.5},
@@ -62,6 +62,23 @@ const CLOUD_LOOK := {
 	"gewitter": [7600.0, 330.0, 1.0, 1.5, 0.7],
 	"nikolaus": [5600.0, 300.0, 0.8, 1.6, 0.6],
 }
+## Wasserfarbe je Szenario (Tiefe, flach/hell), "" = von Hand eingestelltes Wetter (Seeblau). Gewitter: Petrol im Shader.
+const WATER_COLORS := {
+	"": [Color(0.03, 0.13, 0.24), Color(0.1, 0.26, 0.4)],
+	"afterhour": [Color(0.05, 0.15, 0.19), Color(0.21, 0.31, 0.31)],         # Abendsonne: warmes Blaugrün
+	"earlybird": [Color(0.13, 0.2, 0.22), Color(0.3, 0.39, 0.39)],           # Morgendunst: silbrig, milchig
+	"hochsommer": [Color(0.0, 0.23, 0.28), Color(0.06, 0.47, 0.48)],         # Mittagshitze: Türkis
+	"regen": [Color(0.08, 0.14, 0.15), Color(0.18, 0.27, 0.27)],             # stumpfes Graugrün
+	"nacht": [Color(0.01, 0.03, 0.07), Color(0.03, 0.08, 0.15)],             # fast schwarz
+	"baumschatten": [Color(0.03, 0.11, 0.09), Color(0.12, 0.26, 0.19)],      # Waldsee: Flaschengrün
+	"regenbogen": [Color(0.02, 0.18, 0.23), Color(0.1, 0.38, 0.4)],          # nach dem Regen klar: Petrol
+	"blauestunde": [Color(0.04, 0.07, 0.21), Color(0.12, 0.19, 0.39)],       # Violettblau
+	"oktober": [Color(0.08, 0.12, 0.1), Color(0.24, 0.27, 0.16)],            # Herbst: Olivbraun
+	"kondens": [Color(0.02, 0.13, 0.31), Color(0.08, 0.29, 0.52)],           # tiefes Blau
+	"gewitter": [Color(0.004, 0.06, 0.072), Color(0.015, 0.12, 0.135)],
+	"strahlen": [Color(0.02, 0.17, 0.16), Color(0.1, 0.37, 0.31)],           # Smaragd
+	"nikolaus": [Color(0.08, 0.13, 0.18), Color(0.23, 0.31, 0.37)],          # Stahlgrau
+}
 const NIKOLAUS_DAY := 340         # 6. Dezember: im Schnee fahren = geheimer Erfolg "nikolaus"
 const CITY_BEARING := 65.0        # Frankfurt (Stadt + Flughafen) von Raunheim aus: Lichtglocke am Nachthimmel
 const MIST_DENSITY := 0.012       # 1/m: Bodennebel direkt über dem Wasser bei mist = 1 (nach oben dünner, shaders/mist.gdshader)
@@ -74,6 +91,10 @@ static var lum := 1.0
 static var wind := Vector3(2.3, 0.0, 1.0)
 static var WIND_SCALE := 1.0        # Faktor auf den Wetter-Wind (nur Optik)
 static var wind_mean := 2.5          # mittlere Stärke ohne Böen (m/s)
+## Fürs Wasser (Water._step_look), laufen im Übergang mit
+static var water_deep := Color(0.03, 0.13, 0.24)
+static var water_shallow := Color(0.1, 0.26, 0.4)
+static var rain_look := 0.0
 var _wind_t := 0.0
 var _wind_phase := 0.0             # Flattern: schneller bei mehr Wind, darum aufsummiert (sonst Sprünge)
 ## Stärke der Feature-Spiegelung (Reflection Probes nehmen die Umgebung nur einmal auf): nachts gedämpft,
@@ -601,6 +622,11 @@ func _target() -> Dictionary:
 	var l := _leaves()
 	z["autumn"] = l.x
 	z["bare"] = l.y
+	var wc: Array = WATER_COLORS.get(scenario, WATER_COLORS[""])
+	for i in 2:
+		z["w%d_r" % i] = wc[i].r
+		z["w%d_g" % i] = wc[i].g
+		z["w%d_b" % i] = wc[i].b
 	# Plastische Wolken: Bedeckung (kleiner = mehr), Höhe der Schicht, Dichte
 	var c: float = z["cloud"]
 	# Bis 0,2 wolkenlos wie immer (sonnige Szenarien): die Wolken schrumpfen dann im Übergang ganz weg
@@ -806,6 +832,9 @@ func apply() -> void:
 	var storm_l: float = v["storm"]
 	_look_storm = storm_l
 	wind_mean = v["wind"]
+	rain_look = rain
+	water_deep = Color(v["w0_r"], v["w0_g"], v["w0_b"])
+	water_shallow = Color(v["w1_r"], v["w1_g"], v["w1_b"])
 	_step_wind(0.0)
 	_sky_energy = 1.0 - (0.05 if _compat else 0.42) * storm_l                      # Gewitter: düster
 	RenderingServer.global_shader_parameter_set("storm", storm_l)

@@ -1182,13 +1182,7 @@ func _apply_setting(key: String) -> void:
 			cam.distance = float(v)
 		"w_color":
 			water.set_color(int(v))
-		"w_ssr":
-			# echte Spiegelbilder (Screen-Space Reflections): nur Desktop-Renderer, nur undurchsichtiges Wasser
-			weather.env.ssr_enabled = bool(v)
-			weather.env.ssr_max_steps = 48
-			weather.env.ssr_fade_in = 0.15
-			weather.env.ssr_fade_out = 2.0
-		"w_detail", "w_fresnel", "w_glitter", "w_crest", "w_foam", "w_sharp", "w_clear":
+		"w_detail", "w_fresnel", "w_glitter", "w_crest", "w_foam", "w_sharp", "w_clear", "w_ssr":
 			water.set_fx(key.substr(2), bool(v))
 
 

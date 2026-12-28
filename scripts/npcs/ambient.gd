@@ -497,7 +497,7 @@ func pike_now() -> void:
 
 
 func _splash_at(p: Vector3) -> void:
-	_splash.global_position = Vector3(p.x, water.height_at(p.x, p.z), p.z)
+	_splash.global_position = Vector3(p.x, water.visible_height_at(p.x, p.z), p.z)
 	_splash.restart()
 	if sfx:
 		sfx.splash_at(_splash.global_position)
@@ -521,7 +521,7 @@ func _move_pike(delta: float) -> void:
 	var t := _pike_t
 	# Halbbogen: kommt schräg aus dem Wasser, dreht in der Luft über den Kopf und taucht wieder ein
 	var p := _pike_from + _pike_dir * PIKE_JUMP * t
-	var wy := water.height_at(p.x, p.z)
+	var wy := water.visible_height_at(p.x, p.z)
 	p.y = wy - 0.25 + (PIKE_HEIGHT + 0.25) * 4.0 * t * (1.0 - t)
 	var vel := _pike_dir * PIKE_JUMP + Vector3.UP * (PIKE_HEIGHT + 0.25) * 4.0 * (1.0 - 2.0 * t)
 	_pike.global_transform = Transform3D(Basis.looking_at(-vel.normalized(), Vector3.UP).orthonormalized(), p)

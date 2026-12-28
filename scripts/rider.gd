@@ -2329,11 +2329,11 @@ func _catch_glide(_delta: float) -> bool:
 	return true
 
 
-var _wave_lift := 0.0                # m: Figur hebt sich mit den Wellen der Blitzeinschläge (nur Optik, pos bleibt)
+var _wave_lift := 0.0                # m: Figur hebt sich mit den sichtbaren Wellen (Wind, Blitzeinschläge) (nur Optik, pos bleibt)
 var _wave_on := 0.0                  # 0 in der Luft/auf Features … 1 auf dem Wasser
 
 
-## Blitzwellen: die Figur schaukelt sichtbar mit, die Fahrphysik (pos, Seilzug, Absprung) merkt nichts davon.
+## Wind- und Blitzwellen (Water.wave_lift): die Figur schaukelt sichtbar mit, die Fahrphysik (pos, Seilzug, Absprung) merkt nichts davon.
 func _step_wave_lift(delta: float) -> void:
 	var on := mode != Mode.AIR and mode != Mode.CRASHED and not is_sliding() and not _in_dock(pos.x, pos.z) \
 		and _obstacle_height(pos.x, pos.z) < pos.y - 0.05
@@ -2342,9 +2342,9 @@ func _step_wave_lift(delta: float) -> void:
 	if _wave_on > 0.0:
 		# Mitte und beide Enden: das Brett liegt auf dem Kamm, statt hineinzuschneiden
 		var f := forward() * 0.6
-		h = water.strike_wave(pos.x, pos.z)
-		if h != 0.0:
-			h = maxf(h, maxf(water.strike_wave(pos.x + f.x, pos.z + f.z), water.strike_wave(pos.x - f.x, pos.z - f.z)))
+		h = water.wave_lift(pos.x, pos.z)
+		if h != 0.0 and water.swell >= 1.0:
+			h = maxf(h, maxf(water.wave_lift(pos.x + f.x, pos.z + f.z), water.wave_lift(pos.x - f.x, pos.z - f.z)))
 	_wave_lift = h * smoothstep(0.0, 1.0, _wave_on)
 
 

@@ -51,10 +51,11 @@ const GROUPS := [
 		["wetter", "VOL_PUFF", 0.0, 1.5], ["wetter", "VOL_PUFF_SIZE", 300.0, 5000.0], ["wetter", "VOL_WISP", 0.0, 1.0], ["wetter", "VOL_WISP_SIZE", 60.0, 1200.0],
 		["wetter", "VOL_SWIRL", 0.0, 800.0], ["wetter", "VOL_SUN", 0.0, 4.0], ["wetter", "VOL_AMBIENT", 0.0, 3.0], ["wetter", "VOL_RIM", 0.0, 4.0], ["wetter", "VOL_FAR", 1500.0, 30000.0], ["wetter", "VOL_WIND", 0.0, 30.0],
 		["wetter", "SHAFTS", 0.0, 4.0], ["wetter", "SHAFT_HAZE", 0.2, 4.0], ["wetter", "SHAFT_STEPS", 16.0, 300.0], ["wetter", "VOL_STEPS", 16.0, 400.0], ["wetter", "VOL_LIGHT_STEPS", 1.0, 24.0]]],
+	["Wasser", [["wasser", "WAVES", 0.0, 3.0], ["wasser", "MIRROR", 0.0, 1.0], ["wetter", "WIND_SCALE", 0.0, 4.0]]],
 	["Features", [["feature", "WET_DARK", 0.0, 1.0], ["feature", "WET_FRESNEL", 0.0, 1.0], ["feature", "WET_ROUGH", 0.0, 0.5],
 		["feature", "WET_COAT", 0.0, 1.0], ["feature", "REFLECT", 0.0, 2.0]]],
 ]
-const SCRIPTS := {"lampen": "res://scripts/beach_lamps.gd", "props": "res://scripts/beach_props.gd", "shop": "res://scripts/shop_inside.gd", "wetter": "res://scripts/weather.gd", "rig": "res://scripts/human_rig.gd", "walk": "res://scripts/beach_walk.gd", "strandwetter": "res://scripts/beach_weather.gd", "stoff": "res://scripts/npcs/cloth_sim.gd", "look": "res://scripts/rider_look.gd", "rider": "res://scripts/rider.gd", "challenge": "res://scripts/challenge.gd", "sheet": "res://scripts/spray_sheet.gd",
+const SCRIPTS := {"lampen": "res://scripts/beach_lamps.gd", "props": "res://scripts/beach_props.gd", "shop": "res://scripts/shop_inside.gd", "wetter": "res://scripts/weather.gd", "wasser": "res://scripts/water.gd", "rig": "res://scripts/human_rig.gd", "walk": "res://scripts/beach_walk.gd", "strandwetter": "res://scripts/beach_weather.gd", "stoff": "res://scripts/npcs/cloth_sim.gd", "look": "res://scripts/rider_look.gd", "rider": "res://scripts/rider.gd", "challenge": "res://scripts/challenge.gd", "sheet": "res://scripts/spray_sheet.gd",
 	"feature": "res://scripts/features/feature_part.gd"}
 
 var rider: Rider                 # Live-Werte oben im Fenster
