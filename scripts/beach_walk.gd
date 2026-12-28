@@ -190,6 +190,8 @@ func leave() -> void:
 ## auch Muster und helle Kanten, an denen MSAA versagt; gibt es im Web-Renderer nicht). Beim Fahren alles wieder aus.
 func _set_near_light(on: bool) -> void:
 	(game.beach as Beach).set_deco_shadows(on)
+	if not on:
+		(game.terrain as Terrain).set_near(false)
 	BeachProps.set_relief(game.beach, on and BeachProps.RELIEF_ON)
 	var weather: Weather = game.weather
 	weather.near_light = on
@@ -283,7 +285,7 @@ func _build_ground(area: Rect2) -> void:
 			body.collision_layer = LAYER
 			body.collision_mask = 0
 			var gc := CollisionShape3D.new()
-			gc.shape = _tile_shape(ix, iz, 0.5)          # Raster 0,5 m wie am geformten Ufer
+			gc.shape = _tile_shape(ix, iz, 0.25 if Geo.has_dent(ix * TILE, iz * TILE, TILE) else 0.5)     # 0,5 m wie am geformten Ufer
 			body.add_child(gc)
 			add_child(body)
 			_ground[Vector2i(ix, iz)] = gc
@@ -370,6 +372,7 @@ var _foot_down := {"l": true, "r": true}
 ## Reifenprofil entlang der in Blender gezeichneten Linien (die platt gefahrene Fahrbahn selbst steckt im Gelände-Shader).
 func _build_tracks() -> void:
 	var terrain: Terrain = game.terrain
+	terrain.set_near(true)               # vor den Kopien des Boden-Materials
 	_track_mat = terrain.track_material()
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -464,6 +467,7 @@ func _add_print(foot: Vector3, left: bool) -> void:
 
 
 func _fade_prints(delta: float) -> void:
+	(game.terrain as Terrain).near_sun((game.weather as Weather).sun)
 	_print_t += delta
 	if _prints == null or _print_t < 0.2:
 		return

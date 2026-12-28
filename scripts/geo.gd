@@ -26,6 +26,15 @@ static var fix_rect := Rect2()           # relativ zum Ursprung (dE, dN), leer =
 static var _fix := PackedFloat32Array()
 static var _fix_w := 0
 static var _fix_step := 0.5
+# Trampelpfade und zertretene Stellen (in Blender gezeichnet) sind eingedellt; überlagerte Pfade zählen zusammen.
+# Alpha in strand_spuren.png: 1 = eben, 0 = so tief wie DENT_LAYERS Pfade (LAGEN in strand_panel.py)
+const DENT := 0.05                       # m, Tiefe eines Pfads bei voller Kraft (gleich in boden.py pfade_tief)
+const DENT_LAYERS := 5.0
+const DENT_RIM := 0.01                  # m, aufgeworfener Rand
+static var _dent := PackedByteArray()
+static var _dent_w := 0
+static var _dent_h := 0
+static var _dent_rect := Rect2()         # relativ zum Ursprung (dE, dN)
 
 
 static func ensure_loaded() -> void:
@@ -67,6 +76,73 @@ static func ensure_loaded() -> void:
 		for v: float in f["mm"]:
 			_fix.append(v * 0.001)
 		fix_rect = Rect2(core.position + Vector2(f["c0"], f["r0"]) * _fix_step, Vector2(_fix_w - 1, int(f["h"]) - 1) * _fix_step)
+	_load_dents()
+
+
+## Tiefe aus der Spurenkarte (nur der Ausschnitt mit Dellen).
+static func _load_dents() -> void:
+	if not FileAccess.file_exists(DIR + "strand_spuren.json"):
+		return
+	var im := (load(DIR + "strand_spuren.png") as Texture2D).get_image()
+	if im == null or im.is_empty():      # ohne Grafik (--headless) gibt es kein Bild
+		return
+	if im.is_compressed():
+		im.decompress()
+	im.convert(Image.FORMAT_RGBA8)
+	var full := im.get_size()
+	var data := im.get_data()
+	var used := Rect2i()
+	for y in range(0, full.y, 4):                 # jeder vierte Bildpunkt reicht (Spuren sind breiter), spart Ladezeit
+		for x in range(0, full.x, 4):
+			if data[(y * full.x + x) * 4 + 3] < 254:
+				used = Rect2i(x, y, 1, 1) if used.size == Vector2i.ZERO else used.expand(Vector2i(x, y))
+	if used.size == Vector2i.ZERO:
+		return
+	used = used.grow(6).intersection(Rect2i(Vector2i.ZERO, full))
+	_dent_w = used.size.x
+	_dent_h = used.size.y
+	_dent.resize(_dent_w * _dent_h)
+	for y in _dent_h:
+		for x in _dent_w:
+			_dent[y * _dent_w + x] = 255 - data[((y + used.position.y) * full.x + x + used.position.x) * 4 + 3]
+	var sr: Array = (JSON.parse_string(FileAccess.get_file_as_string(DIR + "strand_spuren.json")) as Dictionary)["rect"]
+	var px := Vector2((float(sr[2]) - float(sr[0])) * core.size.x / full.x, (float(sr[3]) - float(sr[1])) * core.size.y / full.y)
+	var corner := Vector2(core.position.x + float(sr[0]) * core.size.x, core.end.y - float(sr[1]) * core.size.y)    # Nordwest-Ecke des Bilds
+	_dent_rect = Rect2(corner.x + used.position.x * px.x, corner.y - used.end.y * px.y, used.size.x * px.x, used.size.y * px.y)
+
+
+## Wie stark ist der Sand hier zertreten (1 = ein Pfad, bis DENT_LAYERS)?
+static func trodden(r: Vector2) -> float:
+	if not _dent_rect.has_point(r):
+		return 0.0
+	var fx := (r.x - _dent_rect.position.x) / _dent_rect.size.x * _dent_w - 0.5
+	var fy := (_dent_rect.end.y - r.y) / _dent_rect.size.y * _dent_h - 0.5
+	var c := clampi(int(fx), 0, _dent_w - 2)
+	var i := clampi(int(fy), 0, _dent_h - 2) * _dent_w + c
+	var tx := clampf(fx - c, 0.0, 1.0)
+	var ty := clampf(fy - int(fy), 0.0, 1.0)
+	return lerpf(lerpf(_dent[i], _dent[i + 1], tx), lerpf(_dent[i + _dent_w], _dent[i + _dent_w + 1], tx), ty) * DENT_LAYERS / 255.0
+
+
+## Eingedellt um so viel (m, negativ = tiefer), an den Rändern leicht aufgeworfen; am Wasser läuft es aus (Fahrphysik).
+static func _dented(r: Vector2, h: float) -> float:
+	var t := trodden(r)
+	if t <= 0.0:
+		return 0.0
+	var uneven := 1.0 + 0.22 * sin(r.x * 1.9 + 1.3 * sin(r.y * 1.1)) * sin(r.y * 2.3 + 0.7)     # kein glatter Graben
+	return (DENT_RIM * smoothstep(0.0, 0.1, t) * (1.0 - smoothstep(0.1, 0.4, t)) - DENT * t * uneven) * smoothstep(0.3, 0.8, h)
+
+
+## Gibt es im Spiel-Rechteck (x, z, Kantenlänge) zertretenen Sand? Dort braucht das Netz ein feineres Raster.
+static func has_dent(x: float, z: float, size: float) -> bool:
+	if not _dent_rect.has_area() or not _dent_rect.grow(size).has_point(game_to_rel(x + size * 0.5, z + size * 0.5)):
+		return false
+	var n := maxi(1, ceili(size / 0.5))
+	for j in n + 1:
+		for i in n + 1:
+			if trodden(game_to_rel(x + size * i / n, z + size * j / n)) > 0.01:
+				return true
+	return false
 
 
 ## UTM (absolut) -> Spiel (x, z)
@@ -98,6 +174,8 @@ static func height(x: float, z: float) -> float:
 	var h := _bilinear_u16(fc, fr)
 	if fix_rect.has_point(r):
 		h += _fixed(r)
+	if _dent_rect.has_point(r):
+		h += _dented(r, h)
 	return h
 
 

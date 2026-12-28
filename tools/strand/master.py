@@ -273,11 +273,11 @@ def sand_maske(dest, dry):
 
 
 def schreibe_png(path, a, meldung, dry):
-    """a = Höhe x Breite x 3, 8 Bit, oberste Zeile zuerst"""
+    """a = Höhe x Breite x 3 (oder 4 mit Alpha), 8 Bit, oberste Zeile zuerst"""
     h, w = a.shape[:2]
     roh = b"".join(b"\0" + z.tobytes() for z in a)
     teil = lambda k, d: struct.pack(">I", len(d)) + k + d + struct.pack(">I", zlib.crc32(k + d))
-    png = b"\x89PNG\r\n\x1a\n" + teil(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + teil(b"IDAT", zlib.compress(roh, 9)) + teil(b"IEND", b"")
+    png = b"\x89PNG\r\n\x1a\n" + teil(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2 if a.shape[2] == 3 else 6, 0, 0, 0)) + teil(b"IDAT", zlib.compress(roh, 9)) + teil(b"IEND", b"")
     if os.path.exists(path) and open(path, "rb").read() == png:
         return
     print("MASTER " + meldung)
@@ -297,9 +297,12 @@ def spuren(dest, dry):
     n = im.size[0]
     p = np.empty(n * n * 4, np.float32)
     im.pixels.foreach_get(p)
-    a = np.maximum(np.clip(p.reshape(n, n, 4)[..., :3], 0, 1), g["linien_karte"](n))
+    gemalt, linien = np.clip(p.reshape(n, n, 4)[..., :3], 0, 1), g["linien_karte"](n)
+    # Alpha = Tiefe: Gemaltes und alle Trampelpfade zusammengezählt, umgekehrt (1 = eben, 0 = so tief wie LAGEN Pfade übereinander)
+    tief = np.minimum((gemalt[..., 0] + linien[..., 3]) / g["LAGEN"], 1)
+    a = np.dstack([np.maximum(gemalt, linien[..., :3]), 1 - tief])
     # Nur der Ausschnitt mit Spuren geht ins Spiel (egal wie weit hinaus gezeichnet ist), auf 32 Pixel gerundet, Rand bleibt leer
-    ys, xs = np.nonzero(a.max(2) > 0.002)
+    ys, xs = np.nonzero(a[..., :3].max(2) > 0.002)
     if len(xs) == 0:
         xs = ys = np.array([0])
     lo = np.maximum(np.array([xs.min() - 2, ys.min() - 2]) // 32 * 32, 0)

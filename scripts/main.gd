@@ -5,7 +5,7 @@ extends Node3D
 ## Testoptionen (nach "--" auf der Kommandozeile):
 ##   --autotest        Autopilot + Autostart + Telemetrie im Log
 ##   --quit=SEK        nach SEK Sekunden Simulationszeit beenden
-##   --next-at=SEK    nächstes Szenario (wie Taste Z), zum Prüfen des Übergangs
+##   --next-at=SEK[,ID]  nächstes (wie Taste Z) bzw. dieses Szenario, zum Prüfen des Übergangs
 ##   --shot=PFAD.png   Screenshot speichern (mit --shot-time=SEK) und beenden; Log „RENDER …“ = Draw Calls/Dreiecke des Bildes
 ##   --export-glb=PFAD Spielwelt als glTF für Blender exportieren und beenden (SceneExport, Features mit --setup=ID bzw.
 ##                     --export-setups=all|none; weiter mit tools/import_reference.py)
@@ -199,6 +199,7 @@ var _ragdoll_kind := "side"    # side = seitlich gegen das nächste Feature, top
 var _ragdoll_speed := 9.0
 var _ragdoll_t := -1.0         # Test: Zeit seit dem Wurf (Log), -1 = aus
 var _pause_at := -1.0           # Test: zu dieser Zeit pausieren (und Screenshot)
+var _next_id := ""
 var _next_at := NAN              # Test: Szenario-Wechsel (wie Z)
 var _settings_at := -1.0        # Test: zu dieser Zeit die Einstellungen im Spiel öffnen
 var _debug_page := ""
@@ -220,6 +221,7 @@ var _log_t := 0.0
 
 
 func _ready() -> void:
+	add_child(preload("res://scripts/key_once.gd").new(), false, Node.INTERNAL_MODE_BACK)
 	_setup_input()
 	_parse_args()
 	_lang = _initial_lang()
@@ -1180,13 +1182,7 @@ func _apply_setting(key: String) -> void:
 			cam.distance = float(v)
 		"w_color":
 			water.set_color(int(v))
-		"w_ssr":
-			# echte Spiegelbilder (Screen-Space Reflections): nur Desktop-Renderer, nur undurchsichtiges Wasser
-			weather.env.ssr_enabled = bool(v)
-			weather.env.ssr_max_steps = 48
-			weather.env.ssr_fade_in = 0.15
-			weather.env.ssr_fade_out = 2.0
-		"w_detail", "w_fresnel", "w_glitter", "w_crest", "w_foam", "w_sharp", "w_clear":
+		"w_detail", "w_fresnel", "w_glitter", "w_crest", "w_foam", "w_sharp", "w_clear", "w_ssr":
 			water.set_fx(key.substr(2), bool(v))
 
 
@@ -1840,7 +1836,10 @@ func _process(_delta: float) -> void:
 			_take_shot()
 	if _elapsed >= _next_at:                 # NAN = nie
 		_next_at = NAN
-		_next_scenario()
+		if _next_id != "":
+			_pick_scenario(_next_id)
+		else:
+			_next_scenario()
 	if _shot_path != "" and not _shot_taken and _elapsed >= _shot_time:
 		_take_shot()
 
@@ -2259,7 +2258,8 @@ func _parse_args() -> void:
 		elif arg.begins_with("--export-setups="):
 			_export_setups = arg.substr(16)
 		elif arg.begins_with("--next-at="):
-			_next_at = arg.substr(10).to_float()
+			_next_at = arg.substr(10).get_slice(",", 0).to_float()
+			_next_id = arg.get_slice(",", 1) if "," in arg else ""
 		elif arg.begins_with("--shot-time="):
 			_shot_time = arg.substr(12).to_float()
 		elif arg.begins_with("--hold="):

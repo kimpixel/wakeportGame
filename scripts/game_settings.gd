@@ -36,10 +36,10 @@ const WATER_PRESETS := [
 	{"w_detail": true, "w_fresnel": true, "w_glitter": false, "w_crest": true, "w_foam": false,
 		"w_sharp": true, "w_clear": false, "w_ssr": false},
 	{"w_detail": true, "w_fresnel": true, "w_glitter": true, "w_crest": true, "w_foam": true,
-		"w_sharp": true, "w_clear": true, "w_ssr": false},
+		"w_sharp": true, "w_clear": true, "w_ssr": true},
 ]
 ## Erhöhen, wenn die Wasser-Effekte einmalig neu aus der Grafikstufe gesetzt werden sollen
-const PRESET_VER := 1
+const PRESET_VER := 2
 
 const DEFAULTS := {
 	"lang": "",             # Sprache (Loc.LANGS), "" = wie System/Browser
@@ -73,7 +73,7 @@ const DEFAULTS := {
 	"cam_mode": 0,          # ChaseCamera.CamMode
 	"cam_dist": 5.0,        # m Kamera-Abstand
 	# Wasser-Effekte (Reiter "Wasser", zum Ausprobieren je an/aus; siehe Water.FX_KEYS)
-	"w_color": 1,           # Wasserfarbe: 0 Türkis (bisher), 1 Seeblau
+	"w_color": 2,           # Wasserfarbe: 0 Türkis (bisher), 1 Seeblau, 2 je nach Szenario
 	"w_detail": true,       # Oberflächenstruktur
 	"w_fresnel": true,      # Spiegelung je nach Blickwinkel
 	"w_glitter": true,      # Sonnenglitzern
@@ -81,7 +81,7 @@ const DEFAULTS := {
 	"w_foam": true,         # Schaum mit Struktur
 	"w_sharp": true,        # spitze Wellen (auch Physik)
 	"w_clear": true,        # Durchsicht im Flachen (Szenentiefe)
-	"w_ssr": false,         # echte Spiegelbilder (nur Desktop, teuer)
+	"w_ssr": true,          # Spiegelbilder im See (nur Desktop)
 	"preset_ver": 0,        # Stand der Wasser-Voreinstellungen (PRESET_VER)
 }
 
@@ -92,6 +92,7 @@ const DEFAULTS := {
 const DEFAULT_CHANGES := {
 	1: {"steer": 0, "cam_dist": 7.5},
 	2: {"vest": 0},         # bis dahin zeigte jede Westenfarbe die Sticker-Collage
+	3: {"w_color": 1},      # Wasserfarbe wechselt jetzt mit dem Szenario
 }
 
 var values := DEFAULTS.duplicate()

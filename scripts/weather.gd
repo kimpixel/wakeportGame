@@ -28,30 +28,35 @@ const PRESETS := [
 ## front = abziehende Regenwolke gegenüber der Sonne, sonst klar, sun = so viel hellere, wärmere Sonne, hot = Hitzetag: viele Badegäste).
 ## wind = mittlerer Wind in m/s (nur Optik: Fahnen, Kleidung, Pflanzen; nie Wellen oder Fahrphysik).
 ## only = "MM-TT": an diesem echten Kalendertag nimmt „Zufällig“ immer dieses (sonst ist es eins wie alle anderen).
+## Reihenfolge = Thema (Taste Z, Auswahl und Tasten folgen ihr): Tag, Gewitter bis Aufklaren, Abend bis Nacht, Jahreszeiten. Neues dort einsortieren.
 # i18n-begin name
 const SCENARIOS := [
-	{"id": "afterhour", "name": "After Hour Raley Session", "day": 230, "hour": 19.75, "preset": "sonnig"},
+	# Tag: Morgen, Mittag, Nachmittag
 	{"id": "earlybird", "name": "Early Bird Session", "day": 251, "hour": 8.75, "preset": "dunst", "mist": 1.0,
 		"haze": 0.55, "cloud": 0.12, "wind": 0.6},
 	{"id": "hochsommer", "name": "Hochsommer. Was für eine Hitze", "day": 187, "hour": 12.0, "preset": "sonnig",
-		"haze": 0.25, "hot": 1.0, "wind": 0.3},
-	{"id": "regen", "name": "Schöne Regen-Session", "day": 196, "hour": 16.5, "preset": "regen"},
-	{"id": "nacht", "name": "Night Session", "day": 222, "hour": 22.75, "preset": "sonnig", "wind": 1.2},
-	{"id": "baumschatten", "name": "Sonne hinter den Bäumen", "day": 265, "hour": 18.9, "preset": "sonnig"},
-	{"id": "regenbogen", "name": "Nach dem Schauer", "day": 200, "hour": 19.25, "preset": "schauer",
-		"rain": 0.0, "cloud": 0.08, "haze": 0.02, "front": 1.0, "sun": 0.45, "wet": 0.15, "rainbow": 1.0, "wind": 0.6},
-	{"id": "blauestunde", "name": "Blaue Stunde", "day": 172, "hour": 21.9, "preset": "sonnig"},
-	{"id": "oktober", "name": "Goldener Oktober", "day": 285, "hour": 16.25, "preset": "heiter", "haze": 0.15, "wind": 5.5},
+		"haze": 0.25, "hot": 1.0, "wind": 1.7},
 	{"id": "kondens", "name": "Chemtrails, oder Kondensstreifen? ;-)", "day": 160, "hour": 15.0, "preset": "sonnig",
-		"trails": 1.0},
+		"trails": 1.0, "wind": 4.5},
+	# Gewitter zieht durch und klart auf
 	{"id": "gewitter", "name": "Gewitter – YOLO", "day": 205, "hour": 18.25, "preset": "gewitter"},
+	{"id": "regen", "name": "Schöne Regen-Session", "day": 196, "hour": 16.5, "preset": "regen"},
 	{"id": "strahlen", "name": "Wenn der Himmel aufreißt", "day": 172, "hour": 9.5, "preset": "heiter",
 		"cloud": 0.3, "haze": 0.05, "beams": 1.0, "wind": 1.5},
+	{"id": "regenbogen", "name": "Nach dem Schauer", "day": 200, "hour": 19.25, "preset": "schauer",
+		"rain": 0.0, "cloud": 0.08, "haze": 0.02, "front": 1.0, "sun": 0.45, "wet": 0.15, "rainbow": 1.0, "wind": 0.6},
+	# Abend bis Nacht
+	{"id": "afterhour", "name": "After Hour Raley Session", "day": 230, "hour": 19.75, "preset": "sonnig"},
+	{"id": "baumschatten", "name": "Sonne hinter den Bäumen", "day": 265, "hour": 18.9, "preset": "sonnig", "wind": 3.1},
+	{"id": "blauestunde", "name": "Blaue Stunde", "day": 172, "hour": 21.9, "preset": "sonnig", "wind": 0.5},
+	{"id": "nacht", "name": "Night Session", "day": 222, "hour": 22.75, "preset": "sonnig", "wind": 1.2},
+	# Herbst und Winter
+	{"id": "oktober", "name": "Goldener Oktober", "day": 285, "hour": 16.25, "preset": "heiter", "haze": 0.15, "wind": 7.0},
 	{"id": "nikolaus", "name": "Nikolaus-Session", "day": 340, "hour": 15.0, "preset": "schnee", "only": "12-06"},
 ]
 # i18n-end
 ## Tasten je Szenario in der Reihenfolge der Liste (1 … 9, 0, dann die Taste links neben der 1 und die rechts neben der 0 = ß;
-## Lage auf der Tastatur, nicht das Zeichen). Neue Szenarien hinten anhängen, sonst verschieben sich die Tasten. Nikolaus und alle danach haben keine.
+## Lage auf der Tastatur, nicht das Zeichen). Neue Szenarien verschieben die Tasten: README nachziehen. Nikolaus (hinten) hat keine.
 const SCENARIO_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_0, KEY_QUOTELEFT, KEY_MINUS]
 ## Plastische Wolken je Szenario: Größe (m je Kachel der Wolkenkarte), Höhe (m), Faktoren für Dicke, Ballengröße, Verwirbelung.
 ## Auch wolkenlose haben Werte: so lösen sich die Wolken beim Wechsel klein und hoch auf, statt nur zu verblassen.
@@ -62,6 +67,25 @@ const CLOUD_LOOK := {
 	"gewitter": [7600.0, 330.0, 1.0, 1.5, 0.7],
 	"nikolaus": [5600.0, 300.0, 0.8, 1.6, 0.6],
 }
+## Wasserfarbe je Szenario (Tiefe, flach/hell), "" = von Hand eingestelltes Wetter (Seeblau). Gewitter: Petrol im Shader.
+const WATER_COLORS := {
+	"": [Color(0.03, 0.13, 0.24), Color(0.1, 0.26, 0.4)],
+	"afterhour": [Color(0.05, 0.15, 0.19), Color(0.21, 0.31, 0.31)],         # Abendsonne: warmes Blaugrün
+	"earlybird": [Color(0.13, 0.2, 0.22), Color(0.3, 0.39, 0.39)],           # Morgendunst: silbrig, milchig
+	"hochsommer": [Color(0.0, 0.23, 0.28), Color(0.06, 0.47, 0.48)],         # Mittagshitze: Türkis
+	"regen": [Color(0.08, 0.14, 0.15), Color(0.18, 0.27, 0.27)],             # stumpfes Graugrün
+	"nacht": [Color(0.01, 0.03, 0.07), Color(0.03, 0.08, 0.15)],             # fast schwarz
+	"baumschatten": [Color(0.03, 0.11, 0.09), Color(0.12, 0.26, 0.19)],      # Waldsee: Flaschengrün
+	"regenbogen": [Color(0.02, 0.18, 0.23), Color(0.1, 0.38, 0.4)],          # nach dem Regen klar: Petrol
+	"blauestunde": [Color(0.04, 0.07, 0.21), Color(0.12, 0.19, 0.39)],       # Violettblau
+	"oktober": [Color(0.08, 0.12, 0.1), Color(0.24, 0.27, 0.16)],            # Herbst: Olivbraun
+	"kondens": [Color(0.02, 0.13, 0.31), Color(0.08, 0.29, 0.52)],           # tiefes Blau
+	"gewitter": [Color(0.004, 0.06, 0.072), Color(0.015, 0.12, 0.135)],
+	"strahlen": [Color(0.02, 0.17, 0.16), Color(0.1, 0.37, 0.31)],           # Smaragd
+	"nikolaus": [Color(0.08, 0.13, 0.18), Color(0.23, 0.31, 0.37)],          # Stahlgrau
+}
+## Fester Platz jedes Szenarios auf der Wolkenkarte (unabhängig von der Reihenfolge oben, sonst änderte sich der Himmel). Neue hinten anhängen.
+const CLOUD_PLACE := ["afterhour", "earlybird", "hochsommer", "regen", "nacht", "baumschatten", "regenbogen", "blauestunde", "oktober", "kondens", "gewitter", "strahlen", "nikolaus"]
 const NIKOLAUS_DAY := 340         # 6. Dezember: im Schnee fahren = geheimer Erfolg "nikolaus"
 const CITY_BEARING := 65.0        # Frankfurt (Stadt + Flughafen) von Raunheim aus: Lichtglocke am Nachthimmel
 const MIST_DENSITY := 0.012       # 1/m: Bodennebel direkt über dem Wasser bei mist = 1 (nach oben dünner, shaders/mist.gdshader)
@@ -74,6 +98,10 @@ static var lum := 1.0
 static var wind := Vector3(2.3, 0.0, 1.0)
 static var WIND_SCALE := 1.0        # Faktor auf den Wetter-Wind (nur Optik)
 static var wind_mean := 2.5          # mittlere Stärke ohne Böen (m/s)
+## Fürs Wasser (Water._step_look), laufen im Übergang mit
+static var water_deep := Color(0.03, 0.13, 0.24)
+static var water_shallow := Color(0.1, 0.26, 0.4)
+static var rain_look := 0.0
 var _wind_t := 0.0
 var _wind_phase := 0.0             # Flattern: schneller bei mehr Wind, darum aufsummiert (sonst Sprünge)
 ## Stärke der Feature-Spiegelung (Reflection Probes nehmen die Umgebung nur einmal auf): nachts gedämpft,
@@ -193,6 +221,7 @@ var _from := {}                   # Übergang: Zustand beim Wechsel
 var _blend := 1.0                 # 0 … 1, 1 = fertig
 var _game_old := false            # erste Hälfte des Übergangs: Leute, Tiere und Blitze sind noch beim alten Wetter
 var _leben := 0.0
+var _soft_shadows := -1           # zuletzt gesetzte Weichheit der Sonnenschatten
 var _look_storm := 0.0            # Gewitter-Optik (storm = gilt fürs Spiel: ganz oder gar nicht)
 var _zug := Vector2.ZERO
 var _ort := Vector2.ZERO          # derselbe Zug in Kacheln der Wolkenkarte (Größe je Szenario verschieden)
@@ -236,8 +265,12 @@ func _apply_near_light() -> void:
 	sun.shadow_bias = 0.03 if on else 0.1
 	sun.shadow_blur = NEAR_SHADOW_BLUR if on and not _compat else 1.0
 	# weicher Schattenrand mit wenigen Proben = Punktmuster (Fliegengitter) auf Gesichtern und Hälsen; beim Fahren wie im Projekt
-	RenderingServer.directional_soft_shadow_filter_set_quality(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality")
-		if not on or _compat else (RenderingServer.SHADOW_QUALITY_SOFT_HIGH if shadow_splits == 4 else RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM))
+	var weich: int = ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality")
+	if on and not _compat:
+		weich = RenderingServer.SHADOW_QUALITY_SOFT_HIGH if shadow_splits == 4 else RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM
+	if weich != _soft_shadows:            # nur bei Änderung: Godot baut dabei Shader neu (40 ms), im Übergang wäre das jedes Bild
+		_soft_shadows = weich
+		RenderingServer.directional_soft_shadow_filter_set_quality(weich)
 	if on and sun.shadow_enabled:         # nicht nachts und bei dichten Wolken; der Web-Renderer ist schon kontrastreich
 		sun.light_energy *= 1.0 if _compat else NEAR_SUN
 		_sun_energy = sun.light_energy
@@ -558,7 +591,7 @@ func scenario_name() -> String:
 
 func set_scenario(id: String) -> void:
 	var s := find_scenario(id)
-	if s.is_empty():
+	if s.is_empty() or (id == scenario and _blend < 1.0):    # läuft schon: nicht abbrechen
 		return
 	if _can_blend() and id != scenario:
 		_from = _now.duplicate()
@@ -596,6 +629,11 @@ func _target() -> Dictionary:
 	var l := _leaves()
 	z["autumn"] = l.x
 	z["bare"] = l.y
+	var wc: Array = WATER_COLORS.get(scenario, WATER_COLORS[""])
+	for i in 2:
+		z["w%d_r" % i] = wc[i].r
+		z["w%d_g" % i] = wc[i].g
+		z["w%d_b" % i] = wc[i].b
 	# Plastische Wolken: Bedeckung (kleiner = mehr), Höhe der Schicht, Dichte
 	var c: float = z["cloud"]
 	# Bis 0,2 wolkenlos wie immer (sonnige Szenarien): die Wolken schrumpfen dann im Übergang ganz weg
@@ -616,10 +654,7 @@ func _target() -> Dictionary:
 	if z["beams"] < 1.0:
 		# Jedes Szenario hat seinen eigenen Himmel: anderer Platz auf der Wolkenkarte, andere Größe und Höhe (CLOUD_LOOK). Im
 		# Übergang ziehen, wachsen und zerreißen die Wolken dadurch sichtbar
-		var i := 0
-		for k in SCENARIOS.size():
-			if SCENARIOS[k]["id"] == scenario:
-				i = k + 1
+		var i := CLOUD_PLACE.find(scenario) + 1
 		z["v_x"] = cos(i * 2.4) * 0.14
 		z["v_y"] = sin(i * 2.4) * 0.14
 		var look: Array = CLOUD_LOOK.get(scenario, CLOUD_LOOK[""])
@@ -801,6 +836,9 @@ func apply() -> void:
 	var storm_l: float = v["storm"]
 	_look_storm = storm_l
 	wind_mean = v["wind"]
+	rain_look = rain
+	water_deep = Color(v["w0_r"], v["w0_g"], v["w0_b"])
+	water_shallow = Color(v["w1_r"], v["w1_g"], v["w1_b"])
 	_step_wind(0.0)
 	_sky_energy = 1.0 - (0.05 if _compat else 0.42) * storm_l                      # Gewitter: düster
 	RenderingServer.global_shader_parameter_set("storm", storm_l)
@@ -914,6 +952,9 @@ func roof_params(m: ShaderMaterial) -> void:
 	m.set_shader_parameter("dach_an", roof_tex != null)
 
 
+const SHEET_ALPHA := [0.13, 0.26]     # nah, fern
+
+
 ## Zwei Regenvorhänge um die Kamera (Zylinder, rain_sheet.gdshader), nur im Gewitter sichtbar.
 func _build_rain_sheets() -> void:
 	var nz := FastNoiseLite.new()
@@ -939,7 +980,6 @@ func _build_rain_sheets() -> void:
 		m.set_shader_parameter("streak", [1.5, 3.2][k])
 		m.set_shader_parameter("radius", cyl.top_radius)
 		m.set_shader_parameter("wind", Vector2(STORM_WIND.x, STORM_WIND.z))
-		m.set_shader_parameter("alpha", [0.13, 0.26][k] * (1.0 if _compat else 0.5))
 		m.render_priority = [16, 11][k]                   # über dem (durchsichtigen) Wasser, der nahe zuletzt
 		var mi := MeshInstance3D.new()
 		mi.mesh = cyl
@@ -953,10 +993,12 @@ func _build_rain_sheets() -> void:
 ## Gewitter: Tropfen fallen schräg im Wind und schneller, dazu die Vorhänge; sonst Regen wie immer.
 func _storm_rain() -> void:
 	var on := _look_storm > (0.4 if _blend < 1.0 else 0.0)
-	for s in _sheets:
-		s.visible = on
+	# Vorhänge und Fahnen blenden mit dem Gewitter ein und aus: auf einen Schlag weg, sprang der Himmel mitten im Übergang hell auf
+	for k in _sheets.size():
+		_sheets[k].visible = _look_storm > 0.01
+		(_sheets[k].material_override as ShaderMaterial).set_shader_parameter("alpha", float(SHEET_ALPHA[k]) * (1.0 if _compat else 0.5) * _look_storm)
 	_spindrift.emitting = on
-	_spindrift.visible = on
+	_spindrift.visible = _look_storm > 0.01
 	_rain.direction = Vector3(STORM_WIND.x, -1.0, STORM_WIND.z) if on else Vector3(0.08, -1.0, 0.0)
 	_rain.initial_velocity_min = 17.0 if on else 11.0
 	_rain.initial_velocity_max = 21.0 if on else 13.0
@@ -1043,7 +1085,7 @@ func _light_sheets(f: float) -> void:
 	if _look_storm <= 0.0:
 		return
 	var l := 0.62 * lum + 0.5 * f
-	_spindrift_mat.set_shader_parameter("albedo", Color(l * 0.86, l * 0.95, l, 0.42))
+	_spindrift_mat.set_shader_parameter("albedo", Color(l * 0.86, l * 0.95, l, 0.42 * _look_storm))
 	var c := Vector3(0.52, 0.58, 0.63) * lum + Vector3(0.4, 0.45, 0.55) * f
 	for s in _sheets:
 		(s.material_override as ShaderMaterial).set_shader_parameter("tint", c)

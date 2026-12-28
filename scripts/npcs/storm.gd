@@ -190,7 +190,7 @@ func strike(at: Vector3, hit: bool) -> void:
 	if on_water and not hit:
 		if water.features and dist < 200.0:
 			at = water.features.push_out(at, 1.5)         # neben ein Feature, nicht hinein
-		at.y = water.ambient(at.x, at.z, water.sim_time)
+		at.y = water.visible_height_at(at.x, at.z)
 	elif not hit and dist < 60.0:
 		at.y = maxf(Geo.height(at.x, at.z), 0.0)
 		if _on_foot():

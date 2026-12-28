@@ -165,7 +165,7 @@ func start(vel: Vector3) -> void:
 	if pelvis and _wet[_bones.find(pelvis)]:
 		var p := pelvis.global_position
 		var s := maxf(-vel.y, 0.0) + 0.35 * Vector2(vel.x, vel.z).length()
-		splashed.emit(Vector3(p.x, water.height_at(p.x, p.z), p.z), clampf((s - SPLASH_MIN) / 8.0, 0.15, 1.0), Vector3(vel.x, 0.0, vel.z))
+		splashed.emit(Vector3(p.x, water.visible_height_at(p.x, p.z), p.z), clampf((s - SPLASH_MIN) / 8.0, 0.15, 1.0), Vector3(vel.x, 0.0, vel.z))
 		_splash_cool = 0.3
 	var cl := _bone("calf_l")
 	var cr := _bone("calf_r")
@@ -183,7 +183,7 @@ func _submerged(k: int) -> float:
 	var pb := _bones[k]
 	var p := pb.global_position
 	var ext := absf(pb.global_basis.y.normalized().y) * _half[k] + _radius[k]
-	return clampf((water.height_at(p.x, p.z) - (p.y - ext)) / (2.0 * ext), 0.0, 1.0)
+	return clampf((water.visible_height_at(p.x, p.z) - (p.y - ext)) / (2.0 * ext), 0.0, 1.0)
 
 
 ## Pro Physikschritt: Wasser (Auftrieb, Widerstand, Platscher), Treffer an Features und die Weste.
@@ -213,7 +213,7 @@ func step(delta: float) -> void:
 			var s := maxf(-v.y, 0.0) + 0.35 * Vector2(v.x, v.z).length()
 			var strength := clampf((s - SPLASH_MIN) / 8.0, 0.0, 1.0) * clampf(pb.mass / 12.0, 0.3, 1.0)
 			if strength > 0.04 and (_splash_cool <= 0.0 or strength > _splash_last * 1.4):
-				splashed.emit(Vector3(p.x, water.height_at(p.x, p.z), p.z), strength, Vector3(v.x, 0.0, v.z))
+				splashed.emit(Vector3(p.x, water.visible_height_at(p.x, p.z), p.z), strength, Vector3(v.x, 0.0, v.z))
 				_splash_cool = 0.15
 				_splash_last = strength
 		_wet[k] = 1 if wet else (0 if f < 0.1 else _wet[k])

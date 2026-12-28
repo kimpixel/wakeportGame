@@ -131,7 +131,9 @@ vec4 vol_wolken(vec3 cam, vec3 dir, vec3 sd, vec3 sonne_farbe, vec3 oben, vec3 u
 				b *= 0.32;
 			}
 			l *= 0.42 * puder * vol_sonne;
-			l += mix(unten, oben, vol_weich > 0.5 ? smoothstep(0.1, 0.85, exp(-tau * 0.9)) : smoothstep(0.0, mix(0.9, max(vol_bauch, 0.05) * 1.05, step(0.01, vol_bauch)), y)) * mix(1.0, 0.55, d * (1.0 - y)) * vol_himmel;
+			// Licht von oben: Gewitter nach Dicke, sonst nach Höhe. Weich gemischt, sonst springt der Himmel im Übergang
+			float hell_y = smoothstep(0.0, mix(0.9, max(vol_bauch, 0.05) * 1.05, smoothstep(0.0, 0.1, vol_bauch)), y);
+			l += mix(unten, oben, mix(hell_y, smoothstep(0.1, 0.85, exp(-tau * 0.9)), smoothstep(0.16, 0.75, vol_weich))) * mix(1.0, 0.55, d * (1.0 - y)) * vol_himmel;
 			if (blitz.w > 0.0) {
 				// Blitz in der Wolke: leuchtet von innen, dichte Stellen davor bleiben dunkler
 				vec3 bv = p - blitz.xyz;

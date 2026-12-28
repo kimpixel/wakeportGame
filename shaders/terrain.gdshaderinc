@@ -23,6 +23,14 @@ uniform sampler2D spur_karte : filter_linear_mipmap, repeat_disable, hint_defaul
 uniform vec4 spur_rect = vec4(0.0, 0.0, 1.0, 1.0);
 uniform vec3 stain_color = vec3(0.80, 0.60, 0.40);      // Verfärbung (mal Sandfarbe), setzt Terrain
 uniform vec3 hollow_color = vec3(0.90, 0.80, 0.68);     // dunkle Mulden sind etwas wärmer
+// Nur im Strand-Modus am Desktop (Terrain.set_near), beim Fahren 0 = kostet nichts: echte Tiefe der Abdrücke (Parallaxe),
+// Schatten in den Mulden und einzelne Körner. sand_hoehe: r = sand_tex, g = tritt_tex, 0..1 = -HUB/2..HUB/2 (build_sand.py)
+uniform float tiefe = 0.0;
+uniform sampler2D sand_hoehe : filter_linear_mipmap, repeat_enable;
+uniform sampler2D korn_tex : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec4 sonne = vec4(0.0, 1.0, 0.0, 0.0);          // Richtung zur Sonne, w = wie stark sie scheint
+const float HUB = 0.16;
+const float KORN_TILE = 0.4;
 #ifdef SPUR
 uniform sampler2D spur_tex : filter_linear_mipmap_anisotropic, repeat_enable;    // spuren.png
 varying vec3 v_quer;
@@ -83,6 +91,13 @@ vec2 rect_uv(vec4 r) {
 	return vec2((v_rel.x - r.x) / (r.z - r.x), (r.w - v_rel.y) / (r.w - r.y));
 }
 
+// Höhe des Sandreliefs in m
+float relief(vec2 p, float tritt, float lod) {
+	float a = textureLod(sand_hoehe, p / SAND_TILE, lod).r;
+	float b = tritt > 0.02 ? textureLod(sand_hoehe, p / TRITT_TILE, lod).g : a;
+	return (mix(a, b, tritt) - 0.5) * HUB;
+}
+
 void fragment() {
 	vec2 uw = rect_uv(area_rect);
 	vec3 col = texture(dop_wide, clamp(uw, vec2(0.001), vec2(0.999))).rgb;
@@ -110,26 +125,59 @@ void fragment() {
 	float glas = 0.0;
 #endif
 	if (m > 0.004) {
-		vec3 s = textureGrad(sand_tex, suv, sdx, sdy).rgb;
 		// zweite, gedrehte Lesung in anderer Größe: bricht die sichtbare Wiederholung in der Ferne
 		vec2 q = vec2(suv.x * 0.21 - suv.y * 0.11, suv.x * 0.11 + suv.y * 0.21);
 		float fleck = textureGrad(sand_tex, q, sdx * 0.24, sdy * 0.24).b - 0.5;
 		float gross = textureGrad(sand_tex, q.yx * 0.23, sdx * 0.055, sdy * 0.055).b - 0.5;     // Flecken von 5 bis 15 m
-		// Rand zum Grün: die Maske ist weich (ca. 1,5 m, master.py SAND_WEICH), Rauschen in zwei Größen macht Zungen, Inseln und gestreute Körner daraus
-		float rauh = (fleck * 3.5 + (s.b - 0.5) * 1.5) * 4.0 * m * (1.0 - m);
-		sand = mix(smoothstep(0.2, 0.8, m + rauh), smoothstep(0.0, 1.0, m), 0.3);   // dazu ein feiner Sandschleier
 		// Spuren: d = Neigung (xy) und Helligkeit (z)
 		vec2 ks = (uc - spur_rect.xy) / (spur_rect.zw - spur_rect.xy);
 		vec3 sp = all(greaterThan(ks, vec2(0.0))) && all(lessThan(ks, vec2(1.0))) ? textureLod(spur_karte, ks, 0.0).rgb : vec3(0.0);
 		float platt = smoothstep(0.0, 1.0, sp.g * (1.0 + fleck * 2.0));
-		vec3 d = vec3(s.rg - 0.5, s.b);
 		float tritt = clamp(sp.r * (1.0 + fleck * 2.0) + smoothstep(0.03, 0.16, gross + fleck * 0.3) * 0.5, 0.0, 1.0) * (1.0 - platt);
 #ifdef KRATER
 		tritt = max(tritt, rest * (1.0 - smoothstep(1.0, 2.2, v_krater.x + fleck)));       // aufgewühlt
 #endif
+		// Nähe: der Blickstrahl läuft durchs Relief, bis er den Sand trifft; von dort ein zweiter zur Sonne
+		vec2 ort = v_xz;
+		float abstand = tiefe > 0.0 ? length(VERTEX) : 99.0;
+		float schatten = 0.0;
+		float kraft = tiefe * (1.0 - smoothstep(9.0, 15.0, abstand)) * (1.0 - platt * 0.8) * smoothstep(0.3, 0.8, m);
+		if (kraft > 0.01) {
+			vec3 blick = (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz;
+			vec2 schritt = blick.xz / max(blick.y, 0.22);
+			float lod = clamp(log2(abstand * 0.45), 0.0, 4.0);
+			float oben = 0.055;
+			float vorher = 0.0;
+			float y = oben;
+			for (int i = 0; i < 14; i++) {
+				float u = y - relief(v_xz + schritt * y * kraft, tritt, lod);
+				if (u <= 0.0) {
+					y += 0.01 * (-u) / max(vorher - u, 1e-5);
+					break;
+				}
+				vorher = u;
+				y -= 0.01;
+			}
+			ort += schritt * y * kraft;
+			suv = ort / SAND_TILE;
+			if (sonne.w > 0.01) {
+				float h0 = relief(ort, tritt, lod);
+				vec2 hin = sonne.xz / max(sonne.y, 0.12);
+				for (int i = 1; i <= 7; i++) {
+					float hoch = 0.0018 * float(i * i);
+					schatten = max(schatten, (relief(ort + hin * hoch, tritt, lod) - h0 - hoch) / (0.003 + hoch * 0.25));
+				}
+				schatten = clamp(schatten, 0.0, 1.0) * kraft * sonne.w;
+			}
+		}
+		vec3 s = textureGrad(sand_tex, suv, sdx, sdy).rgb;
+		// Rand zum Grün: die Maske ist weich (ca. 1,5 m, master.py SAND_WEICH), Rauschen in zwei Größen macht Zungen, Inseln und gestreute Körner daraus
+		float rauh = (fleck * 3.5 + (s.b - 0.5) * 1.5) * 4.0 * m * (1.0 - m);
+		sand = mix(smoothstep(0.2, 0.8, m + rauh), smoothstep(0.0, 1.0, m), 0.3);   // dazu ein feiner Sandschleier
+		vec3 d = vec3((s.rg - 0.5) * 1.5, s.b);
 		if (tritt > 0.02) {
 			vec3 tt = textureGrad(tritt_tex, suv * (SAND_TILE / TRITT_TILE), sdx * (SAND_TILE / TRITT_TILE), sdy * (SAND_TILE / TRITT_TILE)).rgb;
-			d = mix(d, vec3((tt.rg - 0.5) * (1.7 + 0.7 * sp.r), tt.b), tritt);
+			d = mix(d, vec3((tt.rg - 0.5) * (2.2 + 0.6 * sp.r), tt.b), tritt);
 		}
 		d = mix(d, vec3(d.xy * 0.18, 0.53 + (d.z - 0.5) * 0.3 - 0.09 * smoothstep(0.62, 0.85, sp.g)), platt);   // Radspuren etwas dunkler
 #ifdef SPUR
@@ -140,8 +188,14 @@ void fragment() {
 		d.xy += vec2(quer.x, -quer.z) * kn.x + vec2(-quer.z, -quer.x) * kn.y * v_seite;
 		d.z += (k.b - 0.5) * v_kraft;
 #endif
+		if (tiefe > 0.0 && abstand < 9.0) {                    // einzelne Körner
+			vec3 korn = texture(korn_tex, ort / KORN_TILE).rgb - 0.5;
+			korn *= tiefe * (1.0 - smoothstep(4.0, 9.0, abstand));
+			d += vec3(korn.xy * 0.8, korn.z * 0.9);
+		}
 		vec3 sc = sand_color * (0.6 + 0.8 * d.z) * (1.0 + fleck * 0.25 + gross * 0.4);
 		sc *= mix(hollow_color, vec3(1.0), smoothstep(0.25, 0.55, d.z));
+		sc *= 1.0 - 0.45 * schatten;
 		// Verfärbungen: gemalt, dazu ganz schwach von selbst
 		sc *= mix(vec3(1.0), stain_color, clamp(sp.b * (0.75 + (fleck + gross) * 2.5) + clamp(-gross * 1.5 - 0.06, 0.0, 0.2), 0.0, 1.0));
 #ifdef SPUR

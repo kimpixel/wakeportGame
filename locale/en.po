@@ -66,7 +66,7 @@ msgid "Ein Haubentaucher ist direkt unter dir durchgetaucht."
 msgstr "A great crested grebe dived right under you."
 
 #: scripts/achievements.gd:19
-#: scripts/main.gd:431
+#: scripts/main.gd:433
 msgid "Schwanenliebe"
 msgstr "Swan Love"
 
@@ -485,9 +485,9 @@ msgid "als %s"
 msgstr "as %s"
 
 #: scripts/challenge.gd:919
-#: scripts/main.gd:1608
-#: scripts/main.gd:1613
-#: scripts/main.gd:1614
+#: scripts/main.gd:1604
+#: scripts/main.gd:1609
+#: scripts/main.gd:1610
 msgid "Rangliste: %s"
 msgstr "Leaderboard: %s"
 
@@ -543,13 +543,13 @@ msgid "Bestwert %s"
 msgstr "Best %s"
 
 #: scripts/challenge.gd:111
-#: scripts/main.gd:1766
+#: scripts/main.gd:1762
 msgid "VERSUCH"
 msgstr "ATTEMPT"
 
 #: scripts/challenge.gd:129
 #: scripts/hud.gd:263
-#: scripts/main.gd:1766
+#: scripts/main.gd:1762
 msgid "ZEIT"
 msgstr "TIME"
 
@@ -787,89 +787,89 @@ msgstr "Name: only letters, digits, spaces, . _ -"
 msgid "Diesen Namen bitte nicht"
 msgstr "Please choose another name"
 
-#: scripts/main.gd:339
+#: scripts/main.gd:341
 msgid "Abgesoffen!"
 msgstr "Sunk!"
 
-#: scripts/main.gd:428
+#: scripts/main.gd:430
 msgid "Was ein Frechdachs!"
 msgstr "Cheeky little thing!"
 
-#: scripts/main.gd:436
+#: scripts/main.gd:438
 msgid "Badegast nass gespritzt!"
 msgstr "Soaked a bather!"
 
-#: scripts/main.gd:440
+#: scripts/main.gd:442
 msgid "Zugvogel!"
 msgstr "Migratory bird!"
 
-#: scripts/main.gd:455
+#: scripts/main.gd:457
 msgid "Hecht erwischt!"
 msgstr "Hit a pike!"
 
-#: scripts/main.gd:461
+#: scripts/main.gd:463
 msgid "SUP nass gespritzt!"
 msgstr "Soaked an SUP!"
 
-#: scripts/main.gd:464
+#: scripts/main.gd:466
 msgid "Igitt – Insekt verschluckt!"
 msgstr "Yuck – swallowed a bug!"
 
-#: scripts/main.gd:470
+#: scripts/main.gd:472
 msgid "Arschbombe!"
 msgstr "Cannonball!"
 
-#: scripts/main.gd:473
+#: scripts/main.gd:475
 msgid "Steg-Landung!"
 msgstr "Dock landing!"
 
-#: scripts/main.gd:1198
+#: scripts/main.gd:1194
 msgid "Seil reißt ab: an"
 msgstr "Rope rip: on"
 
-#: scripts/main.gd:1198
+#: scripts/main.gd:1194
 msgid "Seil reißt ab: aus – keine Rangliste"
 msgstr "Rope rip: off – no leaderboard"
 
-#: scripts/main.gd:1315
+#: scripts/main.gd:1311
 msgid "Setup: %s"
 msgstr "Setup: %s"
 
-#: scripts/main.gd:1547
+#: scripts/main.gd:1543
 msgid "Strafzeit −%d:%02d"
 msgstr "Penalty −%d:%02d"
 
-#: scripts/main.gd:1561
+#: scripts/main.gd:1557
 msgid "Zeit um!  %d Punkte"
 msgstr "Time up!  %d points"
 
-#: scripts/main.gd:1570
-#: scripts/main.gd:1607
+#: scripts/main.gd:1566
+#: scripts/main.gd:1603
 msgid "Letzte Runde: %d Punkte"
 msgstr "Last round: %d points"
 
-#: scripts/main.gd:1600
+#: scripts/main.gd:1596
 msgid "Rangliste …"
 msgstr "Leaderboard …"
 
-#: scripts/main.gd:1606
+#: scripts/main.gd:1602
 msgid "Platz %d von %d"
 msgstr "Rank %d of %d"
 
-#: scripts/main.gd:1608
-#: scripts/main.gd:1611
+#: scripts/main.gd:1604
+#: scripts/main.gd:1607
 msgid "Dein Bestwert: %s"
 msgstr "Your best: %s"
 
-#: scripts/main.gd:1609
+#: scripts/main.gd:1605
 msgid "PLATZ %d von %d"
 msgstr "RANK %d of %d"
 
-#: scripts/main.gd:1764
+#: scripts/main.gd:1760
 msgid "FREI"
 msgstr "FREE"
 
-#: scripts/main.gd:1770
+#: scripts/main.gd:1766
 msgid ""
 "Fahrer %d km/h   ·   Anlage %s: %s (Tempo %d km/h)\n"
 "Wenden %d   ·   Kamera: %s%s"
@@ -877,58 +877,58 @@ msgstr ""
 "Rider %d km/h   ·   Cable %s: %s (speed %d km/h)\n"
 "Turns %d   ·   Camera: %s%s"
 
-#: scripts/main.gd:1800
+#: scripts/main.gd:1796
 msgid "STURZ  –  der Operator bringt dir die Handle"
 msgstr "CRASH  –  the operator is bringing you the handle"
 
-#: scripts/main.gd:1801
+#: scripts/main.gd:1797
 msgid "STURZ  –  die Handle liegt bereit"
 msgstr "CRASH  –  the handle is ready"
 
-#: scripts/main.gd:1803
+#: scripts/main.gd:1799
 msgid "ca. %d s"
 msgstr "approx. %d s"
 
-#: scripts/main.gd:1805
+#: scripts/main.gd:1801
 msgid "SCHWIMMEN halten"
 msgstr "Hold SWIM"
 
+#: scripts/main.gd:1801
 #: scripts/main.gd:1805
-#: scripts/main.gd:1809
 msgid "Zur Handle schwimmen"
 msgstr "Swim to the handle"
 
-#: scripts/main.gd:1806
+#: scripts/main.gd:1802
 #: scripts/ui/touch_pad.gd:252
 msgid "SKIP"
 msgstr "SKIP"
 
+#: scripts/main.gd:1802
 #: scripts/main.gd:1806
-#: scripts/main.gd:1810
 msgid "Sofort weiterfahren"
 msgstr "Continue right away"
 
+#: scripts/main.gd:1802
+#: scripts/main.gd:1803
 #: scripts/main.gd:1806
 #: scripts/main.gd:1807
-#: scripts/main.gd:1810
-#: scripts/main.gd:1811
 msgid "keine Strafzeit"
 msgstr "no penalty"
 
+#: scripts/main.gd:1803
 #: scripts/main.gd:1807
-#: scripts/main.gd:1811
 msgid "Zurück zum Steg"
 msgstr "Back to the dock"
 
-#: scripts/main.gd:1809
+#: scripts/main.gd:1805
 msgid "LEERTASTE halten"
 msgstr "Hold SPACE"
 
-#: scripts/main.gd:1810
+#: scripts/main.gd:1806
 msgid "STRG"
 msgstr "CTRL"
 
-#: scripts/main.gd:1822
+#: scripts/main.gd:1818
 msgid ""
 "Neigungssensor nicht verfügbar –\n"
 "Bewegungssensoren im Browser erlauben"
@@ -936,31 +936,31 @@ msgstr ""
 "Tilt sensor not available –\n"
 "allow motion sensors in the browser"
 
-#: scripts/main.gd:1827
+#: scripts/main.gd:1823
 msgid "SPRUNG-START  %d %%"
 msgstr "DOCK START  %d %%"
 
-#: scripts/main.gd:1907
+#: scripts/main.gd:1906
 msgid "Hitboxen an"
 msgstr "Hitboxes on"
 
-#: scripts/main.gd:1907
+#: scripts/main.gd:1906
 msgid "Hitboxen aus"
 msgstr "Hitboxes off"
 
-#: scripts/main.gd:1950
+#: scripts/main.gd:1949
 msgid "Wende um die Boje"
 msgstr "Turn around the buoy"
 
-#: scripts/main.gd:1950
+#: scripts/main.gd:1949
 msgid "Saubere Wende"
 msgstr "Clean turn"
 
-#: scripts/main.gd:2113
+#: scripts/main.gd:2112
 msgid "Ins Boot gefahren!"
 msgstr "Rode into the boat!"
 
-#: scripts/main.gd:2114
+#: scripts/main.gd:2113
 msgid "Boot crash!"
 msgstr "Boat crash!"
 
@@ -972,7 +972,7 @@ msgstr "Terminal 1"
 msgid "Terminal 2"
 msgstr "Terminal 2"
 
-#: scripts/main.gd:1766
+#: scripts/main.gd:1762
 msgid "MODUS"
 msgstr "MODE"
 
@@ -3358,12 +3358,16 @@ msgid "WASSERFARBE"
 msgstr "WATER COLOUR"
 
 #: scripts/ui/start_screen.gd:923
-msgid "Türkis  (bisher)"
-msgstr "Turquoise  (previous)"
+msgid "Je nach Szenario"
+msgstr "By scenario"
 
 #: scripts/ui/start_screen.gd:923
 msgid "Seeblau"
 msgstr "Lake blue"
+
+#: scripts/ui/start_screen.gd:923
+msgid "Türkis  (bisher)"
+msgstr "Turquoise  (previous)"
 
 #: scripts/ui/start_screen.gd:924
 msgid "OBERFLÄCHENSTRUKTUR   (gleitende Kräuselung statt Sinus)"
@@ -3398,8 +3402,8 @@ msgid "DURCHSICHT IM FLACHEN"
 msgstr "SEE-THROUGH IN THE SHALLOWS"
 
 #: scripts/ui/start_screen.gd:933
-msgid "ECHTE SPIEGELBILDER   (nur Desktop, teuer; nur wenn die Durchsicht aus ist)"
-msgstr "REAL REFLECTIONS   (desktop only, expensive; only when see-through is off)"
+msgid "SPIEGELBILDER   (Wald, Himmel und Features im See; nur Desktop)"
+msgstr "REFLECTIONS   (forest, sky and features in the lake; desktop only)"
 
 #: scripts/ui/start_screen.gd:939
 msgid "Spiel-Musik: lizenzfreie Titel von Pixabay. Dazu kannst du eigene Titel wählen (MP3, OGG, WAV) – sie bleiben auf diesem Gerät bzw. in diesem Browser gespeichert. Alles läuft gemischt im Hintergrund."
@@ -3815,55 +3819,55 @@ msgstr "Snow"
 msgid "Gewitter"
 msgstr "Thunderstorm"
 
-#: scripts/weather.gd:33
-msgid "After Hour Raley Session"
-msgstr "After Hour Raley Session"
-
-#: scripts/weather.gd:34
+#: scripts/weather.gd:35
 msgid "Early Bird Session"
 msgstr "Early Bird Session"
 
-#: scripts/weather.gd:36
+#: scripts/weather.gd:37
 msgid "Hochsommer. Was für eine Hitze"
 msgstr "Midsummer. What a heat"
 
-#: scripts/weather.gd:38
-msgid "Schöne Regen-Session"
-msgstr "Lovely Rain Session"
-
 #: scripts/weather.gd:39
-msgid "Night Session"
-msgstr "Night Session"
-
-#: scripts/weather.gd:40
-msgid "Sonne hinter den Bäumen"
-msgstr "Sun behind the trees"
-
-#: scripts/weather.gd:41
-msgid "Nach dem Schauer"
-msgstr "After the shower"
-
-#: scripts/weather.gd:43
-msgid "Blaue Stunde"
-msgstr "Blue Hour"
-
-#: scripts/weather.gd:44
-msgid "Goldener Oktober"
-msgstr "Golden October"
-
-#: scripts/weather.gd:45
 msgid "Chemtrails, oder Kondensstreifen? ;-)"
 msgstr "Chemtrails, or contrails? ;-)"
 
-#: scripts/weather.gd:47
+#: scripts/weather.gd:42
 msgid "Gewitter – YOLO"
 msgstr "Thunderstorm – YOLO"
 
-#: scripts/weather.gd:48
+#: scripts/weather.gd:43
+msgid "Schöne Regen-Session"
+msgstr "Lovely Rain Session"
+
+#: scripts/weather.gd:44
 msgid "Wenn der Himmel aufreißt"
 msgstr "When the sky breaks open"
 
+#: scripts/weather.gd:46
+msgid "Nach dem Schauer"
+msgstr "After the shower"
+
+#: scripts/weather.gd:49
+msgid "After Hour Raley Session"
+msgstr "After Hour Raley Session"
+
 #: scripts/weather.gd:50
+msgid "Sonne hinter den Bäumen"
+msgstr "Sun behind the trees"
+
+#: scripts/weather.gd:51
+msgid "Blaue Stunde"
+msgstr "Blue Hour"
+
+#: scripts/weather.gd:52
+msgid "Night Session"
+msgstr "Night Session"
+
+#: scripts/weather.gd:54
+msgid "Goldener Oktober"
+msgstr "Golden October"
+
+#: scripts/weather.gd:55
 msgid "Nikolaus-Session"
 msgstr "St. Nicholas Session"
 
