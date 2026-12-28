@@ -193,6 +193,7 @@ var _from := {}                   # Übergang: Zustand beim Wechsel
 var _blend := 1.0                 # 0 … 1, 1 = fertig
 var _game_old := false            # erste Hälfte des Übergangs: Leute, Tiere und Blitze sind noch beim alten Wetter
 var _leben := 0.0
+var _soft_shadows := -1           # zuletzt gesetzte Weichheit der Sonnenschatten
 var _look_storm := 0.0            # Gewitter-Optik (storm = gilt fürs Spiel: ganz oder gar nicht)
 var _zug := Vector2.ZERO
 var _ort := Vector2.ZERO          # derselbe Zug in Kacheln der Wolkenkarte (Größe je Szenario verschieden)
@@ -236,8 +237,12 @@ func _apply_near_light() -> void:
 	sun.shadow_bias = 0.03 if on else 0.1
 	sun.shadow_blur = NEAR_SHADOW_BLUR if on and not _compat else 1.0
 	# weicher Schattenrand mit wenigen Proben = Punktmuster (Fliegengitter) auf Gesichtern und Hälsen; beim Fahren wie im Projekt
-	RenderingServer.directional_soft_shadow_filter_set_quality(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality")
-		if not on or _compat else (RenderingServer.SHADOW_QUALITY_SOFT_HIGH if shadow_splits == 4 else RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM))
+	var weich: int = ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality")
+	if on and not _compat:
+		weich = RenderingServer.SHADOW_QUALITY_SOFT_HIGH if shadow_splits == 4 else RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM
+	if weich != _soft_shadows:            # nur bei Änderung: Godot baut dabei Shader neu (40 ms), im Übergang wäre das jedes Bild
+		_soft_shadows = weich
+		RenderingServer.directional_soft_shadow_filter_set_quality(weich)
 	if on and sun.shadow_enabled:         # nicht nachts und bei dichten Wolken; der Web-Renderer ist schon kontrastreich
 		sun.light_energy *= 1.0 if _compat else NEAR_SUN
 		_sun_energy = sun.light_energy
@@ -558,7 +563,7 @@ func scenario_name() -> String:
 
 func set_scenario(id: String) -> void:
 	var s := find_scenario(id)
-	if s.is_empty():
+	if s.is_empty() or (id == scenario and _blend < 1.0):    # läuft schon: nicht abbrechen
 		return
 	if _can_blend() and id != scenario:
 		_from = _now.duplicate()
@@ -914,6 +919,9 @@ func roof_params(m: ShaderMaterial) -> void:
 	m.set_shader_parameter("dach_an", roof_tex != null)
 
 
+const SHEET_ALPHA := [0.13, 0.26]     # nah, fern
+
+
 ## Zwei Regenvorhänge um die Kamera (Zylinder, rain_sheet.gdshader), nur im Gewitter sichtbar.
 func _build_rain_sheets() -> void:
 	var nz := FastNoiseLite.new()
@@ -939,7 +947,6 @@ func _build_rain_sheets() -> void:
 		m.set_shader_parameter("streak", [1.5, 3.2][k])
 		m.set_shader_parameter("radius", cyl.top_radius)
 		m.set_shader_parameter("wind", Vector2(STORM_WIND.x, STORM_WIND.z))
-		m.set_shader_parameter("alpha", [0.13, 0.26][k] * (1.0 if _compat else 0.5))
 		m.render_priority = [16, 11][k]                   # über dem (durchsichtigen) Wasser, der nahe zuletzt
 		var mi := MeshInstance3D.new()
 		mi.mesh = cyl
@@ -953,10 +960,12 @@ func _build_rain_sheets() -> void:
 ## Gewitter: Tropfen fallen schräg im Wind und schneller, dazu die Vorhänge; sonst Regen wie immer.
 func _storm_rain() -> void:
 	var on := _look_storm > (0.4 if _blend < 1.0 else 0.0)
-	for s in _sheets:
-		s.visible = on
+	# Vorhänge und Fahnen blenden mit dem Gewitter ein und aus: auf einen Schlag weg, sprang der Himmel mitten im Übergang hell auf
+	for k in _sheets.size():
+		_sheets[k].visible = _look_storm > 0.01
+		(_sheets[k].material_override as ShaderMaterial).set_shader_parameter("alpha", float(SHEET_ALPHA[k]) * (1.0 if _compat else 0.5) * _look_storm)
 	_spindrift.emitting = on
-	_spindrift.visible = on
+	_spindrift.visible = _look_storm > 0.01
 	_rain.direction = Vector3(STORM_WIND.x, -1.0, STORM_WIND.z) if on else Vector3(0.08, -1.0, 0.0)
 	_rain.initial_velocity_min = 17.0 if on else 11.0
 	_rain.initial_velocity_max = 21.0 if on else 13.0
@@ -1043,7 +1052,7 @@ func _light_sheets(f: float) -> void:
 	if _look_storm <= 0.0:
 		return
 	var l := 0.62 * lum + 0.5 * f
-	_spindrift_mat.set_shader_parameter("albedo", Color(l * 0.86, l * 0.95, l, 0.42))
+	_spindrift_mat.set_shader_parameter("albedo", Color(l * 0.86, l * 0.95, l, 0.42 * _look_storm))
 	var c := Vector3(0.52, 0.58, 0.63) * lum + Vector3(0.4, 0.45, 0.55) * f
 	for s in _sheets:
 		(s.material_override as ShaderMaterial).set_shader_parameter("tint", c)
