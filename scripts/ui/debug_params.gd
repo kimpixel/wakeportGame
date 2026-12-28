@@ -45,7 +45,7 @@ const GROUPS := [
 		["rider", "SWITCH_BONUS"], ["rider", "AIR_PER_S"], ["rider", "RALEY_POINTS"], ["rider", "INVERT_POINTS"], ["rider", "FLIP_POINTS"]]],
 	["Strand-Licht", [["wetter", "BEAMS_ON", "Lichtstrahlen (volumetrisch)"], ["wetter", "GLOW_ON", "Glow"], ["wetter", "AO_ON", "Kontaktschatten (SSAO)"],
 		["lampen", "LAMPS_ON", "Lampen und Scheinwerfer"], ["props", "RELIEF_ON", "Relief auf Holz und Beton"], ["shop", "BAKED_ON", "Shop: gebackenes Licht"],
-		["lampen", "LAMP_POWER", 0.0, 4.0], ["wetter", "SHAFTS", 0.0, 4.0], ["wetter", "SHAFT_HAZE", 0.2, 4.0], ["wetter", "SHAFT_COVER", 0.3, 0.7], ["wetter", "NEAR_BEAMS", 0.0, 4.0], ["wetter", "NEAR_BEAM_FOG", 0.0, 4.0], ["wetter", "NEAR_GLOW", 0.0, 3.0],
+		["boden", "SAND_DEPTH", 0.0, 2.0], ["lampen", "LAMP_POWER", 0.0, 4.0], ["wetter", "SHAFTS", 0.0, 4.0], ["wetter", "SHAFT_HAZE", 0.2, 4.0], ["wetter", "SHAFT_COVER", 0.3, 0.7], ["wetter", "NEAR_BEAMS", 0.0, 4.0], ["wetter", "NEAR_BEAM_FOG", 0.0, 4.0], ["wetter", "NEAR_GLOW", 0.0, 3.0],
 		["wetter", "NEAR_SUN", 0.5, 2.0], ["wetter", "NEAR_AMBIENT", 0.2, 1.5], ["wetter", "NEAR_AO", 0.0, 4.0]]],
 	["Wolken 3D", [["wetter", "VOL_ON", "Plastische Wolken"], ["wetter", "VOL_HALF", "Schnell (aus = volle Qualität für Demos)"], ["wetter", "VOL_LIFE", 0.0, 20.0], ["wetter", "BLEND_TIME", 0.0, 40.0], ["wetter", "SHAFT_COVER", 0.3, 0.7], ["wetter", "VOL_THICK", 100.0, 2000.0], ["wetter", "VOL_DENSITY", 0.002, 0.12],
 		["wetter", "VOL_PUFF", 0.0, 1.5], ["wetter", "VOL_PUFF_SIZE", 300.0, 5000.0], ["wetter", "VOL_WISP", 0.0, 1.0], ["wetter", "VOL_WISP_SIZE", 60.0, 1200.0],
@@ -55,7 +55,7 @@ const GROUPS := [
 	["Features", [["feature", "WET_DARK", 0.0, 1.0], ["feature", "WET_FRESNEL", 0.0, 1.0], ["feature", "WET_ROUGH", 0.0, 0.5],
 		["feature", "WET_COAT", 0.0, 1.0], ["feature", "REFLECT", 0.0, 2.0]]],
 ]
-const SCRIPTS := {"lampen": "res://scripts/beach_lamps.gd", "props": "res://scripts/beach_props.gd", "shop": "res://scripts/shop_inside.gd", "wetter": "res://scripts/weather.gd", "wasser": "res://scripts/water.gd", "rig": "res://scripts/human_rig.gd", "walk": "res://scripts/beach_walk.gd", "strandwetter": "res://scripts/beach_weather.gd", "stoff": "res://scripts/npcs/cloth_sim.gd", "look": "res://scripts/rider_look.gd", "rider": "res://scripts/rider.gd", "challenge": "res://scripts/challenge.gd", "sheet": "res://scripts/spray_sheet.gd",
+const SCRIPTS := {"boden": "res://scripts/terrain.gd", "lampen": "res://scripts/beach_lamps.gd", "props": "res://scripts/beach_props.gd", "shop": "res://scripts/shop_inside.gd", "wetter": "res://scripts/weather.gd", "wasser": "res://scripts/water.gd", "rig": "res://scripts/human_rig.gd", "walk": "res://scripts/beach_walk.gd", "strandwetter": "res://scripts/beach_weather.gd", "stoff": "res://scripts/npcs/cloth_sim.gd", "look": "res://scripts/rider_look.gd", "rider": "res://scripts/rider.gd", "challenge": "res://scripts/challenge.gd", "sheet": "res://scripts/spray_sheet.gd",
 	"feature": "res://scripts/features/feature_part.gd"}
 
 var rider: Rider                 # Live-Werte oben im Fenster
