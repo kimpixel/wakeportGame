@@ -66,7 +66,7 @@ msgid "Ein Haubentaucher ist direkt unter dir durchgetaucht."
 msgstr "Um mergulhão-de-crista mergulhou bem debaixo de você."
 
 #: scripts/achievements.gd:19
-#: scripts/main.gd:423
+#: scripts/main.gd:430
 msgid "Schwanenliebe"
 msgstr "Amor de cisnes"
 
@@ -132,15 +132,15 @@ msgstr "Praia não carregada"
 msgid "Bitte prüfe deine Internetverbindung."
 msgstr "Verifique sua conexão com a internet."
 
-#: scripts/beach_walk.gd:578
+#: scripts/beach_walk.gd:584
 msgid "Pfeile: laufen     Finger ziehen: umsehen     Menü oben links: zurück zur Startseite"
 msgstr "Setas: andar     Arrastar o dedo: olhar em volta     Menu no canto superior esquerdo: voltar à tela inicial"
 
-#: scripts/beach_walk.gd:580
+#: scripts/beach_walk.gd:586
 msgid "Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite     K: Outfit würfeln     Z / 1 – 9: Szenario"
 msgstr "Setas / WASD: andar     Shift: correr     Espaço: pular     Mouse (clique): olhar em volta     R: voltar ao começo     Tab: tela inicial     K: sortear roupa     Z / 1 – 9: cenário"
 
-#: scripts/beach_walk.gd:739
+#: scripts/beach_walk.gd:745
 msgid "Weiter geht es hier noch nicht."
 msgstr "Ainda não dá para ir mais longe por aqui."
 
@@ -365,9 +365,9 @@ msgid "als %s"
 msgstr "como %s"
 
 #: scripts/challenge.gd:919
-#: scripts/main.gd:1567
-#: scripts/main.gd:1572
-#: scripts/main.gd:1573
+#: scripts/main.gd:1577
+#: scripts/main.gd:1582
+#: scripts/main.gd:1583
 msgid "Rangliste: %s"
 msgstr "Ranking: %s"
 
@@ -423,13 +423,13 @@ msgid "Bestwert %s"
 msgstr "Recorde %s"
 
 #: scripts/challenge.gd:111
-#: scripts/main.gd:1725
+#: scripts/main.gd:1735
 msgid "VERSUCH"
 msgstr "TENTATIVA"
 
 #: scripts/challenge.gd:129
 #: scripts/hud.gd:263
-#: scripts/main.gd:1725
+#: scripts/main.gd:1735
 msgid "ZEIT"
 msgstr "TEMPO"
 
@@ -522,7 +522,7 @@ msgid ""
 "Start mit Countdown 3 – 2 – 1 – GO (Runde 7:30)     R  zurück zum Steg (−2:00, dann Countdown), in den Spielmodi: neuer Versuch     + / -  Anlagentempo\n"
 "Nach Sturz:  Leertaste halten = zur Handle schwimmen     Strg = sofort weiter (−1:00)     R = Steg (−2:00)\n"
 "C  Kamera     Maus: umsehen (Klick fängt Maus), Rad: Zoom     Esc  Pause     P  Pause ohne Menü     O  Einstellungen\n"
-"Z  Nächstes Szenario     1 – 9, 0 und die Taste links neben der 1  Szenario direkt (Reihenfolge wie auf der Startseite)     K  Outfit würfeln     I  Autopilot     M  Ton aus/an     G  Seil-Abreißen an/aus (aus: keine Rangliste)     H  Hilfe ein/aus     F11  Vollbild     F3  Hitboxen + Drift-Winkel (Debug)     F4  Parameter (Debug, nur lokal)\n"
+"Z  Nächstes Szenario     1 – 9, 0, die Taste links neben der 1 und ß  Szenario direkt (Reihenfolge wie auf der Startseite)     K  Outfit würfeln     I  Autopilot     M  Ton aus/an     G  Seil-Abreißen an/aus (aus: keine Rangliste)     H  Hilfe ein/aus     F11  Vollbild     F3  Hitboxen + Drift-Winkel (Debug)     F4  Parameter (Debug, nur lokal)\n"
 "Tab  Startseite (Terminal, Feature-Setup, Einstellungen)     Menüs: Tab / Pfeile wählen, Leertaste drücken, Enter Start, Esc zurück\n"
 "Gamepad: Stick/Steuerkreuz lenken, Kreuz oder R2 (analog) Sprung, Kreis Drift, L1/R1 in der Luft: schnelle 180, rechter Stick umsehen (R3 halten + ↕: Zoom = Kamera-Abstand, R3 tippen: Zoom zurück), Touchpad Steg, Share Nächstes Szenario, PS Pause, Options Einstellungen"
 msgstr ""
@@ -533,7 +533,7 @@ msgstr ""
 "Largada com contagem 3 – 2 – 1 – GO (rodada 7:30)     R  voltar ao deck (−2:00, depois contagem), nos modos de jogo: nova tentativa     + / -  velocidade do cabo\n"
 "Depois de uma queda:  segurar Espaço = nadar até o manete     Ctrl = seguir na hora (−1:00)     R = deck (−2:00)\n"
 "C  Câmera     Mouse: olhar em volta (clique captura o mouse), roda: zoom     Esc  Pausa     P  Pausa sem menu     O  Configurações\n"
-"Z  Próximo cenário     1 – 9, 0 e a tecla à esquerda do 1  Cenário direto (ordem como na tela inicial)     K  Sortear roupa     I  Piloto automático     M  Som liga/desliga     G  Arrancar o cabo liga/desliga (desligado: sem ranking)     H  Ajuda liga/desliga     F11  Tela cheia     F3  Hitboxes + ângulo de drift (debug)     F4  Parâmetros (debug, só local)\n"
+"Z  Próximo cenário     1 – 9, 0, a tecla à esquerda do 1 e a tecla à direita do 0 (exceto se for −)  Cenário direto (ordem como na tela inicial)     K  Sortear roupa     I  Piloto automático     M  Som liga/desliga     G  Arrancar o cabo liga/desliga (desligado: sem ranking)     H  Ajuda liga/desliga     F11  Tela cheia     F3  Hitboxes + ângulo de drift (debug)     F4  Parâmetros (debug, só local)\n"
 "Tab  Tela inicial (terminal, setup, configurações)     Menus: Tab / setas escolher, Espaço apertar, Enter iniciar, Esc voltar\n"
 "Controle: analógico/direcional direção, X ou R2 (analógico) pulo, Bola drift, L1/R1 no ar: 180 rápido, analógico direito olhar (segurar R3 + ↕: zoom = distância da câmera, tocar R3: zoom padrão), touchpad deck, Share próximo cenário, PS pausa, Options configurações"
 
@@ -667,89 +667,89 @@ msgstr "Nome: só letras, números, espaços, . _ -"
 msgid "Diesen Namen bitte nicht"
 msgstr "Esse nome não, por favor"
 
-#: scripts/main.gd:334
+#: scripts/main.gd:338
 msgid "Abgesoffen!"
 msgstr "Afundou!"
 
-#: scripts/main.gd:420
+#: scripts/main.gd:427
 msgid "Was ein Frechdachs!"
 msgstr "Que danadinho!"
 
-#: scripts/main.gd:428
+#: scripts/main.gd:435
 msgid "Badegast nass gespritzt!"
 msgstr "Banhista molhado!"
 
-#: scripts/main.gd:432
+#: scripts/main.gd:439
 msgid "Zugvogel!"
 msgstr "Ave migratória!"
 
-#: scripts/main.gd:447
+#: scripts/main.gd:454
 msgid "Hecht erwischt!"
 msgstr "Acertou um lúcio!"
 
-#: scripts/main.gd:453
+#: scripts/main.gd:460
 msgid "SUP nass gespritzt!"
 msgstr "SUP molhado!"
 
-#: scripts/main.gd:456
+#: scripts/main.gd:463
 msgid "Igitt – Insekt verschluckt!"
 msgstr "Eca – engoliu um inseto!"
 
-#: scripts/main.gd:462
+#: scripts/main.gd:469
 msgid "Arschbombe!"
 msgstr "Bomba!"
 
-#: scripts/main.gd:465
+#: scripts/main.gd:472
 msgid "Steg-Landung!"
 msgstr "Pouso no deck!"
 
-#: scripts/main.gd:1157
+#: scripts/main.gd:1167
 msgid "Seil reißt ab: an"
 msgstr "Arrancar o cabo: on"
 
-#: scripts/main.gd:1157
+#: scripts/main.gd:1167
 msgid "Seil reißt ab: aus – keine Rangliste"
 msgstr "Arrancar o cabo: off – sem ranking"
 
-#: scripts/main.gd:1274
+#: scripts/main.gd:1284
 msgid "Setup: %s"
 msgstr "Setup: %s"
 
-#: scripts/main.gd:1506
+#: scripts/main.gd:1516
 msgid "Strafzeit −%d:%02d"
 msgstr "Penalidade −%d:%02d"
 
-#: scripts/main.gd:1520
+#: scripts/main.gd:1530
 msgid "Zeit um!  %d Punkte"
 msgstr "Acabou o tempo!  %d pontos"
 
-#: scripts/main.gd:1529
-#: scripts/main.gd:1566
+#: scripts/main.gd:1539
+#: scripts/main.gd:1576
 msgid "Letzte Runde: %d Punkte"
 msgstr "Última rodada: %d pontos"
 
-#: scripts/main.gd:1559
+#: scripts/main.gd:1569
 msgid "Rangliste …"
 msgstr "Ranking …"
 
-#: scripts/main.gd:1565
+#: scripts/main.gd:1575
 msgid "Platz %d von %d"
 msgstr "Posição %d de %d"
 
-#: scripts/main.gd:1567
-#: scripts/main.gd:1570
+#: scripts/main.gd:1577
+#: scripts/main.gd:1580
 msgid "Dein Bestwert: %s"
 msgstr "Seu recorde: %s"
 
-#: scripts/main.gd:1568
+#: scripts/main.gd:1578
 msgid "PLATZ %d von %d"
 msgstr "POSIÇÃO %d DE %d"
 
-#: scripts/main.gd:1723
+#: scripts/main.gd:1733
 msgid "FREI"
 msgstr "LIVRE"
 
-#: scripts/main.gd:1729
+#: scripts/main.gd:1739
 msgid ""
 "Fahrer %d km/h   ·   Anlage %s: %s (Tempo %d km/h)\n"
 "Wenden %d   ·   Kamera: %s%s"
@@ -757,58 +757,58 @@ msgstr ""
 "Rider %d km/h   ·   Cabo %s: %s (velocidade %d km/h)\n"
 "Viradas %d   ·   Câmera: %s%s"
 
-#: scripts/main.gd:1759
+#: scripts/main.gd:1769
 msgid "STURZ  –  der Operator bringt dir die Handle"
 msgstr "QUEDA  –  o operador está trazendo o manete"
 
-#: scripts/main.gd:1760
+#: scripts/main.gd:1770
 msgid "STURZ  –  die Handle liegt bereit"
 msgstr "QUEDA  –  o manete está pronto"
 
-#: scripts/main.gd:1762
+#: scripts/main.gd:1772
 msgid "ca. %d s"
 msgstr "aprox. %d s"
 
-#: scripts/main.gd:1764
+#: scripts/main.gd:1774
 msgid "SCHWIMMEN halten"
 msgstr "Segurar NADAR"
 
-#: scripts/main.gd:1764
-#: scripts/main.gd:1768
+#: scripts/main.gd:1774
+#: scripts/main.gd:1778
 msgid "Zur Handle schwimmen"
 msgstr "Nadar até o manete"
 
-#: scripts/main.gd:1765
+#: scripts/main.gd:1775
 #: scripts/ui/touch_pad.gd:242
 msgid "SKIP"
 msgstr "SKIP"
 
-#: scripts/main.gd:1765
-#: scripts/main.gd:1769
+#: scripts/main.gd:1775
+#: scripts/main.gd:1779
 msgid "Sofort weiterfahren"
 msgstr "Seguir na hora"
 
-#: scripts/main.gd:1765
-#: scripts/main.gd:1766
-#: scripts/main.gd:1769
-#: scripts/main.gd:1770
+#: scripts/main.gd:1775
+#: scripts/main.gd:1776
+#: scripts/main.gd:1779
+#: scripts/main.gd:1780
 msgid "keine Strafzeit"
 msgstr "sem penalidade"
 
-#: scripts/main.gd:1766
-#: scripts/main.gd:1770
+#: scripts/main.gd:1776
+#: scripts/main.gd:1780
 msgid "Zurück zum Steg"
 msgstr "Voltar ao deck"
 
-#: scripts/main.gd:1768
+#: scripts/main.gd:1778
 msgid "LEERTASTE halten"
 msgstr "Segurar ESPAÇO"
 
-#: scripts/main.gd:1769
+#: scripts/main.gd:1779
 msgid "STRG"
 msgstr "CTRL"
 
-#: scripts/main.gd:1781
+#: scripts/main.gd:1791
 msgid ""
 "Neigungssensor nicht verfügbar –\n"
 "Bewegungssensoren im Browser erlauben"
@@ -816,43 +816,43 @@ msgstr ""
 "Sensor de inclinação indisponível –\n"
 "permita os sensores de movimento no navegador"
 
-#: scripts/main.gd:1786
+#: scripts/main.gd:1796
 msgid "SPRUNG-START  %d %%"
 msgstr "LARGADA DO DECK  %d %%"
 
-#: scripts/main.gd:1863
+#: scripts/main.gd:1876
 msgid "Hitboxen an"
 msgstr "Hitboxes on"
 
-#: scripts/main.gd:1863
+#: scripts/main.gd:1876
 msgid "Hitboxen aus"
 msgstr "Hitboxes off"
 
-#: scripts/main.gd:1906
+#: scripts/main.gd:1919
 msgid "Wende um die Boje"
 msgstr "Virada em volta da boia"
 
-#: scripts/main.gd:1906
+#: scripts/main.gd:1919
 msgid "Saubere Wende"
 msgstr "Virada limpa"
 
-#: scripts/main.gd:2068
+#: scripts/main.gd:2081
 msgid "Ins Boot gefahren!"
 msgstr "Bateu no barco!"
 
-#: scripts/main.gd:2069
+#: scripts/main.gd:2082
 msgid "Boot crash!"
 msgstr "Batida no barco!"
 
-#: scripts/main.gd:123
+#: scripts/main.gd:125
 msgid "Terminal 1"
 msgstr "Terminal 1"
 
-#: scripts/main.gd:123
+#: scripts/main.gd:125
 msgid "Terminal 2"
 msgstr "Terminal 2"
 
-#: scripts/main.gd:1725
+#: scripts/main.gd:1735
 msgid "MODUS"
 msgstr "MODO"
 
@@ -3703,51 +3703,55 @@ msgstr "Neve"
 msgid "Gewitter"
 msgstr "Tempestade"
 
-#: scripts/weather.gd:32
+#: scripts/weather.gd:33
 msgid "After Hour Raley Session"
 msgstr "After Hour Raley Session"
 
-#: scripts/weather.gd:33
+#: scripts/weather.gd:34
 msgid "Early Bird Session"
 msgstr "Early Bird Session"
 
-#: scripts/weather.gd:35
+#: scripts/weather.gd:36
 msgid "Hochsommer. Was für eine Hitze"
 msgstr "Alto verão. Que calor"
 
-#: scripts/weather.gd:37
+#: scripts/weather.gd:38
 msgid "Schöne Regen-Session"
 msgstr "Bela sessão na chuva"
 
-#: scripts/weather.gd:38
+#: scripts/weather.gd:39
 msgid "Night Session"
 msgstr "Night Session"
 
-#: scripts/weather.gd:39
+#: scripts/weather.gd:40
 msgid "Sonne hinter den Bäumen"
 msgstr "Sol atrás das árvores"
 
-#: scripts/weather.gd:40
+#: scripts/weather.gd:41
 msgid "Nach dem Schauer"
 msgstr "Depois da pancada"
 
-#: scripts/weather.gd:42
+#: scripts/weather.gd:43
 msgid "Blaue Stunde"
 msgstr "Hora azul"
 
-#: scripts/weather.gd:43
+#: scripts/weather.gd:44
 msgid "Goldener Oktober"
 msgstr "Outubro dourado"
 
-#: scripts/weather.gd:44
+#: scripts/weather.gd:45
 msgid "Chemtrails, oder Kondensstreifen? ;-)"
 msgstr "Chemtrails ou rastros de condensação? ;-)"
 
-#: scripts/weather.gd:46
+#: scripts/weather.gd:47
 msgid "Gewitter – YOLO"
 msgstr "Tempestade – YOLO"
 
-#: scripts/weather.gd:47
+#: scripts/weather.gd:48
+msgid "Wenn der Himmel aufreißt"
+msgstr "Quando o céu se abre"
+
+#: scripts/weather.gd:50
 msgid "Nikolaus-Session"
 msgstr "Sessão de São Nicolau"
 

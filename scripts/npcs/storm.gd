@@ -173,11 +173,9 @@ func strike_mast(i: int) -> void:
 	var a := _mast_top(i)
 	var here := _here()
 	var dist := Vector2(a.x - here.x, a.z - here.z).length()
-	_fire(a + Vector3.UP * 0.35, dist, false)
+	_fire(a + Vector3.UP * 0.35, dist, false, -9.0)
 	var m := _masts[0] if not _masts[0].busy() else _masts[1]
 	m.start(a, _mast_top(i ^ 1), maxf(Geo.height(a.x, a.z), 0.4), dist)
-	if sfx:
-		sfx.crackle(dist)
 	if _on_foot() and i % 2 == 0:
 		walk.shock(a)
 	print("MASTBLITZ %d dist %.1f" % [i, dist])
@@ -206,7 +204,7 @@ func strike(at: Vector3, hit: bool) -> void:
 
 
 ## Kanal, Himmel, Donner, Kamera-Wackler, Schreck der Leute.
-func _fire(at: Vector3, dist: float, on_water: bool) -> void:
+func _fire(at: Vector3, dist: float, on_water: bool, thunder_db := 0.0) -> void:
 	_quiet = 0.0
 	var f := _fx[0]                                       # der am längsten unbenutzte steht vorne
 	for g in _fx:
@@ -223,7 +221,7 @@ func _fire(at: Vector3, dist: float, on_water: bool) -> void:
 		var from := cam.global_position if cam else _here()
 		weather.flash(clampf(1.1 - dist / 600.0, 0.25, 1.0), (at + Vector3.UP * StrikeFx.CLOUD_Y * 0.6 - from).normalized())
 	if sfx:
-		sfx.thunder(dist)
+		sfx.thunder(dist, thunder_db)
 		if dist > 0.5 and dist < MISS:                      # 0 = Volltreffer, da ruft schon der Steuermann
 			sfx.near_miss()
 	if dist < 45.0:

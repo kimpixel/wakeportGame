@@ -5,6 +5,7 @@ extends Node3D
 ## Testoptionen (nach "--" auf der Kommandozeile):
 ##   --autotest        Autopilot + Autostart + Telemetrie im Log
 ##   --quit=SEK        nach SEK Sekunden Simulationszeit beenden
+##   --next-at=SEK    nächstes Szenario (wie Taste Z), zum Prüfen des Übergangs
 ##   --shot=PFAD.png   Screenshot speichern (mit --shot-time=SEK) und beenden; Log „RENDER …“ = Draw Calls/Dreiecke des Bildes
 ##   --export-glb=PFAD Spielwelt als glTF für Blender exportieren und beenden (SceneExport, Features mit --setup=ID bzw.
 ##                     --export-setups=all|none; weiter mit tools/import_reference.py)
@@ -198,6 +199,7 @@ var _ragdoll_kind := "side"    # side = seitlich gegen das nächste Feature, top
 var _ragdoll_speed := 9.0
 var _ragdoll_t := -1.0         # Test: Zeit seit dem Wurf (Log), -1 = aus
 var _pause_at := -1.0           # Test: zu dieser Zeit pausieren (und Screenshot)
+var _next_at := NAN              # Test: Szenario-Wechsel (wie Z)
 var _settings_at := -1.0        # Test: zu dieser Zeit die Einstellungen im Spiel öffnen
 var _debug_page := ""
 var _debug_params_arg := false  # Test: Debug-Overlay gleich offen (--debug-params)
@@ -762,7 +764,7 @@ func _next_scenario() -> void:
 	_pick_scenario(Weather.next_scenario(weather.scenario))
 
 
-## Szenario direkt wählen (1 – 9, 0, Taste links neben der 1): bleibt gewählt wie in der Auswahl der Startseite.
+## Szenario direkt wählen (1 – 9, 0, Taste links neben der 1, ß): bleibt gewählt wie in der Auswahl der Startseite.
 func _pick_scenario(id: String) -> void:
 	settings.set_v("scenario", id)
 	weather.set_scenario(id)
@@ -1806,6 +1808,9 @@ func _process(_delta: float) -> void:
 		print("EINSTELLUNGEN im Spiel offen, pausiert: %s" % get_tree().paused)
 		if _shot_path != "":
 			_take_shot()
+	if _elapsed >= _next_at:                 # NAN = nie
+		_next_at = NAN
+		_next_scenario()
 	if _shot_path != "" and not _shot_taken and _elapsed >= _shot_time:
 		_take_shot()
 
@@ -2222,6 +2227,8 @@ func _parse_args() -> void:
 			_export_path = arg.substr(13)
 		elif arg.begins_with("--export-setups="):
 			_export_setups = arg.substr(16)
+		elif arg.begins_with("--next-at="):
+			_next_at = arg.substr(10).to_float()
 		elif arg.begins_with("--shot-time="):
 			_shot_time = arg.substr(12).to_float()
 		elif arg.begins_with("--hold="):

@@ -1,4 +1,7 @@
 shader_type sky;
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+render_mode use_half_res_pass;     // plastische Wolken in halber Auflösung (vol_halb)
+#endif
 // Himmel mit Tageszeit und Wetter: Verlauf Horizont -> Zenit, Abend-/Morgenrot zur Sonne hin,
 // Sonnenscheibe, ziehende Wolken (Bedeckungsgrad, bei Regen dunkle Wolkenballen), nachts Mond,
 // Sterne, Milchstraße und die Lichtglocke von Frankfurt; Extras: Regenbogen, Kondensstreifen.
@@ -17,6 +20,12 @@ uniform float energy = 1.0;       // Helligkeit (Browser-Renderer etwas dunkler)
 uniform float radiance = 1.0;     // nur Spiegelungen/Umgebungslicht (nachts gedämpft, sonst glänzen helle Flächen)
 uniform vec3 flash_dir = vec3(0.0, 1.0, 0.0);  // zum Blitz in den Wolken
 uniform float flash = 0.0;        // Blitz 0..1: Wolken leuchten um diese Richtung von innen
+uniform float front = 0.0;        // abziehende Regenwolke gegenüber der Sonne (Szenario „Nach dem Schauer“, nach Foto)
+uniform float strahlen = 0.0;     // Wolkendecke mit scharfen Lücken (dazu lichtstrahlen.gdshader)
+#include "res://shaders/wolkendecke.gdshaderinc"
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+#include "res://shaders/wolken3d.gdshaderinc"
+#endif
 global uniform float storm;       // Gewitter: schwere Wolkenmassen, heller Streifen am Horizont
 uniform float t = 0.0;            // Zeit für den Wolkenzug
 
@@ -70,19 +79,13 @@ float stars(vec3 d, float scale, float thresh) {
 	return smoothstep(0.32, 0.0, dist) * (0.25 + 1.5 * b * b);
 }
 
-void sky() {
-	vec3 d = normalize(EYEDIR);
-	float h = d.y;
-	vec3 sd = normalize(sun_dir);
-	float night = 1.0 - day;
+// Farbe am Horizont (Rückgabe) und im Zenit nach Tageszeit
+vec3 grundfarben(vec2 dh, vec2 sh, float twilight, out vec3 zen) {
 	// Grundfarben Tag/Nacht
-	vec3 zen = mix(vec3(0.004, 0.007, 0.022), vec3(0.2, 0.4, 0.78), day);
+	zen = mix(vec3(0.004, 0.007, 0.022), vec3(0.2, 0.4, 0.78), day);
 	vec3 hor = mix(vec3(0.016, 0.022, 0.045), vec3(0.68, 0.78, 0.9), day);
 	// Morgen-/Abendrot: am Horizont, zur Sonne hin am stärksten
-	vec2 dh = normalize(d.xz + vec2(1e-4));
-	vec2 sh = normalize(sd.xz + vec2(1e-4));
 	float toward = max(dot(dh, sh), 0.0);
-	float twilight = golden * clamp(day * 1.5 + 0.2, 0.0, 1.0);
 	hor = mix(hor, vec3(1.0, 0.5, 0.25), twilight * (0.25 + 0.75 * toward * toward));
 	// Blaue Stunde: kräftiges Tiefblau im Zenit, rosa Saum gegenüber der Sonne
 	float blue_hour = smoothstep(0.05, 0.35, day) * smoothstep(0.75, 0.4, day);
@@ -91,6 +94,74 @@ void sky() {
 	zen = mix(zen, vec3(0.25, 0.3, 0.55), twilight * 0.4 * (1.0 - blue_hour));
 	zen = mix(zen, vec3(0.01, 0.1, 0.5), trails * 0.9 * day);   // Spätsommer-Blau beim Kondensstreifen-Himmel
 	hor = mix(hor, vec3(0.42, 0.6, 0.86), trails * 0.6 * day);
+	return hor;
+}
+
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+// Plastische Wolken mit dem Licht der Tageszeit: rgb = Farbe (mit Deckung), a = Durchsicht
+vec4 wolken_bild(vec3 cam, vec3 d, vec2 pixel) {
+	if (decke_menge > 0.98) {
+		return vec4(0.0, 0.0, 0.0, 1.0);        // wolkenloses Szenario: nichts rechnen
+	}
+	float wuerfel = fract(52.9829189 * fract(dot(pixel, vec2(0.06711056, 0.00583715))));
+	vec3 sd = normalize(sun_dir);
+	vec3 zen;
+	float twilight = golden * clamp(day * 1.5 + 0.2, 0.0, 1.0);
+	vec3 hor = grundfarben(normalize(d.xz + vec2(1e-4)), normalize(sd.xz + vec2(1e-4)), twilight, zen);
+	// Sonne, von knapp unter dem Horizont noch rot angestrahlt; danach schwaches Mondlicht
+	vec3 ld = sd;
+	vec3 lf = mix(vec3(1.0, 0.95, 0.86), vec3(1.0, 0.72, 0.45), golden) * day * smoothstep(-0.07, 0.1, sd.y);
+	lf = mix(lf, vec3(0.72, 0.88, 1.0) * dot(lf, vec3(0.33)), storm);        // Gewitter: kühles Schieferblau
+	lf *= (1.0 - 0.88 * storm) * (1.0 - 0.6 * rain * (1.0 - storm)) * (1.0 - 0.35 * snow);
+	if (sd.y < -0.07) {
+		ld = normalize(moon_dir);
+		lf = vec3(0.5, 0.6, 0.9) * 0.05 * smoothstep(0.15, 0.02, day);
+	}
+	ld = normalize(vec3(ld.x, max(ld.y, 0.06), ld.z));
+	vec3 oben = mix(vec3(0.36, 0.44, 0.56), vec3(0.5, 0.42, 0.5), twilight * 0.6);
+	vec3 unten = mix(vec3(0.15, 0.175, 0.215), vec3(0.24, 0.17, 0.18), twilight * 0.6);
+	oben = mix(oben, vec3(0.62, 0.64, 0.68), snow);
+	unten = mix(unten, vec3(0.42, 0.44, 0.48), snow);
+	oben = mix(oben, vec3(0.42, 0.45, 0.48), rain);
+	unten = mix(unten, vec3(0.13, 0.145, 0.165), rain);
+	oben = mix(oben, vec3(0.2, 0.25, 0.285), storm);
+	unten = mix(unten, vec3(0.018, 0.027, 0.036), storm);
+	float hell = mix(0.03, 1.0, day);
+	vec3 ferne = mix(hor * 0.62, vec3(0.42, 0.45, 0.48) * hell, max(rain * 0.7, cloud * cloud * 0.6) * (1.0 - storm));
+	ferne = mix(ferne, vec3(0.21, 0.26, 0.29) * hell, storm);
+	oben *= hell;
+	unten = unten * hell + vec3(0.022, 0.013, 0.007) * (1.0 - day);       // nachts von unten orange angestrahlt (Frankfurt)
+	vec4 blitz = vec4(0.0);
+	if (flash > 0.0) {
+		vec3 fd = normalize(flash_dir);
+		blitz = vec4(cam.xz + normalize(fd.xz + vec2(1e-4)) * clamp(length(fd.xz) / max(fd.y, 0.15) * decke_h, 0.0, 1600.0), decke_h + vol_dicke * 0.3, flash).xzyw;
+	}
+	vec4 w = vol_wolken(cam, d, ld, lf, oben, unten, ferne, blitz, wuerfel);
+	return w;
+}
+#endif
+
+void sky() {
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+	if (AT_HALF_RES_PASS) {
+		COLOR = vec3(0.0);
+		ALPHA = 1.0;
+		if (vol_halb && vol_an > 0.0 && !AT_CUBEMAP_PASS && EYEDIR.y > 0.0) {
+			vec4 w = wolken_bild(POSITION, normalize(EYEDIR), FRAGCOORD.xy);
+			COLOR = w.rgb;
+			ALPHA = w.a;
+		}
+	} else {
+#endif
+	vec3 d = normalize(EYEDIR);
+	float h = d.y;
+	vec3 sd = normalize(sun_dir);
+	float night = 1.0 - day;
+	vec2 dh = normalize(d.xz + vec2(1e-4));
+	vec2 sh = normalize(sd.xz + vec2(1e-4));
+	float twilight = golden * clamp(day * 1.5 + 0.2, 0.0, 1.0);
+	vec3 zen;
+	vec3 hor = grundfarben(dh, sh, twilight, zen);
 	vec3 col = mix(hor, zen, pow(clamp(h, 0.0, 1.0), 0.45));
 	// Lichtglocke über Frankfurt (Stadt und Flughafen): orange am Horizont, nachts
 	float city = pow(max(dot(dh, normalize(city_dir.xz)), 0.0), 3.0);
@@ -177,7 +248,12 @@ void sky() {
 		col = mix(col, tc, clamp(acc, 0.0, 1.0) * trails * fade);
 	}
 	// Wolken: Ebene hoch über dem See, ziehen langsam (bei Regen schneller)
-	if (storm > 0.5 && h > 0.0) {
+	float flach = 1.0;                // Anteil der flachen Wolken (Browser, Spiegelungen, bis die plastischen fertig sind)
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+	flach = AT_CUBEMAP_PASS ? 1.0 : 1.0 - vol_an;
+#endif
+	vec3 frei = col;
+	if (flach > 0.0 && storm > 0.0 && h > 0.0) {
 		// Gewitter: tief hängende, verwirbelte Massen mit fast schwarzen Unterseiten; am Horizont reißt es auf,
 		// davor hängen Regenfahnen
 		vec2 uv = d.xz / (h + 0.26) * 0.95 + vec2(t * 0.012, t * 0.005);
@@ -203,13 +279,33 @@ void sky() {
 		sc = pow(sc, vec3(1.7)) * 1.75;      // Desktop: kräftigerer Kontrast, sonst flau
 #endif
 		sc *= mix(0.05, 1.0, day);
+		vec3 ohne = col;
 		col = sc;
 		if (flash > 0.0) {
 			float near = max(dot(d, normalize(flash_dir)), 0.0);
 			float lit_f = 0.12 + 0.5 * pow(near, 3.0) + 1.1 * pow(near, 22.0);
 			col += vec3(0.62, 0.7, 1.0) * flash * lit_f * mix(0.3, 1.4, lump);
 		}
-	} else if (h > 0.0) {
+		col = mix(ohne, col, storm);
+	} else if (flach > 0.0 && strahlen > 0.0 && h > 0.0) {
+		// Nach dem Schauer: aufgerissene Decke, klare Ränder, zur Sonne hin leuchtende Säume, dunkle Bäuche
+		vec2 xz = POSITION.xz + d.xz / (h + 0.015) * decke_h;
+		float weit = length(d.xz) / (h + 0.015);
+		float lod = clamp(log2(weit * 0.55), 0.0, 6.0);
+		vec2 sonne = POSITION.xz + sd.xz / max(sd.y, 0.1) * decke_h;
+		float n = decke(xz, lod, sonne, sd.xz / max(sd.y, 0.1));
+		float zart = 0.012 + 0.007 * weit;                       // Rand: nah gestochen, in der Ferne im Dunst weicher
+		float cover = smoothstep(-zart, zart, n);
+		float dick = smoothstep(0.0, 0.2, n);
+		float zur = n - decke(xz + normalize(sd.xz) * 45.0, lod, sonne, sd.xz / max(sd.y, 0.1));     // Seite zur Sonne ist dünner = heller
+		float saum = smoothstep(0.045, 0.0, n) * (0.03 + 1.1 * pow(max(cs, 0.0), 6.0)) * mix(1.0, 0.25, smoothstep(2.5, 7.0, weit));   // fern keine Linien
+		vec3 cc = mix(vec3(0.4, 0.435, 0.49), vec3(0.12, 0.145, 0.19), dick);
+		cc *= 1.0 + clamp(zur * 4.0, -0.25, 0.35);
+		cc += mix(vec3(1.0, 0.97, 0.9), vec3(1.0, 0.8, 0.55), twilight) * saum;
+		cc *= mix(0.05, 1.0, day);
+		cc = mix(cc, hor * 0.6, smoothstep(0.13, 0.0, h) * 0.8);
+		col = mix(col, mix(col * 0.65, cc, cover * smoothstep(0.0, 0.05, h)), strahlen);
+	} else if (flach > 0.0 && h > 0.0) {
 		vec2 uv = d.xz / (h + 0.08) * 0.9 + vec2(t * 0.004, t * 0.0015) * (1.0 + 2.0 * rain);
 		float n = fbm(uv * 1.6);
 		float cover = smoothstep(1.0 - cloud * 0.85 - 0.12, 1.15 - cloud * 0.85, n + 0.2 * cloud);
@@ -227,6 +323,27 @@ void sky() {
 		cc += vec3(0.05, 0.03, 0.015) * night * (0.4 + 0.6 * city) * glow_h * 2.0;   // von unten orange angestrahlt
 		col = mix(col, cc, cover * 0.95);
 	}
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+	if (flach < 1.0 && h > 0.0) {
+		vec4 w = vol_halb ? HALF_RES_COLOR : wolken_bild(POSITION, d, FRAGCOORD.xy);
+		col = mix(col, mix(frei * mix(1.0, 0.72, strahlen), vec3(0.17, 0.215, 0.245) * mix(0.05, 1.0, day), storm) * w.a + w.rgb, 1.0 - flach);
+	}
+#endif
+	// Abziehender Schauer (Foto des Nutzers): große weiche graue Wolke hinter dem Regenbogen mit klarer Unterkante, darunter ein
+	// heller, warmer Streifen über dem Wald; zur Sonne hin ist der Himmel schon wieder frei
+	if (front > 0.0 && h > 0.0) {
+		float weg = smoothstep(0.35, -0.45, dot(d, sd));               // 1 = von der Sonne abgewandt
+		vec2 fuv = d.xz / (h + 0.35) * 0.9 + vec2(t * 0.0015, 0.0);
+		float gross = fbm(fuv + 3.1);
+		float zart = fbm(fuv * 2.7 + gross);
+		vec3 hell = mix(vec3(0.72, 0.66, 0.53), vec3(0.5, 0.53, 0.53), smoothstep(0.02, 0.3, h));
+		hell = mix(hell, vec3(0.42, 0.45, 0.47), smoothstep(0.45, 0.7, n2(vec2(atan(d.z, d.x) * 5.0, h * 34.0))) * 0.35);   // flache Bänke
+		float kante = h - 0.22 + (gross - 0.5) * 0.34 + (zart - 0.5) * 0.1;
+		float bank = smoothstep(-0.02, 0.07, kante);
+		vec3 dunkel = mix(vec3(0.2, 0.215, 0.225), vec3(0.33, 0.34, 0.34), smoothstep(0.3, 0.7, zart));
+		vec3 fc = mix(hell, dunkel, bank) * mix(0.05, 1.0, day);
+		col = mix(col, fc, front * weg * 0.94);
+	}
 	// Regenbogen: Hauptbogen 40,5..42,5° um den Gegenpunkt der Sonne (rot außen), schwacher Nebenbogen verkehrt
 	if (rainbow > 0.0 && h > -0.01) {
 		float a = degrees(acos(clamp(dot(d, -sd), -1.0, 1.0)));
@@ -243,4 +360,7 @@ void sky() {
 	if (AT_CUBEMAP_PASS) {
 		COLOR *= radiance;
 	}
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+	}
+#endif
 }

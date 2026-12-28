@@ -1819,7 +1819,7 @@ func _input(event: InputEvent) -> void:
 	elif event.is_action_pressed("shuffle") and _shuffle_btn and not _popup_open():
 		_shuffle_btn.pressed.emit()          # Z / Share: nächstes Szenario
 	elif weather and settings and not _popup_open() and Weather.scenario_of_key(event) != "":
-		var id := Weather.scenario_of_key(event)     # 1 – 9, 0, Taste links neben der 1: Szenario direkt
+		var id := Weather.scenario_of_key(event)     # 1 – 9, 0, Taste links neben der 1, ß: Szenario direkt
 		settings.set_v("scenario", id)
 		weather.set_scenario(id)
 		sync_settings()

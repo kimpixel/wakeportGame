@@ -132,12 +132,14 @@ func warm_up(at: Vector3) -> void:
 	_light.light_energy = 0.001 if quality > 0 else 0.0
 	_light.visible = quality > 0
 	_tint_particles(0.0, 0.0)
+	_sparks.color = Color(0.0, 0.0, 0.0, 0.0)            # sonst flogen beim Wechsel ins Gewitter kurz Funken
 	visible = true
 
 
 ## Einschlag an der Stelle (Wasseroberfläche, Boden oder Fahrer). dist = Abstand zum Fahrer.
 func start(at: Vector3, dist: float, on_water: bool) -> void:
 	_age = 0.0
+	_sparks.color = Color.WHITE
 	_life = LIFE if dist < 260.0 else LIFE_FAR
 	_warm = 0
 	_near = 1.0 - smoothstep(30.0, 140.0, dist)

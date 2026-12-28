@@ -263,8 +263,9 @@ func _player(db: float) -> AudioStreamPlayer:
 
 
 ## Donner nach einem Blitz: kommt mit Schallgeschwindigkeit, nah mit scharfem Knall und Druckwelle, fern nur Grollen.
-func thunder(dist: float) -> void:
-	var p := _player(lerpf(5.0, -12.0, clampf(dist / 600.0, 0.0, 1.0)))
+## db: leiser, wenn ein eigener Knall dazukommt (Mast), sonst übersteuert es.
+func thunder(dist: float, db := 0.0) -> void:
+	var p := _player(lerpf(5.0, -12.0, clampf(dist / 600.0, 0.0, 1.0)) + db)
 	if dist < 80.0:
 		_last_near = (_last_near + randi_range(1, 3)) % 4      # nie zweimal derselbe hintereinander
 		p.stream = load(THUNDER_DIR + "nah_%d.ogg" % (_last_near + 1)) as AudioStream
@@ -305,19 +306,6 @@ func near_miss() -> void:
 	p.finished.connect(p.queue_free)
 	get_tree().create_timer(0.45, false).timeout.connect(p.play)
 	print("FAST GETROFFEN")
-
-
-## Funken knistern am Stahlseil (Blitz in einen Mast).
-func crackle(dist: float) -> void:
-	if dist > 160.0:
-		return
-	if _sand == null:
-		_sand = _make_sand_rain()
-	var p := _player(lerpf(-7.0, -26.0, dist / 160.0))
-	p.stream = _sand
-	p.pitch_scale = randf_range(1.5, 1.8)
-	p.finished.connect(p.queue_free)
-	get_tree().create_timer(0.25 + dist / 343.0, false).timeout.connect(p.play)
 
 
 ## Kurzes Platschen an einer Stelle im See (z. B. Hecht taucht auf/ab).
