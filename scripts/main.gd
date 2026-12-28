@@ -5,6 +5,7 @@ extends Node3D
 ## Testoptionen (nach "--" auf der Kommandozeile):
 ##   --autotest        Autopilot + Autostart + Telemetrie im Log
 ##   --quit=SEK        nach SEK Sekunden Simulationszeit beenden
+##   --next-at=SEK    nächstes Szenario (wie Taste Z), zum Prüfen des Übergangs
 ##   --shot=PFAD.png   Screenshot speichern (mit --shot-time=SEK) und beenden; Log „RENDER …“ = Draw Calls/Dreiecke des Bildes
 ##   --export-glb=PFAD Spielwelt als glTF für Blender exportieren und beenden (SceneExport, Features mit --setup=ID bzw.
 ##                     --export-setups=all|none; weiter mit tools/import_reference.py)
@@ -54,6 +55,7 @@ extends Node3D
 ##   --ohne-relief     Strand-Modus ohne Relief auf Holz und Beton (Vergleich); --view=… gilt mit --strand auch dort
 ##   --strand[=u,w]    Strand-Modus (BeachWalk) direkt starten, wahlweise an Hauskoordinaten des Shops; laufen mit --hold=pitch_front@1-3
 ##   --strand-licht=STRAHLEN,DUNST,GLOW  Faktoren für das Licht im Strand-Modus (Weather.NEAR_*, Vergleich ohne: 0,0,0)
+##   --romy=WARE       Romy zeigt im Shop immer dieses Teil und gleich (bindung, brett, helm; mit --strand)
 ##   --strand-paket=URL  Strand-Figuren von dort nachladen (Spiel ohne sie gestartet: --main-pack DATEI.pck, siehe scripts/beach_pack.gd)
 ##   --mode=ID[:N]     Spielmodus (wende, kicker, slider, raley, sprungstart, drift, transfer) mit Aufgabe N (ab 1) direkt starten;
 ##                     mit --go=SEK: Aufgaben-Fenster zu dieser Zeit bestätigen; --mode-auto: Autopilot fährt
@@ -197,6 +199,7 @@ var _ragdoll_kind := "side"    # side = seitlich gegen das nächste Feature, top
 var _ragdoll_speed := 9.0
 var _ragdoll_t := -1.0         # Test: Zeit seit dem Wurf (Log), -1 = aus
 var _pause_at := -1.0           # Test: zu dieser Zeit pausieren (und Screenshot)
+var _next_at := NAN              # Test: Szenario-Wechsel (wie Z)
 var _settings_at := -1.0        # Test: zu dieser Zeit die Einstellungen im Spiel öffnen
 var _debug_page := ""
 var _debug_params_arg := false  # Test: Debug-Overlay gleich offen (--debug-params)
@@ -417,6 +420,9 @@ func _ready() -> void:
 		bathers.apply_season(weather)
 		storm.apply_season(weather)
 	weather.changed.connect(season)
+	var lampen := BeachLamps.new()
+	beach.add_child(lampen)
+	lampen.setup(beach, weather)
 	season.call()
 	wildlife.grebe_sneaked.connect(func() -> void:
 		hud.show_trick(tr("Was ein Frechdachs!"))
@@ -672,6 +678,7 @@ func _build_start_screen() -> void:
 		pc.start()
 		start_screen.refresh(terminal, _setup_idx))
 	start_screen.start_pressed.connect(_on_start_pressed)
+	start_screen.beach_pressed.connect(_on_beach_pressed)
 	start_screen.mode_chosen.connect(func(id: String) -> void:
 		game_mode = id
 		_task_idx = 0
@@ -758,7 +765,7 @@ func _next_scenario() -> void:
 	_pick_scenario(Weather.next_scenario(weather.scenario))
 
 
-## Szenario direkt wählen (1 – 9, 0, Taste links neben der 1): bleibt gewählt wie in der Auswahl der Startseite.
+## Szenario direkt wählen (1 – 9, 0, Taste links neben der 1, ß): bleibt gewählt wie in der Auswahl der Startseite.
 func _pick_scenario(id: String) -> void:
 	settings.set_v("scenario", id)
 	weather.set_scenario(id)
@@ -785,14 +792,6 @@ func _shuffle_outfit() -> void:
 func _on_start_pressed() -> void:
 	if beach_pack.visible:                   # Strand wird gerade geladen
 		return
-	if game_mode == Training.BEACH and BeachPack.missing():
-		beach_pack.fetch(_on_start_pressed)
-		return
-	if game_mode == Training.BEACH:
-		Analytics.count("start/strand")
-		_close_start_screen()
-		_enter_beach()
-		return
 	_remember_game()
 	_count_start()
 	_close_start_screen()
@@ -800,6 +799,18 @@ func _on_start_pressed() -> void:
 		_countdown_start()
 	else:
 		_enter_training()
+
+
+## „Strand erkunden“ auf der Startseite; der gewählte Spielmodus bleibt für danach stehen.
+func _on_beach_pressed() -> void:
+	if beach_pack.visible:                   # Strand wird gerade geladen
+		return
+	if BeachPack.missing():
+		beach_pack.fetch(_on_beach_pressed)
+		return
+	Analytics.count("start/strand")
+	_close_start_screen()
+	_enter_beach()
 
 
 ## Strand-Modus: zu Fuß am Shop (BeachWalk). Der eigene Fahrer verschwindet vom Steg, seine Anlage steht still; der NPC
@@ -1827,6 +1838,9 @@ func _process(_delta: float) -> void:
 		print("EINSTELLUNGEN im Spiel offen, pausiert: %s" % get_tree().paused)
 		if _shot_path != "":
 			_take_shot()
+	if _elapsed >= _next_at:                 # NAN = nie
+		_next_at = NAN
+		_next_scenario()
 	if _shot_path != "" and not _shot_taken and _elapsed >= _shot_time:
 		_take_shot()
 
@@ -2244,6 +2258,8 @@ func _parse_args() -> void:
 			_export_path = arg.substr(13)
 		elif arg.begins_with("--export-setups="):
 			_export_setups = arg.substr(16)
+		elif arg.begins_with("--next-at="):
+			_next_at = arg.substr(10).to_float()
 		elif arg.begins_with("--shot-time="):
 			_shot_time = arg.substr(12).to_float()
 		elif arg.begins_with("--hold="):
@@ -2380,6 +2396,8 @@ func _parse_args() -> void:
 			_strand_arg = BeachWalk.START
 		elif arg.begins_with("--ava="):
 			AvaService.test_ziel = arg.substr(6)
+		elif arg.begins_with("--romy="):
+			RomyService.test_ware = arg.substr(7)
 		elif arg == "--no-screen":
 			_no_screen = true
 		elif arg == "--screen" or arg.begins_with("--screen="):

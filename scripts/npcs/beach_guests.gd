@@ -139,6 +139,8 @@ func _list() -> Array:
 			"act": "brett", "board": 3, "helmet": 2, "outfit": {"top": 5, "pants": 0}, "wann": "immer"},
 		{"who": "guest_m4", "auf": ["holzstuhl", 14.6, 3.0, 0.33, 1], "act": "zuschauen", "vest": 5, "helmet": 6, "shirt": SCHWARZ, "shorts": BLAU, "wann": "immer"},
 		{"who": "rider", "auf": ["holzstuhl", 14.6, 3.0, -0.33, 1], "act": "trinken_reden", "ding": "flasche", "hand": "r", "outfit": {"top": 0, "vest": 0, "pants": 1}, "helmet": 7, "wann": "immer", "stufe": 1},
+		# Kundschaft im Shop bei den Brettern: Romy berät sie (RomyService)
+		{"who": "guest_f3", "haus": Vector2(1.60, 2.72), "hface": Vector2(0.4, 2.45), "act": "", "kunde": true, "shirt": GRUEN, "muster": 1, "shorts": SAND, "wann": "immer"},
 		# zwei schauen am Ufer zu
 		{"who": "guest_f3", "at": Vector2(0.6, 6.0), "face": Vector2(-3.5, -14.0), "act": "zeigen", "shirt": ORANGE, "shorts": JEANS, "look": see, "wann": "mild"},
 		{"who": "guest_m3", "at": Vector2(1.6, 5.5), "face": Vector2(-3.0, -14.0), "act": "trinken", "ding": "dose", "shirt": WEISS, "shorts": GRAU, "hat": "kappe", "hcol": GRUEN, "look": see, "wann": "mild", "stufe": 1},
@@ -240,6 +242,8 @@ func _build_one(d: Dictionary) -> void:
 		_pram(g)
 	var s := {"g": g, "d": d, "due": 0.0, "last": 0.0, "next": 1, "wait": 0.0, "side": 0.0}
 	d["_g"] = g
+	if d.get("kunde", false):
+		g.add_to_group(ShopInside.FIGUR)
 	s["yaw"] = g.rotation.y
 	_all.append(s)
 	_show(g, d)

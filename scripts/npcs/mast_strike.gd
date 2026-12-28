@@ -2,12 +2,16 @@ class_name MastStrike
 extends Node3D
 ## Blitz in einen Seilbahn-Mast (Storm): der Strom kriecht am Mast hinunter, Funken regnen vom Gitter, und zwei Lichtbögen laufen an den
 ## Strängen des Stahlseils bis zum anderen Mast und werfen Funken ab. Nur Optik – Seil, Carrier und Fahrer merken davon nichts.
+## Ton räumlich zur Position: Einschlag am Mast, Teslaspulen-Knistern läuft mit dem Bogen am Seil mit (Doppler), Entladung am Ende.
 ## Die Helligkeit klingt gleichmäßig ab, kein Flackern (lichtempfindliche Spieler); die Bögen ändern nur ihre Form.
 
 const SPEED := 120.0                 # m/s am Seil entlang
 const TAIL := 22.0                   # m leuchtendes Stück
 const LIFE := 5.0
 const RESHAPE := 0.07                # s, dann zappelt der Bogen in neuer Form
+
+const SOUNDS := "res://assets/sounds/mast/"
+const ROPE_DB := 1.0                 # Knistern am Seil
 
 var _age := 99.0
 var _a := Vector3.ZERO               # getroffener Mast, Rollenmitte
@@ -25,6 +29,7 @@ var _mat_ball: ShaderMaterial
 var _trail: CPUParticles3D           # Funken unter dem laufenden Bogen
 var _rain: CPUParticles3D            # Funkenregen vom Mast
 var _burst: CPUParticles3D           # Ankunft am anderen Mast
+var _buzz: AudioStreamPlayer3D       # Knistern, sitzt am Kopf des Bogens
 
 
 func _ready() -> void:
@@ -81,6 +86,11 @@ func start(a: Vector3, b: Vector3, foot: float, dist := 0.0) -> void:
 	_trail.position = a
 	_trail.basis = Basis.looking_at((b - a) / _len)
 	_trail.emitting = true
+	_sound("einschlag", a, -1.0, 70.0)
+	if is_instance_valid(_buzz):
+		_buzz.queue_free()
+	_buzz = _sound("seil", a, ROPE_DB, 24.0)
+	_buzz.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_IDLE_STEP
 	step(0.0)
 
 
@@ -105,6 +115,11 @@ func step(delta: float) -> void:
 			_shape_t = RESHAPE
 			_build_rope(maxf(way - TAIL, 0.0), head)
 	_trail.emitting = way < _len
+	if is_instance_valid(_buzz):
+		_buzz.global_position = at
+		_buzz.volume_db = ROPE_DB + linear_to_db(maxf(fade, 0.001))
+		if fade <= 0.0:
+			_buzz.queue_free()
 	_mat_rope.set_shader_parameter("power", 0.9 * strong * fade)
 	_mat_ball.set_shader_parameter("power", 0.8 * strong * fade)
 	_rope.visible = fade > 0.0
@@ -113,12 +128,32 @@ func step(delta: float) -> void:
 		_hit_end = true
 		_burst.position = _b
 		_burst.restart()
+		_sound("ende", _b, 0.0, 60.0)
+		print("MASTBLITZ Ende nach %.2f s" % _age)
 	# Strom am Mast hinunter
 	var down := 1.0 - smoothstep(0.25, 0.8, _age)
 	_mat_climb.set_shader_parameter("power", down)
 	_climb.visible = down > 0.0
 	if down > 0.0 and _shape_t == RESHAPE:
 		_build_climb()
+
+
+## Neuer Player je Ton (nicht versetzt: der Sprung zählte sonst beim Doppler als Tempo). reach = bis hier volle Lautstärke.
+func _sound(file: String, at: Vector3, db: float, reach: float) -> AudioStreamPlayer3D:
+	var p := AudioStreamPlayer3D.new()
+	p.stream = load(SOUNDS + file + ".ogg") as AudioStream
+	p.bus = Sfx.BUS_FX
+	p.volume_db = db
+	p.max_db = 0.0                                        # direkt am Mast nicht übersteuern
+	p.unit_size = reach
+	p.panning_strength = 2.0                              # links/rechts deutlich
+	p.attenuation_filter_cutoff_hz = 20500.0              # Knistern bleibt auch von weitem hell
+	p.position = at
+	p.add_to_group("sfx_oneshot")
+	add_child(p)
+	p.finished.connect(p.queue_free)
+	p.play()
+	return p
 
 
 func _build_rope(from: float, to: float) -> void:

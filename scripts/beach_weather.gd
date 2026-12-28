@@ -87,6 +87,7 @@ func _exit_tree() -> void:
 	_craters.clear()
 	_send_craters()
 	_set_wet(0.0)
+	_wet_ist = -1.0
 
 
 func _wind_mean() -> float:
@@ -94,6 +95,17 @@ func _wind_mean() -> float:
 
 
 ## Boden nass machen (0 trocken .. 1 Dauerregen mit Pfützen).
+var _wet_ist := -1.0               # so nass sieht der Sand gerade aus; -1 = gerade erst hier, gleich richtig
+
+
+## Sand wird langsam nass und trocknet langsam (Szenario-Übergang).
+func _step_wet(delta: float) -> void:
+	var ziel := smoothstep(0.0, 0.45, weather.wet_now)
+	if _wet_ist != ziel:
+		_wet_ist = move_toward(_wet_ist, ziel, delta / 2.0)
+		_set_wet(_wet_ist)
+
+
 func _set_wet(v: float) -> void:
 	if not is_instance_valid(walk.game):
 		return
@@ -118,7 +130,9 @@ func _season() -> void:
 	if weather.wet_now > 0.0 or weather.snow_now > 0.0:
 		_roof.start.call_deferred()
 	_wet.set_rain(weather.rain_now)
-	_set_wet(smoothstep(0.0, 0.45, weather.wet_now))
+	if _wet_ist < 0.0 or Weather.BLEND_TIME <= 0.0:
+		_wet_ist = smoothstep(0.0, 0.45, weather.wet_now)
+	_set_wet(_wet_ist)
 	var w := _wind_mean()
 	var want := 0
 	if w >= WIND_MIN and weather.snow_now < 0.1:
@@ -258,6 +272,7 @@ func _process(delta: float) -> void:
 	delta = minf(delta, 0.05)
 	_t += delta
 	_frame += 1
+	_step_wet(delta)
 	_step_whirls(delta)
 	if _n > 0:
 		_step_debris(delta)

@@ -334,7 +334,7 @@ static func _flat(a: Vector3, b: Vector3) -> float:
 func _ava() -> AvaService:
 	if _service == null and _walk.people:
 		for p: Dictionary in _walk.people._all:
-			if p.get("service") != null:
+			if p.get("service") is AvaService:
 				_service = p["service"]
 	return _service
 

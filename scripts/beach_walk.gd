@@ -535,6 +535,8 @@ func figures() -> Array[Node3D]:
 	var out: Array[Node3D] = [_fig]
 	if is_instance_valid(AvaService.ava):
 		out.append(AvaService.ava)
+	for f in get_tree().get_nodes_in_group(ShopInside.FIGUR):      # Romy und die Kundschaft
+		out.append(f)
 	return out
 
 
