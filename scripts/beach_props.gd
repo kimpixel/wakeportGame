@@ -33,6 +33,7 @@ const KINDS := {
 	"pipiboxen": {"range": 60.0},      # Lichterkette bewegt der Wind (_build_bar)
 	"tor": {"range": 60.0},            # Geländetor mit Bannern, Sichtzaun, blaue Fässer
 	"zugang": {"range": WAY_RANGE},    # Weg vom blauen Tor zum Strand (build_zugang.py); Planen bewegt der Wind (_build_bar)
+	"lampe": {"range": 160.0},         # Strahler, Leuchten und Fluter; das Licht dazu macht BeachLamps
 	"dusche": {"range": 40.0},         # Duschen neben dem Shop; Pflanze im Wind (_build_bar)
 	"aussenbar": {},                    # Wimpel, Lichterketten und Pflanzen bewegt der Wind (_build_bar)
 }

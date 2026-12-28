@@ -5,6 +5,7 @@ extends Node3D
 ## Testoptionen (nach "--" auf der Kommandozeile):
 ##   --autotest        Autopilot + Autostart + Telemetrie im Log
 ##   --quit=SEK        nach SEK Sekunden Simulationszeit beenden
+##   --next-at=SEK    nächstes Szenario (wie Taste Z), zum Prüfen des Übergangs
 ##   --shot=PFAD.png   Screenshot speichern (mit --shot-time=SEK) und beenden; Log „RENDER …“ = Draw Calls/Dreiecke des Bildes
 ##   --export-glb=PFAD Spielwelt als glTF für Blender exportieren und beenden (SceneExport, Features mit --setup=ID bzw.
 ##                     --export-setups=all|none; weiter mit tools/import_reference.py)
@@ -30,6 +31,7 @@ extends Node3D
 ##   --plane=S[,nah|weit[,start|landung]] Test: sofort ein Jet, S m vor dem See (negativ) bzw. danach; nah = tief über dem See
 ##   --pike-at=SEK     Test: zu dieser Zeit springt der Hecht knapp vor dem Fahrer (Erfolg "fisch")
 ##   --blitz-at=S[,DIST[,GRAD]]  Test (mit --scenario=gewitter): Blitz schlägt DIST m voraus ein (Standard 20), GRAD zur Seite
+##   --blitz-mast=S[,N]  Test: Blitz in einen Mast (0 T2 Ufer, 1 T2 See, 2 T1 Ufer, 3 T1 See)
 ##   --sup-at=SEK      Test: ein SUP aus der Seemitte kommt herüber, das rote Boot vertreibt ihn
 ##   --drop-at=S[,x,y,z|,boot]  Test: Fahrer zu dieser Zeit in die Luft setzen (Standard: über den Startsteg, Erfolg "steg";
 ##                     boot = über das rote Boot am Liegeplatz, Erfolg "boot")
@@ -53,6 +55,7 @@ extends Node3D
 ##   --ohne-relief     Strand-Modus ohne Relief auf Holz und Beton (Vergleich); --view=… gilt mit --strand auch dort
 ##   --strand[=u,w]    Strand-Modus (BeachWalk) direkt starten, wahlweise an Hauskoordinaten des Shops; laufen mit --hold=pitch_front@1-3
 ##   --strand-licht=STRAHLEN,DUNST,GLOW  Faktoren für das Licht im Strand-Modus (Weather.NEAR_*, Vergleich ohne: 0,0,0)
+##   --romy=WARE       Romy zeigt im Shop immer dieses Teil und gleich (bindung, brett, helm; mit --strand)
 ##   --strand-paket=URL  Strand-Figuren von dort nachladen (Spiel ohne sie gestartet: --main-pack DATEI.pck, siehe scripts/beach_pack.gd)
 ##   --mode=ID[:N]     Spielmodus (wende, kicker, slider, raley, sprungstart, drift, transfer) mit Aufgabe N (ab 1) direkt starten;
 ##                     mit --go=SEK: Aufgaben-Fenster zu dieser Zeit bestätigen; --mode-auto: Autopilot fährt
@@ -181,6 +184,7 @@ var _view_arg := PackedFloat32Array()
 var _lane_arg := NAN
 var _crash_at := -1.0          # Test: Sturz zu dieser Zeit auslösen
 var _pike_at := -1.0           # Test: Hecht springt zu dieser Zeit knapp vor dem Fahrer
+var _blitz_mast := PackedFloat64Array() # Test: Zeit, Mast (Storm.strike_mast)
 var _blitz_at := PackedFloat64Array()   # Test: Zeit, Abstand, Winkel (Storm.strike_ahead)
 var _sup_at := -1.0            # Test: ein SUP aus der Seemitte kommt zu dieser Zeit herüber
 var _drop_at := -1.0           # Test: Fahrer zu dieser Zeit an _drop_pos in die Luft setzen
@@ -195,6 +199,7 @@ var _ragdoll_kind := "side"    # side = seitlich gegen das nächste Feature, top
 var _ragdoll_speed := 9.0
 var _ragdoll_t := -1.0         # Test: Zeit seit dem Wurf (Log), -1 = aus
 var _pause_at := -1.0           # Test: zu dieser Zeit pausieren (und Screenshot)
+var _next_at := NAN              # Test: Szenario-Wechsel (wie Z)
 var _settings_at := -1.0        # Test: zu dieser Zeit die Einstellungen im Spiel öffnen
 var _debug_page := ""
 var _debug_params_arg := false  # Test: Debug-Overlay gleich offen (--debug-params)
@@ -406,6 +411,8 @@ func _ready() -> void:
 	storm.sfx = sfx
 	storm.water = water
 	storm.player = rider
+	storm.walk = walk
+	storm.cables = [cable, cable_t1]
 	add_child(storm)
 	var season := func() -> void:
 		ambient.apply_season(weather)
@@ -413,6 +420,9 @@ func _ready() -> void:
 		bathers.apply_season(weather)
 		storm.apply_season(weather)
 	weather.changed.connect(season)
+	var lampen := BeachLamps.new()
+	beach.add_child(lampen)
+	lampen.setup(beach, weather)
 	season.call()
 	wildlife.grebe_sneaked.connect(func() -> void:
 		hud.show_trick(tr("Was ein Frechdachs!"))
@@ -462,6 +472,7 @@ func _ready() -> void:
 	rider.landed_on_dock.connect(func() -> void:
 		hud.show_trick(tr("Steg-Landung!"))
 		_unlock_achievement("steg"))
+	settings.no_save = not OS.get_cmdline_user_args().is_empty()
 	if not _test_log:
 		settings.load_file(mobile.active)     # Tests laufen immer mit Standardwerten
 		if _lang_web != "-" and settings.values["lang"] != _lang_web:   # Browser: Sprache aus dem localStorage gilt
@@ -667,6 +678,7 @@ func _build_start_screen() -> void:
 		pc.start()
 		start_screen.refresh(terminal, _setup_idx))
 	start_screen.start_pressed.connect(_on_start_pressed)
+	start_screen.beach_pressed.connect(_on_beach_pressed)
 	start_screen.mode_chosen.connect(func(id: String) -> void:
 		game_mode = id
 		_task_idx = 0
@@ -748,20 +760,22 @@ func _roll_scenario() -> void:
 		weather.set_scenario(fixed)
 
 
-## Im Spiel neues Szenario würfeln (Z, Touchpad, ☰-Menü): stellt auf Zufällig und zeigt den Namen.
-func _shuffle_scenario() -> void:
-	settings.set_v("scenario", "")
-	weather.set_scenario(Weather.random_scenario(weather.scenario))
-	start_screen.sync_settings()
-	hud.show_trick(tr(weather.scenario_name()))
+## Im Spiel das nächste Szenario (Z, Share, ☰-Menü): alle der Reihe nach, bleibt wie von Hand gewählt eingestellt; zeigt den Namen.
+func _next_scenario() -> void:
+	_pick_scenario(Weather.next_scenario(weather.scenario))
 
 
-## Szenario direkt wählen (1 – 9, 0, Taste links neben der 1): bleibt gewählt wie in der Auswahl der Startseite, Z = wieder zufällig.
+## Szenario direkt wählen (1 – 9, 0, Taste links neben der 1, ß): bleibt gewählt wie in der Auswahl der Startseite.
 func _pick_scenario(id: String) -> void:
 	settings.set_v("scenario", id)
 	weather.set_scenario(id)
 	start_screen.sync_settings()
-	hud.show_trick(tr(weather.scenario_name()))
+	var title := tr(weather.scenario_name())
+	if walk.active:
+		walk.show_title(title)               # am Strand ist das HUD aus
+	else:
+		hud.show_trick(title)
+	print("SZENARIO ", title)
 
 
 ## Outfit würfeln (K): beim Fahren und am Strand, bleibt gespeichert wie von Hand gewählt.
@@ -778,14 +792,6 @@ func _shuffle_outfit() -> void:
 func _on_start_pressed() -> void:
 	if beach_pack.visible:                   # Strand wird gerade geladen
 		return
-	if game_mode == Training.BEACH and BeachPack.missing():
-		beach_pack.fetch(_on_start_pressed)
-		return
-	if game_mode == Training.BEACH:
-		Analytics.count("start/strand")
-		_close_start_screen()
-		_enter_beach()
-		return
 	_remember_game()
 	_count_start()
 	_close_start_screen()
@@ -793,6 +799,18 @@ func _on_start_pressed() -> void:
 		_countdown_start()
 	else:
 		_enter_training()
+
+
+## „Strand erkunden“ auf der Startseite; der gewählte Spielmodus bleibt für danach stehen.
+func _on_beach_pressed() -> void:
+	if beach_pack.visible:                   # Strand wird gerade geladen
+		return
+	if BeachPack.missing():
+		beach_pack.fetch(_on_beach_pressed)
+		return
+	Analytics.count("start/strand")
+	_close_start_screen()
+	_enter_beach()
 
 
 ## Strand-Modus: zu Fuß am Shop (BeachWalk). Der eigene Fahrer verschwindet vom Steg, seine Anlage steht still; der NPC
@@ -807,6 +825,31 @@ func _enter_beach(at := BeachWalk.START) -> void:
 		touch_pad.set_walk(true)
 	walk.enter(at)
 	_add_beach_npc()
+
+
+## Vom Strand aufs Wasser (BeachActions, mit dem Brett am Startsteg): Runde an diesem Terminal mit dem, was man trägt.
+func ride_from_beach(t: String, look: Dictionary) -> void:
+	if not walk.active or start_screen.visible:
+		return
+	_leave_beach()
+	settings.set_many(look)
+	start_screen.sync_settings()
+	game_mode = Training.COMPETITION
+	_task_idx = 0
+	_round_over = false
+	_reset()
+	if t != terminal:
+		if OS.get_cmdline_user_args().is_empty():
+			_select_terminal(t)
+		else:
+			_apply_terminal(t)               # Tests speichern nichts
+	_remember_game()
+	_count_start()
+	hud.visible = true
+	cam.current = true
+	_reset()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_countdown_start()
 
 
 func _leave_beach() -> void:
@@ -1345,7 +1388,7 @@ func _on_pad_menu(id: String) -> void:
 		"rope_rip":
 			_toggle_rope_rip()
 		"shuffle":
-			_shuffle_scenario()
+			_next_scenario()
 
 
 ## Finger weg: nicht mehr schwimmen.
@@ -1420,7 +1463,11 @@ func _physics_process(delta: float) -> void:
 	if _crash_at > 0.0 and _elapsed >= _crash_at:
 		_crash_at = -1.0
 		rider.crash("Teststurz")
-	if not _blitz_at.is_empty():
+	if not _blitz_at.is_empty() or not _blitz_mast.is_empty():
+		storm.auto = false
+	if not _blitz_mast.is_empty() and _elapsed >= _blitz_mast[0]:
+		storm.strike_mast(int(_blitz_mast[1]) if _blitz_mast.size() > 1 else 0)
+		_blitz_mast = PackedFloat64Array()
 		storm.auto = false
 	if not _blitz_at.is_empty() and _elapsed >= _blitz_at[0]:
 		storm.strike_ahead(_blitz_at[1] if _blitz_at.size() > 1 else 20.0, deg_to_rad(_blitz_at[2]) if _blitz_at.size() > 2 else 0.0)
@@ -1791,6 +1838,9 @@ func _process(_delta: float) -> void:
 		print("EINSTELLUNGEN im Spiel offen, pausiert: %s" % get_tree().paused)
 		if _shot_path != "":
 			_take_shot()
+	if _elapsed >= _next_at:                 # NAN = nie
+		_next_at = NAN
+		_next_scenario()
 	if _shot_path != "" and not _shot_taken and _elapsed >= _shot_time:
 		_take_shot()
 
@@ -1823,7 +1873,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if walk.active and _beach_input(event):
 		return
 	if event.is_action_pressed("shuffle") and not start_screen.visible:
-		_shuffle_scenario()
+		_next_scenario()
 	elif event.is_action_pressed("settings"):
 		if pause_menu.can_pause.call():          # O / Options: Einstellungen direkt über dem pausierten Spiel
 			pause_menu.set_paused(true)
@@ -1947,12 +1997,13 @@ func _setup_input() -> void:
 	_bind("pitch_back", [KEY_DOWN, KEY_S], [JOY_BUTTON_DPAD_DOWN], [[JOY_AXIS_LEFT_Y, 1.0]])
 	# Strg (zur Not Alt): Kante lösen = Driften (Gamepad: Kreis oder L2)
 	_bind("release", [KEY_CTRL, KEY_ALT], [JOY_BUTTON_B], [[JOY_AXIS_TRIGGER_LEFT, 1.0]])
+	_bind("use", [KEY_ALT], [JOY_BUTTON_Y], [])        # nur am Strand: setzen, Tür, Brett (BeachActions)
 	_bind("jump", [KEY_SPACE], [JOY_BUTTON_A], [])
 	_bind("swim", [], [], [])          # Handy: Bildschirm halten nach einem Sturz
 	_bind("hitbox", [KEY_F3], [], [])  # Debug: Fangzonen der Slider zeigen
 	_bind("rope_rip", [KEY_G], [], [])  # Seil-Abreißen an/aus
 	_bind("start", [KEY_SPACE], [JOY_BUTTON_A], [])
-	_bind("reset", [KEY_R], [JOY_BUTTON_TOUCHPAD], [])   # Touchpad im Spiel = Neustart (Share würfelt das Szenario)
+	_bind("reset", [KEY_R], [JOY_BUTTON_TOUCHPAD], [])   # Touchpad im Spiel = Neustart (Share = nächstes Szenario)
 	_bind("speed_up", [KEY_PAGEUP], [], [], [KEY_PLUS, KEY_KP_ADD])        # Anlagen-Tempo nur Tastatur
 	_bind("speed_down", [KEY_PAGEDOWN], [], [], [KEY_MINUS, KEY_KP_SUBTRACT])
 	_bind("jump_analog", [], [], [[JOY_AXIS_TRIGGER_RIGHT, 1.0]])   # R2: Sprung analog aufladen
@@ -1965,7 +2016,7 @@ func _setup_input() -> void:
 	# Menüs (MenuNav): Enter / PS / Touchpad = Start, O / Options = Einstellungen, Esc / PS = Pause
 	_bind("menu_start", [KEY_ENTER, KEY_KP_ENTER], [JOY_BUTTON_GUIDE, JOY_BUTTON_TOUCHPAD], [])
 	_bind("settings", [KEY_O], [JOY_BUTTON_START], [])
-	_bind("shuffle", [], [JOY_BUTTON_BACK], [], [KEY_Z])   # Szenario würfeln (Z wie Zufall, Share): Startseite und im Spiel
+	_bind("shuffle", [], [JOY_BUTTON_BACK], [], [KEY_Z])   # nächstes Szenario (Z, Share): Startseite und im Spiel
 	_bind("outfit", [KEY_K], [], [])         # Outfit würfeln (K wie Klamotten): beim Fahren und am Strand
 	_bind("pause", [KEY_ESCAPE], [JOY_BUTTON_GUIDE], [])
 	# Godot-Menüaktionen: Leertaste / Kreuz drückt den Knopf mit Fokus (Enter startet, s. menu_start),
@@ -2207,6 +2258,8 @@ func _parse_args() -> void:
 			_export_path = arg.substr(13)
 		elif arg.begins_with("--export-setups="):
 			_export_setups = arg.substr(16)
+		elif arg.begins_with("--next-at="):
+			_next_at = arg.substr(10).to_float()
 		elif arg.begins_with("--shot-time="):
 			_shot_time = arg.substr(12).to_float()
 		elif arg.begins_with("--hold="):
@@ -2271,6 +2324,8 @@ func _parse_args() -> void:
 				_drop_pos = Vector3(v[1], v[2], v[3])
 		elif arg.begins_with("--blitz-at="):
 			_blitz_at = arg.substr(11).split_floats(",")
+		elif arg.begins_with("--blitz-mast="):
+			_blitz_mast = arg.substr(13).split_floats(",")
 		elif arg.begins_with("--pike-at="):
 			_pike_at = arg.substr(10).to_float()
 		elif arg.begins_with("--erfolg="):
@@ -2341,6 +2396,8 @@ func _parse_args() -> void:
 			_strand_arg = BeachWalk.START
 		elif arg.begins_with("--ava="):
 			AvaService.test_ziel = arg.substr(6)
+		elif arg.begins_with("--romy="):
+			RomyService.test_ware = arg.substr(7)
 		elif arg == "--no-screen":
 			_no_screen = true
 		elif arg == "--screen" or arg.begins_with("--screen="):

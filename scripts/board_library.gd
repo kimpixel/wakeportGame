@@ -59,4 +59,6 @@ static func make(id: int, boots := 0) -> Wakeboard:
 	if boots > 0:
 		d = d.duplicate()
 		d["boots"] = boots      # Wakeboard.BOOTS
-	return Wakeboard.new(d)
+	var b := Wakeboard.new(d)
+	b.set_meta("design", id)
+	return b

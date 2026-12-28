@@ -30,10 +30,25 @@ varying float v_kraft;
 varying float v_seite;                 // -1 = Streifen gespiegelt (rechter und linker Fuß)
 varying vec3 v_oben;
 #endif
+#ifdef KRATER
+uniform vec2 mitte;                    // Spiel-x/z
+uniform float zufall = 0.0;
+uniform float rest = 1.0;              // 1 frisch .. 0 vom Regen zugespült
+uniform float glut = 0.0;              // 1 glühend .. 0 kalt
+varying vec3 v_krater;                 // Abstand / Radius, Gefälle nach außen, 0
+#else
+// Blitzkrater (BeachWeather): hier weicht das Gelände nach unten, darüber liegt ein eigenes feines Netz. xy = Ort, z = Radius
+uniform vec4 krater[16];
+uniform int krater_n = 0;
+#endif
 uniform vec4 area_rect;   // dE0, dN0, dE1, dN1 relativ zum T2-Startmast
 uniform vec4 core_rect;
 uniform vec2 dir_u;       // T2-Richtung in (E, N)
 uniform float brightness = 1.0;
+uniform float tropft = 0.0;         // 1 = es regnet: Tropfenringe in den Pfützen
+uniform float nass = 0.0;           // Regen im Strand-Modus (BeachWeather): dunkler nasser Sand, Pfützen in den Senken
+#include "res://shaders/rain_rings.gdshaderinc"
+#include "res://shaders/roof.gdshaderinc"
 global uniform float snow;          // Schneedecke 0..1 (Weather, project.godot [shader_globals])
 
 varying vec2 v_rel;
@@ -45,6 +60,15 @@ void vertex() {
 	v_rel = vec2(-wp.z * dir_u.x + wp.x * dir_u.y, -wp.z * dir_u.y - wp.x * dir_u.x);
 	v_h = wp.y;
 	v_xz = wp.xz;
+#ifdef KRATER
+	v_krater = vec3(UV.x, UV2.y * rest, 0.0);
+	VERTEX.y += UV2.x * rest;
+	POSITION = PROJECTION_MATRIX * vec4((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz * 0.998, 1.0);
+#else
+	for (int i = 0; i < krater_n; i++) {
+		VERTEX.y -= 0.8 * step(distance(wp.xz, krater[i].xy), krater[i].z);
+	}
+#endif
 #ifdef SPUR
 	v_quer = (MODEL_MATRIX * vec4(TANGENT, 0.0)).xyz;
 	v_kraft = COLOR.a;
@@ -80,6 +104,11 @@ void fragment() {
 	vec3 mk = core_w > 0.0 ? texture(sand_mask, uc).rgb * core_w : vec3(0.0);
 	float m = min(mk.r + mk.g + mk.b, 1.0);
 	float sand = 0.0;
+	float feucht = 0.0;                    // nasser Sand (Glanz)
+	float pf = 0.0;                        // Pfütze
+#ifdef KRATER
+	float glas = 0.0;
+#endif
 	if (m > 0.004) {
 		vec3 s = textureGrad(sand_tex, suv, sdx, sdy).rgb;
 		// zweite, gedrehte Lesung in anderer Größe: bricht die sichtbare Wiederholung in der Ferne
@@ -95,6 +124,9 @@ void fragment() {
 		float platt = smoothstep(0.0, 1.0, sp.g * (1.0 + fleck * 2.0));
 		vec3 d = vec3(s.rg - 0.5, s.b);
 		float tritt = clamp(sp.r * (1.0 + fleck * 2.0) + smoothstep(0.03, 0.16, gross + fleck * 0.3) * 0.5, 0.0, 1.0) * (1.0 - platt);
+#ifdef KRATER
+		tritt = max(tritt, rest * (1.0 - smoothstep(1.0, 2.2, v_krater.x + fleck)));       // aufgewühlt
+#endif
 		if (tritt > 0.02) {
 			vec3 tt = textureGrad(tritt_tex, suv * (SAND_TILE / TRITT_TILE), sdx * (SAND_TILE / TRITT_TILE), sdy * (SAND_TILE / TRITT_TILE)).rgb;
 			d = mix(d, vec3((tt.rg - 0.5) * (1.7 + 0.7 * sp.r), tt.b), tritt);
@@ -117,6 +149,20 @@ void fragment() {
 #else
 		vec3 n = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
 #endif
+#ifdef KRATER
+		vec2 weg = v_xz - mitte;
+		float wi = atan(weg.y, weg.x);
+		vec2 aus = weg / max(length(weg), 0.02);
+		n = normalize(n - vec3(aus.x, 0.0, aus.y) * v_krater.y);
+		// feuchter Sand aus der Tiefe: in der Mulde und als Strahlen nach außen geworfen
+		float strahl = smoothstep(-0.1, 1.1, sin(wi * 7.0 + zufall) + 0.7 * sin(wi * 12.0 + zufall * 3.0) + fleck * 5.0 + (s.b - 0.5) * 2.0);
+		float auswurf = mix(1.0, strahl, smoothstep(0.8, 1.35, v_krater.x)) * (1.0 - smoothstep(1.2, 2.5, v_krater.x));
+		sc *= mix(vec3(1.0), vec3(0.44, 0.38, 0.32), auswurf * rest);
+		// Mitte verschmort, der Quarz zu Glas geschmolzen
+		float ruf = v_krater.x + (s.b - 0.5) * 0.5 + fleck * 0.5;
+		sc *= mix(1.0, 0.22, (1.0 - smoothstep(0.15, 0.75, ruf)) * rest);
+		glas = (1.0 - smoothstep(0.08, 0.27, ruf)) * rest;
+#endif
 		// nasser Saum am Wasser; an Abbruchkanten liegt feuchter, dunklerer Sand frei
 		sc *= mix(0.62, 1.0, smoothstep(0.05, 0.4, v_h)) * mix(vec3(0.76, 0.70, 0.63), vec3(1.0), smoothstep(0.72, 0.93, n.y));
 		float anteil = 1.0;                                    // Sand gegen Gras und Erde
@@ -137,6 +183,29 @@ void fragment() {
 				anteil = mix(anteil, 0.12, schotter);
 			}
 		}
+		float nass_hier = nass;
+		if (nass > 0.0 && dach_an) {              // unter Dächern trocken, am Rand ausgefranst
+			float frei = 0.0;
+			for (int k = 0; k < 4; k++) {
+				vec2 o = (vec2(float(k & 1), float(k >> 1)) - 0.5) * 0.3 + fleck * 0.8;
+				frei += step(roof_y(v_xz + o), v_h + 1.0) * 0.25;
+			}
+			nass_hier *= frei;
+		}
+		feucht = nass_hier;
+		if (nass_hier > 0.0) {
+			sc *= mix(vec3(1.0), vec3(0.50, 0.44, 0.38), nass_hier);
+			// Wasser steht, wo es eben ist: in großen flachen Senken, in Fahrspuren und zuerst in den Tritten
+			float senke = 0.5 - textureLod(sand_tex, q.yx * 0.17 + 0.37, 5.0).b;        // unscharf gelesen: runde, zusammenhängende Lachen
+			float tief = senke * 2.0 - fleck * 0.10 + (0.5 - s.b) * 0.04 + sp.g * 0.03;
+			pf = smoothstep(0.125, 0.14, tief + 0.045 * nass_hier) * smoothstep(0.3, 0.8, nass_hier / nass) * smoothstep(0.975, 0.992, n.y) * smoothstep(0.35, 0.6, v_h) * sand * anteil;
+			sc *= 1.0 - 0.45 * max(pf, 0.6 * smoothstep(0.07, 0.13, tief + 0.045 * nass_hier) * nass_hier);
+			d.xy *= 1.0 - pf;
+			float weit = length((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz - CAMERA_POSITION_WORLD);
+			if (pf > 0.01 && weit < 24.0) {
+				d.xy += rain_rings(v_xz * 1.6, TIME).xy * vec2(1.0, -1.0) * 0.22 * pf * (1.0 - smoothstep(10.0, 24.0, weit)) * nass_hier * tropft;
+			}
+		}
 		col = mix(col, sc, sand);
 		n += vec3(d.x, 0.0, -d.y) * sand * anteil;
 		NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
@@ -147,6 +216,11 @@ void fragment() {
 	vec3 wn = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
 	col = mix(col, vec3(0.86, 0.88, 0.92), snow * smoothstep(0.1, 0.5, v_h) * clamp(0.5 + wn.y * 0.6, 0.0, 1.0));
 	ALBEDO = col * brightness;
-	ROUGHNESS = 0.95;
-	SPECULAR = 0.2;
+	ROUGHNESS = mix(mix(0.95, 0.68, feucht * sand), 0.04, pf);
+	SPECULAR = mix(0.2, 0.5, max(pf, feucht * sand * 0.5));
+#ifdef KRATER
+	ROUGHNESS = mix(ROUGHNESS, 0.18, glas);
+	SPECULAR = mix(SPECULAR, 0.6, glas);
+	EMISSION = mix(vec3(0.9, 0.06, 0.0), vec3(1.0, 0.42, 0.08), glut) * glas * glut * 3.0;
+#endif
 }

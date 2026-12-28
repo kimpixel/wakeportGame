@@ -7,7 +7,7 @@ extends CanvasLayer
 ##  * rechts Pfeil hoch / runter (in der Luft Frontroll/Backroll bzw. beim Invert S-Bend/Backroll, auf dem Slider Nose-/Tailpress, im Drift Drift-Press);
 ##    mit Einstellung „Lenkung: Tasten“ dazu links / rechts = Steuerkreuz (statt Handy neigen)
 ##  * im Wasser nach einem Sturz heißen die Tasten SCHWIMMEN (SPRUNG) und SKIP (DRIFT)
-##  * links oben an der HUD-Leiste ☰ (nie in der Leiste, siehe _place_menu_button)   Menü: Weiter, Einstellungen, Hilfe, Zurück zum Steg, Startseite, Ton, Szenario würfeln
+##  * links oben an der HUD-Leiste ☰ (nie in der Leiste, siehe _place_menu_button)   Menü: Weiter, Einstellungen, Hilfe, Zurück zum Steg, Startseite, Ton, Nächstes Szenario
 ## Die Finger verteilt MobileInput: wer eine Taste trifft, drückt sie; alle anderen Finger
 ## springen bzw. starten wie bisher. Stil wie die HUD-Leiste.
 
@@ -94,6 +94,9 @@ func _ready() -> void:
 	jump.font_size = 22
 	_add("", "steer_left", "", Vector2.LEFT)
 	_add("", "steer_right", "", Vector2.RIGHT)
+	var use := _add(tr("AKTION"), "use")     # nur am Strand, wenn es etwas zu tun gibt (BeachActions)
+	use.font_size = 22
+	use.visible = false
 	set_steer_buttons(false)
 
 	# Menü: abgedunkelter Hintergrund, Tasten untereinander
@@ -107,7 +110,7 @@ func _ready() -> void:
 	_menu_box.add_theme_constant_override("separation", 14)
 	_menu.add_child(_menu_box)
 	for e: Array in [["Weiter", "close"], ["Einstellungen", "settings"], ["Hilfe ein/aus", "help"], ["Zurück zum Steg  (−2:00)", "reset"],  # i18n
-			["Startseite", "home"], ["Ton aus/an", "mute"], ["Szenario würfeln", "shuffle"], ["Seil-Abreißen an/aus  (aus: keine Rangliste)", "rope_rip"]]:  # i18n
+			["Startseite", "home"], ["Ton aus/an", "mute"], ["Nächstes Szenario", "shuffle"], ["Seil-Abreißen an/aus  (aus: keine Rangliste)", "rope_rip"]]:  # i18n
 		var b := PadButton.new()
 		b.text = tr(e[0])
 		b.id = e[1]
@@ -145,7 +148,8 @@ func _layout() -> void:
 	var jump: PadButton = _buttons[4]
 	var left: PadButton = _buttons[5]
 	var right: PadButton = _buttons[6]
-	for b: PadButton in [up, down, drift, left, right]:
+	var use: PadButton = _buttons[7]
+	for b: PadButton in [up, down, drift, left, right, use]:
 		b.size = Vector2(s, s)
 	jump.size = Vector2(s, s) * 1.25
 	if _steer_buttons:
@@ -162,6 +166,7 @@ func _layout() -> void:
 		down.position = Vector2(vp.x - m - s, vp.y - m - s)
 	jump.position = Vector2(m, vp.y - m - jump.size.y)
 	drift.position = Vector2(m + (jump.size.x - s) * 0.5, jump.position.y - s * 1.15)   # über SPRUNG
+	use.position = Vector2(drift.position.x, drift.position.y - s * 1.1)
 	menu.size = Vector2(s * 0.8, s * 0.8)
 	_place_menu_button()
 	var w := minf(560.0 * _scale, vp.x - 2.0 * m)
@@ -226,6 +231,11 @@ func set_walk(on: bool) -> void:
 	_buttons[2].text = tr("RENNEN") if on else tr("DRIFT")
 	_buttons[2].font_size = 22 if on else 26
 	_buttons[2].queue_redraw()
+
+
+## Strand-Modus: Taste AKTION zeigen, solange eine Aktion möglich ist.
+func set_use(on: bool) -> void:
+	_buttons[7].visible = on
 
 
 ## Im Wasser nach einem Sturz: SPRUNG heißt SCHWIMMEN, DRIFT heißt SKIP (sofort weiter).

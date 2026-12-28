@@ -160,10 +160,13 @@ func _boards_and_helmets() -> void:
 	for it: Dictionary in BeachProps.items("helm"):
 		var helmet := Helmet.for_beach(str(it["model"]))
 		helmet.transform = BeachProps.place(it, true)
+		helmet.add_to_group("strand_helm")
 		_deco_small(helmet)
 	for it: Dictionary in BeachProps.items("weste"):
 		var vest := RiderLook.make_vest(int(str(it["model"]).get_slice("_", 1)))
 		vest.transform = BeachProps.place(it, true)
+		vest.set_meta("design", int(str(it["model"]).get_slice("_", 1)))
+		vest.add_to_group("strand_weste")
 		_deco_small(vest)
 	# Rote Leihwesten an der Stange am Schuppen: Ursprung = Stange
 	var rental := BeachProps.load_meshes("leihweste")

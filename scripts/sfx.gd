@@ -28,6 +28,8 @@ const TIMEOUT_SOUND := "res://assets/sounds/timeout/timeout.wav"   # Competition
 var rider: Rider
 var people: Array[Dictionary] = []   # aus Beach: Leute im Startblock
 var _last_cheer := -100.0
+var _last_miss := -100.0
+const MISS_PAUSE := 8.0
 var operator: Node3D                 # Steuermann der eigenen Anlage (ruft den Jubel)
 var haptics := false                 # Handy: bei Aufprall/Sturz kurz vibrieren (nur Touch-Geräte)
 
@@ -43,6 +45,7 @@ var _woo: AudioStreamWAV
 var _whoosh: AudioStreamWAV
 var _splash: AudioStreamWAV
 var _thud: AudioStreamWAV
+var _sand: AudioStreamWAV            # prasselnder Sand, erst beim ersten Einschlag am Strand gebaut
 var _crash: AudioStreamWAV
 var _chirps: Array[AudioStreamWAV] = []
 
@@ -260,8 +263,9 @@ func _player(db: float) -> AudioStreamPlayer:
 
 
 ## Donner nach einem Blitz: kommt mit Schallgeschwindigkeit, nah mit scharfem Knall und Druckwelle, fern nur Grollen.
-func thunder(dist: float) -> void:
-	var p := _player(lerpf(5.0, -12.0, clampf(dist / 600.0, 0.0, 1.0)))
+## db: leiser, wenn ein eigener Knall dazukommt (Mast), sonst übersteuert es.
+func thunder(dist: float, db := 0.0) -> void:
+	var p := _player(lerpf(5.0, -12.0, clampf(dist / 600.0, 0.0, 1.0)) + db)
 	if dist < 80.0:
 		_last_near = (_last_near + randi_range(1, 3)) % 4      # nie zweimal derselbe hintereinander
 		p.stream = load(THUNDER_DIR + "nah_%d.ogg" % (_last_near + 1)) as AudioStream
@@ -274,6 +278,34 @@ func thunder(dist: float) -> void:
 	get_tree().create_timer(maxf(dist / 343.0, 0.01), false).timeout.connect(p.play)
 	if dist < 80.0:
 		Music.duck(1.2)                                   # nur beim Knall: es kracht andauernd, sonst bliebe die Musik leise
+
+
+## Hochgeschleuderter Sand prasselt nach dem Donner wieder herunter (Blitz am Strand).
+func sand_rain(dist: float) -> void:
+	if dist > 40.0:
+		return
+	if _sand == null:
+		_sand = _make_sand_rain()
+	var p := _player(lerpf(-5.0, -24.0, dist / 40.0))
+	p.stream = _sand
+	p.pitch_scale = randf_range(0.9, 1.1)
+	p.finished.connect(p.queue_free)
+	get_tree().create_timer(0.55, false).timeout.connect(p.play)
+
+
+## Blitz knapp daneben: die eigene Figur schreit auf (kurz nach dem Knall), höchstens alle MISS_PAUSE s.
+func near_miss() -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - _last_miss < MISS_PAUSE:
+		return
+	_last_miss = now
+	var p := _player(3.0)
+	p.bus = BUS_CHEER
+	p.stream = load(NEG_DIR + "/sturz_2.wav") as AudioStream
+	p.pitch_scale = randf_range(0.97, 1.04)
+	p.finished.connect(p.queue_free)
+	get_tree().create_timer(0.45, false).timeout.connect(p.play)
+	print("FAST GETROFFEN")
 
 
 ## Kurzes Platschen an einer Stelle im See (z. B. Hecht taucht auf/ab).
@@ -549,6 +581,24 @@ func _make_splash(dur: float, size: float) -> AudioStreamWAV:
 			drops = sin(TAU * 80.0 * x * dur) * exp(-x * 12.0) * 0.6
 		s[i] = y * env + drops
 	return _to_wav(_normalize(s, 0.75 if size > 0.7 else 0.5))
+
+
+## Viele einzelne Körner: kurze helle Klicks, erst dicht, dann immer weniger.
+func _make_sand_rain() -> AudioStreamWAV:
+	var n := int(1.8 * RATE)
+	var s := _noise(n, 41)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 43
+	var grain := 0.0
+	var low := 0.0
+	for i in n:
+		var x := float(i) / n
+		if rng.randf() < 0.05 * exp(-x * 3.5):
+			grain = rng.randf_range(0.3, 1.0)
+		grain *= 0.985
+		low += (s[i] - low) * 0.25
+		s[i] = (s[i] - low) * grain * smoothstep(0.0, 0.08, x) * (1.0 - x)
+	return _to_wav(_normalize(s, 0.6))
 
 
 func _make_thud() -> AudioStreamWAV:

@@ -1,7 +1,7 @@
 class_name BeachPeople
 extends Node3D
 ## Figuren am Strand (nur im Strand-Modus, BeachWalk baut sie in enter() auf und in leave() wieder ab):
-## Schnelli rennt barfuß über den Sand, Ava bedient (AvaService), Cliff erklärt Flippy etwas. Kein Name über dem Kopf (Nutzervorgabe).
+## Schnelli rennt barfuß über den Sand, Ava bedient (AvaService), Romy berät im Shop (RomyService), Cliff erklärt Flippy etwas. Kein Name über dem Kopf (Nutzervorgabe).
 ## Modelle: assets/characters/npc/NAME.glb (MakeHuman-Skelett wie der Fahrer, eigene Größe), Gehen/Rennen aus dem Clip von BeachWalk.
 
 const DIR := "res://assets/characters/npc/"
@@ -9,13 +9,19 @@ const DIR := "res://assets/characters/npc/"
 ## Läuft: way = Punkte im Kreis, speed in m/s (bis ca. 1,7 Gehen, ab ca. 3,4 Rennen), an jedem every-ten Punkt wait Sekunden Pause.
 ## Steht: at = Platz, face = Punkt, zu dem man schaut; hip = linke Hand in der Hüfte, talk = erklärt mit der rechten Hand, nod = nickt zu.
 ## bump = s bis zum nächsten Fistbump (sonst FistBump.PAUSE); Schnelli: 0, der findet das einfach geil.
-## service = Bedienung: Weg, Speisen und Arme macht AvaService. scale = Größe, lift = Höhe über dem Boden (Schlappen).
+## service = arbeitet im Shop, Wege und Arme macht eine eigene Klasse: "ava" AvaService (Bedienung), "romy" RomyService (Beratung). scale = Größe, lift = Höhe über dem Boden (Schlappen).
 const PEOPLE := [
 	{"id": "schnelli", "scale": 1.05, "bump": 0.0, "speed": 3.6, "way": [Vector2(-5, -8.3), Vector2(1, -8.5), Vector2(6, -8.6), Vector2(6.3, -10.4), Vector2(1, -10.7), Vector2(-5, -10.4)], "wait": Vector2(1.5, 4.0), "every": 5},
-	{"id": "ava", "scale": 1.04, "at": Vector2(3.7, 0.0), "face": Vector2(3.7, -1.0), "service": true},
+	{"id": "ava", "scale": 1.04, "at": Vector2(3.7, 0.0), "face": Vector2(3.7, -1.0), "service": "ava"},
 	{"id": "cliff", "scale": 1.0, "at": Vector2(4.0, -5.0), "face": Vector2(5.3, -5.5), "lift": 0.016, "hip": true, "talk": true},
 	{"id": "flippy", "scale": 1.0, "at": Vector2(5.3, -5.5), "face": Vector2(4.0, -5.0), "hip": true, "nod": true},
+	{"id": "romy", "scale": 1.05, "at": RomyService.THEKE, "face": Vector2(3.0, 3.0), "lift": 0.016, "service": "romy"},
 ]
+## Gewitter: Schnelli rennt beim ersten nahen Knall auf diesem Weg unter das Vordach am Shop-Fenster (um die Holzstühle herum) und bleibt dort,
+## bis es vorbei ist. Cliff und Flippy bleiben stur stehen, ducken sich aber bei jedem Blitz, Ava ebenso in der Tür.
+const SHELTER := [Vector2(-0.5, -8.4), Vector2(-0.2, -6.0), Vector2(0.4, -4.0), Vector2(1.8, -2.2), Vector2(1.8, -0.75)]
+const FLEE := 4.4                    # m/s
+const SCARE := Vector2(12.0, 70.0)   # m: bis hierhin voll erschrocken, ab da gar nicht mehr
 const PASS := 1.15                   # m: in diesem Bogen laufen sie um den Spieler herum
 const SEE_AHEAD := 3.2               # m: so früh weichen sie aus
 const LOOK_DIST := 5.0               # m, ab hier schauen sie den Spieler an
@@ -61,11 +67,59 @@ func setup(w: BeachWalk, hip: float) -> void:
 			"look": 0.0, "side": 0.0, "seed": randf() * 40.0, "k": rig.rest_global("pelvis").origin.y / ref_hip,
 			"service": null, "yaw": fig.rotation.y, "turn": 0.0,
 			"arm": rig.rest_global("upperarm_l").origin.distance_to(rig.rest_global("lowerarm_l").origin) + rig.rest_global("lowerarm_l").origin.distance_to(rig.rest_global("hand_l").origin)})
-		if d.get("service", false):
-			var service := AvaService.new()
+		if d.has("service"):
+			var service: ShopService = AvaService.new() if d["service"] == "ava" else RomyService.new()
 			add_child(service)
 			service.setup(self, _all[-1])
 			_all[-1]["service"] = service
+
+
+## Blitz an dieser Stelle: jeder zuckt je nach Abstand zusammen, etwas versetzt (der Donner braucht auch seine Zeit).
+func scare(at: Vector3) -> void:
+	for s: Dictionary in _all:
+		var fig: Node3D = s["fig"]
+		var dist := Vector2(at.x - fig.position.x, at.z - fig.position.z).length()
+		var k := 1.0 - smoothstep(SCARE.x, SCARE.y, dist)
+		if k < 0.05:
+			continue
+		if float(s.get("duck_t", 99.0)) > 1.0 or k > float(s.get("duck_k", 0.0)):      # duckt er sich noch, zählt nur ein näherer
+			s["duck_t"] = -randf_range(0.08, 0.2) - dist / 343.0
+			s["duck_k"] = lerpf(0.45, 1.0, k)
+		s["duck_at"] = at
+		if s["d"].has("way") and not s.has("flee") and dist < 60.0:
+			_flee(s)
+
+
+func _flee(s: Dictionary) -> void:
+	var fig: Node3D = s["fig"]
+	var d := Vector2(fig.position.x, fig.position.z) - Terrain.SHOP_CORNER
+	var u := d.dot(Vector2(-sin(Terrain.SHOP_YAW), cos(Terrain.SHOP_YAW)))
+	var w := d.dot(Vector2(cos(Terrain.SHOP_YAW), sin(Terrain.SHOP_YAW)))
+	var way: Array = []
+	if u > 1.5:                              # am Wegweiser (3,3 / −9,4) vorbei
+		way.append(Vector2(1.0, -8.5) if w > -9.4 else Vector2(1.0, -10.6))
+	way.append_array(SHELTER)
+	s["flee"] = way
+	s["back"] = int(s["next"])
+	s["next"] = 0
+	s["wait"] = 0.35
+	s["safe"] = false
+	print("FLUCHT ", s["d"]["id"])
+
+
+## Unterm Vordach: zum See schauen. Ist das Gewitter vorbei, geht es auf demselben Weg zurück.
+func _hide(s: Dictionary, delta: float) -> void:
+	s["v"] = move_toward(s["v"], 0.0, delta * 9.0)
+	var out := BeachWalk.house_dir(0.0, -1.0)
+	_turn_to(s, atan2(out.x, out.z), delta)
+	if (walk.game.weather as Weather).storm <= 0.0:
+		var way: Array = SHELTER.duplicate()
+		way.reverse()
+		way.append(Vector2(1.0, -8.5))
+		s["flee"] = way
+		s["next"] = 1
+		s["safe"] = false
+		s["home"] = true
 
 
 func _process(delta: float) -> void:
@@ -77,10 +131,12 @@ func _process(delta: float) -> void:
 		var yaw: float = (s["fig"] as Node3D).rotation.y
 		if FistBump.held(s["fig"]):
 			_wait_for_me(s, delta, me)
+		elif s.get("safe", false):
+			_hide(s, delta)
 		elif s["d"].has("way"):
 			_go(s, delta, me)
 		elif s["service"]:
-			(s["service"] as AvaService).step(delta, me)
+			(s["service"] as ShopService).step(delta, me)
 		else:                                 # nach dem Fistbump wieder zum Gegenüber
 			_turn_to(s, s["yaw"], delta)
 		s["turn"] = lerpf(s["turn"], absf(angle_difference(yaw, (s["fig"] as Node3D).rotation.y)) / maxf(delta, 0.001), 1.0 - exp(-10.0 * delta))
@@ -114,7 +170,8 @@ func _turn_to(s: Dictionary, yaw: float, delta: float) -> void:
 func _go(s: Dictionary, delta: float, me: Vector3) -> void:
 	var d: Dictionary = s["d"]
 	var fig: Node3D = s["fig"]
-	var way: Array = d["way"]
+	var flee := s.has("flee")
+	var way: Array = s["flee"] if flee else d["way"]
 	var here := Vector2(fig.position.x, fig.position.z)
 	var you := Vector2(me.x, me.z)
 	if is_instance_valid(AvaService.ava):     # Ava mit dem Essen genauso ausweichen wie dem Spieler (wer näher ist, zählt)
@@ -123,12 +180,26 @@ func _go(s: Dictionary, delta: float, me: Vector3) -> void:
 			you = ava
 	var goal := BeachWalk.house(way[s["next"]].x, way[s["next"]].y)
 	var to := goal - here
-	var want: float = d["speed"]
-	var turn_rate := 3.5
+	var want: float = FLEE if flee and not s.has("home") else d["speed"]
+	var turn_rate := 3.5 if not flee else 6.0
+	if flee and int(s["next"]) == way.size() - 1:
+		want = minf(want, 1.0 + to.length() * 2.2)          # am Ziel abbremsen
 	s["wait"] -= delta
 	if s["wait"] > 0.0:
 		want = 0.0
-	elif to.length() < 0.7 or (goal.distance_to(you) < PASS and to.length() < PASS + 1.0):
+	elif flee and (to.length() < (0.3 if int(s["next"]) == way.size() - 1 else 0.6) or (goal.distance_to(you) < PASS and to.length() < PASS + 1.0)):
+		s["next"] = int(s["next"]) + 1
+		if s["next"] >= way.size():
+			if s.has("home"):
+				s.erase("home")
+				s["next"] = 2
+			else:
+				s["safe"] = true
+				print("FLUCHT am Vordach")
+				return
+			s.erase("flee")
+		return
+	elif not flee and (to.length() < 0.7 or (goal.distance_to(you) < PASS and to.length() < PASS + 1.0)):
 		if int(s["next"]) % int(d["every"]) == 0:
 			s["wait"] = randf_range(d["wait"].x, d["wait"].y)
 		s["next"] = (int(s["next"]) + 1) % way.size()
@@ -193,7 +264,7 @@ func _pose(s: Dictionary, delta: float, me: Vector3, dist: float) -> void:
 	var arm: float = s["arm"]
 	var k: float = s["k"]
 	rig.begin()
-	var service: AvaService = s["service"]
+	var service: ShopService = s["service"]
 	StandPose.apply(rig, t, s["seed"], not d.has("face"), 0.72)
 	if d.get("hip", false):
 		StandPose.hand_on_hip(rig, "l", 1.0)
@@ -225,7 +296,54 @@ func _pose(s: Dictionary, delta: float, me: Vector3, dist: float) -> void:
 		s["work"] = move_toward(float(s.get("work", 0.0)), 0.0, delta * 2.0)
 	if float(s["work"]) > 0.0:
 		front = front.lerp(rig.to_skel(s["work_at"]), float(s["work"]))
-	var w := smoothstep(0.0, 1.0, float(s["look"])) * (1.0 - float(s["work"]))
-	if w > 0.0 or d.has("face") or s["v"] > 0.3 or float(s["work"]) > 0.0:      # sonst schaut sie im Stehen von selbst umher
+	var after := smoothstep(0.7, 1.2, float(s.get("duck_t", 99.0))) * (1.0 - smoothstep(2.6, 3.4, float(s.get("duck_t", 99.0))))
+	if after > 0.0:                          # danach schauen alle zur Einschlagstelle
+		front = front.lerp(head + (rig.to_skel(s["duck_at"]) - head).normalized() * 1.5, after)
+	var w := smoothstep(0.0, 1.0, float(s["look"])) * (1.0 - float(s["work"])) * (1.0 - after)
+	if w > 0.0 or d.has("face") or s["v"] > 0.3 or float(s["work"]) > 0.0 or after > 0.0:      # sonst schaut sie im Stehen von selbst umher
 		rig.look_at(head + (front - head).normalized().lerp((eye - head).normalized(), w) * 2.0, 1.0)
+	_duck(s, delta, rig, arm)
 	FistBump.reach(fig, rig)
+
+
+## Zusammenzucken: in die Knie, Rücken rund, Kopf eingezogen, Hände an die Ohren; schnell hinein, langsam wieder hoch.
+## Beim Rennen nur der Oberkörper, und wer etwas trägt, lässt die Arme, wo sie sind.
+func _duck(s: Dictionary, delta: float, rig: HumanRig, arm: float) -> void:
+	if not s.has("duck_t"):
+		return
+	s["duck_t"] = float(s["duck_t"]) + delta
+	var t: float = s["duck_t"]
+	var hold := 0.45 + 0.6 * float(s["duck_k"])
+	var k: float = smoothstep(0.0, 0.14, t) * (1.0 - smoothstep(hold, hold + 0.8, t))
+	if t > hold + 0.8 or k <= 0.0:
+		s["duck_w"] = move_toward(float(s.get("duck_w", 0.0)), 0.0, delta * 3.0)
+	else:
+		s["duck_w"] = move_toward(float(s.get("duck_w", 0.0)), k * float(s["duck_k"]), delta * 8.0)     # nie springen, wenn der nächste kommt
+	k = s["duck_w"]
+	if k <= 0.0:
+		return
+	var still := 1.0 - clampf(float(s["v"]) / 0.6, 0.0, 1.0)
+	if still > 0.0:
+		var feet := {}
+		for side: String in ["l", "r"]:
+			feet[side] = rig.global_pose("foot_" + side)
+		var p := rig.global_pose("pelvis")
+		var low := arm * 0.62 * k * still
+		rig.set_global("pelvis", Transform3D(Basis(Vector3.RIGHT, 0.28 * k * still) * p.basis, p.origin + Vector3(0.0, -low, -low * 0.35)))
+		for side: String in ["l", "r"]:
+			var f: Transform3D = feet[side]
+			rig.leg(side, f.origin, f.origin + Vector3(0.12 if side == "l" else -0.12, 0.5, 1.0))
+			rig.set_end_basis("foot_" + side, f.basis)
+	rig.bend_spine(Quaternion(Vector3.RIGHT, 0.55 * k))
+	var service: ShopService = s["service"]
+	if service and (service._carry > 0.0 or service.freie_hand() == ""):
+		return
+	var from := rig.snapshot()
+	var g := rig.global_pose("head")
+	var turn := (g.basis * rig.rest_global("head").basis.inverse()).orthonormalized()
+	for side: String in ["l", "r"]:
+		var sx := 1.0 if side == "l" else -1.0
+		var ear := g.origin + turn * Vector3(sx * 0.115, 0.015, 0.045)
+		rig.arm(side, ear, ear + turn * Vector3(sx * 0.6, -0.35, 0.35))
+		rig.lay_hand(side, turn * Vector3(-sx * 0.1, 0.9, -0.42), turn * Vector3(-sx, 0.0, 0.0), 0.2)
+	rig.blend_from(from, 1.0 - smoothstep(0.1, 0.55, k))

@@ -17,12 +17,14 @@ signal mode_chosen(id: String)
 signal task_chosen(idx: int)
 signal setups_changed(id: String, play: bool)   # Setup-Editor hat gespeichert bzw. gelöscht
 signal plants_changed                           # Setup-Editor hat die Bepflanzung gespeichert
+signal beach_pressed                            # „Strand erkunden“ (Knopf neben dem Start)
 signal ingame_closed                            # Einstellungen im Spiel (Pause) geschlossen
 
 const BASE_SHORT := 740.0        # so viele Einheiten hat die kurze Bildschirmseite mindestens
 const BASE_LONG := 1200.0        # … und die lange
 const ORBIT_SPEED := 0.09        # Tempo des Kameraschwenks (Phase rad/s)
 const SEL := Color(1.0, 0.82, 0.2)
+const SAND := Color(0.95, 0.82, 0.55)   # Knopf „Strand erkunden“
 const ROPE_MIN := 12.0           # m Seillänge (Griff bis Carrier)
 const ROPE_MAX := 22.0
 const SPEED_MIN := 16.0          # km/h Anlagen-Tempo
@@ -56,6 +58,8 @@ var _setup_select: SelectBox
 var _setup_idx := 0
 var _editor: SetupEditor
 var _start_btn: Button
+var _beach_btn: Button            # „Strand erkunden“, rechts neben dem Start (kein Spielmodus der Auswahl)
+var _start_row: HBoxContainer     # Start + Strand
 var _kofi_btn: Button             # dezenter Link „Kaffee spendieren“ (Ko-fi) unter dem Start
 var _mode_select: SelectBox
 var _mode_ids: Array = []         # je Zeile der Modus-Auswahl die Modus-id ("" = Überschrift)
@@ -102,7 +106,7 @@ var _detail_title: Label
 var _detail_text: Label
 var _preview: FeaturePreview
 var _syncers: Array[Callable] = []
-var _shuffle_btn: Button         # Szenario würfeln (auch Z / Share, Aktion "shuffle")
+var _shuffle_btn: Button         # nächstes Szenario (auch Z / Share, Aktion "shuffle")
 var _tab_buttons: Array[Button] = []
 var _lang_row: Control
 var _font: Font
@@ -211,16 +215,12 @@ func build(terminals: Array, terminal_names: Array, setup_names: Array) -> void:
 		if m["id"] == Training.COMPETITION:
 			_mode_ids.append("")
 			_mode_select.add_header(tr("COMMUNITY CHALLENGE"))
-	_mode_ids.append("")
-	_mode_select.add_header(tr("AN LAND"))
-	_mode_ids.append(Training.BEACH)
-	_mode_select.add_item(tr("Strand erkunden"))
 	_mode_select.item_selected.connect(func(i: int) -> void: mode_chosen.emit(_mode_ids[i]))
 	left.add_child(_mode_select)
 	# Szenario (Datum, Uhrzeit, Wetter): Standard Zufällig = nach jedem Spiel ein neues
 	if weather and settings:
 		left.add_child(_small(tr("SZENARIO")))
-		var scenes := Weather.scenario_list()
+		var scenes := Weather.SCENARIOS
 		var ss := _select(18)
 		ss.add_item(tr("Zufällig"))
 		for sc: Dictionary in scenes:
@@ -233,15 +233,16 @@ func build(terminals: Array, terminal_names: Array, setup_names: Array) -> void:
 				settings.set_v("scenario", scenes[i - 1]["id"])
 				weather.set_scenario(scenes[i - 1]["id"]))
 		ss.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		# Shuffle: sofort ein anderes Szenario würfeln (stellt auf Zufällig)
+		# Weiter: alle Szenarien der Reihe nach (wie in der Liste gewählt)
 		var shuffle := _button("", 18)
-		shuffle.tooltip_text = tr("Neues Szenario würfeln  (Z, Gamepad: Share)")
+		shuffle.tooltip_text = tr("Nächstes Szenario  (Z, Gamepad: Share)")
 		shuffle.custom_minimum_size = Vector2(56, 0)
-		shuffle.draw.connect(func() -> void: _draw_shuffle(shuffle))
+		shuffle.draw.connect(func() -> void: _draw_next(shuffle))
 		shuffle.pressed.connect(func() -> void:
-			settings.set_v("scenario", "")
-			ss.select(0)
-			weather.set_scenario(Weather.random_scenario(weather.scenario)))
+			var id := Weather.next_scenario(weather.scenario)
+			settings.set_v("scenario", id)
+			ss.select(Weather.SCENARIOS.find_custom(func(sc: Dictionary) -> bool: return sc["id"] == id) + 1)
+			weather.set_scenario(id))
 		_shuffle_btn = shuffle
 		var srow := HBoxContainer.new()
 		srow.add_theme_constant_override("separation", 8)
@@ -304,9 +305,25 @@ func build(terminals: Array, terminal_names: Array, setup_names: Array) -> void:
 	rb.pressed.connect(_open_ranking)
 	row.add_child(rb)
 	_start_btn = _button(tr("SPIEL STARTEN"), 30, true)
-	_start_btn.custom_minimum_size.y = 72
+	_start_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_start_btn.size_flags_stretch_ratio = 2.4
 	_start_btn.pressed.connect(func() -> void: start_pressed.emit())
-	mv.add_child(_start_btn)
+	# Strand erkunden: eigener Einstieg neben dem Start, Text darf zweizeilig umbrechen
+	_beach_btn = _button(tr("STRAND ERKUNDEN"), 20, true, SAND)
+	_beach_btn.autowrap_mode = TextServer.AUTOWRAP_WORD
+	for st: String in ["normal", "hover", "pressed"]:       # zwei Zeilen, ohne die Reihe höher zu machen
+		var bx := _beach_btn.get_theme_stylebox(st) as StyleBoxFlat
+		bx.content_margin_left = 8
+		bx.content_margin_right = 8
+		bx.content_margin_top = 4
+		bx.content_margin_bottom = 4
+	_beach_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_beach_btn.pressed.connect(func() -> void: beach_pressed.emit())
+	_start_row = HBoxContainer.new()
+	_start_row.add_theme_constant_override("separation", 8)
+	_start_row.add_child(_start_btn)
+	_start_row.add_child(_beach_btn)
+	mv.add_child(_start_row)
 	_kofi_btn = Button.new()
 	_kofi_btn.text = tr("Kostenlos & Open Source – spendier mir einen Kaffee")
 	_kofi_btn.flat = true
@@ -355,12 +372,7 @@ func refresh_mode(mode_id: String, task_idx: int) -> void:
 	_comp_box.visible = comp
 	_train_box.visible = not comp
 	_start_btn.text = tr("SPIEL STARTEN") if comp else tr("CHALLENGE STARTEN")
-	for c: Control in _train_box.get_children():
-		c.visible = mode_id != Training.BEACH or c == _task_info
-	if mode_id == Training.BEACH:            # keine Aufgabe, keine Rangliste
-		_start_btn.text = tr("STRAND ERKUNDEN")
-		_task_info.text = tr("Zu Fuß über den ganzen Strand: Shop und Terrasse, Grillhütte, die Starthütten und Stege beider Terminals. Der Strand wird noch ausgebaut.")
-	elif not comp:
+	if not comp:
 		var list := Training.tasks(mode_id)
 		_task_select.clear()
 		for i in list.size():
@@ -447,26 +459,12 @@ func _make_theme() -> Theme:
 	return th
 
 
-## Shuffle-Symbol: zwei gekreuzte Pfeile nach rechts (gezeichnet, Emoji fehlen im Browser-Font).
-func _draw_shuffle(b: Button) -> void:
+## Weiter-Symbol: Dreieck und Strich (gezeichnet, Symbole fehlen in der Web-Schrift).
+func _draw_next(b: Button) -> void:
 	var c := b.size * 0.5
-	var w := minf(b.size.x, b.size.y) * 0.22
-	var col := Color.WHITE
-	var lw := maxf(2.0, w * 0.18)
-	var a0 := c + Vector2(-w * 1.3, -w * 0.7)
-	var a1 := c + Vector2(w * 1.1, w * 0.7)
-	var b0 := c + Vector2(-w * 1.3, w * 0.7)
-	var b1 := c + Vector2(w * 1.1, -w * 0.7)
-	b.draw_line(a0, a0 + Vector2(w * 0.5, 0.0), col, lw, true)
-	b.draw_line(a0 + Vector2(w * 0.5, 0.0), a1 - Vector2(w * 0.5, 0.0), col, lw, true)
-	b.draw_line(a1 - Vector2(w * 0.5, 0.0), a1, col, lw, true)
-	b.draw_line(b0, b0 + Vector2(w * 0.5, 0.0), col, lw, true)
-	b.draw_line(b0 + Vector2(w * 0.5, 0.0), b1 - Vector2(w * 0.5, 0.0), col, lw, true)
-	b.draw_line(b1 - Vector2(w * 0.5, 0.0), b1, col, lw, true)
-	for tip: Vector2 in [a1, b1]:
-		var h := w * 0.45
-		b.draw_colored_polygon(PackedVector2Array([tip + Vector2(h * 0.6, 0.0), tip + Vector2(-h * 0.5, -h * 0.7),
-			tip + Vector2(-h * 0.5, h * 0.7)]), col)
+	var w := minf(b.size.x, b.size.y) * 0.24
+	b.draw_colored_polygon(PackedVector2Array([c + Vector2(-w * 0.9, -w), c + Vector2(w * 0.6, 0.0), c + Vector2(-w * 0.9, w)]), Color.WHITE)
+	b.draw_line(c + Vector2(w * 0.85, -w), c + Vector2(w * 0.85, w), Color.WHITE, maxf(2.0, w * 0.3), true)
 
 
 func _box(c: Color, r: int, margin := 10) -> StyleBoxFlat:
@@ -497,17 +495,19 @@ func _panel() -> PanelContainer:
 	return p
 
 
-func _button(text: String, size: int, primary := false) -> Button:
+func _button(text: String, size: int, primary := false, color := Hud.ACCENT) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.add_theme_font_size_override("font_size", size)
 	b.custom_minimum_size = Vector2(0, 48)
 	b.focus_mode = Control.FOCUS_NONE
 	if primary:
-		var sb := _box(Hud.ACCENT, 14)
+		var sb := _box(color, 14)
 		b.add_theme_stylebox_override("normal", sb)
-		b.add_theme_stylebox_override("hover", _box(Hud.ACCENT.lightened(0.15), 14))
-		b.add_theme_stylebox_override("pressed", _box(Hud.ACCENT.darkened(0.2), 14))
+		b.add_theme_stylebox_override("hover", _box(color.lightened(0.15), 14))
+		b.add_theme_stylebox_override("pressed", _box(color.darkened(0.2), 14))
+		for st: String in ["normal", "hover", "pressed"]:
+			(b.get_theme_stylebox(st) as StyleBoxFlat).border_color = color
 		b.add_theme_color_override("font_color", Color(0.04, 0.07, 0.03))
 		b.add_theme_color_override("font_hover_color", Color(0.04, 0.07, 0.03))
 	return b
@@ -567,10 +567,17 @@ func _layout() -> void:
 	_split.vertical = portrait
 	# Handy quer (flach): Einstellungen/Editor und Start in die linke Spalte, sonst zu hoch
 	var host: VBoxContainer = _left if low else _menu_v
-	for c: Control in [_bottom_row, _start_btn, _kofi_btn]:
+	for c: Control in [_bottom_row, _start_row, _kofi_btn]:
 		if c.get_parent() != host:
 			c.reparent(host)
-	_start_btn.custom_minimum_size.y = 56 if low else 72
+	_start_row.custom_minimum_size.y = 56 if low else 72
+	_start_btn.add_theme_font_size_override("font_size", 20 if low else (22 if portrait else 30))
+	var bfs := 15 if low else (17 if portrait else 20)
+	_beach_btn.add_theme_font_size_override("font_size", bfs)
+	var bw := 0.0                       # so breit, dass das längste Wort (je Sprache) in eine Zeile passt
+	for word: String in _beach_btn.text.split(" "):
+		bw = maxf(bw, _beach_btn.get_theme_font("font").get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, bfs).x)
+	_beach_btn.custom_minimum_size.x = ceilf(bw) + 24.0
 	_bottom_row.columns = 2 if portrait or low else 4
 	await get_tree().process_frame
 	var h := _menu.get_combined_minimum_size().y
@@ -604,10 +611,6 @@ func _place_mini(size: Vector2, m: float) -> void:
 ## bzw. den Hinweis, warum dort keine Rangliste gilt.
 func _refresh_mini() -> void:
 	if _mini == null or leaderboard == null or not leaderboard.enabled():
-		return
-	_mini.visible = _cur_mode != Training.BEACH
-	if _cur_mode == Training.BEACH:
-		_mini_req += 1
 		return
 	var b := {}
 	var why: Array
@@ -1691,6 +1694,9 @@ func select_by_name(prefix: String) -> void:
 		open_editor()
 		_editor.run_test(prefix.substr(7))
 		return
+	if prefix == "@strand":                       # Knopf „Strand erkunden“ drücken
+		_beach_btn.pressed.emit()
+		return
 	if prefix == "@liste":
 		_open_browser()
 		return
@@ -1830,9 +1836,9 @@ func _input(event: InputEvent) -> void:
 			_close_popups()
 		start_pressed.emit()
 	elif event.is_action_pressed("shuffle") and _shuffle_btn and not _popup_open():
-		_shuffle_btn.pressed.emit()          # Z / Share: neues Szenario würfeln
+		_shuffle_btn.pressed.emit()          # Z / Share: nächstes Szenario
 	elif weather and settings and not _popup_open() and Weather.scenario_of_key(event) != "":
-		var id := Weather.scenario_of_key(event)     # 1 – 9, 0, Taste links neben der 1: Szenario direkt
+		var id := Weather.scenario_of_key(event)     # 1 – 9, 0, Taste links neben der 1, ß: Szenario direkt
 		settings.set_v("scenario", id)
 		weather.set_scenario(id)
 		sync_settings()
