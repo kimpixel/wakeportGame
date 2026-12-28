@@ -121,7 +121,7 @@ var shadow_distance := 200.0     # Grafikqualität: 0 = keine Schatten
 var near_light := false
 static var NEAR_SHADOW_DIST := 90.0     # m
 static var NEAR_SHADOW_BIAS := 0.6      # Versatz entlang der Normale; größer = Schatten löst sich von den Füßen
-static var NEAR_SUN_SIZE := 0.6         # Grad; macht den Schattenrand mit dem Abstand weicher (echte Sonne 0,53)
+static var NEAR_SHADOW_BLUR := 2.0      # weicher Schattenrand (fest). Nicht über light_angular_distance: dessen Zufallssuche nach fernen Bäumen sprenkelt Figuren bei tiefer Sonne
 static var NEAR_SUN := 1.15             # Sonne kräftiger, Himmelslicht schwächer: sonst sind Schatten auf dem hellen Sand kaum zu sehen
 static var NEAR_AMBIENT := 0.68
 static var NEAR_AO := 1.6               # Stärke der Kontaktschatten
@@ -181,7 +181,7 @@ func _apply_near_light() -> void:
 	sun.directional_shadow_blend_splits = on
 	sun.shadow_normal_bias = NEAR_SHADOW_BIAS if on else 2.0
 	sun.shadow_bias = 0.03 if on else 0.1
-	sun.light_angular_distance = NEAR_SUN_SIZE if on and not _compat else 0.0
+	sun.shadow_blur = NEAR_SHADOW_BLUR if on and not _compat else 1.0
 	# weicher Schattenrand mit wenigen Proben = Punktmuster (Fliegengitter) auf Gesichtern und Hälsen; beim Fahren wie im Projekt
 	RenderingServer.directional_soft_shadow_filter_set_quality(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality")
 		if not on or _compat else (RenderingServer.SHADOW_QUALITY_SOFT_HIGH if shadow_splits == 4 else RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM))
