@@ -8,6 +8,8 @@ extends RefCounted
 
 const DIR := "res://assets/buildings/strand/"
 
+## Sichtweiten beim FAHREN (im Strand-Modus gelten sie nicht, siehe set_walk). Gemessen wird bis zur Mitte des gemeinsamen Netzes
+## einer Art, nicht bis zum einzelnen Teil: weit verstreute Teile einer Art darum in eigene Netze (wie die Palmen am Zugang).
 ## near = ab hier das grobe Netz (nur mit fern-Modell), range = ab hier unsichtbar (0 = immer sichtbar),
 ## tilt = mit dem Hang neigen
 const KINDS := {
@@ -86,14 +88,22 @@ static func build(parent: Node3D) -> void:
 				trunks.append(xf.origin)
 		var switch_at: float = opt.get("near", 0.0)
 		var sway := kind == "palme" and flags
-		for mi in _build_palms(parent, data["items"], meshes, "") if sway else _commit(parent, near, kind):
+		var rows: Array = data["items"]
+		if sway:                           # die Palmen am Zugang stehen 60 m weiter: eigenes Netz, beim Fahren unsichtbar
+			var at_way := func(it: Dictionary) -> bool: return BeachWalk.WAY.has_point(Vector2(it["x"], it["z"]))
+			for mi in _build_palms(parent, rows.filter(at_way), meshes, ""):
+				mi.name = "Strand_palme_zugang"
+				mi.visibility_range_end = WAY_RANGE
+				mi.set_meta(NO_COLLIDE, true)
+			rows = rows.filter(func(it: Dictionary) -> bool: return not at_way.call(it))
+		for mi in _build_palms(parent, rows, meshes, "") if sway else _commit(parent, near, kind):
 			mi.visibility_range_end = switch_at if switch_at > 0.0 else float(opt.get("range", 0.0))
 			if kind == "palme":
 				mi.set_meta(NO_COLLIDE, true)
 		if kind == "fahne" and flags:
 			_build_flags(parent, data["items"], meshes)
 		if switch_at > 0.0:
-			for mi in _build_palms(parent, data["items"], meshes, "_fern") if sway else _commit(parent, far, kind + "_fern"):
+			for mi in _build_palms(parent, rows, meshes, "_fern") if sway else _commit(parent, far, kind + "_fern"):
 				mi.visibility_range_begin = switch_at
 				mi.set_meta(FAR, true)
 
@@ -702,6 +712,36 @@ static func _commit(parent: Node3D, groups: Dictionary, label: String) -> Array[
 		parent.add_child(mi)
 		out.append(mi)
 	return out
+
+
+# ---------------------------------------------------------------- Sichtweiten im Strand-Modus
+
+const WALK_DECO := 2.5             # Leihbretter, Bindungen, Helme, Westen: so viel weiter sichtbar als beim Fahren
+static var _ride := {}             # Netz -> [ab, bis]: Sichtweiten beim Fahren
+
+## Zu Fuß ist man mitten drin: alle Strand-Objekte immer sichtbar und fein, nur Bretter und Helme (viele Zeichenaufrufe) mit Grenze.
+## Beim Fahren gelten wieder die engen Werte aus KINDS, BAR_RANGE, WAY_RANGE und Beach.BOARD_RANGE/BOOT_RANGE.
+static func set_walk(beach: Node, on: bool) -> void:
+	for mi: Variant in _ride:
+		if is_instance_valid(mi):
+			mi.visibility_range_begin = _ride[mi][0]
+			mi.visibility_range_end = _ride[mi][1]
+			if mi.has_meta(FAR):
+				mi.visible = true
+	if not _ride.is_empty():
+		print("SICHTWEITE Fahren: %d Netze zurück" % _ride.size())
+	_ride.clear()
+	if not on:
+		return
+	for mi: MeshInstance3D in beach.find_children("*", "MeshInstance3D", true, false):
+		if mi.visibility_range_end <= 0.0 and not mi.has_meta(FAR):
+			continue
+		_ride[mi] = [mi.visibility_range_begin, mi.visibility_range_end]
+		if mi.has_meta(FAR):
+			mi.visible = false
+		else:
+			mi.visibility_range_end = 0.0 if mi.get_parent() == beach else mi.visibility_range_end * WALK_DECO
+	print("SICHTWEITE Strand: %d Netze" % _ride.size())
 
 
 # ---------------------------------------------------------------- Relief (nur Strand-Modus)

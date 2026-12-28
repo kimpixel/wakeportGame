@@ -190,6 +190,7 @@ func leave() -> void:
 ## auch Muster und helle Kanten, an denen MSAA versagt; gibt es im Web-Renderer nicht). Beim Fahren alles wieder aus.
 func _set_near_light(on: bool) -> void:
 	(game.beach as Beach).set_deco_shadows(on)
+	BeachProps.set_walk(game.beach, on)
 	if not on:
 		(game.terrain as Terrain).set_near(false)
 	BeachProps.set_relief(game.beach, on and BeachProps.RELIEF_ON)
