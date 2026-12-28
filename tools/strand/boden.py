@@ -285,6 +285,65 @@ def sandbilder():
         neu.use_fake_user = True
 
 
+def pfade_tief():
+    """Trampelpfade und zertretene Stellen (rot) im Boden eindellen, nur zur Ansicht: ein Geometrie-Knoten-Modifikator, das Netz selbst
+    bleibt (der Export liest es ohne Modifikator). Das Spiel rechnet dasselbe: Geo._dented (DENT, DENT_RIM, DENT_LAYERS), Werte in beiden gleich halten."""
+    ob = bpy.data.objects["Gelaende_Kern"]
+    alt = bpy.data.node_groups.get("Pfade_tief")
+    if alt:
+        bpy.data.node_groups.remove(alt)
+    t = bpy.data.node_groups.new("Pfade_tief", "GeometryNodeTree")
+    t.interface.new_socket("Netz", in_out="INPUT", socket_type="NodeSocketGeometry")
+    t.interface.new_socket("Netz", in_out="OUTPUT", socket_type="NodeSocketGeometry")
+
+    def neu(typ, x, y, **kw):
+        n = t.nodes.new(typ)
+        n.location = (x, y)
+        for k, v in kw.items():
+            setattr(n, k, v)
+        return n
+
+    def rechne(op, x, y, *werte):
+        n = neu("ShaderNodeMath", x, y, operation=op)
+        for i, w in enumerate(werte):
+            if isinstance(w, bpy.types.NodeSocket):
+                t.links.new(w, n.inputs[i])
+            else:
+                n.inputs[i].default_value = w
+        return n.outputs[0]
+
+    def stufe(x, y, wert, von, bis):
+        n = neu("ShaderNodeMapRange", x, y, interpolation_type="SMOOTHSTEP")
+        t.links.new(wert, n.inputs["Value"])
+        n.inputs["From Min"].default_value, n.inputs["From Max"].default_value = von, bis
+        return n.outputs[0]
+
+    uv = neu("GeometryNodeInputNamedAttribute", -1200, 0, data_type="FLOAT_VECTOR")
+    uv.inputs["Name"].default_value = ob.data.uv_layers[0].name
+    rot = []
+    for i, name in enumerate(("Strand_Spuren", "Strand_Lagen")):        # gemalt | alle Trampelpfade zusammengezählt (strand_panel.py)
+        b = neu("GeometryNodeImageTexture", -1000, -250 * i)
+        b.inputs["Image"].default_value = bpy.data.images[name]
+        t.links.new(uv.outputs[0], b.inputs["Vector"])
+        r = neu("FunctionNodeSeparateColor", -750, -250 * i)
+        t.links.new(b.outputs[0], r.inputs[0])
+        rot.append(r.outputs[0])
+    r = rechne("ADD", -400, -100, rot[0], rechne("MULTIPLY", -550, -250, rot[1], 5.0))
+    rand = rechne("MULTIPLY", -100, 100, stufe(-350, 200, r, 0.0, 0.1), rechne("SUBTRACT", -220, 0, 1.0, stufe(-400, 0, r, 0.1, 0.4)))
+    tief = rechne("SUBTRACT", 200, 0, rechne("MULTIPLY", 50, 100, rand, 0.01), rechne("MULTIPLY", 50, -100, r, 0.05))
+    ort = neu("ShaderNodeSeparateXYZ", 0, -300)
+    t.links.new(neu("GeometryNodeInputPosition", -200, -300).outputs[0], ort.inputs[0])
+    weg = neu("ShaderNodeCombineXYZ", 550, -100)
+    t.links.new(rechne("MULTIPLY", 380, -100, tief, stufe(180, -300, ort.outputs[2], 0.3, 0.8)), weg.inputs[2])
+    setze = neu("GeometryNodeSetPosition", 750, 0)
+    t.links.new(neu("NodeGroupInput", 550, 150).outputs[0], setze.inputs["Geometry"])
+    t.links.new(weg.outputs[0], setze.inputs["Offset"])
+    t.links.new(setze.outputs[0], neu("NodeGroupOutput", 950, 0).inputs[0])
+    m = ob.modifiers.get("Pfade_tief") or ob.modifiers.new("Pfade_tief", "NODES")
+    m.node_group = t
+    print("PFADE eingedellt")
+
+
 def ufer_nachruesten():
     """nur die Uferfarbe ins vorhandene Material einbauen, sonst nichts anfassen"""
     t = bpy.data.objects["Gelaende_Kern"].material_slots[0].material.node_tree

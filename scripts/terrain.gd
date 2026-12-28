@@ -16,6 +16,7 @@ const GRASS_RANGE := 110.0   # Sichtweite der Gras-Kacheln (Shader lässt es vor
 const VARIANTS := 3      # Kronen-Varianten je Baumart
 const TRUNKS := 100      # Stämme: Schlüssel TRUNKS + Kronenart (gleiche Reihenfolge, Baumdichte passt)
 
+const NEAR_DIR := "res://assets/buildings/relief/"     # nur am Desktop (nicht im Web-Paket)
 const PLANT_CHUNK := 64.0    # Kacheln der Uferpflanzen (Schilf, Ufergras)
 const SHORE_RANGE := {"schilf": 150.0, "ufergras": 110.0}   # Sichtweite (Shader lässt es vorher wegschrumpfen)
 
@@ -86,11 +87,38 @@ func _ready() -> void:
 		print("Terrain gebaut in %d ms, %d Pflanzen-Instanzen (%d MultiMeshes)" % [Time.get_ticks_msec() - t0, n, _veg.size()])
 
 
+static var SAND_DEPTH := 1.0         # Strand-Modus: Tiefe der Abdrücke (0 = flach wie beim Fahren; Regler F4 „Strand-Licht“)
+var _near: Array[ShaderMaterial] = []     # Boden und seine Kopien (Spuren, Krater), solange der Strand-Modus läuft
+
+
+## Strand-Modus am Desktop: Tiefe, Schatten und Körner im Sand. Beim Fahren und im Web aus (Bilder nicht geladen).
+func set_near(on: bool) -> void:
+	on = on and not OS.has_feature("web") and RenderingServer.get_current_rendering_method() != "gl_compatibility" \
+		and not "--ohne-relief" in OS.get_cmdline_user_args()
+	_near.clear()
+	if on:
+		_near.append(_material)
+	_material.set_shader_parameter("sand_hoehe", load(NEAR_DIR + "sand_hoehe.png") if on else null)
+	_material.set_shader_parameter("korn_tex", load(NEAR_DIR + "sand_korn.png") if on else null)
+	_material.set_shader_parameter("tiefe", SAND_DEPTH if on else 0.0)
+
+
+## Je Bild im Strand-Modus: woher die Sonne scheint (Schatten in den Mulden).
+func near_sun(sun: DirectionalLight3D) -> void:
+	var d := sun.global_basis.z
+	var v := Vector4(d.x, d.y, d.z, clampf(sun.light_energy, 0.0, 1.0) * sun.shadow_opacity if sun.shadow_enabled else 0.0)
+	for m in _near:
+		m.set_shader_parameter("sonne", v)
+		m.set_shader_parameter("tiefe", SAND_DEPTH)
+
+
 ## Boden-Material mit zusätzlichem Relief für Reifenprofil und Fußabdrücke (Strand-Modus, terrain_spur.gdshader).
 func track_material() -> ShaderMaterial:
 	var m: ShaderMaterial = _material.duplicate()
 	m.shader = load("res://shaders/terrain_spur.gdshader")
 	m.set_shader_parameter("spur_tex", load(Geo.DIR + "spuren.png"))
+	if not _near.is_empty():
+		_near.append(m)
 	return m
 
 
@@ -98,6 +126,8 @@ func track_material() -> ShaderMaterial:
 func crater_material() -> ShaderMaterial:
 	var m: ShaderMaterial = _material.duplicate()
 	m.shader = load("res://shaders/terrain_krater.gdshader")
+	if not _near.is_empty():
+		_near.append(m)
 	return m
 
 
@@ -197,12 +227,16 @@ func _build_chunk(x0: float, z0: float, step: float) -> void:
 			var h := hs[k]
 			verts[j * (n + 1) + i] = Vector3(x0 + i * step, h, z0 + j * step)
 			normals[j * (n + 1) + i] = Vector3(hs[k - 1] - hs[k + 1], 2.0 * step, hs[k - g] - hs[k + g]).normalized()
+	var fine := _dent_cells(x0, z0, step, n)
 	for j in n:
 		for i in n:
 			var a := j * (n + 1) + i
 			var b := a + 1
 			var c := a + (n + 1)
 			var d := c + 1
+			if fine.has(Vector2i(i, j)):
+				_fine_cell(verts, normals, indices, fine, Vector2i(i, j), [a, b, c, d])
+				continue
 			indices.append_array([a, b, d, a, d, c])
 
 	# Schürzen an den Rändern verdecken Lücken zwischen unterschiedlich feinen Chunks
@@ -231,6 +265,46 @@ func _build_chunk(x0: float, z0: float, step: float) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	add_child(mi)
+
+
+const DENT_SPLIT := 3        # Zellen auf Trampelpfaden je Kante so oft geteilt
+
+
+## Zellen der Kachel, in denen Trampelpfade liegen (Geo.trodden): nur sie werden fein, der Rest kostet nichts.
+func _dent_cells(x0: float, z0: float, step: float, n: int) -> Dictionary:
+	var out := {}
+	if step > 0.5 or not Geo.has_dent(x0, z0, CHUNK):
+		return out
+	for j in n:
+		for i in n:
+			if Geo.has_dent(x0 + i * step, z0 + j * step, step):
+				out[Vector2i(i, j)] = true
+	return out
+
+
+## Feine Zelle: Kanten zu groben Nachbarn bleiben gerade, sonst klaffen dort Ritzen. corner = Eckpunkte a, b, c, d.
+func _fine_cell(verts: PackedVector3Array, normals: PackedVector3Array, indices: PackedInt32Array, fine: Dictionary, cell: Vector2i, corner: Array) -> void:
+	const S := DENT_SPLIT
+	var va := verts[corner[0]]
+	var vb := verts[corner[1]]
+	var vc := verts[corner[2]]
+	var vd := verts[corner[3]]
+	var first := verts.size()
+	for j in S + 1:
+		for i in S + 1:
+			var u := float(i) / S
+			var w := float(j) / S
+			var x := lerpf(va.x, vb.x, u)
+			var z := lerpf(va.z, vc.z, w)
+			var flat := (i == 0 and not fine.has(cell + Vector2i.LEFT)) or (i == S and not fine.has(cell + Vector2i.RIGHT)) \
+				or (j == 0 and not fine.has(cell + Vector2i.UP)) or (j == S and not fine.has(cell + Vector2i.DOWN))
+			verts.append(Vector3(x, lerpf(lerpf(va.y, vb.y, u), lerpf(vc.y, vd.y, u), w) if flat else Geo.height(x, z), z))
+			var e := 0.17
+			normals.append(Vector3(Geo.height(x - e, z) - Geo.height(x + e, z), 2.0 * e, Geo.height(x, z - e) - Geo.height(x, z + e)).normalized())
+	for j in S:
+		for i in S:
+			var a := first + j * (S + 1) + i
+			indices.append_array([a, a + 1, a + S + 2, a, a + S + 2, a + S + 1])
 
 
 ## Flache Waldebene rund um das Datengebiet, damit der Horizont nicht leer ist.

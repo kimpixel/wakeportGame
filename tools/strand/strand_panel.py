@@ -32,6 +32,7 @@ def boden():
 # ---- Spuren: gemalt (Bild Strand_Spuren: rot = zertreten, grün = platt gefahren, blau = Verfärbung) und als Linien
 # (Collection Strand_Spuren, je Linie eine Kurve mit den Eigenschaften spur / breite / kraft). Aus beidem wird die Spurenkarte.
 SPUREN, LINIEN = "Strand_Spuren", "Strand_Linien"
+TIEFE, LAGEN = "Strand_Lagen", 5.0      # Tiefe der Trampelpfade: überlagerte Pfade zählen zusammen, volles Weiß = so viele Lagen (Geo.DENT_LAYERS)
 # Art: Taste, Farbe der Linie in Blender, Breite in m, Kraft 0..1
 SPUR = {"auto": ("Auto", (1.0, 0.75, 0.0), 2.4, 0.8), "fahrrad": ("Fahrrad", (0.1, 0.5, 1.0), 0.2, 0.8),
         "trampel": ("Trampelpfad", (0.1, 0.8, 0.3), 1.5, 0.9)}
@@ -77,8 +78,9 @@ def boden_uv():
 
 
 def linien_karte(n=2048):
-    """Linien als Bild (n x n, RGB, Zeile 0 = unten): Fahrbahn mit zwei Radspuren, Fahrradspur, Trampelpfad"""
-    karte = np.zeros((n, n, 3), np.float32)
+    """Linien als Bild (n x n, Zeile 0 = unten): rgb = Fahrbahn mit zwei Radspuren, Fahrradspur, Trampelpfad; vierter Kanal = Summe
+    aller Trampelpfade (über 1, wo sie sich überlagern), daraus wird die Tiefe"""
+    karte = np.zeros((n, n, 4), np.float32)
     A = boden_uv()
     px = n * np.linalg.norm(A[0, :2])                          # Pixel je Meter
     glatt = lambda x, a, b: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
@@ -116,22 +118,28 @@ def linien_karte(n=2048):
             elif o["spur"] == "fahrrad":
                 z[..., 1] = np.maximum(z[..., 1], (1 - glatt(best, 0.02, 0.12)) * f * 0.8)
             else:
-                z[..., 0] = np.maximum(z[..., 0], (1 - glatt(best, breit * 0.45, breit * 1.2)) * f)
+                g = (1 - glatt(best, breit * 0.45, breit * 1.2)) * f
+                z[..., 0] = np.maximum(z[..., 0], g)
+                z[..., 3] += g
     return karte
 
 
 def linien_zeigen():
     """Spurenkarte der Linien für die Ansicht in Blender neu rechnen"""
-    im = bpy.data.images.get(LINIEN)
-    if im is None:
-        im = bpy.data.images.new(LINIEN, 2048, 2048, alpha=False)
-        im.colorspace_settings.name = "Non-Color"
-        im.use_fake_user = True
-    p = np.ones((2048, 2048, 4), np.float32)
-    p[..., :3] = linien_karte()
-    im.pixels.foreach_set(p.ravel())
-    im.update()
-    im.pack()
+    karte = linien_karte()
+    for name, werte in ((LINIEN, karte[..., :3]), (TIEFE, np.minimum(karte[..., 3:] / LAGEN, 1))):
+        im = bpy.data.images.get(name)
+        if im is None:
+            im = bpy.data.images.new(name, 2048, 2048, alpha=False)
+            im.colorspace_settings.name = "Non-Color"
+            im.use_fake_user = True
+        p = np.ones((2048, 2048, 4), np.float32)
+        p[..., :3] = werte
+        im.pixels.foreach_set(p.ravel())
+        im.update()
+        im.pack()
+    if bpy.data.objects.get("Gelaende_Kern"):
+        bpy.data.objects["Gelaende_Kern"].update_tag()                # Mulden (pfade_tief) nachrechnen
     VORSCHAU["stand"] = linien_stand()
 
 
@@ -755,6 +763,7 @@ class STRAND_PT_boden(bpy.types.Panel):
         r.scale_y = 1.3
         for art, (text, *_r) in SPUR.items():
             r.operator("strand.linie", text=text, icon="CURVE_BEZCURVE", depress=SETZT["was"] == "linie_" + art).art = art
+        l.label(text="Trampelpfade übereinander = tiefer")
         if SETZT["was"].startswith("linie_"):
             l.label(text="Ziehen = malen, loslassen = fertig")
             l.label(text="oder Punkte klicken, Rechtsklick = fertig")
