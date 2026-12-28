@@ -28,30 +28,35 @@ const PRESETS := [
 ## front = abziehende Regenwolke gegenüber der Sonne, sonst klar, sun = so viel hellere, wärmere Sonne, hot = Hitzetag: viele Badegäste).
 ## wind = mittlerer Wind in m/s (nur Optik: Fahnen, Kleidung, Pflanzen; nie Wellen oder Fahrphysik).
 ## only = "MM-TT": an diesem echten Kalendertag nimmt „Zufällig“ immer dieses (sonst ist es eins wie alle anderen).
+## Reihenfolge = Thema (Taste Z, Auswahl und Tasten folgen ihr): Tag, Gewitter bis Aufklaren, Abend bis Nacht, Jahreszeiten. Neues dort einsortieren.
 # i18n-begin name
 const SCENARIOS := [
-	{"id": "afterhour", "name": "After Hour Raley Session", "day": 230, "hour": 19.75, "preset": "sonnig"},
+	# Tag: Morgen, Mittag, Nachmittag
 	{"id": "earlybird", "name": "Early Bird Session", "day": 251, "hour": 8.75, "preset": "dunst", "mist": 1.0,
 		"haze": 0.55, "cloud": 0.12, "wind": 0.6},
 	{"id": "hochsommer", "name": "Hochsommer. Was für eine Hitze", "day": 187, "hour": 12.0, "preset": "sonnig",
 		"haze": 0.25, "hot": 1.0, "wind": 1.7},
-	{"id": "regen", "name": "Schöne Regen-Session", "day": 196, "hour": 16.5, "preset": "regen"},
-	{"id": "nacht", "name": "Night Session", "day": 222, "hour": 22.75, "preset": "sonnig", "wind": 1.2},
-	{"id": "baumschatten", "name": "Sonne hinter den Bäumen", "day": 265, "hour": 18.9, "preset": "sonnig", "wind": 3.1},
-	{"id": "regenbogen", "name": "Nach dem Schauer", "day": 200, "hour": 19.25, "preset": "schauer",
-		"rain": 0.0, "cloud": 0.08, "haze": 0.02, "front": 1.0, "sun": 0.45, "wet": 0.15, "rainbow": 1.0, "wind": 0.6},
-	{"id": "blauestunde", "name": "Blaue Stunde", "day": 172, "hour": 21.9, "preset": "sonnig", "wind": 0.5},
-	{"id": "oktober", "name": "Goldener Oktober", "day": 285, "hour": 16.25, "preset": "heiter", "haze": 0.15, "wind": 7.0},
 	{"id": "kondens", "name": "Chemtrails, oder Kondensstreifen? ;-)", "day": 160, "hour": 15.0, "preset": "sonnig",
 		"trails": 1.0, "wind": 4.5},
+	# Gewitter zieht durch und klart auf
 	{"id": "gewitter", "name": "Gewitter – YOLO", "day": 205, "hour": 18.25, "preset": "gewitter"},
+	{"id": "regen", "name": "Schöne Regen-Session", "day": 196, "hour": 16.5, "preset": "regen"},
 	{"id": "strahlen", "name": "Wenn der Himmel aufreißt", "day": 172, "hour": 9.5, "preset": "heiter",
 		"cloud": 0.3, "haze": 0.05, "beams": 1.0, "wind": 1.5},
+	{"id": "regenbogen", "name": "Nach dem Schauer", "day": 200, "hour": 19.25, "preset": "schauer",
+		"rain": 0.0, "cloud": 0.08, "haze": 0.02, "front": 1.0, "sun": 0.45, "wet": 0.15, "rainbow": 1.0, "wind": 0.6},
+	# Abend bis Nacht
+	{"id": "afterhour", "name": "After Hour Raley Session", "day": 230, "hour": 19.75, "preset": "sonnig"},
+	{"id": "baumschatten", "name": "Sonne hinter den Bäumen", "day": 265, "hour": 18.9, "preset": "sonnig", "wind": 3.1},
+	{"id": "blauestunde", "name": "Blaue Stunde", "day": 172, "hour": 21.9, "preset": "sonnig", "wind": 0.5},
+	{"id": "nacht", "name": "Night Session", "day": 222, "hour": 22.75, "preset": "sonnig", "wind": 1.2},
+	# Herbst und Winter
+	{"id": "oktober", "name": "Goldener Oktober", "day": 285, "hour": 16.25, "preset": "heiter", "haze": 0.15, "wind": 7.0},
 	{"id": "nikolaus", "name": "Nikolaus-Session", "day": 340, "hour": 15.0, "preset": "schnee", "only": "12-06"},
 ]
 # i18n-end
 ## Tasten je Szenario in der Reihenfolge der Liste (1 … 9, 0, dann die Taste links neben der 1 und die rechts neben der 0 = ß;
-## Lage auf der Tastatur, nicht das Zeichen). Neue Szenarien hinten anhängen, sonst verschieben sich die Tasten. Nikolaus und alle danach haben keine.
+## Lage auf der Tastatur, nicht das Zeichen). Neue Szenarien verschieben die Tasten: README nachziehen. Nikolaus (hinten) hat keine.
 const SCENARIO_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_0, KEY_QUOTELEFT, KEY_MINUS]
 ## Plastische Wolken je Szenario: Größe (m je Kachel der Wolkenkarte), Höhe (m), Faktoren für Dicke, Ballengröße, Verwirbelung.
 ## Auch wolkenlose haben Werte: so lösen sich die Wolken beim Wechsel klein und hoch auf, statt nur zu verblassen.
@@ -79,6 +84,8 @@ const WATER_COLORS := {
 	"strahlen": [Color(0.02, 0.17, 0.16), Color(0.1, 0.37, 0.31)],           # Smaragd
 	"nikolaus": [Color(0.08, 0.13, 0.18), Color(0.23, 0.31, 0.37)],          # Stahlgrau
 }
+## Fester Platz jedes Szenarios auf der Wolkenkarte (unabhängig von der Reihenfolge oben, sonst änderte sich der Himmel). Neue hinten anhängen.
+const CLOUD_PLACE := ["afterhour", "earlybird", "hochsommer", "regen", "nacht", "baumschatten", "regenbogen", "blauestunde", "oktober", "kondens", "gewitter", "strahlen", "nikolaus"]
 const NIKOLAUS_DAY := 340         # 6. Dezember: im Schnee fahren = geheimer Erfolg "nikolaus"
 const CITY_BEARING := 65.0        # Frankfurt (Stadt + Flughafen) von Raunheim aus: Lichtglocke am Nachthimmel
 const MIST_DENSITY := 0.012       # 1/m: Bodennebel direkt über dem Wasser bei mist = 1 (nach oben dünner, shaders/mist.gdshader)
@@ -647,10 +654,7 @@ func _target() -> Dictionary:
 	if z["beams"] < 1.0:
 		# Jedes Szenario hat seinen eigenen Himmel: anderer Platz auf der Wolkenkarte, andere Größe und Höhe (CLOUD_LOOK). Im
 		# Übergang ziehen, wachsen und zerreißen die Wolken dadurch sichtbar
-		var i := 0
-		for k in SCENARIOS.size():
-			if SCENARIOS[k]["id"] == scenario:
-				i = k + 1
+		var i := CLOUD_PLACE.find(scenario) + 1
 		z["v_x"] = cos(i * 2.4) * 0.14
 		z["v_y"] = sin(i * 2.4) * 0.14
 		var look: Array = CLOUD_LOOK.get(scenario, CLOUD_LOOK[""])

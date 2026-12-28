@@ -44,7 +44,7 @@ Gamepad-Namen wie beim PS4-Controller (Xbox: ✕ = A, ○ = B, △ = Y, Options 
 | – | – | Die Anlage startet von selbst nach dem Countdown 3 – 2 – 1 – GO (auch nach R oder einer Bergung am Steg) |
 | R | Touchpad | zurück zum Startsteg (kostet 2:00 Spielzeit) |
 | Z | Share | nächstes **Szenario**, alle der Reihe nach (auch auf der Startseite; Handy: ☰ → Nächstes Szenario) |
-| 1 – 9, 0, Taste links neben der 1 (`^`), `ß` | – | **Szenario direkt wählen** (auch auf der Startseite und am Strand), Reihenfolge wie in der Auswahl: 1 After Hour Raley Session, 2 Early Bird Session, 3 Hochsommer, 4 Regen, 5 Night Session, 6 Sonne hinter den Bäumen, 7 Nach dem Schauer, 8 Blaue Stunde, 9 Goldener Oktober, 0 Kondensstreifen, `^` Gewitter, `ß` Wenn der Himmel aufreißt. Bleibt gewählt; Z schaltet von dort weiter |
+| 1 – 9, 0, Taste links neben der 1 (`^`), `ß` | – | **Szenario direkt wählen** (auch auf der Startseite und am Strand), Reihenfolge wie in der Auswahl: 1 Early Bird Session, 2 Hochsommer, 3 Kondensstreifen, 4 Gewitter, 5 Regen, 6 Wenn der Himmel aufreißt, 7 Nach dem Schauer, 8 After Hour Raley Session, 9 Sonne hinter den Bäumen, 0 Blaue Stunde, `^` Night Session, `ß` Goldener Oktober. Bleibt gewählt; Z schaltet von dort weiter |
 | K | – | **Outfit würfeln**: Helm, Oberteil, Weste und Hose (beim Fahren und am Strand; wird gespeichert) |
 | Leertaste halten | ✕ | nach Sturz oder Seilverlust: zur Handle schwimmen (Bauchlage, Brett hinten oben). Wer nach 5 s noch nicht schwimmt und nichts gedrückt hat, bekommt ein Panel, das zeigt, was geht und was es kostet |
 | + / − (oder Bild ↑ / Bild ↓) | – | Tempo der Anlage (16–40 km/h) |

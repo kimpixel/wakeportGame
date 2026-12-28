@@ -3790,55 +3790,55 @@ msgstr ""
 msgid "Gewitter"
 msgstr ""
 
-#: scripts/weather.gd:33
-msgid "After Hour Raley Session"
-msgstr ""
-
-#: scripts/weather.gd:34
+#: scripts/weather.gd:35
 msgid "Early Bird Session"
 msgstr ""
 
-#: scripts/weather.gd:36
+#: scripts/weather.gd:37
 msgid "Hochsommer. Was für eine Hitze"
 msgstr ""
 
-#: scripts/weather.gd:38
-msgid "Schöne Regen-Session"
-msgstr ""
-
 #: scripts/weather.gd:39
-msgid "Night Session"
-msgstr ""
-
-#: scripts/weather.gd:40
-msgid "Sonne hinter den Bäumen"
-msgstr ""
-
-#: scripts/weather.gd:41
-msgid "Nach dem Schauer"
-msgstr ""
-
-#: scripts/weather.gd:43
-msgid "Blaue Stunde"
-msgstr ""
-
-#: scripts/weather.gd:44
-msgid "Goldener Oktober"
-msgstr ""
-
-#: scripts/weather.gd:45
 msgid "Chemtrails, oder Kondensstreifen? ;-)"
 msgstr ""
 
-#: scripts/weather.gd:47
+#: scripts/weather.gd:42
 msgid "Gewitter – YOLO"
 msgstr ""
 
-#: scripts/weather.gd:48
+#: scripts/weather.gd:43
+msgid "Schöne Regen-Session"
+msgstr ""
+
+#: scripts/weather.gd:44
 msgid "Wenn der Himmel aufreißt"
 msgstr ""
 
+#: scripts/weather.gd:46
+msgid "Nach dem Schauer"
+msgstr ""
+
+#: scripts/weather.gd:49
+msgid "After Hour Raley Session"
+msgstr ""
+
 #: scripts/weather.gd:50
+msgid "Sonne hinter den Bäumen"
+msgstr ""
+
+#: scripts/weather.gd:51
+msgid "Blaue Stunde"
+msgstr ""
+
+#: scripts/weather.gd:52
+msgid "Night Session"
+msgstr ""
+
+#: scripts/weather.gd:54
+msgid "Goldener Oktober"
+msgstr ""
+
+#: scripts/weather.gd:55
 msgid "Nikolaus-Session"
 msgstr ""
 
