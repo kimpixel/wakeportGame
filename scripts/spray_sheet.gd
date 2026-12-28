@@ -95,7 +95,7 @@ func _point(s: Array, f: float, age: float) -> Vector3:
 	return p
 
 
-var _strike_y := 0.0     # Blitzwelle am Brett: einmal je Bild, nicht je Punkt
+var _strike_y := 0.0     # Wind- und Blitzwelle am Brett: einmal je Bild, nicht je Punkt
 
 
 func _build() -> void:
@@ -104,7 +104,7 @@ func _build() -> void:
 	if n < 2:
 		return
 	var last: Vector3 = _slices[n - 1][0]
-	_strike_y = maxf(water.strike_wave(last.x, last.z), 0.0) if water else 0.0
+	_strike_y = water.wave_lift(last.x, last.z) if water else 0.0
 	# jeden Punkt (Scheibe × Zeile) nur einmal rechnen, benachbarte Vierecke teilen ihn
 	var rows: int = ROWS_Q[quality]
 	var pts := PackedVector3Array()

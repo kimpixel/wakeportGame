@@ -34,10 +34,25 @@ const STRIKE_LIFE := 7.0
 const STRIKE_RINGS := [0.5, 0.36, 0.24]   # m Höhe der drei Wellen, die nacheinander loslaufen
 const STRIKE_GAP := 1.0                  # s dazwischen
 
+# Windwellen wie im Shader (SEA, erste drei): Richtung gegen den Wind, Länge (m), Höhenanteil, Phase
+const SEA := [[0.1, 8.5, 0.36, 0.0], [0.9, 5.7, 0.36, 1.7], [-0.55, 4.1, 0.28, 4.1]]
+const SEA_NEAR := 58.0
+const SEA_FAR := 76.0
+
+## See je nach Wind, nur Optik (visible_height_at): die Physik rechnet immer mit derselben ruhigen Grundwelle (height_at),
+## sonst wären die Ranglisten je Szenario verschieden.
+static var WAVES := 1.0          # Faktor auf die Höhe der Windwellen
+static var MIRROR := 1.0         # Stärke der Spiegelbilder im See
+
+var swell := 1.0                 # sichtbarer Anteil der Grundwelle: 0 spiegelglatt … 1
+var sea := 0.0                   # m Höhe der Windwellen
+var _sea_k := PackedVector4Array()   # je Welle: Wellenzahl x, z, Kreisfrequenz, Phase
+var _color_idx := 2
+var _look := []                  # zuletzt gesetzte Werte
 var sim_time := 0.0
 
 ## Wasser-Effekte (Einstellungen -> Wasser), je an/aus. Schlüssel = Shader-Schalter fx_*.
-const FX_KEYS := ["detail", "fresnel", "glitter", "crest", "foam", "sharp", "clear"]
+const FX_KEYS := ["detail", "fresnel", "glitter", "crest", "foam", "sharp", "clear", "ssr"]
 ## Spitze Wellenkämme: gleiche Formel in Physik (ambient) und Shader (wave)
 static var sharp := true
 var fx := {}                      # Schlüssel -> an/aus
@@ -77,6 +92,11 @@ var _cell := 0.5
 
 
 func _ready() -> void:
+	var wd := Weather.STORM_WIND
+	var wa := atan2(wd.z, wd.x)
+	for s: Array in SEA:
+		var k: float = TAU / float(s[1])
+		_sea_k.append(Vector4(cos(wa + s[0]) * k, sin(wa + s[0]) * k, sqrt(9.81 * k), s[3]))
 	_points.resize(WAKE_COUNT)
 	for i in WAKE_COUNT:
 		_points[i] = Vector4(0.0, 0.0, -1000.0, 0.0)
@@ -102,7 +122,8 @@ func _ready() -> void:
 	_pool_material = _make_material(compat)
 	_pool_material.set_shader_parameter("boat_points", _no_boat)
 	_pool_material.set_shader_parameter("strike_waves", false)
-	set_color(1)
+	for m: ShaderMaterial in [_material, _coarse_material, _pool_material]:
+		m.set_shader_parameter("storm_wind", Vector2(cos(wa), sin(wa)))
 
 	# Feines Gitter (Wellen + Heckwelle), folgt dem Fahrer in ganzen Gitterschritten.
 	# Im Browser gröber, damit es auch auf schwächeren Rechnern flüssig läuft.
@@ -160,8 +181,13 @@ func _noise_tex(size: int, freq: float, normal: bool, seed_: int) -> NoiseTextur
 	return tex
 
 
-## Wasserfarbe: 0 Türkis (bisher, wie eine Meeresbucht), 1 Seeblau. Der Browser-Renderer belichtet heller.
+## Wasserfarbe: 0 Türkis (bisher, wie eine Meeresbucht), 1 Seeblau, 2 je nach Szenario (Weather.WATER_COLORS).
+## Der Browser-Renderer belichtet heller.
 func set_color(idx: int) -> void:
+	_color_idx = idx
+	_look = []
+	if idx == 2:
+		return                     # setzt _step_look
 	var compat := RenderingServer.get_current_rendering_method() == "gl_compatibility"
 	var deep: Color
 	var shallow: Color
@@ -176,13 +202,42 @@ func set_color(idx: int) -> void:
 		m.set_shader_parameter("shallow_color", shallow)
 
 
-## Einen Wasser-Effekt an/aus. Die Durchsicht braucht die Szenentiefe: dann
+## See nach Wetter: Wellen, Kräuselung und Spiegelung aus dem mittleren Wind, Farbe aus dem Szenario. Läuft im Übergang mit.
+func _step_look() -> void:
+	var w := Weather.wind_mean * Weather.WIND_SCALE
+	var now := [w, Weather.rain_look, Weather.water_deep, Weather.water_shallow, WAVES, MIRROR]
+	if now == _look:
+		return
+	_look = now
+	swell = lerpf(0.05, 1.0, smoothstep(0.6, 3.0, w))
+	sea = 0.36 * pow(clampf((w - 2.0) / 13.0, 0.0, 1.0), 0.65) * WAVES
+	var ripple := lerpf(0.03, 1.0, smoothstep(0.4, 3.5, w)) + 0.8 * smoothstep(4.0, 15.0, w)
+	var light := smoothstep(0.7, 1.3, w) * (1.0 - smoothstep(2.5, 5.0, w))      # Kräuselung in Feldern
+	var glass := 1.0 - smoothstep(0.7, 2.6, w)
+	var mirror := lerpf(1.0, 0.35, smoothstep(3.5, 9.0, w)) * MIRROR
+	var hell := 0.85 if RenderingServer.get_current_rendering_method() == "gl_compatibility" else 1.0
+	for m: ShaderMaterial in [_material, _coarse_material, _pool_material]:
+		var pool := m == _pool_material               # Becken: windgeschützt, Höhe wie in der Physik
+		m.set_shader_parameter("swell", 1.0 if pool else swell)
+		m.set_shader_parameter("sea", 0.0 if pool else sea)
+		m.set_shader_parameter("ripple_amt", clampf(ripple, 0.4, 1.0) if pool else ripple)
+		m.set_shader_parameter("patchy", 0.0 if pool else light)
+		m.set_shader_parameter("glass", 0.0 if pool else glass)
+		m.set_shader_parameter("mirror", mirror)
+		m.set_shader_parameter("whitecaps", 0.0 if pool else smoothstep(5.0, 13.0, w) * 0.8)
+		m.set_shader_parameter("rain_amt", Weather.rain_look)
+		if _color_idx == 2:
+			m.set_shader_parameter("deep_color", Weather.water_deep * hell)
+			m.set_shader_parameter("shallow_color", Weather.water_shallow * hell)
+
+
+## Einen Wasser-Effekt an/aus. Durchsicht und Spiegelbilder (nur Desktop) brauchen die Szenentiefe und gehen zusammen: dann
 ## läuft das feine Gitter mit dem (transparenten) Tiefen-Shader, sonst mit dem schnellen.
 func set_fx(key: String, on: bool) -> void:
 	fx[key] = on
 	if key == "sharp":
 		sharp = on
-	var depth: bool = fx["clear"]
+	var depth: bool = fx["clear"] or (fx["ssr"] and RenderingServer.get_current_rendering_method() != "gl_compatibility")
 	var sh: Shader = DEPTH_SHADER if depth else FLAT_SHADER
 	for m: ShaderMaterial in [_material, _coarse_material, _pool_material]:
 		if m.shader != sh:
@@ -280,10 +335,29 @@ func height_at(x: float, z: float, min_age := 0.0) -> float:
 	return h
 
 
-## Wasserhöhe, wie man sie sieht: height_at plus Wellen der Blitzeinschläge. Nur für die Optik (Lage von Figuren,
+## Wasserhöhe, wie man sie sieht: height_at plus wave_lift (Wind, Blitzeinschläge). Nur für die Optik (Lage von Figuren,
 ## Bojen, Gischt), nie für Fahrphysik oder Wertung.
 func visible_height_at(x: float, z: float) -> float:
-	return height_at(x, z) + strike_wave(x, z)
+	return height_at(x, z) + wave_lift(x, z)
+
+
+## Unterschied zwischen sichtbarer Fläche und Physik: Windwellen bzw. geglättete Grundwelle, dazu Blitzwellen. 0 im Pool-Becken.
+func wave_lift(x: float, z: float) -> float:
+	if (swell == 1.0 and sea == 0.0 and _strike_count == 0) or pool_level(x, z) > FeaturePart.NONE:
+		return 0.0
+	var h := strike_wave(x, z)
+	if swell != 1.0:
+		h += ambient(x, z, sim_time) * (swell - 1.0)
+	if sea > 0.0 and _patch:
+		var far := Vector2(x - _patch.position.x, z - _patch.position.z).length()
+		if far < SEA_FAR:
+			var w := 0.0
+			for i in 3:
+				var k := _sea_k[i]
+				w += float(SEA[i][2]) * (exp(sin(k.x * x + k.y * z - k.z * sim_time + k.w)) - 1.2661) * 0.69
+			var group := 0.72 + 0.28 * sin(x * 0.047 - z * 0.071 + sim_time * 0.21) * sin(x * 0.083 + z * 0.039 - sim_time * 0.13)
+			h += w * sea * group * (1.0 - smoothstep(SEA_NEAR, SEA_FAR, far))
+	return h
 
 
 ## Wellen der Blitzeinschläge an (x, z), 0 ohne Gewitter und im Pool-Becken.
@@ -358,6 +432,7 @@ static func boat_ring(r: float, age: float, strength: float) -> float:
 
 
 func _process(_delta: float) -> void:
+	_step_look()
 	if follow:
 		var c := follow.global_position
 		var step := _cell * 2.0

@@ -18,6 +18,15 @@ uniform int strike_count = 0;
 uniform vec4 strikes[5];
 uniform bool strike_waves = true;   // im Pool-Becken aus
 uniform vec2 storm_wind = vec2(0.92, 0.39);   // Windrichtung (x, z)
+// See je nach Wind (nur Optik, siehe wind_wave in water.gd): von spiegelglatt über gekräuselt bis "Acker"
+uniform float swell = 1.0;       // Anteil der ruhigen Grundwelle, die man sieht (1 = wie in der Physik)
+uniform float sea = 0.0;         // m Höhe der Windwellen
+uniform float ripple_amt = 1.0;  // feine Kräuselung (Struktur)
+uniform float patchy = 0.0;      // leichter Wind: Kräuselung nur in Feldern, dazwischen glatt
+uniform float glass = 0.0;       // 1 = spiegelglatt
+uniform float mirror = 0.0;      // Stärke der Spiegelbilder (nur mit Szenentiefe, Desktop)
+uniform float whitecaps = 0.0;   // Schaum auf den Kämmen
+uniform float rain_amt = 0.0;    // Regenringe
 global uniform float storm;      // Gewitter: dunkles Petrol, rauere Fläche, Regenringe (nur Optik)
 uniform bool use_wake = true;
 uniform vec2 hole_center;       // grobes Gitter: unter dem feinen Gitter absenken
@@ -30,6 +39,7 @@ uniform bool fx_glitter = true; // Sonnenglitzern
 uniform bool fx_crest = true;   // Licht scheint durch die Wellenkämme
 uniform bool fx_foam = true;    // Schaum mit Struktur (fleckig, reißt auf)
 uniform bool fx_sharp = true;   // spitze Wellenkämme (gleiche Formel in water.gd)
+uniform bool fx_ssr = true;     // Spiegelbilder von Wald, Himmel und Features (nur water_depth, Desktop)
 uniform bool fx_clear = true;   // Durchsicht im Flachen (nur water_depth)
 
 uniform sampler2D detail_a : hint_normal, filter_linear_mipmap, repeat_enable;
@@ -79,8 +89,52 @@ float ambient(vec2 p, float t) {
 		+ 0.018 * wave(p.x * 0.71 - p.y * 0.53 + t * 2.3);
 }
 
+// Windwellen: Richtung gegen den Wind (Bogenmaß), Länge (m), Höhenanteil, Phase. Die ersten SEA_GEO bewegen die Fläche
+// (gleich in water.gd), die kürzeren stecken nur in der Neigung je Bildpunkt.
+const int SEA_COUNT = 6;
+const int SEA_GEO = 3;
+const vec4 SEA[SEA_COUNT] = {vec4(0.1, 8.5, 0.36, 0.0), vec4(0.9, 5.7, 0.36, 1.7), vec4(-0.55, 4.1, 0.28, 4.1),
+	vec4(1.15, 2.7, 0.16, 2.6), vec4(-0.25, 1.9, 0.11, 5.3), vec4(0.6, 1.25, 0.07, 0.9)};
+const float SEA_NEAR = 58.0;     // m um die Mitte des feinen Gitters: dahinter nur noch Neigung, keine Höhe
+const float SEA_FAR = 76.0;
+
+float sea_group(vec2 p, float t) {
+	return 0.72 + 0.28 * sin(p.x * 0.047 - p.y * 0.071 + t * 0.21) * sin(p.x * 0.083 + p.y * 0.039 - t * 0.13);
+}
+
+float wind_wave(vec2 p, float t) {
+	float h = 0.0;
+	for (int i = 0; i < SEA_GEO; i++) {
+		vec4 s = SEA[i];
+		float a = atan(storm_wind.y, storm_wind.x) + s.x;
+		float k = TAU / s.y;
+		h += s.z * (exp(sin(k * dot(p, vec2(cos(a), sin(a))) - sqrt(9.81 * k) * t + s.w)) - 1.2661) * 0.69;
+	}
+	return h * sea * sea_group(p, t) * (1.0 - smoothstep(SEA_NEAR, SEA_FAR, distance(p, hole_center)));
+}
+
+// Neigung der Windwellen, je Bildpunkt: scharf auch auf dem groben Gitter. Zu kurze Wellen laufen in der Ferne weich aus.
+vec2 wind_slope(vec2 p, float t, float px, out float crest) {
+	vec2 g = vec2(0.0);
+	crest = 0.0;
+	for (int i = 0; i < SEA_COUNT; i++) {
+		vec4 s = SEA[i];
+		float a = atan(storm_wind.y, storm_wind.x) + s.x;
+		float k = TAU / s.y;
+		vec2 d = vec2(cos(a), sin(a));
+		float ph = k * dot(p, d) - sqrt(9.81 * k) * t + s.w;
+		float e = exp(sin(ph));
+		float w = s.z * (1.0 - smoothstep(0.15, 0.45, px / s.y));
+		g += d * (w * k * 0.69 * e * cos(ph));
+		crest += w * (e - 1.2661) * 0.69;
+	}
+	float grp = sea_group(p, t);
+	crest *= grp;
+	return g * sea * grp;
+}
+
 float surface(vec2 p, float t, out float foam) {
-	float h = ambient(p, t);
+	float h = ambient(p, t) * swell;
 	foam = 0.0;
 	if (!use_wake) {
 		return h;
@@ -154,7 +208,12 @@ void vertex() {
 	if (hole_half > 0.0 && abs(wp.x - hole_center.x) < hole_half && abs(wp.z - hole_center.y) < hole_half) {
 		VERTEX.y -= 1.5;
 	}
-	v_world_normal = normalize(vec3(h - hx, EPS, h - hz));
+	v_world_normal = normalize(vec3(h - hx, EPS, h - hz));    // ohne Windwellen: deren Neigung rechnet fragment()
+	if (sea > 0.0) {
+		float ww = wind_wave(wp.xz, sim_time);
+		VERTEX.y += ww;
+		h += ww;
+	}
 	v_world_pos = wp + vec3(0.0, h, 0.0);
 	v_foam = foam;
 	v_height = h;
@@ -168,24 +227,109 @@ vec2 detail_offset(sampler2D tex, vec2 uv) {
 
 #include "res://shaders/rain_rings.gdshaderinc"
 
+#ifdef MIRROR
+// Spiegelbild im glatten See: Strahl vom Wasser in die Szene verfolgen, Farbe aus dem fertigen Bild (Wald, Masten, Features,
+// Himmel). a = wie sicher (0 = nicht im Bild, dann gilt die Himmelsspiegelung)
+float scene_z(vec2 uv, mat4 inv_p) {
+	float raw = textureLod(depth_tex, uv, 0.0).r;
+	if (raw <= 0.0) {
+		return 1e6;
+	}
+	vec4 v = inv_p * vec4(uv * 2.0 - 1.0, raw, 1.0);
+	return -v.z / v.w;
+}
+
+vec4 mirror_image(vec3 vp, vec3 dir, mat4 proj, mat4 inv_p, float blur) {
+	float s = 0.25;
+	float prev = 0.0;
+	vec2 uv = vec2(0.5);
+	vec4 hit = vec4(0.0);
+	if (dir.z > -0.02) {
+		return vec4(0.0);          // zur Kamera hin: nichts davon ist im Bild
+	}
+	for (int i = 0; i < 56; i++) {
+		float d = prev + s;
+		vec3 q = vp + dir * d;
+		if (q.z > -0.1) {
+			break;
+		}
+		vec4 c = proj * vec4(q, 1.0);
+		uv = c.xy / c.w * 0.5 + 0.5;
+		if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
+			break;                 // aus dem Bild: Farbe vom Bildrand, weich
+		}
+		float gap = -q.z - scene_z(uv, inv_p);
+		if (gap > 0.0 && gap < s * 2.0 + 0.3) {
+			float a = prev;
+			float b = d;
+			vec2 ub = uv;
+			for (int j = 0; j < 6; j++) {
+				float m = (a + b) * 0.5;
+				vec3 qm = vp + dir * m;
+				vec4 cm = proj * vec4(qm, 1.0);
+				vec2 um = cm.xy / cm.w * 0.5 + 0.5;
+				float gm = -qm.z - scene_z(um, inv_p);
+				if (gm > 0.0) {
+					b = m;
+					ub = um;
+					gap = gm;
+				} else {
+					a = m;
+				}
+			}
+			if (gap < 0.25 + 0.03 * b) {
+				vec2 e = smoothstep(vec2(0.0), vec2(0.1), ub) * smoothstep(vec2(0.0), vec2(0.1), 1.0 - ub);
+				hit = vec4(textureLod(screen_tex, ub, blur).rgb, e.x * e.y);
+				break;
+			}
+			// Strahl läuft hinter etwas Dünnem durch (Seil, Mast): weiter
+		}
+		prev = d;
+		s *= 1.115;
+	}
+	// Himmel oder außerhalb des Bilds: Farbe am Rand, je weiter draußen, desto weicher
+	vec4 far = proj * vec4(vp + dir * 2000.0, 1.0);
+	uv = far.xy / far.w * 0.5 + 0.5;
+	vec2 inside = clamp(uv, vec2(0.004), vec2(0.996));
+	float out_by = length(uv - inside);
+	vec3 col = textureLod(screen_tex, inside, clamp(log2(1.0 + out_by * 400.0), blur, 6.0)).rgb;
+	return vec4(min(mix(col, hit.rgb, hit.a), vec3(4.0)), smoothstep(0.02, 0.3, -dir.z));
+}
+#endif
+
 void fragment() {
 	vec2 p = v_world_pos.xz;
 	float t = sim_time;
 	vec3 n = v_world_normal;
 	float dist = length(v_world_pos - CAMERA_POSITION_WORLD);
+	float crest_w = 0.0;
+	float lee = 0.0;              // Wellenflanke zum Betrachter: dort sieht man ins dunkle Wasser statt in den Himmel
+	if (sea > 0.0) {
+		vec2 gw = wind_slope(p, t, max(length(dFdx(p)), length(dFdy(p))), crest_w);
+		n = normalize(n / max(n.y, 0.2) - vec3(gw.x, 0.0, gw.y));
+		vec2 view = normalize(CAMERA_POSITION_WORLD.xz - p);
+		lee = clamp(-dot(gw, view) * 6.5, -1.0, 1.0) * smoothstep(0.0, 0.08, sea);
+	}
+	// Leichter Wind kräuselt nicht überall: Felder ziehen über den See, dazwischen bleibt er glatt
+	float rip = ripple_amt;
+	if (patchy > 0.0) {
+		vec2 pw = p - storm_wind * t * 0.8;
+		float field = texture(foam_noise, pw * 0.006).r * 0.65 + texture(foam_noise, pw.yx * 0.017).r * 0.35;
+		rip *= mix(1.0, 0.12 + 1.7 * smoothstep(0.42, 0.62, field), patchy);
+	}
 	if (fx_detail) {
 		// zwei Strukturen gleiten gegeneinander; in der Ferne schwächer (sonst flimmert es)
 		vec2 da = detail_offset(detail_a, p * 0.11 + vec2(t * 0.021, t * 0.013));
 		vec2 db = detail_offset(detail_b, p * 0.27 + vec2(-t * 0.017, t * 0.029));
 		float fade = 1.0 - smoothstep(25.0, 140.0, dist);
-		vec2 off = (da * 0.22 + db * 0.14) * (0.35 + 0.65 * fade) * (1.0 + 0.8 * storm);
+		vec2 off = (da * 0.22 + db * 0.14) * (0.35 + 0.65 * fade) * rip;
 		n = normalize(n + vec3(off.x, 0.0, off.y));
 	} else {
 		// alte feine Kräuselung (Sinus)
 		vec2 ripple = vec2(
 			sin(p.x * 2.3 + t * 2.1 + sin(p.y * 1.7)) + 0.5 * sin((p.x + p.y) * 5.1 + t * 3.3),
 			cos(p.y * 2.9 - t * 1.8 + sin(p.x * 1.3)) + 0.5 * cos((p.x - p.y) * 4.7 - t * 2.9)
-		) * 0.05;
+		) * 0.05 * rip;
 		n = normalize(n + vec3(ripple.x, 0.0, ripple.y));
 	}
 	// Gewitter-Petrol: der Desktop-Renderer beleuchtet viel heller als der im Browser, darum eigene Werte
@@ -197,8 +341,9 @@ void fragment() {
 	vec3 shallow_c = mix(shallow_color, vec3(0.015, 0.12, 0.135), storm);
 #endif
 	float drop = 0.0;
-	if (storm > 0.0 && fx_detail && dist < 26.0) {
-		vec3 rr = rain_rings(p, t) * (1.0 - smoothstep(9.0, 26.0, dist)) * storm;
+	float rings = max(storm, rain_amt);
+	if (rings > 0.0 && fx_detail && dist < 26.0) {
+		vec3 rr = rain_rings(p, t) * (1.0 - smoothstep(9.0, 26.0, dist)) * rings;
 		n = normalize(n + vec3(rr.x, 0.0, rr.y) * 0.28);
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
 		drop = rr.z;
@@ -264,6 +409,11 @@ void fragment() {
 		float speck = texture(foam_noise, p * 2.1).r;
 		foam += smoothstep(0.5, 0.75, gust) * smoothstep(0.5, 0.85, lines) * smoothstep(0.35, 0.75, torn * 0.6 + speck * 0.4) * 0.6 * storm;
 	}
+	if (whitecaps > 0.0) {
+		// Schaumköpfe: nur wo mehrere Kämme zusammenlaufen, vom Rauschen zerrissen
+		float tear = texture(foam_noise, p * 0.7 - storm_wind * t * 0.25).r * 0.6 + texture(foam_noise, p * 1.9).r * 0.4;
+		foam += smoothstep(0.42, 0.8, crest_w + (tear - 0.5) * 0.9) * whitecaps * (1.0 - smoothstep(60.0, 220.0, dist) * 0.6);
+	}
 	foam = clamp(foam, 0.0, 0.85);
 
 	// Grundfarbe: von oben tief/türkis
@@ -282,6 +432,12 @@ void fragment() {
 		spec = 0.5;            // Glanz am Horizont nicht erhöhen: Himmelsspiegelung macht sonst alles milchig
 		rough = 0.03;
 	}
+	if (sea > 0.0) {
+		// Ackerfurchen: Flanken zum Betrachter dunkel, abgewandte hell vom Himmel
+		col = mix(col, deep_c * 0.55, max(lee, 0.0) * 0.9);
+		col = mix(col, shallow_c * 1.1 + sky_color * 0.05, max(-lee, 0.0) * 0.4);
+		spec *= 1.0 - 0.8 * max(lee, 0.0);
+	}
 	if (fx_crest) {
 		// dünne Wellenkämme lassen Licht durch: helleres, grünlicheres Türkis, vor allem gegen die Sonne
 		float crest = smoothstep(0.02, 0.12, v_height);
@@ -297,6 +453,27 @@ void fragment() {
 		emit += sun_color * g * sun_energy * 6.0 * (1.0 - foam);
 	}
 
+	float still = glass;
+	if (patchy > 0.0) {
+		still *= 1.0 - smoothstep(0.15, 0.8, rip) * 0.8;
+	}
+#ifdef MIRROR
+	if (fx_ssr && mirror > 0.0 && foam < 0.8) {
+		// Wellen verzerren das Bild; weit weg und bei Wind mitteln sich ihre Neigungen, sonst zerfällt es in Punkte
+		vec3 nr = normalize(vec3(n.x, n.y / mix(0.3 / (1.0 + dist * 0.02), 1.0, still), n.z));
+		vec3 vn = normalize((VIEW_MATRIX * vec4(nr, 0.0)).xyz);
+		vec3 rd = reflect(normalize(VERTEX), vn);
+		float up = (INV_VIEW_MATRIX * vec4(rd, 0.0)).y;
+		if (up > 0.0) {
+			vec4 img = mirror_image(VERTEX, rd, PROJECTION_MATRIX, INV_PROJECTION_MATRIX, (1.0 - still) * 2.5);
+			float look = clamp(dot(nr, to_cam), 0.0, 1.0);
+			float fr = (0.03 + 0.97 * pow(1.0 - look, 4.0)) * mirror * mix(0.55, 1.0, still) * (1.0 - 0.7 * max(lee, 0.0)) * (1.0 - foam) * img.a * MIRROR_MAX * smoothstep(0.0, 0.03, up);
+			col *= 1.0 - fr;
+			emit = emit * (1.0 - fr) + img.rgb * fr;
+			spec *= 1.0 - mix(0.6, 1.0, still) * img.a * mirror;      // sonst spiegelt der Himmel doppelt
+		}
+	}
+#endif
 #ifdef WATER_DEPTH
 	// Wassertiefe entlang des Blickstrahls bis zum Grund/Feature dahinter
 	float raw = texture(depth_tex, SCREEN_UV).r;
@@ -321,7 +498,7 @@ void fragment() {
 	// Spiegelung am Horizont mit SPECULAR (f0), deshalb dort klein -> Wasser wird nach hinten nicht weiß
 	float graze = smoothstep(0.55, 0.98, 1.0 - facing);
 	spec *= mix(1.0, 0.18, graze);
-	rough = mix(rough, 0.18, graze);
+	rough = mix(rough, mix(0.18, 0.05, still), graze);
 	ALBEDO = mix(col, foam_color, foam) + vec3(0.10, 0.12, 0.13) * drop;
 	ROUGHNESS = mix(rough, 0.7, foam);
 	SPECULAR = mix(spec, 0.3, foam);

@@ -920,7 +920,7 @@ func _page_water(p: VBoxContainer) -> void:
 	p.add_child(info)
 	_quality_row(p)
 	var onoff := [tr("An"), tr("Aus")]
-	_opt_row(p, tr("WASSERFARBE"), [tr("Türkis  (bisher)"), tr("Seeblau")], "w_color", [0, 1])
+	_opt_row(p, tr("WASSERFARBE"), [tr("Je nach Szenario"), tr("Seeblau"), tr("Türkis  (bisher)")], "w_color", [2, 1, 0])
 	_opt_row(p, tr("OBERFLÄCHENSTRUKTUR   (gleitende Kräuselung statt Sinus)"), onoff, "w_detail", [true, false])
 	_opt_row(p, tr("SPIEGELUNG JE NACH BLICKWINKEL   (flach: Himmel, von oben: ins Wasser)"), onoff, "w_fresnel", [true, false])
 	_opt_row(p, tr("SONNENGLITZERN"), onoff, "w_glitter", [true, false])
@@ -930,7 +930,7 @@ func _page_water(p: VBoxContainer) -> void:
 	p.add_child(_small(tr("MIT WASSERTIEFE   (etwas teurer; Wasser wird dafür transparent gezeichnet)")))
 	_opt_row(p, tr("DURCHSICHT IM FLACHEN"), onoff, "w_clear", [true, false])
 	if RenderingServer.get_current_rendering_method() != "gl_compatibility":
-		_opt_row(p, tr("ECHTE SPIEGELBILDER   (nur Desktop, teuer; nur wenn die Durchsicht aus ist)"),
+		_opt_row(p, tr("SPIEGELBILDER   (Wald, Himmel und Features im See; nur Desktop)"),
 			onoff, "w_ssr", [true, false])
 
 
