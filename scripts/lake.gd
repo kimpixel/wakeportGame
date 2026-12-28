@@ -15,14 +15,14 @@ const MAST_B_Z := -197.57 - END_EXTEND   # T2-Endmast im See (Seillänge ca. 233
 const PULLEY_RADIUS := 0.15    # Rolle ca. 30 cm Durchmesser
 const MAST_B_RADIUS := 3.0     # Kollisionsradius des Endmasts samt Plattform
 
-## Schwimmender Startsteg vor der T2-Hütte (x, z), 4,8 x 2,4 m, Oberkante 37 cm über dem Wasser: aus den Fotos des Nutzers
-## zurückgerechnet. Gleiche Werte in tools/strand/build_starthaus_t2.py (DOCK)
-const DOCK_MIN := Vector2(-0.2, -10.0)
+## Schwimmender Startsteg vor der T2-Hütte (x, z), 4,8 x 3,4 m, Oberkante 37 cm über dem Wasser: Lage und Länge aus den Fotos
+## zurückgerechnet, zum See hin 1 m tiefer (Vorgabe des Nutzers). Gleiche Werte in tools/strand/build_starthaus_t2.py (DOCK)
+const DOCK_MIN := Vector2(-0.2, -11.0)
 const DOCK_MAX := Vector2(4.6, -7.6)
 const DOCK_Y := 0.37
-## Sprung-Start auf T2: der Steg hat vor dem Startplatz nur 0,9 m, das Seil braucht zum Losreißen 2,5 m Anlauf. So weit schießt man
+## Sprung-Start auf T2: der Steg hat vor dem Startplatz nur 1,9 m, das Seil braucht zum Losreißen 2,5 m Anlauf. So weit schießt man
 ## über die Kante hinaus, bevor der Absprung kommt (sonst wäre noch zu viel Seilzug da und jeder Nolli würde ein Raley)
-const DOCK_RUN := 1.6
+const DOCK_RUN := 0.6
 const DOCK_T1_Y := 0.33       # Oberkante des T1-Schwimmstegs (höher gebaut)
 
 

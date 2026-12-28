@@ -772,7 +772,7 @@ def trittbrett():
 
 # ---------------------------------------------------------------- Startsteg aus Kunststoff
 
-DOCK = (-.2, 4.6, -10.0, -7.6, .37)                # x0, x1, z0, z1, Oberkante = Lake.DOCK_MIN/MAX/Y: NICHT ändern (Fahrphysik)
+DOCK = (-.2, 4.6, -11.0, -7.6, .37)                # x0, x1, z0, z1, Oberkante = Lake.DOCK_MIN/MAX/Y: NICHT ändern (Fahrphysik)
 
 
 def startsteg_image():
