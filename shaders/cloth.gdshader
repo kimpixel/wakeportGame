@@ -226,6 +226,17 @@ float muster_at(vec2 uv) {
 	return smoothstep(0.2 + w, 0.2 - w, r) * (1.0 - smoothstep(0.4, 1.0, w));
 }
 
+// Oberfläche aus der Nähe (nur Strand-Modus, Fabric): Maschen bzw. Gewebe, Karte aus tools/strand/build_stoff.py; 0 = aus
+uniform sampler2D stoff : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float gewebe = 0.0;
+
+// Stelle auf dem Stoff in m
+vec2 stoff_uv(vec2 uv) {
+	if (uv.x > 28.0) return vec2((uv.x - 30.0) * 0.27, uv.y);
+	if (uv.x > 15.0) return vec2((uv.x - 20.0) * 0.16, uv.y);
+	return uv.x > 5.0 ? vec2(uv.x - 10.0, uv.y) : uv;
+}
+
 void fragment() {
 	vec2 uv = vec2(UV.x, 1.0 - UV.y);         // glTF speichert V gespiegelt
 	vec4 lg = (logo_chest > 0 || logo_back) ? logo_at(uv) : vec4(0.0);
@@ -254,7 +265,18 @@ void fragment() {
 		vec3 r1 = cross(py, NORMAL);
 		vec3 r2 = cross(NORMAL, px);
 		float det = dot(px, r1);
-		vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
+		vec2 dh = vec2(dFdx(h), dFdy(h));
+		if (gewebe > 0.0) {
+			vec2 q = stoff_uv(uv);
+			vec3 s = texture(stoff, q / 0.2).rgb;
+			float frei = (1.0 - 0.6 * lg.a) * gewebe;                // unter dem Druck glatter
+			vec2 slope = (s.rg * 4.0 - 2.0) * frei;
+			dh += vec2(dot(slope, dFdx(q)), dot(slope, dFdy(q)));
+			dark += (0.62 - s.b) * 0.55 * frei;
+			ALBEDO *= 1.0 + 0.16 * frei * (vnoise(q * 45.0) + 0.7 * vnoise(q * vec2(35.0, 260.0)));      // ungleich gefärbtes Garn
+			ALBEDO *= 1.0 + 0.5 * frei * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);      // Flaum: flach gesehen heller (nicht RIM, das leuchtet auch im Schatten)
+		}
+		vec3 grad = sign(det) * (dh.x * r1 + dh.y * r2);
 		vec3 tilt = grad / max(abs(det), 1e-9);
 		NORMAL = normalize(NORMAL - tilt * min(1.0, 1.1 / max(length(tilt), 1e-5)));      // Steilheit begrenzt: sonst schwarze Splitter
 		// Umgebungsschatten: je Punkt gerechnet (Achsel, Schritt, Tasche, Kapuze) und in den Falten
