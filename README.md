@@ -42,10 +42,10 @@ Gamepad-Namen wie beim PS4-Controller (Xbox: ✕ = A, ○ = B, △ = Y, Options 
 | Strg (zur Not Alt) | ○ oder L2 | **Driften**: Kante gelöst – man rutscht weiter, Lenken ändert die Richtung nicht (nur der Seilzug zieht einen), das Brett lässt sich dabei frei drehen; weniger Wasserwiderstand, also leicht schneller. Nach Sturz: sofort weiterfahren (−1:00) |
 | Leertaste halten + loslassen | ✕, oder R2 (analog: so tief gedrückt, so viel Ladung – durchgedrückt sofort voll) | Absprung: ein **Ollie**; voll aufgeladen mit Seilzug über der Marke **RALEY** (Seilzug-Anzeige) und ohne Feature voraus automatisch ein **Invert** – Höhe aus Seilzug plus Tempo (Raley; mit ↑/↓ S-Bend bzw. Backroll). Erst wenn der Invert fast fertig ist, lässt sich drehen – beim Raley bricht ←/→ nach der Streckung den Schwung ab, man schwingt schnell zurück und dreht aufrecht: Raley 180 = **Blind Judge** (links) / **Krypt** (rechts), Raley 360 = **313** (links) / **BS 313** (rechts) |
 | – | – | Die Anlage startet von selbst nach dem Countdown 3 – 2 – 1 – GO (auch nach R oder einer Bergung am Steg) |
-| R | Touchpad | zurück zum Startsteg (kostet 2:00 Spielzeit) |
-| Z | Share | nächstes **Szenario**, alle der Reihe nach (auch auf der Startseite; Handy: ☰ → Nächstes Szenario) |
+| R | – | zurück zum Startsteg (kostet 2:00 Spielzeit) |
+| Z | Touchpad (drücken) | nächstes **Szenario**, alle der Reihe nach (auch auf der Startseite; Handy: ☰ → Nächstes Szenario) |
 | 1 – 9, 0, Taste links neben der 1 (`^`), `ß` | – | **Szenario direkt wählen** (auch auf der Startseite und am Strand), Reihenfolge wie in der Auswahl: 1 Early Bird Session, 2 Hochsommer, 3 Kondensstreifen, 4 Gewitter, 5 Regen, 6 Wenn der Himmel aufreißt, 7 Nach dem Schauer, 8 After Hour Raley Session, 9 Sonne hinter den Bäumen, 0 Blaue Stunde, `^` Night Session, `ß` Goldener Oktober. Bleibt gewählt; Z schaltet von dort weiter |
-| K | – | **Outfit würfeln**: Helm, Oberteil, Weste und Hose (beim Fahren und am Strand; wird gespeichert) |
+| K | Share | **Outfit würfeln**: Helm, Oberteil, Weste und Hose (beim Fahren und am Strand; wird gespeichert) |
 | Leertaste halten | ✕ | nach Sturz oder Seilverlust: zur Handle schwimmen (Bauchlage, Brett hinten oben). Wer nach 5 s noch nicht schwimmt und nichts gedrückt hat, bekommt ein Panel, das zeigt, was geht und was es kostet |
 | + / − (oder Bild ↑ / Bild ↓) | – | Tempo der Anlage (16–40 km/h) |
 | – | L1 / R1 (in der Luft) | schnelle halbe Drehung nach links / rechts (mehrmals tippen = 360, 540 …; beim Invert im normalen Drehtempo) |
@@ -61,7 +61,7 @@ Gamepad-Namen wie beim PS4-Controller (Xbox: ✕ = A, ○ = B, △ = Y, Options 
 | G | – | Seil-Abreißen an/aus (bei „Aus“ wird einem die Handle nie aus der Hand gerissen – dann **keine Rangliste**; auch unter Einstellungen → Spiel → Seilzug-Grenze) |
 | Tab / Umschalt+Tab, Pfeile | Steuerkreuz, linker Stick | **Menüs** (Startseite, Fenster, Pause, Challenge): Knopf wählen (weißer Rahmen); in einer Auswahlliste die Zeile, auf einem Schieber ←/→ den Wert |
 | Leertaste | ✕ | Menüs: gewählten Knopf drücken (Auswahlbox öffnen, Zeile wählen) |
-| Enter | PS (oder Touchpad) | nur in Menüs: **Spiel starten** bzw. Los / Nochmal / Weiter |
+| Enter | PS | nur in Menüs: **Spiel starten** bzw. Los / Nochmal / Weiter |
 | – | L1 / R1 | Menüs: Reiter der Einstellungen wechseln |
 | Esc | ○ | Menüs: zurück (Liste oder Fenster schließen; in der Challenge zur Startseite) |
 | F11 / Alt+Enter | – | Vollbild an/aus (nur Desktop-Version, nicht im Browser) |

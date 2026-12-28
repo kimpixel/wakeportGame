@@ -762,7 +762,7 @@ func _roll_scenario() -> void:
 		weather.set_scenario(fixed)
 
 
-## Im Spiel das nächste Szenario (Z, Share, ☰-Menü): alle der Reihe nach, bleibt wie von Hand gewählt eingestellt; zeigt den Namen.
+## Im Spiel das nächste Szenario (Z, Touchpad, ☰-Menü): alle der Reihe nach, bleibt wie von Hand gewählt eingestellt; zeigt den Namen.
 func _next_scenario() -> void:
 	_pick_scenario(Weather.next_scenario(weather.scenario))
 
@@ -780,7 +780,7 @@ func _pick_scenario(id: String) -> void:
 	print("SZENARIO ", title)
 
 
-## Outfit würfeln (K): beim Fahren und am Strand, bleibt gespeichert wie von Hand gewählt.
+## Outfit würfeln (K, Share): beim Fahren und am Strand, bleibt gespeichert wie von Hand gewählt.
 func _shuffle_outfit() -> void:
 	var o := settings.random_outfit()
 	rider.set_outfit(o["helmet"], o["vest"], o["pants"], o["top"])
@@ -2002,7 +2002,7 @@ func _setup_input() -> void:
 	_bind("hitbox", [KEY_F3], [], [])  # Debug: Fangzonen der Slider zeigen
 	_bind("rope_rip", [KEY_G], [], [])  # Seil-Abreißen an/aus
 	_bind("start", [KEY_SPACE], [JOY_BUTTON_A], [])
-	_bind("reset", [KEY_R], [JOY_BUTTON_TOUCHPAD], [])   # Touchpad im Spiel = Neustart (Share = nächstes Szenario)
+	_bind("reset", [KEY_R], [], [])         # nur Tastatur (Handy: ☰)
 	_bind("speed_up", [KEY_PAGEUP], [], [], [KEY_PLUS, KEY_KP_ADD])        # Anlagen-Tempo nur Tastatur
 	_bind("speed_down", [KEY_PAGEDOWN], [], [], [KEY_MINUS, KEY_KP_SUBTRACT])
 	_bind("jump_analog", [], [], [[JOY_AXIS_TRIGGER_RIGHT, 1.0]])   # R2: Sprung analog aufladen
@@ -2012,11 +2012,11 @@ func _setup_input() -> void:
 	_bind("tab_prev", [], [JOY_BUTTON_LEFT_SHOULDER], [])
 	_bind("tab_next", [], [JOY_BUTTON_RIGHT_SHOULDER], [])
 	_bind("cam_zoom", [], [JOY_BUTTON_RIGHT_STICK], [])   # R3 halten: rechter Stick ↕ zoomt
-	# Menüs (MenuNav): Enter / PS / Touchpad = Start, O / Options = Einstellungen, Esc / PS = Pause
-	_bind("menu_start", [KEY_ENTER, KEY_KP_ENTER], [JOY_BUTTON_GUIDE, JOY_BUTTON_TOUCHPAD], [])
+	# Menüs (MenuNav): Enter / PS = Start, O / Options = Einstellungen, Esc / PS = Pause
+	_bind("menu_start", [KEY_ENTER, KEY_KP_ENTER], [JOY_BUTTON_GUIDE], [])
 	_bind("settings", [KEY_O], [JOY_BUTTON_START], [])
-	_bind("shuffle", [], [JOY_BUTTON_BACK], [], [KEY_Z])   # nächstes Szenario (Z, Share): Startseite und im Spiel
-	_bind("outfit", [KEY_K], [], [])         # Outfit würfeln (K wie Klamotten): beim Fahren und am Strand
+	_bind("shuffle", [], [JOY_BUTTON_TOUCHPAD], [], [KEY_Z])   # nächstes Szenario (Z, Touchpad drücken): Startseite und im Spiel
+	_bind("outfit", [KEY_K], [JOY_BUTTON_BACK], [])   # Outfit würfeln (K wie Klamotten, Share): beim Fahren und am Strand
 	_bind("pause", [KEY_ESCAPE], [JOY_BUTTON_GUIDE], [])
 	# Godot-Menüaktionen: Leertaste / Kreuz drückt den Knopf mit Fokus (Enter startet, s. menu_start),
 	# Esc / Kreis zurück, Steuerkreuz und linker Stick bewegen den Fokus

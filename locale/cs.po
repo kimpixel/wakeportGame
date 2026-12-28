@@ -252,15 +252,15 @@ msgstr "Pláž se nenačetla"
 msgid "Bitte prüfe deine Internetverbindung."
 msgstr "Zkontroluj připojení k internetu."
 
-#: scripts/beach_walk.gd:627
+#: scripts/beach_walk.gd:632
 msgid "Pfeile: laufen     Finger ziehen: umsehen     AKTION: setzen, Tür, Brett     Menü oben links: zurück zur Startseite"
 msgstr "Šipky: chůze     Tažení prstem: rozhlížení     AKCE: sednout, dveře, prkno     Menu vlevo nahoře: zpět na úvodní obrazovku"
 
-#: scripts/beach_walk.gd:629
+#: scripts/beach_walk.gd:634
 msgid "Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Alt: Aktion (setzen, bestellen, Brett …)     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite     K: Outfit würfeln     Z / 1 – 9: Szenario"
 msgstr "Šipky / WASD: chůze     Shift: běh     Mezerník: skok     Alt: akce (sednout, objednat, prkno …)     Myš (klik): rozhlížení     R: zpět na začátek     Tab: úvodní obrazovka     K: náhodné oblečení     Z / 1 – 9: scénář"
 
-#: scripts/beach_walk.gd:793
+#: scripts/beach_walk.gd:798
 msgid "Weiter geht es hier noch nicht."
 msgstr "Dál to tady zatím nejde."
 
@@ -645,7 +645,7 @@ msgid ""
 "C  Kamera     Maus: umsehen (Klick fängt Maus), Rad: Zoom     Esc  Pause     P  Pause ohne Menü     O  Einstellungen\n"
 "Z  Nächstes Szenario     1 – 9, 0, die Taste links neben der 1 und ß  Szenario direkt (Reihenfolge wie auf der Startseite)     K  Outfit würfeln     I  Autopilot     M  Ton aus/an     G  Seil-Abreißen an/aus (aus: keine Rangliste)     H  Hilfe ein/aus     F11  Vollbild     F3  Hitboxen + Drift-Winkel (Debug)     F4  Parameter (Debug, nur lokal)\n"
 "Tab  Startseite (Terminal, Feature-Setup, Einstellungen)     Menüs: Tab / Pfeile wählen, Leertaste drücken, Enter Start, Esc zurück\n"
-"Gamepad: Stick/Steuerkreuz lenken, Kreuz oder R2 (analog) Sprung, Kreis Drift, L1/R1 in der Luft: schnelle 180, rechter Stick umsehen (R3 halten + ↕: Zoom = Kamera-Abstand, R3 tippen: Zoom zurück), Touchpad Steg, Share Nächstes Szenario, PS Pause, Options Einstellungen"
+"Gamepad: Stick/Steuerkreuz lenken, Kreuz oder R2 (analog) Sprung, Kreis Drift, L1/R1 in der Luft: schnelle 180, rechter Stick umsehen (R3 halten + ↕: Zoom = Kamera-Abstand, R3 tippen: Zoom zurück), Touchpad Nächstes Szenario, Share Outfit würfeln, PS Pause, Options Einstellungen"
 msgstr ""
 "← / →   řízení   (ve vzduchu a při Raley: otáčení; na slideru: přepnutí Boardslide ↔ 50-50; na slideru drž mezerník + ←/→: skok bokem na sousední slider = Rail to Rail)\n"
 "↑ / ↓   ve vzduchu: Frontroll / Backroll (Invert hned po odrazu: ↑ S-Bend, ↓ Backroll)     na slideru (už při nájezdu): Nosepress / Tailpress     v driftu: Drift Press     Start z mola: drž ↓ na molu, dokud tě lano nestrhne (prkno podél: Nolli, napříč: Raley Start)\n"
@@ -656,7 +656,7 @@ msgstr ""
 "C  Kamera     Myš: rozhlížení (klik zachytí myš), kolečko: zoom     Esc  Pauza     P  Pauza bez menu     O  Nastavení\n"
 "Z  Další scénář     1 – 9, 0, klávesa vlevo od 1 a klávesa vpravo od 0 (pokud to není −)  Scénář přímo (pořadí jako na úvodní obrazovce)     K  Náhodné oblečení     I  Autopilot     M  Zvuk vyp./zap.     G  Vytržení lana zap./vyp. (vyp.: bez žebříčku)     H  Nápověda zap./vyp.     F11  Celá obrazovka     F3  Hitboxy + úhel driftu (debug)     F4  Parametry (debug, jen lokálně)\n"
 "Tab  Úvodní obrazovka (terminál, setup, nastavení)     Menu: Tab / šipky výběr, mezerník stisk, Enter start, Esc zpět\n"
-"Gamepad: páčka/kříž řízení, Křížek nebo R2 (analogově) skok, Kolečko drift, L1/R1 ve vzduchu: rychlá 180, pravá páčka rozhlížení (R3 držet + ↕: zoom = vzdálenost kamery, R3 ťuknout: zoom zpět), touchpad molo, Share další scénář, PS pauza, Options nastavení"
+"Gamepad: páčka/kříž řízení, Křížek nebo R2 (analogově) skok, Kolečko drift, L1/R1 ve vzduchu: rychlá 180, pravá páčka rozhlížení (R3 držet + ↕: zoom = vzdálenost kamery, R3 ťuknout: zoom zpět), touchpad další scénář, Share náhodné oblečení, PS pauza, Options nastavení"
 
 #: scripts/hud.gd:18
 msgid ""
@@ -3084,8 +3084,8 @@ msgid "Zufällig"
 msgstr "Náhodný"
 
 #: scripts/ui/start_screen.gd:238
-msgid "Nächstes Szenario  (Z, Gamepad: Share)"
-msgstr "Další scénář  (Z, gamepad: Share)"
+msgid "Nächstes Szenario  (Z, Gamepad: Touchpad)"
+msgstr "Další scénář  (Z, gamepad: touchpad)"
 
 #: scripts/ui/start_screen.gd:266
 msgid "CHALLENGE"

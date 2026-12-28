@@ -106,7 +106,7 @@ var _detail_title: Label
 var _detail_text: Label
 var _preview: FeaturePreview
 var _syncers: Array[Callable] = []
-var _shuffle_btn: Button         # nächstes Szenario (auch Z / Share, Aktion "shuffle")
+var _shuffle_btn: Button         # nächstes Szenario (auch Z / Touchpad, Aktion "shuffle")
 var _tab_buttons: Array[Button] = []
 var _lang_row: Control
 var _font: Font
@@ -235,7 +235,7 @@ func build(terminals: Array, terminal_names: Array, setup_names: Array) -> void:
 		ss.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		# Weiter: alle Szenarien der Reihe nach (wie in der Liste gewählt)
 		var shuffle := _button("", 18)
-		shuffle.tooltip_text = tr("Nächstes Szenario  (Z, Gamepad: Share)")
+		shuffle.tooltip_text = tr("Nächstes Szenario  (Z, Gamepad: Touchpad)")
 		shuffle.custom_minimum_size = Vector2(56, 0)
 		shuffle.draw.connect(func() -> void: _draw_next(shuffle))
 		shuffle.pressed.connect(func() -> void:
@@ -1836,7 +1836,7 @@ func _input(event: InputEvent) -> void:
 			_close_popups()
 		start_pressed.emit()
 	elif event.is_action_pressed("shuffle") and _shuffle_btn and not _popup_open():
-		_shuffle_btn.pressed.emit()          # Z / Share: nächstes Szenario
+		_shuffle_btn.pressed.emit()          # Z / Touchpad: nächstes Szenario
 	elif weather and settings and not _popup_open() and Weather.scenario_of_key(event) != "":
 		var id := Weather.scenario_of_key(event)     # 1 – 9, 0, Taste links neben der 1, ß: Szenario direkt
 		settings.set_v("scenario", id)

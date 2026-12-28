@@ -49,8 +49,9 @@ Gamepad names as on the PS4 controller (Xbox: ✕ = A, ○ = B, Options = Start,
 | ↑ / ↓ (W / S) | left stick ↕, D-pad ↕ | In the air: **Frontroll / Backroll**. **Invert** right after take-off: ↑ = **S-Bend**, ↓ = **Backroll**. In a drift: **Drift Press**. On a slider: **Nosepress / Tailpress** (pressed already on approach you land directly in the press). On the start dock: **dock start** – hold ↓, brace against the rope until it yanks you off: board in line = **Nolli**, sideways = **Raley Start** |
 | Ctrl (or Alt) | ○ or L2 | **Drift**: edge released – you keep sliding, steering doesn't change your direction, the board spins freely. After a crash: continue right away (−1:00) |
 | Hold Space + release | ✕, or R2 (analog) | Pop: an **Ollie**; fully charged with rope tension above the **RALEY** mark and no feature ahead an **Invert** (Raley; with ↑/↓ S-Bend or Backroll). Raley 180 = **Blind Judge** (left) / **Krypt** (right), Raley 360 = **313** / **BS 313** |
-| R | Touchpad | back to the start dock (costs 2:00) |
-| Z | Share | shuffle a new **scenario** |
+| R | – | back to the start dock (costs 2:00) |
+| Z | Touchpad (press) | next **scenario** |
+| K | Share | shuffle your **outfit** |
 | Hold Space | ✕ | after a crash: swim to the handle |
 | + / − | – | cable speed (16–40 km/h) |
 | – | L1 / R1 (in the air) | quick 180 left / right |
