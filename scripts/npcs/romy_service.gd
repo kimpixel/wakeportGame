@@ -19,6 +19,10 @@ const STEHT := [0, 1, 2, 3, 5]       # auf diesen darf sie stehen bleiben (4 lie
 const NEHMEN := 1.7                  # s: Teil vom Regal nehmen bzw. zurückstellen
 const ZEIGEN := Vector2(15, 22)      # s erklären
 const PAUSE := Vector2(12, 25)       # s hinter dem Tresen
+## Umriss von Kleid und Oberkörper in der Ruhelage des Modells: Höhe, halbe Breite, hinten, vorne (aus romy.glb gemessen)
+const UMRISS := [[0.40, 0.246, -0.163, 0.241], [0.56, 0.229, -0.147, 0.227], [0.72, 0.212, -0.127, 0.208], [0.88, 0.179, -0.101, 0.187],
+	[0.96, 0.155, -0.075, 0.187], [1.12, 0.150, -0.081, 0.187], [1.22, 0.150, -0.085, 0.172], [1.30, 0.120, -0.081, 0.150]]
+const ARM_DICK := 0.038              # m Abstand der Armachse vom Kleid
 const PAUSE_ICH := 40.0              # s, bis sie wieder von selbst zum Spieler kommt
 
 static var test_ware := ""           # nur Test (--romy=ID): immer dieses Teil, gleich los
@@ -262,6 +266,12 @@ func _mitte() -> Vector3:
 
 
 func pose(rig: HumanRig) -> void:
+	_haltung(rig)
+	for side: String in ["l", "r"]:
+		_arm_frei(rig, side)
+
+
+func _haltung(rig: HumanRig) -> void:
 	var fig: Node3D = s["fig"]
 	var g := fig.global_transform.orthonormalized()
 	var mid := (rig.global_pose("upperarm_l").origin + rig.global_pose("upperarm_r").origin) * 0.5
@@ -294,7 +304,7 @@ func _in_hand(g: Transform3D, chest: Vector3) -> Transform3D:
 			var kehr := PI * (smoothstep(5.0, 6.4, _zeig_t) - smoothstep(10.6, 12.0, _zeig_t))      # Unterseite zeigen und zurück
 			var n := Vector3(0.0, 0.0, 1.0).rotated(Vector3.UP, (-0.35 + kehr) * z)
 			var b := Basis(n.cross(Vector3.UP), n, Vector3.UP) * Basis(Vector3.RIGHT, 0.05)
-			var at := Vector3(0.10, Wakeboard.LENGTH * 0.5 + 0.10, 0.40).lerp(Vector3(0.36, Wakeboard.LENGTH * 0.5 + 0.012, 0.36), z)
+			var at := Vector3(0.10, Wakeboard.LENGTH * 0.5 + 0.10, 0.40).lerp(Vector3(0.20, Wakeboard.LENGTH * 0.5 + 0.012, 0.43), z)
 			return g * Transform3D(b, at)
 		"helm":
 			var yaw := 0.9 * sin(_zeig_t * 0.75) * z
@@ -307,7 +317,7 @@ func _in_hand(g: Transform3D, chest: Vector3) -> Transform3D:
 ## Bindung und Helm: liegen auf der linken Hand, die rechte zeigt darauf und redet mit.
 func _arme_klein(rig: HumanRig, g: Transform3D, chest: Vector3) -> void:
 	var unten := _ding.global_transform * (Vector3(0.0, -0.012, -0.063) if _was == "bindung" else Vector3(0.0, -0.075, 0.0))
-	rig.arm("l", _sk(rig, unten + g.basis * Vector3(0.045, -0.030, -0.085)), _sk(rig, g * (chest + Vector3(0.55, -0.9, -0.15))))
+	rig.arm("l", _sk(rig, unten + g.basis * Vector3(0.045, -0.030, -0.085)), _sk(rig, g * (chest + Vector3(0.9, -0.55, -0.15))))
 	rig.lay_hand("l", _dir(rig, g, Vector3(-0.35, 0.0, 1.0)), _dir(rig, g, Vector3(0.0, 1.0, 0.1)), 0.10)
 	var z := smoothstep(0.0, 1.0, _zeig)
 	var rand := g.affine_inverse() * _mitte() + Vector3(-0.15, 0.0, 0.0)              # Hand an der rechten Seite des Teils
@@ -332,13 +342,13 @@ func _arme_brett(rig: HumanRig, g: Transform3D, chest: Vector3) -> void:
 	if _nimm < 0.6:
 		rig.blend_from(oben, 1.0 - smoothstep(0.0, 0.6, _nimm + 0.35))
 	var rand := m - links * breit + Vector3.UP * hoehe
-	var zeigt := m + Vector3(-0.13, 0.30 + 0.24 * sin(_zeig_t * 0.9), -0.075)
+	var zeigt := m + Vector3(-0.13, 0.34 + 0.20 * sin(_zeig_t * 0.9), -0.055)
 	if z < 1.0:
 		rig.grip("r", _sk(rig, g * rand), _dir(rig, g, Vector3.UP), _sk(rig, g * (chest + Vector3(-0.7, -0.5, -0.3))))
 	if z > 0.0:
 		var from := rig.snapshot()
-		_rechte_hand(rig, g, chest, zeigt, zeigt, 1.0)
-		rig.blend_from(from, 1.0 - z)
+		_rechte_hand(rig, g, chest, rand + Vector3(0.0, 0.0, 0.03 * sin(PI * z)), zeigt, z)      # vor dem Körper entlang, nicht über die Drehung der Gelenke
+		rig.blend_from(from, 1.0 - smoothstep(0.0, 0.4, z))
 
 
 ## Rechte Hand: am Teil (rand) -> zeigt darauf bzw. redet mit offener Hand, im Wechsel.
@@ -347,8 +357,8 @@ func _rechte_hand(rig: HumanRig, g: Transform3D, chest: Vector3, rand: Vector3, 
 	var redet := smoothstep(-0.15, 0.35, sin(t * 0.85 - 0.9)) * z
 	var frei := chest + Vector3(-0.27 - 0.07 * sin(t * 1.9), -0.27 + 0.07 * sin(t * 2.7), 0.34 + 0.05 * sin(t * 1.4))
 	var at := rand.lerp(zeigt, z).lerp(frei, redet)
-	rig.arm("r", _sk(rig, g * (at + Vector3(-0.05, -0.02, -0.12))), _sk(rig, g * (chest + Vector3(-0.6, -0.7, -0.25))))
-	var finger := Vector3(0.45, 0.1, 1.0).lerp(Vector3(0.2, 0.35, 1.0), redet)
+	rig.arm("r", _sk(rig, g * (at + Vector3(-0.09, -0.02, -0.08).lerp(Vector3(-0.05, -0.02, -0.12), redet))), _sk(rig, g * (chest + Vector3(-0.6, -0.7, -0.25))))
+	var finger := Vector3(0.9, 0.1, 0.8).lerp(Vector3(0.2, 0.35, 1.0), redet)
 	var innen := Vector3(1.0, -0.1, -0.35).lerp(Vector3(0.6, 0.7, 0.1), redet)
 	rig.lay_hand("r", _dir(rig, g, finger), _dir(rig, g, innen), lerpf(0.30, 0.2, redet))
 
@@ -360,7 +370,56 @@ func _auf_tresen(rig: HumanRig, g: Transform3D, chest: Vector3) -> void:
 	var inv := g.affine_inverse()
 	for side: String in ["l", "r"]:
 		var sx := 1.0 if side == "l" else -1.0
-		var p := inv * ShopInside.at(THEKE.x - sx * 0.21, 1.12, 3.72)
+		var p := inv * ShopInside.at(THEKE.x, 1.12, 3.72) + Vector3(sx * 0.21, 0.0, 0.0)      # links = +x der Figur
 		rig.arm(side, _sk(rig, g * Vector3(p.x, p.y + 0.045, p.z - 0.02)), _sk(rig, g * (chest + Vector3(sx * 0.8, -0.5, -0.4))))
 		rig.lay_hand(side, _dir(rig, g, Vector3(-sx * 0.25, -0.12, 1.0)), _dir(rig, g, Vector3(0.0, -1.0, -0.1)), 0.12)
 	rig.blend_from(from, 1.0 - smoothstep(0.0, 1.0, _stuetz))
+
+
+# ---------------------------------------------------------------- Arme nie durch den Körper
+
+## So weit muss der Punkt (Skelettraum) nach außen, damit er nicht in Körper oder Kleid steckt.
+func _raus(rig: HumanRig, p: Vector3) -> Vector3:
+	var bone := "pelvis" if p.y < rig.global_pose("spine_01").origin.y else ("spine_02" if p.y < rig.global_pose("spine_03").origin.y else "spine_03")
+	var hin := rig.global_pose(bone) * rig.rest_global(bone).affine_inverse()
+	var q := hin.affine_inverse() * p                        # wie in der Ruhelage: Vorbeugen und Hüftschwung zählen mit
+	if q.y < UMRISS[0][0] or q.y > UMRISS[-1][0]:
+		return Vector3.ZERO
+	var i := 1
+	while q.y > UMRISS[i][0]:
+		i += 1
+	var a: Array = UMRISS[i - 1]
+	var b: Array = UMRISS[i]
+	var t: float = (q.y - a[0]) / (b[0] - a[0])
+	var hinten := lerpf(a[2], b[2], t)
+	var vorne := lerpf(a[3], b[3], t)
+	var breit := lerpf(a[1], b[1], t) + ARM_DICK
+	var tief := (vorne - hinten) * 0.5 + ARM_DICK
+	var m := (vorne + hinten) * 0.5
+	var e := Vector2(q.x / breit, (q.z - m) / tief)
+	var l := e.length()
+	if l >= 1.0 or l < 0.01:
+		return Vector3.ZERO
+	return hin.basis * (Vector3(q.x / l, q.y, m + (q.z - m) / l) - q)
+
+
+## Letzter Schritt nach allen Haltungen und Übergängen: Hand und Ellbogen aus dem Kleid schieben, die Hand behält ihre Richtung.
+func _arm_frei(rig: HumanRig, side: String) -> void:
+	for _n in 4:
+		var ell := rig.global_pose("lowerarm_" + side).origin
+		var hand := rig.global_pose("hand_" + side)
+		var kn := rig.global_pose("middle_01_" + side).origin
+		var an_hand := Vector3.ZERO
+		for p: Vector3 in [ell.lerp(hand.origin, 0.65), hand.origin, kn, kn + (kn - hand.origin) * 0.6]:
+			var w := _raus(rig, p)
+			if w.length() > an_hand.length():
+				an_hand = w
+		var an_ell := Vector3.ZERO
+		for p: Vector3 in [ell, ell.lerp(hand.origin, 0.33)]:
+			var w := _raus(rig, p)
+			if w.length() > an_ell.length():
+				an_ell = w
+		if maxf(an_hand.length(), an_ell.length()) < 0.001:
+			return
+		rig.arm(side, hand.origin + an_hand, ell + an_ell * 2.0)
+		rig.set_end_basis("hand_" + side, hand.basis)
