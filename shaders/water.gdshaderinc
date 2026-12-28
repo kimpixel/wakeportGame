@@ -277,7 +277,7 @@ vec4 mirror_image(vec3 vp, vec3 dir, mat4 proj, mat4 inv_p, float blur) {
 					a = m;
 				}
 			}
-			if (gap < 0.25 + 0.03 * b) {
+			if (gap < 0.25 + 0.03 * b || b > 40.0) {      // weit weg ist es Wald: dicht, auch wo der Strahl hinter die vorderen Blätter gerät
 				vec2 e = smoothstep(vec2(0.0), vec2(0.1), ub) * smoothstep(vec2(0.0), vec2(0.1), 1.0 - ub);
 				hit = vec4(textureLod(screen_tex, ub, blur).rgb, e.x * e.y);
 				break;

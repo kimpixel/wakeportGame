@@ -141,19 +141,28 @@ vec4 wolken_bild(vec3 cam, vec3 d, vec2 pixel) {
 }
 #endif
 
+// Von oben (Startseite, Drohne) endet der Wald knapp unter dem Horizont: dort geht der Himmel mit derselben Farbe und denselben
+// Wolken weiter wie am Horizont, sonst liegt ein heller Streifen dazwischen
+const float UNTER = 0.06;
+
+vec3 blick(vec3 e, bool karte) {
+	vec3 d = normalize(e);
+	return !karte && d.y < 0.002 && d.y > -UNTER ? normalize(vec3(d.x, 0.002, d.z)) : d;
+}
+
 void sky() {
 #if CURRENT_RENDERER != RENDERER_COMPATIBILITY
 	if (AT_HALF_RES_PASS) {
 		COLOR = vec3(0.0);
 		ALPHA = 1.0;
-		if (vol_halb && vol_an > 0.0 && !AT_CUBEMAP_PASS && EYEDIR.y > 0.0) {
-			vec4 w = wolken_bild(POSITION, normalize(EYEDIR), FRAGCOORD.xy);
+		if (vol_halb && vol_an > 0.0 && !AT_CUBEMAP_PASS && blick(EYEDIR, false).y > 0.0) {
+			vec4 w = wolken_bild(POSITION, blick(EYEDIR, false), FRAGCOORD.xy);
 			COLOR = w.rgb;
 			ALPHA = w.a;
 		}
 	} else {
 #endif
-	vec3 d = normalize(EYEDIR);
+	vec3 d = blick(EYEDIR, AT_CUBEMAP_PASS);
 	float h = d.y;
 	vec3 sd = normalize(sun_dir);
 	float night = 1.0 - day;

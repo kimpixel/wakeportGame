@@ -90,8 +90,17 @@ float vol_schatten(vec3 p, vec3 sd, vec3 cam, vec2 schief) {
 
 // Farbe (schon mit Deckung malgenommen) und Durchsicht a. wuerfel = Versatz 0..1 gegen Stufen
 vec4 vol_wolken(vec3 cam, vec3 dir, vec3 sd, vec3 sonne_farbe, vec3 oben, vec3 unten, vec3 ferne, vec4 blitz, float wuerfel) {
-	if (dir.y < 0.012) {
+	if (dir.y <= 0.0) {
 		return vec4(0.0, 0.0, 0.0, 1.0);
+	}
+	// Knapp über dem Horizont ist die Wolkenschicht zu weit weg für einzelne Wolken: dort gehen sie in gleichmäßigen Dunst über.
+	// Früher hörten sie einfach auf, das war ein heller Streifen über dem Wald
+	float tief = dir.y;
+	float rand = max(0.013, (decke_h - cam.y) / (vol_dunst * 2.9));
+	float schleier = 1.0 - smoothstep(rand, rand * 1.8 + 0.02, tief);
+	float dunst_a = smoothstep(0.25, 1.0, decke_menge);         // Durchsicht dort: je nach Bedeckung
+	if (tief <= rand) {
+		return vec4(ferne * (1.0 - dunst_a), dunst_a);
 	}
 	float t0 = (decke_h - cam.y) / dir.y;
 	float t1 = min((decke_h + vol_dicke - cam.y) / dir.y, t0 + 9000.0);
@@ -152,7 +161,7 @@ vec4 vol_wolken(vec3 cam, vec3 dir, vec3 sd, vec3 sonne_farbe, vec3 oben, vec3 u
 		strecke += ds;
 	}
 	// Ferne: die Wolken gehen im Dunst auf
-	float nah = exp(-pow(weg / max(gewicht, 1e-4) / vol_dunst, 1.5)) * smoothstep(0.012, 0.06, dir.y);
+	float nah = exp(-pow(weg / max(gewicht, 1e-4) / vol_dunst, 1.5)) * smoothstep(0.012, 0.06, tief);
 	farbe = mix(ferne * (1.0 - durch), farbe, nah);
-	return vec4(farbe, durch);
+	return mix(vec4(farbe, durch), vec4(ferne * (1.0 - dunst_a), dunst_a), schleier);
 }
