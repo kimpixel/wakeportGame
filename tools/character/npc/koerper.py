@@ -11,7 +11,7 @@ N = figur(NAME)
 DAT = os.path.join(os.path.dirname(bpy.utils.user_resource("EXTENSIONS")), "extensions/.user/user_default/mpfb/data/hair")
 if N["hair"].endswith("/"): N["hair"] += next(f for f in os.listdir(os.path.join(DAT, N["hair"])) if f.endswith(".mhclo"))
 HN = N["hair"].split("/")[1][:-6]; print("HAAR", N["hair"])
-bc.PRESETS[NAME] = {"phenotype": N["ph"], "skin": N["skin"], "hair": N["hair"], "eyebrows": "eyebrow001/eyebrow001.mhclo", "clothes": [], "texture": 1024}
+bc.PRESETS[NAME] = {"phenotype": N["ph"], "skin": N["skin"], "hair": N["hair"], "eyebrows": "eyebrow001/eyebrow001.mhclo", "clothes": [], "texture": 1024, "targets": N["ziele"]}
 orig = bc.bpy
 P = type("P", (), {"__getattr__": lambda s, n: getattr(orig, n)}); bc.build.__globals__["bpy"] = P()
 class Ops:

@@ -54,6 +54,7 @@ extends Node3D
 ##   --ohne-relief     Strand-Modus ohne Relief auf Holz und Beton (Vergleich); --view=… gilt mit --strand auch dort
 ##   --strand[=u,w]    Strand-Modus (BeachWalk) direkt starten, wahlweise an Hauskoordinaten des Shops; laufen mit --hold=pitch_front@1-3
 ##   --strand-licht=STRAHLEN,DUNST,GLOW  Faktoren für das Licht im Strand-Modus (Weather.NEAR_*, Vergleich ohne: 0,0,0)
+##   --romy=WARE       Romy zeigt im Shop immer dieses Teil und gleich (bindung, brett, helm; mit --strand)
 ##   --strand-paket=URL  Strand-Figuren von dort nachladen (Spiel ohne sie gestartet: --main-pack DATEI.pck, siehe scripts/beach_pack.gd)
 ##   --mode=ID[:N]     Spielmodus (wende, kicker, slider, raley, sprungstart, drift, transfer) mit Aufgabe N (ab 1) direkt starten;
 ##                     mit --go=SEK: Aufgaben-Fenster zu dieser Zeit bestätigen; --mode-auto: Autopilot fährt
@@ -2357,6 +2358,8 @@ func _parse_args() -> void:
 			_strand_arg = BeachWalk.START
 		elif arg.begins_with("--ava="):
 			AvaService.test_ziel = arg.substr(6)
+		elif arg.begins_with("--romy="):
+			RomyService.test_ware = arg.substr(7)
 		elif arg == "--no-screen":
 			_no_screen = true
 		elif arg == "--screen" or arg.begins_with("--screen="):

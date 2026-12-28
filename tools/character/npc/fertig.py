@@ -5,6 +5,7 @@ from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
 ROOT, D, NAME = sys.argv[sys.argv.index("--")+1:]; V = Vector
 sys.path.insert(0, os.path.join(ROOT, "tools/character/npc")); from figuren import figur
+import haar as haar_, kleid as kleid_
 CFG = figur(NAME); KAPPE = CFG["kappe"]; EXTRAS = CFG["extras"]
 def px(i, n=None):
     i.colorspace_settings.name = "Non-Color"
@@ -83,6 +84,14 @@ for k in (2, 1):
     for r in (4, 10, 26, 70, 180):
         W0 = blur(gut.astype(np.float32), r); G = blur((C*gut[..., None]).astype(np.float32), r); m = off&(W0 > .02); F[m] = G[m]/W0[m][:, None]; off &= ~m
     print("SAUM", NAME, k, int(zone.sum()), int(ziel.sum())); C = F
+if CFG["shirt_rein"]:       # Stofffarbe, die die KI am Kragen auf die Haut gemalt hat
+    zh = up((Zm > nk-.14)&(Zm < nk+.035)); hell = C.min(2)/np.maximum(C.max(2), .05); s_ = np.median(hell[rein[0]&zh]); bad = blur(((QS[0] > -5)&zh&(hell > s_+.13)).astype(np.float32), 4) > .05; gut = (QS[0] > -5)&~bad; F, off = C.copy(), bad&(QS[0] > -5)&(QS[1] < -5)
+    for r in (6, 16, 40, 100):
+        W0 = blur(gut.astype(np.float32), r); G = blur((C*gut[..., None]).astype(np.float32), r); m = off&(W0 > .02); F[m] = G[m]/W0[m][:, None]; off &= ~m
+    C = F; print("HALS Stoff auf der Haut", int(bad.sum()))
+if CFG["roete"] < 1:         # Sonnenbrand abschwaechen (KI malt ihn zu kraeftig), dazu rote Kratzer zwischen Augen und Mund weg
+    ez_ = sum((e.matrix_world @ q.co).z for q in e.data.vertices)/len(e.data.vertices); ge = blur(up(np.clip((Zm-nk-.05)/.03, 0, 1)), 2); q_ = (C[..., 0]-C[..., 1])/np.maximum(C[..., 0], .05); q0 = np.median(q_[(ge > .9)&(QS[0] > -5)])
+    na = blur((up((Zm > ez_-.034)&(Zm < ez_+.004))).astype(np.float32), 3); ziel = np.minimum(q_, q_*(1-na)+(blur(q_.astype(np.float32), 14)+.012)*na); ziel = np.where(ziel > q0, q0+(ziel-q0)*CFG["roete"], ziel); d_ = np.clip(q_-ziel, 0, 1)*ge*C[..., 0]; C = C+np.stack([0*d_, d_, d_*.8], -1)
 CI = img(C, "farbe", "JPEG")
 for p in me.polygons:      # Saumkante 6 Bildpunkte in den Stoff hinein abgreifen (sonst faerbt die Nachbarflaeche ab)
     if teil[p.index]:
@@ -108,6 +117,7 @@ for i in np.nonzero(vt)[0]:
 u2 = me.uv_layers.new(name="stoff").data
 for l in me.loops: u2[l.index].uv = (U2[l.vertex_index][0], 1-U2[l.vertex_index][1])       # glTF dreht V um
 uv = me.uv_layers["UVMap"].data; me.uv_layers.active = me.uv_layers["UVMap"]; print("STOFF", NAME, [int(((U2[:, 1] > 0)&(U2[:, 0].astype(int) == k)).sum()) for k in range(5)])
+if CFG["kleid"]: me.uv_layers.remove(me.uv_layers["stoff"]); uv = me.uv_layers["UVMap"].data       # unterm Kleid ruht der Stoff, simuliert wird nur das Kleid
 def mat(n, im=None, rough=.7, alpha=False):
     m = bpy.data.materials.new(n); m.use_nodes = True; nt = m.node_tree; bs = next(k for k in nt.nodes if k.type == "BSDF_PRINCIPLED"); bs.inputs["Roughness"].default_value = rough
     im.colorspace_settings.name = "sRGB"; t = nt.nodes.new("ShaderNodeTexImage"); t.image = im; nt.links.new(t.outputs[0], bs.inputs["Base Color"])
@@ -126,10 +136,16 @@ st = max(1, E.shape[0]//256); e.data.materials.clear(); e.data.materials.append(
 if h and CFG["haar"]:
     t = next(n for n in h.data.materials[0].node_tree.nodes if n.type == "TEX_IMAGE" and "nor" not in n.image.name.lower()); A = px(t.image).copy()
     st = max(1, A.shape[0]//1024); A = A[::st, ::st]; A[..., 3] *= blur((A[..., 3] > .45).astype(np.float32), 8) > .55; L = A[..., :3].mean(2); sol = A[..., 3] > .4; L = L/max(L[sol].mean(), .02); L = np.clip(.45+.55*L, .35, 1.7)[..., None]
-    A[..., :3] = L*np.array(CFG["haar"]); m = mat(NAME+"_haar", img(A, "haar"), .55, True); h.data.materials.clear(); h.data.materials.append(m)
+    FA = np.array(CFG["haar"])[None, None]
+    if CFG["ansatz"]:         # am Haaransatz und Scheitel (Rand der grossen Haarflaechen) dunkler
+        g_ = blur(sol.astype(np.float32), 34)[..., None]; r_ = np.clip((g_-.55)/.38, 0, 1); gross = blur((blur(sol.astype(np.float32), 30) > .93).astype(np.float32), 40)[..., None] > .02; FA = np.where(gross, np.array(CFG["ansatz"])*(1-r_*r_*(3-2*r_))+FA*r_*r_*(3-2*r_), FA*np.array([.80, .81, .88]))       # lose Straehnen sind in der Vorlage heller
+    A[..., :3] = L*FA; m = mat(NAME+"_haar", img(A, "haar"), .55, True); h.data.materials.clear(); h.data.materials.append(m)
     for p in h.data.polygons: p.material_index = 0; p.use_smooth = True
 elif h: bpy.data.objects.remove(h); h = None
 # ---- Bart: dunkle Stellen am Kinn auftragen
+if h and "haarknoten" in EXTRAS:
+    e_ = [e.matrix_world @ q.co for q in e.data.vertices]; ey_ = sum(e_, V())/len(e_); bk = BVHTree.FromPolygons([b.matrix_world @ q.co for q in me.vertices], [tuple(p.vertices) for p in me.polygons])
+    kz = [b.matrix_world @ q.co for q in me.vertices]; kinn = min(p.z for p in kz if abs(p.x) < .02 and p.y < ey_.y+.012 and p.z > hd-.10); haar_.knoten(h, bk, ey_, kinn)
 W = b.matrix_world; ey = sum(((e.matrix_world @ q.co) for q in e.data.vertices), V())/len(e.data.vertices)
 if CFG["bart"]:
     amt = CFG["bart"]; uvv = {}
@@ -153,7 +169,7 @@ if CFG["bart"]:
 # ---- Zubehoer: ein Netz, eine kleine Textur (Palette + Logo)
 PAL = {}; TX = np.zeros((256, 256, 3), np.float32)
 def pal(n, c): k = len(PAL); PAL[n] = ((k+.5)/8, .06); TX[0:32, k*32:(k+1)*32] = c
-pal("stoff", KAPPE["stoff"] if KAPPE else (.5,.5,.5)); pal("rand", KAPPE["rand"] if KAPPE else (.15,.16,.18)); pal("schwarz", (.03,.03,.035)); pal("glas", (.045,.05,.06)); pal("gummi", (.09,.09,.10)); pal("band", (.62,.47,.32)); pal("metall", (.55,.56,.58))
+pal("stoff", KAPPE["stoff"] if KAPPE else (.5,.5,.5)); pal("rand", KAPPE["rand"] if KAPPE else (.15,.16,.18)); pal("schwarz", (.03,.03,.035)); pal("glas", (.045,.05,.06)); pal("gummi", (.09,.09,.10)); pal("band", (.62,.47,.32)); pal("metall", (.55,.56,.58)); pal("gold", (.86,.66,.30))
 Y, X = np.mgrid[0:200, 0:256]; X = X/256; Y = Y/200; L = np.full((200, 256, 3), .035, np.float32)     # Logo: Sonne ueber Wellen (erfunden)
 rand = np.maximum(abs(X-.5)*2, abs(Y-.5)*2); L[(rand > .90)&(rand < .95)] = .85
 L[((X-.5)*1.28)**2+(Y-.56)**2 < .20**2] = (.93,.62,.20)
@@ -257,7 +273,8 @@ if KAPPE:
                 x = (c/(GX-1)-.5)*.066; z = P[0, 0].z+.010+r/(GY-1)*.046; hit = ct.ray_cast(V((x, cen.y-.4, z)), V((0, 1, 0)))[0]
                 pv.append(hit+V((0, -.0022, 0))); pu.append((.004+c/(GX-1)*.992, (57+r/(GY-1)*198)/256))
         add(pv, [(r*GX+c, r*GX+c+1, (r+1)*GX+c+1, (r+1)*GX+c) for r in range(GY-1) for c in range(GX-1)], None, "head", pu)
-if "sonnenbrille" in EXTRAS:      # Sonnenbrille
+n0_ = len(bm.verts)
+if EXTRAS & {"sonnenbrille", "brille_haar"}:      # Sonnenbrille
     ev = [e.matrix_world @ q.co for q in e.data.vertices if (e.matrix_world @ q.co).x > 0]; ex = sum(p.x for p in ev)/len(ev); ez = ey.z-.003
     # Umriss eines Glases (u nach aussen, v nach oben): flache Oberkante, aussen hochgezogen, unten schmaler; Ecken gerundet
     def rund(ecken, n=7):
@@ -296,6 +313,15 @@ if "sonnenbrille" in EXTRAS:      # Sonnenbrille
     st = np.linspace(-1, 1, 9); xi = cx-.0245                 # Steg: flach, leicht nach oben gebogen
     balken([V((x*xi, y0+form(x*xi, .008)+.0018-.0012*(1-x*x), ez+.0100+.0022*(1-x*x))) for x in st], [.0062-.0014*(1-x*x) for x in st], .0036)
     for s in (-1, 1): tube([PT(s, -.0225, .003, .0045), V((s*(cx-.0250), y0+form(cx, 0)+.0085, ez-.002)), PT(s, -.0205, -.009, .0045)], .0016, "schwarz", "head", seg=6)
+if "brille_haar" in EXTRAS:       # dieselbe Brille, ins Haar hochgeschoben: um die Ohren gekippt, dann nach aussen, bis sie auf Kopf und Haar aufliegt
+    bm.verts.ensure_lookup_table(); br = bm.verts[n0_:]; ohr = V((0, ear.y-.004, ez)); w_ = math.radians(CFG.get("brille_kipp", 58)); MR = Matrix.Rotation(-w_, 3, "X")
+    kp = [ohr+MR @ (q.co-ohr) for q in br]; hv = BVHTree.FromPolygons([h.matrix_world @ q.co for q in h.data.vertices], [tuple(p.vertices) for p in h.data.polygons]); ho_ = V((0, -math.cos(w_), math.sin(w_))); vorn = [i for i, q in enumerate(br) if (q.co-ohr).y < -.075]
+    def drin(p):              # steckt der Punkt in Kopf oder Haar?
+        return any(t.ray_cast(p, ho_, .12)[0] is not None for t in (bv, hv))
+    d_ = -.03
+    while d_ < .08 and sum(drin(kp[i]+ho_*d_) for i in vorn) > len(vorn)*.03: d_ += .001
+    print("ZUBEHOER Brille im Haar", round(d_, 3))
+    for q, p in zip(br, kp): q.co = p+ho_*d_
 def ring(side, f, r, col, breit=0):      # Band um den Unterarm
     a, c = J("lowerarm_"+side), J("hand_"+side); ax = (c-a).normalized(); p0 = a.lerp(c, f); u = ax.cross(V((0, 1, 0))).normalized(); q = ax.cross(u); ps = []
     for k in range(24):
@@ -303,6 +329,13 @@ def ring(side, f, r, col, breit=0):      # Band um den Unterarm
     for sh in (np.linspace(-breit, breit, 5) if breit else [0]): tube([p0+ax*sh+d*(l+r*.6) for l, d in ps], r, col, "lowerarm_"+side, True, 6)
     return p0, ax, ps
 if "armbaender" in EXTRAS: ring("r", .93, .0022, "band"); ring("r", .90, .0016, "schwarz")
+if "armband_schwarz" in EXTRAS: ring("l", .91, .0030, "schwarz", .0035)
+if "goldkette" in EXTRAS:         # duennes Kettchen ohne Anhaenger, liegt vorne tiefer als hinten
+    kp = []; nj = J("neck_01")
+    for k in range(72):
+        a = k*math.tau/72; d = V((math.sin(a), -math.cos(a), 0)); vo = (1+math.cos(a))/2; p = V((0, nj.y-.012, nk+.050-.058*vo**1.5)); hh = bv.ray_cast(p+d*.3, -d)[0]; kp.append(hh+d*.0016 if hh else p+d*.06)
+    for _ in range(2): kp = [(kp[k-1]+kp[k]*2+kp[(k+1) % 72])/4+V((math.sin(k*math.tau/72), -math.cos(k*math.tau/72), 0))*.0002 for k in range(72)]
+    tube(kp, .0011, "gold", "haut", True, 5)
 if "uhr" in EXTRAS:
     p0, ax, ps = ring("l", .92, .003, "schwarz", .008); l, d = max(ps, key=lambda t: t[1].x*.8+t[1].z*.6-t[1].y*.0); o = p0+d*(l+.001)
     tube([o, o+d*.009], .0185, "gummi", "lowerarm_l", seg=20); tube([o+d*.009, o+d*.0098], .0155, "metall", "lowerarm_l", seg=20)
@@ -330,7 +363,11 @@ if len(bm.faces):
     bmesh.ops.recalc_face_normals(bm, faces=[f for f in bm.faces if False]) if False else None
     zm = bpy.data.meshes.new("zubehoer"); gi = [q[GR] for q in bm.verts]; bm.to_mesh(zm); z = bpy.data.objects.new("zubehoer", zm); sc.collection.objects.link(z)
     for k, g in enumerate(GN):
-        if g: z.vertex_groups.new(name=g).add([i for i, q in enumerate(gi) if q == k], 1, "REPLACE")
+        if g == "haut":           # liegt auf der Haut: Gewichte der naechsten Koerperpunkte
+            for i in [i for i, q in enumerate(gi) if q == k]:
+                n_ = min(me.vertices, key=lambda q: (W @ q.co-zm.vertices[i].co).length_squared)
+                for x in n_.groups: gn = b.vertex_groups[x.group].name; (z.vertex_groups.get(gn) or z.vertex_groups.new(name=gn)).add([i], x.weight, "REPLACE")
+        elif g: (z.vertex_groups.get(g) or z.vertex_groups.new(name=g)).add([i for i, q in enumerate(gi) if q == k], 1, "REPLACE")
     if "flipflops" in EXTRAS:    # Sohle knickt am Ballen mit
         for s in "lr":
             bz = J("ball_"+s).y; gb = z.vertex_groups.new(name="ball_"+s); gf = z.vertex_groups["foot_"+s]
@@ -338,11 +375,14 @@ if len(bm.faces):
                 if GN[q] == "foot_"+s:
                     f = min(max((bz+.012-zm.vertices[i].co.y)/.024, 0), 1); gb.add([i], f, "REPLACE"); gf.add([i], 1-f, "REPLACE")
     zm.materials.append(mat(NAME+"_zubehoer", img(TX, "zubehoer"), .6))
-    if "sonnenbrille" in EXTRAS:       # dunkle, spiegelnde Glaeser
+    if EXTRAS & {"sonnenbrille", "brille_haar"}:       # dunkle, spiegelnde Glaeser
         gm = bpy.data.materials.new(NAME+"_glas"); gm.use_nodes = True; g_ = next(x for x in gm.node_tree.nodes if x.type == "BSDF_PRINCIPLED")
         g_.inputs["Base Color"].default_value = (.012, .016, .022, 1); g_.inputs["Roughness"].default_value = .06; g_.inputs["Metallic"].default_value = .0; zm.materials.append(gm)
         for x, gl in zip(zm.polygons, zm.attributes["glas"].data): x.material_index = 1 if gl.value else 0
     z.parent = arm; z.modifiers.new("arm", "ARMATURE").object = arm; parts.append(z)
+if CFG["kleid"]:                  # Latzkleid: eigenes Netz, verdeckte Teile des Shirts darunter weg
+    KL = kleid_.Kleid(J, b, CFG["kleid"]); ko = KL.bauen(); KL.shorts_enger(teil); ko.data.materials.append(mat(NAME+"_kleid", img(KL.textur(), "kleid", "JPEG", 90), .85)); ko.parent = arm; ko.modifiers.new("arm", "ARMATURE").object = arm; parts.append(ko)
+    weg = {p.index for p in me.polygons if teil[p.index] == 1 and all(KL.arm[i] < .3 and KL.verdeckt(KL.co[i]) for i in p.vertices)}; kb = bmesh.new(); kb.from_mesh(me); kb.faces.ensure_lookup_table(); bmesh.ops.delete(kb, geom=[kb.faces[i] for i in weg], context="FACES"); kb.to_mesh(me); kb.free(); print("KLEID verdeckt", len(weg))
 bpy.ops.object.select_all(action="DESELECT"); arm.name = NAME
 for o in parts+[arm]: o.select_set(True)
 bpy.context.view_layer.objects.active = arm

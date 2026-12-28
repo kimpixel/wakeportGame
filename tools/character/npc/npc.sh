@@ -11,7 +11,7 @@ lauf() { # skript, name -> Log im Arbeitsordner; Fehler sichtbar machen
 	timeout 300 "$B" -b --factory-startup --python-exit-code 1 --python "$H/$1.py" -- "$R" "$D" $2 > "$D/${2:-gang}_$1.log" 2>&1
 	local c=$?
 	echo "== $1 $2 $([ $c = 0 ] && echo ok || echo "FEHLER ($c), Log $D/${2:-gang}_$1.log")"
-	grep -h "^HOEHE\|^HAAR\|^ABSTAND\|^HALS\|^BART\|^ZUBEH\|^GLB\|^GANG\|Error\|fehlt" "$D/${2:-gang}_$1.log"
+	grep -h "^HOEHE\|^HAAR\|^ABSTAND\|^HALS\|^BART\|^ZUBEH\|^GLB\|^KLEID\|^GANG\|Error\|fehlt" "$D/${2:-gang}_$1.log"
 	return $c
 }
 bild() { "$B" -b --factory-startup --python "$H/collage.py" -- "$@" > /dev/null 2>&1; }

@@ -1,6 +1,6 @@
 class_name FistBump
 extends Node
-## Fistbump am Strand (nur Strand-Modus, BeachWalk baut ihn in enter() und ruft step() auf): Schnelli, Ava, Cliff, Flippy, die Boarder in
+## Fistbump am Strand (nur Strand-Modus, BeachWalk baut ihn in enter() und ruft step() auf): Schnelli, Ava, Romy, Cliff, Flippy, die Boarder in
 ## Ausrüstung, beide Steuermänner und die wartenden Fahrer an den Stegen halten einem die Faust hin, sobald man in die Nähe kommt.
 ## Ist man auf Armlänge dran, erwidert die eigene Figur von selbst; danach macht dieselbe Person erst nach PAUSE Sekunden wieder mit.
 ## Immer nur einer gleichzeitig. Die Figuren fragen held() (stehen bleiben, zum Spieler drehen) und rufen am Ende ihrer Haltung reach() auf –
@@ -269,7 +269,7 @@ func _collect() -> void:
 	for c in walk.get_children():
 		if c is BeachPeople:
 			for s: Dictionary in (c as BeachPeople)._all:
-				var service: AvaService = s["service"]
+				var service: ShopService = s["service"]
 				_all.append({"node": s["fig"], "rig": s["rig"], "fix": false, "name": s["d"]["id"], "pause": s["d"].get("bump", PAUSE),
 					"side": func() -> String: return service.freie_hand() if service else ("" if s.has("flee") and not s["safe"] else "r")})      # auf der Flucht vor dem Gewitter nicht
 				if service:

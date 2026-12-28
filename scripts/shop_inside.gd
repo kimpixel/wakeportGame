@@ -17,6 +17,7 @@ extends Node3D
 
 const KIND := "shop_innen"
 const SOFT := 1 << 13                # Physik-Ebene der Möbel
+const FIGUR := "shop_figur"          # Gruppe: Figuren, die im Shop das Licht des Raums brauchen (BeachWalk.figures)
 const VISUAL := 1 << 14              # Sichtbarkeits-Ebene für die Lampen
 const MOVING := 1 << 15              # dazu alles ohne eingebackenes Licht (Figuren, Bretter, Helme)
 const SEE := 32.0                    # m vor der Front
