@@ -677,6 +677,7 @@ func _build_start_screen() -> void:
 		pc.start()
 		start_screen.refresh(terminal, _setup_idx))
 	start_screen.start_pressed.connect(_on_start_pressed)
+	start_screen.beach_pressed.connect(_on_beach_pressed)
 	start_screen.mode_chosen.connect(func(id: String) -> void:
 		game_mode = id
 		_task_idx = 0
@@ -790,14 +791,6 @@ func _shuffle_outfit() -> void:
 func _on_start_pressed() -> void:
 	if beach_pack.visible:                   # Strand wird gerade geladen
 		return
-	if game_mode == Training.BEACH and BeachPack.missing():
-		beach_pack.fetch(_on_start_pressed)
-		return
-	if game_mode == Training.BEACH:
-		Analytics.count("start/strand")
-		_close_start_screen()
-		_enter_beach()
-		return
 	_remember_game()
 	_count_start()
 	_close_start_screen()
@@ -805,6 +798,18 @@ func _on_start_pressed() -> void:
 		_countdown_start()
 	else:
 		_enter_training()
+
+
+## „Strand erkunden“ auf der Startseite; der gewählte Spielmodus bleibt für danach stehen.
+func _on_beach_pressed() -> void:
+	if beach_pack.visible:                   # Strand wird gerade geladen
+		return
+	if BeachPack.missing():
+		beach_pack.fetch(_on_beach_pressed)
+		return
+	Analytics.count("start/strand")
+	_close_start_screen()
+	_enter_beach()
 
 
 ## Strand-Modus: zu Fuß am Shop (BeachWalk). Der eigene Fahrer verschwindet vom Steg, seine Anlage steht still; der NPC
