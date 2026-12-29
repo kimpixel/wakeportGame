@@ -167,11 +167,12 @@ func _build_extra_sups() -> void:
 	for k in mini(loops.size(), SUP_EXTRA[2]):
 		var l: Array = loops[k]
 		var pts: Array[Vector3] = []
+		var mid := Geo.rel_to_game((l[0] as Vector2).x, (l[0] as Vector2).y)
 		for j in 32:
 			var a := TAU * j / 32.0
 			var rel: Vector2 = l[0] + Vector2(cos(a) * l[1].x, sin(a) * l[1].y)
 			var g := Geo.rel_to_game(rel.x, rel.y)
-			if Geo.height(g.x, g.y) < -0.8 and g.x < -20.0:     # nie zwischen den Bahnen (T2 bei x = 0)
+			if Geo.height(g.x, g.y) < -0.8 and g.x < -20.0 and BeachSups.same_side(g, mid):     # nie zwischen den Bahnen (T2 bei x = 0), nie durch die Bojenleine
 				pts.append(Vector3(g.x, 0.0, g.y))
 		if pts.size() < 8:
 			continue
@@ -204,11 +205,12 @@ func _build_sups() -> void:
 	for k in loops.size():
 		var l: Array = loops[k]
 		var pts: Array[Vector3] = []
+		var mid := Geo.rel_to_game((l[0] as Vector2).x, (l[0] as Vector2).y)
 		for j in 32:
 			var a := TAU * j / 32.0
 			var rel: Vector2 = l[0] + Vector2(cos(a) * l[1].x, sin(a) * l[1].y)
 			var g := Geo.rel_to_game(rel.x, rel.y)
-			if Geo.height(g.x, g.y) < -0.8:
+			if Geo.height(g.x, g.y) < -0.8 and BeachSups.same_side(g, mid):
 				pts.append(Vector3(g.x, 0.0, g.y))
 		if pts.size() < 8:
 			continue

@@ -10,7 +10,9 @@ extends Node3D
 ##   --export-glb=PFAD Spielwelt als glTF für Blender exportieren und beenden (SceneExport, Features mit --setup=ID bzw.
 ##                     --export-setups=all|none; weiter mit tools/import_reference.py)
 ##   --bg / --fg       Fenster unsichtbar im Hintergrund (außerhalb des Bildschirms, ohne Fokus) bzw. sichtbar;
-##                     --bg gilt automatisch bei --shot und --write-movie
+##                     --bg gilt automatisch bei jedem Testlauf (scripts/test_run.gd: --autotest, --quit, --shot, --write-movie …)
+##   --mit-ton         Testläufe sind sonst stumm und ohne Musik
+##   --mit-eingabe     Testläufe hören sonst nicht auf Tastatur, Maus und Gamepad (--hold und --touch-at gehen immer)
 ##   --cam=side|orbit  Kameramodus beim Start
 ##   --setup=ID        Feature-Setup aus setups/index.json (z. B. 2026-09, a, b)
 ##   --terminal=T1|T2  an welcher Anlage man fährt (der NPC fährt an der anderen)
@@ -226,6 +228,7 @@ func _ready() -> void:
 	_parse_args()
 	_lang = _initial_lang()
 	_background_window()
+	TestRun.start()
 	Analytics.init()                        # Nutzungsstatistik (nur Web-Hauptversion)
 	_build_environment()
 	Geo.ensure_loaded()
@@ -236,6 +239,7 @@ func _ready() -> void:
 
 	water = Water.new()
 	add_child(water)
+	BeachSups.water = water
 	water.sun = weather.sun
 	water.env = weather.env
 	cable = CableSystem.new()
@@ -421,6 +425,7 @@ func _ready() -> void:
 		wildlife.apply_season(weather)
 		bathers.apply_season(weather)
 		storm.apply_season(weather)
+		BeachProps.season(beach, weather)
 	weather.changed.connect(season)
 	var lampen := BeachLamps.new()
 	beach.add_child(lampen)
@@ -572,6 +577,8 @@ func _ready() -> void:
 		features.show_hitboxes = true
 		drift_debug.show_lines = true
 		trick_log.visible = true
+	if TestRun.silent():
+		settings.values["music"] = false
 	for a: String in _set_args:
 		var kv := a.split("=", true, 1)
 		if kv.size() == 2 and settings.values.has(kv[0]):
@@ -1978,15 +1985,6 @@ func _on_trick(trick_name: String, points: int) -> void:
 
 # ---------------------------------------------------------------- Eingabe
 
-## Test mit --hold: Gamepad-Belegung entfernen – Godot liest Gamepads auch ohne Fensterfokus, ein Spieler am
-## Controller nebenher fuhr sonst in die Testläufe hinein (zusätzliche Sprünge, Drehungen).
-func _drop_pad_input() -> void:
-	for action in InputMap.get_actions():
-		for ev in InputMap.action_get_events(action):
-			if ev is InputEventJoypadButton or ev is InputEventJoypadMotion:
-				InputMap.action_erase_event(action, ev)
-
-
 func _setup_input() -> void:
 	# Gamepad (Namen wie PS4): Kreuz = A, Kreis = B, Dreieck = Y, Options = START, Share = BACK, PS = GUIDE
 	_bind("steer_left", [KEY_A, KEY_LEFT], [JOY_BUTTON_DPAD_LEFT], [[JOY_AXIS_LEFT_X, -1.0]])
@@ -2224,14 +2222,14 @@ func _test_ragdoll_log(delta: float) -> void:
 		fh, " IM FEATURE" if fh > FeaturePart.NONE + 1.0 and c.y < fh - 0.15 else "", rd.velocity().length()])
 
 
-## Test: Fenster unsichtbar im Hintergrund (--bg; automatisch bei --shot und --write-movie, --fg schaltet ab).
+## Test: Fenster unsichtbar im Hintergrund (bei jedem automatischen Lauf, siehe TestRun; --fg schaltet ab).
 ## Es wird normal gerendert, liegt aber links außerhalb aller Bildschirme und nimmt keinen Fokus –
 ## minimiert ginge nicht (Godot zeichnet dann nicht), headless rendert gar nicht.
 func _background_window() -> void:
 	var user := OS.get_cmdline_user_args()
 	if "--fg" in user or DisplayServer.get_name() == "headless" or OS.has_feature("web"):
 		return
-	if not ("--bg" in user or _shot_path != "" or "--write-movie" in OS.get_cmdline_args()):
+	if not TestRun.active():
 		return
 	var win := get_window()
 	if win.mode != Window.MODE_WINDOWED:
@@ -2267,7 +2265,6 @@ func _parse_args() -> void:
 				var a := h.split("@")
 				var tt := a[1].split("-")
 				_hold.append([a[0], tt[0].to_float(), tt[1].to_float()])
-			_drop_pad_input.call_deferred()
 		elif arg.begins_with("--dpress-hold="):
 			_test_dpress_hold = deg_to_rad(arg.substr(14).to_float())
 		elif arg.begins_with("--dpress="):
@@ -2396,6 +2393,10 @@ func _parse_args() -> void:
 			_strand_arg = BeachWalk.START
 		elif arg.begins_with("--ava="):
 			AvaService.test_ziel = arg.substr(6)
+		elif arg.begins_with("--ball="):
+			for part in arg.substr(7).split(";"):
+				var bv := part.split_floats(",")
+				BeachGuests.test_ball.append(Vector2(bv[0], bv[1]))
 		elif arg.begins_with("--romy="):
 			RomyService.test_ware = arg.substr(7)
 		elif arg == "--no-screen":

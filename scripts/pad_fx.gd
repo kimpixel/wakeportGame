@@ -31,12 +31,12 @@ func _ready() -> void:
 
 
 func _rumble(weak: float, strong: float, sec: float) -> void:
-	for d in Input.get_connected_joypads():
+	for d in TestRun.pads():
 		Input.start_joy_vibration(d, clampf(weak, 0.0, 1.0), clampf(strong, 0.0, 1.0), sec)
 
 
 func _process(delta: float) -> void:
-	var pads := Input.get_connected_joypads()
+	var pads := TestRun.pads()
 	if pads.is_empty():
 		return
 	var playing: bool = active.call() if active.is_valid() else true

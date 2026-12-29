@@ -29,7 +29,7 @@ const AIR_ACCEL := 2.2               # in der Luft lenkt man nur wenig, der Schw
 const STEP_UP := 0.45                # so hohe Stufen steigt man einfach hinauf (Terrasse)
 const RADIUS := 0.24
 const TALL := 1.8
-const AREA := Rect2(-14.0, -34.0, 62.0, 102.0)   # hier (Spiel-x/z) darf man laufen
+const AREA := Rect2(-21.0, -34.0, 69.0, 102.0)   # hier (Spiel-x/z) darf man laufen
 const WAY := Rect2(44.0, -50.0, 53.0, 43.1)       # … und hier: der Weg zum blauen Tor (Wald daneben: Zaun)
 const SHORE := 0.05                  # tiefer liegendes Gelände = Wasser, dort ist Schluss
 const START := Vector2(2.2, -9.5)    # Hauskoordinaten: auf dem Sand vor der Terrasse
@@ -238,7 +238,7 @@ func _build_collision() -> void:
 		var plan := Rect2(box.position.x, box.position.z, box.size.x, box.size.z)
 		if not (plan.intersects(AREA) or plan.intersects(WAY)) or mi.skin != null \
 				or (mi.get_parent() is Wakeboard and mi.get_aabb().get_longest_axis_size() < 1.0) or _on_boot(mi) \
-				or mi.has_meta(BeachProps.FAR) or mi.has_meta(BeachProps.NO_COLLIDE):
+				or (mi.has_meta(BeachProps.FAR) and not mi.has_meta(BeachProps.COLLIDE)) or mi.has_meta(BeachProps.NO_COLLIDE):
 			continue
 		var shape := mi.mesh.create_trimesh_shape()
 		if shape == null:
@@ -248,6 +248,9 @@ func _build_collision() -> void:
 		col.shape = shape
 		solid.add_child(col)
 		col.global_transform = mi.global_transform
+		if mi.get_parent().name == BeachProps.BIKES:
+			col.disabled = not (mi.get_parent() as Node3D).visible
+			col.add_to_group(BeachProps.BIKES)
 		if mi.get_parent() is Wakeboard:
 			_board_shapes[mi.get_parent()] = [col, mi.transform]
 	var cloth := StaticBody3D.new()
@@ -769,7 +772,7 @@ func _next_foot() -> String:
 ## Leiser Stoß (Ton, Handy und Gamepad vibrieren kurz).
 func tap(pitch: float, db: float, ms: int, rumble: float) -> void:
 	(game.sfx as Sfx).tap(pitch, db, ms)
-	for pad in Input.get_connected_joypads():
+	for pad in TestRun.pads():
 		Input.start_joy_vibration(pad, rumble, rumble * 0.5, 0.09)
 
 
@@ -791,7 +794,7 @@ func _bounded(v: Vector3, delta: float) -> Vector3:
 		return v
 	var p := _body.position
 	var next := p + v * delta * 4.0
-	if not _allowed(next.x, next.z):
+	if not _allowed(next.x, next.z) and _allowed(p.x, p.z):      # wer doch einmal draußen steht, darf immer zurück
 		if not _allowed(next.x, p.z):
 			v.x = 0.0
 		if not _allowed(p.x + v.x * delta * 4.0, next.z):

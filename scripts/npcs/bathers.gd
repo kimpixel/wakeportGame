@@ -106,6 +106,8 @@ func _water_ok(p: Vector2) -> bool:
 		return false
 	if p.x > -18.0 and p.x < 52.0 and p.y < 0.0:
 		return false                       # Bahnen und alles dazwischen
+	if p.y > -80.0 and BeachSups.side(p) > -2.5:
+		return false                       # Badebereich hinter der gelben Bojenleine
 	return features == null or features.height_at(p.x, p.y) <= FeaturePart.NONE + 0.5
 
 

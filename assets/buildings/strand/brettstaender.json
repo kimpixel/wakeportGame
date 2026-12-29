@@ -1,3 +1,5 @@
 {"items": [
-  {"model": "brettstaender", "x": 1.75, "z": -7.62, "rot": 0.0, "scale": 1.0, "y": 0.37, "note": "Rücken an der Stegkante zur Hütte; die Bretter stehen in wakeboard.json"}
+  {"model": "brettstaender_t2", "x": 1.586, "z": -7.665, "rot": 0.0, "scale": 1.0, "y": 0.37, "note": "aus dem Blender-Master"},
+  {"model": "brettstaender_t1_a", "x": 31.328, "z": -17.523, "rot": -4.1, "scale": 1.0, "y": 0.33, "note": "aus dem Blender-Master"},
+  {"model": "brettstaender_t1_b", "x": 29.463, "z": -17.656, "rot": -4.1, "scale": 1.0, "y": 0.33, "note": "aus dem Blender-Master"}
 ]}

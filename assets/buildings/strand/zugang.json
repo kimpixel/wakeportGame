@@ -1,5 +1,5 @@
 {"items": [
-  {"model": "tor_blau_001", "x": 87.0, "z": -30.7, "rot": 90.0, "scale": 1.0, "note": "aus dem Blender-Master"},
+  {"model": "tor_blau", "x": 87.0, "z": -30.7, "rot": 90.0, "scale": 1.0, "note": "aus dem Blender-Master"},
   {"model": "gitterfeld_011", "x": 76.6, "z": -27.3, "rot": 2.3, "scale": 1.0, "note": "aus dem Blender-Master"},
   {"model": "gitterfeld_012", "x": 79.1, "z": -27.4, "rot": 3.4, "scale": 1.0, "note": "aus dem Blender-Master"},
   {"model": "gitterfeld_013", "x": 81.6, "z": -27.55, "rot": 4.6, "scale": 1.0, "note": "aus dem Blender-Master"},
@@ -50,11 +50,6 @@
   {"model": "werbung_sandbox_001", "x": 56.45, "z": -23.15, "rot": 42.0, "scale": 1.0, "note": "aus dem Blender-Master"},
   {"model": "werbung_liquid_001", "x": 53.95, "z": -20.95, "rot": 39.0, "scale": 1.0, "note": "aus dem Blender-Master"},
   {"model": "radstaender_001", "x": 43.4, "z": -4.4, "rot": -136.0, "scale": 1.0, "note": "aus dem Blender-Master"},
-  {"model": "fahrrad_rot_001", "x": 43.46, "z": -4.76, "rot": -54.0, "scale": 1.0, "note": "aus dem Blender-Master"},
-  {"model": "fahrrad_rot_001", "x": 45.65, "z": -5.95, "rot": 42.0, "scale": 1.0, "note": "aus dem Blender-Master"},
-  {"model": "fahrrad_blau_001", "x": 42.96, "z": -4.26, "rot": -49.0, "scale": 1.0, "note": "aus dem Blender-Master"},
-  {"model": "fahrrad_blau_001", "x": 47.8, "z": -7.95, "rot": 38.0, "scale": 1.0, "note": "aus dem Blender-Master"},
-  {"model": "fahrrad_weiss_001", "x": 42.51, "z": -3.71, "rot": -58.0, "scale": 1.0, "note": "aus dem Blender-Master"},
   {"model": "palmring_001", "x": 70.7, "z": -34.0, "rot": 0.0, "scale": 1.0, "note": "aus dem Blender-Master"},
   {"model": "palmring_001", "x": 74.6, "z": -35.1, "rot": 0.0, "scale": 1.0, "note": "aus dem Blender-Master"},
   {"model": "ast_001", "x": 64.6, "z": -31.3, "rot": 47.0, "scale": 1.0, "note": "aus dem Blender-Master"},

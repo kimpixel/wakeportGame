@@ -5,6 +5,7 @@
 #   blender -b --factory-startup --python tools/strand/build_mast.py
 #
 # Objekte: mast_t1, mast_t2 (je mit Stützseilen), mast_t1_fern, mast_t2_fern (grob),
+# Der Beton von ankerblock_t2 kommt im Master aus build_ankerblock.py (scharf, PBR; Streifen nur auf einer Seite), nicht von hier.
 #          ankerblock_t1 (Fassade wie der Shop, oben Rohbeton), ankerblock_t2 (Rohbeton, oben Dielen),
 #          mast_rolle (gelbe Treibscheibe, eigenes Objekt, weil sie sich dreht: um die x-Achse, Ursprung = Achse;
 #          Seil läuft oben bei +ROPE_R und unten bei −ROPE_R heraus, beide Stränge bei x = 0).
@@ -42,6 +43,7 @@ T2_MAST = (3.25, 1.4)      # Lake.MAST_T2: wirkliche Stelle, nicht der Ursprung 
 T2_END = (0.0, -232.57)     # Lake.MAST_B_Z
 BLOCK_POS = {"t1": (33.48, 14.42, -0.895), "t2": (3.2, 10.53, 0.795)}
 ANCHOR = {"t1": (-0.25, 0.12), "t2": (0.0, 0.10)}         # Fuß der Ankereisen im Block: x, Abstand von der Vorderkante
+BLOCK_DOWN = {"t1": 0.0, "t2": 0.10}                   # so viel sitzt der Block tiefer als das Gelände der Geodaten (T2: Nutzer)
 BLOCK = {"t1": (1.6, 1.4, 1.6), "t2": (1.6, 1.25, 1.6)}   # Breite x, Höhe, Länge z: quadratisch (Nutzer)
 
 # --- Gelände (wie scripts/geo.gd) ---------------------------------------------------------------
@@ -490,7 +492,7 @@ for t in ("t1", "t2"):
     off = 0.0 if t == "t2" else round(g + T1_HEIGHT - HEAD, 2)
     b = V(BLOCK_POS[t][:2])
     SITE[t] = {"s": s, "u": u, "ground": g, "off": off, "rot": math.degrees(math.atan2(-u.x, -u.y)),
-               "block": b, "block_rot": BLOCK_POS[t][2], "block_y": height(b.x, b.y)}
+               "block": b, "block_rot": BLOCK_POS[t][2], "block_y": height(b.x, b.y) - BLOCK_DOWN[t]}
 
 
 def height_model(t, x):

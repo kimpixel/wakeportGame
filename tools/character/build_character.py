@@ -156,7 +156,8 @@ def _cut_at_knee(name_part: str) -> None:
 VEST_PITCH = 0.075      # Höhe der gesteppten Kammern
 VEST_GAP = 0.026        # Außenseite an den Nähten
 VEST_BULGE = 0.005      # Kammern wölben sich leicht nach außen (Relief mit Nähten macht shaders/vest.gdshader)
-VEST_THICK = 0.010      # Dicke Neopren + Schaum (nach innen; Innenseite bleibt über den Shorts)
+VEST_MIN = 0.014        # Außenseite überall mindestens so weit über der Haut
+VEST_THICK = 0.024      # Dicke Neopren + Schaum: die Außenform bleibt, das Polster geht nach innen bis fast auf die Haut
 ZIP_W = 0.009           # Reißverschluss: halbe Breite
 VEST_NECK_R = 0.085     # Halsausschnitt: Radius um die Halsachse
 VEST_ARM_R = (0.10, 0.11, 0.14)   # Armloch: Ellipsoid um das Schultergelenk (seitlich, vorne/hinten, hoch)
@@ -323,7 +324,7 @@ def _make_body_vest(body, skin, field, hem_z):
     _keep_largest(bm)
     _iso_cut(bm, lambda c: abs(c.x) - ZIP_W, delete=False)    # Kanten für den Reißverschluss
     bmesh.ops.subdivide_edges(bm, edges=list(bm.edges), cuts=1, use_grid_fill=True)   # runde Kammern
-    _shell(bm, skin, lambda c: VEST_GAP, VEST_THICK + 0.004, 80)
+    _shell(bm, skin, lambda c: VEST_GAP, VEST_MIN, 80)
     # UV: zylindrisch um die Hochachse (1 UV-Einheit = 1 m, Naht hinten), y = Höhe über dem Saum: Muster im Shader
     uv = bm.loops.layers.uv.verify()
     for f in bm.faces:
@@ -354,9 +355,45 @@ def _make_body_vest(body, skin, field, hem_z):
     sol.use_rim = True
     sol.material_offset = 1
     sol.material_offset_rim = 2
+    outer = len(obj.data.vertices)
     _apply_first(obj, sol)
+    _calm_lining(obj.data, outer)
     print("VEST faces:", len(obj.data.polygons), "zip:", sum(1 for p in obj.data.polygons if p.material_index == 3))
     return obj
+
+
+def _calm_lining(me, outer) -> None:
+    """Innenseite der Weste neu setzen: Punkt outer + i liegt hinter Außenpunkt i, aber entlang stark geglätteter Normalen. Mit den
+    eigenen Normalen überschlägt sich das dicke Futter in Falten (Gesäßfalte, Schulter) und sticht am Rand heraus."""
+    n = len(me.vertices)
+    assert n == 2 * outer, "SOLIDIFY: Punkte nicht paarweise"
+    co = np.empty(n * 3)
+    me.vertices.foreach_get("co", co)
+    co = co.reshape(-1, 3)
+    e = np.empty(len(me.edges) * 2, int)
+    me.edges.foreach_get("vertices", e)
+    e = e.reshape(-1, 2)
+    rim = e[(e[:, 0] % outer == e[:, 1] % outer)][:, 0] % outer      # Kanten außen-innen gibt es nur am Rand
+    e = e[(e < outer).all(1)]
+    d = np.zeros((outer, 3))
+    for f in me.polygons:
+        if all(i < outer for i in f.vertices):
+            d[list(f.vertices)] += np.array(f.normal) * f.area
+    d /= np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-9)
+    hem = rim[co[rim, 2] < co[:outer, 2].min() + 0.03]
+    for _i in range(40):
+        s = d.copy()
+        np.add.at(s, e[:, 0], d[e[:, 1]])
+        np.add.at(s, e[:, 1], d[e[:, 0]])
+        s[hem, 2] = 0.0                               # Saum: waagrecht nach innen
+        d = s / np.maximum(np.linalg.norm(s, axis=1, keepdims=True), 1e-9)
+    low = co[:outer, 2].min()
+    d[:, 2] *= np.clip((co[:outer, 2] - low - 0.02) / 0.05, 0.0, 1.0)
+    co[outer:] = co[:outer] - d * VEST_THICK
+    near = co[outer:, 2] < low + 0.05                 # Futter am Saum etwas höher als die Außenseite, schaut nirgends heraus
+    co[outer:, 2] += np.where(near, 0.004, 0.0)
+    me.vertices.foreach_set("co", co.ravel())
+    me.update()
 
 
 def _push_over(bm, skin, pelvis, on_arm, clear) -> None:

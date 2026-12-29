@@ -2,29 +2,27 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dbdcpf0qpw5wu"
-path="res://.godot/imported/flippy_flippy_zubehoer.png-9d4cb15a9c63f31098c98e0045ceb669.ctex"
+uid="uid://bo41h1qysydb4"
+path.s3tc="res://.godot/imported/schild_schild_baden_rau.jpg-b97863dc22e2b765b721654466ae0780.s3tc.ctex"
 metadata={
-"vram_texture": false
-}
-generator_parameters={
-"md5": "2b5be6ed58b77f67145fbc632a982c6c"
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
-source_file="res://assets/characters/npc/flippy_flippy_zubehoer.png"
-dest_files=["res://.godot/imported/flippy_flippy_zubehoer.png-9d4cb15a9c63f31098c98e0045ceb669.ctex"]
+source_file="res://assets/buildings/relief/schild_schild_baden_rau.jpg"
+dest_files=["res://.godot/imported/schild_schild_baden_rau.jpg-b97863dc22e2b765b721654466ae0780.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
@@ -40,4 +38,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

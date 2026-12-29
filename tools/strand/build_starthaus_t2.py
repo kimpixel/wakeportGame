@@ -828,23 +828,6 @@ def startsteg():
     return o
 
 
-def brettstaender():
-    """Schwarzer Kasten für die Leihbretter, drei Wangen; Ursprung hinten Mitte am Boden, +y = offene Seite zum See."""
-    v, f = [], []
-    B, H = 3.10, 1.50
-    for x0, x1, y0, y1 in ((-B / 2, B / 2, 0, .04), *((x - .015, x + .015, .04, .38) for x in (-B / 2 + .015, 0, B / 2 - .015))):
-        i = len(v)
-        v += [(x, y, z) for z in (0, H) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]
-        f += [tuple(i + k for k in q) for q in ((3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7))]
-    me = bpy.data.meshes.new("brettstaender")
-    me.from_pydata(v, [], f)
-    me.materials.append(material("Schwarz"))
-    me.update()
-    o = bpy.data.objects.new("brettstaender", me)
-    bpy.context.scene.collection.objects.link(o)
-    return o
-
-
 # ---------------------------------------------------------------- Ausgabe
 
 def export(obs, name, items):
@@ -908,7 +891,7 @@ def main():
     for part in (deck, stairs, rails, walls, inside, roofing, eingang):
         part(m)
     haus = m.build("starthaus_t2")
-    teile = {"starthaus_t2": [haus], "schwimmsteg": [steg()], "holzsteg": [holzsteg(), trittbrett()], "startsteg": [startsteg()], "brettstaender": [brettstaender()]}
+    teile = {"starthaus_t2": [haus], "schwimmsteg": [steg()], "holzsteg": [holzsteg(), trittbrett()], "startsteg": [startsteg()]}                                                # Brettständer: build_brettstaender.py
     x0, x1, z0, z1, _h = DOCK
     w = math.radians(6)                             # vordere Ecke am Startsteg und Drehung aus Foto 3210/3211
     c = (6.30 + SL / 2 * math.cos(w) - SW / 2 * math.sin(w), -1.50 + SL / 2 * math.sin(w) + SW / 2 * math.cos(w))
@@ -918,9 +901,7 @@ def main():
             "holzsteg": [{"model": "holzsteg", **welt(*c, 6), "note": "Maße und Lage aus drei Fotos, auf ca. 0,2 m"},
                          {"model": "trittbrett", **welt(5.91, -1.09, 17), "note": "Übergang Holzsteg - Startsteg, aus drei Fotos"}],
             "startsteg": [{"model": "startsteg", "x": round((x0 + x1) / 2, 3), "z": round((z0 + z1) / 2, 3), "rot": 0.0, "scale": 1.0, "y": 0.0,
-                           "note": "gesperrt: Größe und Lage = Lake.DOCK_* (Fahrphysik)"}],
-            "brettstaender": [{"model": "brettstaender", "x": 1.75, "z": round(z1 - .02, 3), "rot": 0.0, "scale": 1.0, "y": DOCK[4],
-                               "note": "Rücken an der Stegkante zur Hütte; die Bretter stehen in wakeboard.json"}]}
+                           "note": "gesperrt: Größe und Lage = Lake.DOCK_* (Fahrphysik)"}]}
     for name, obs in teile.items():
         export(obs, name, lage[name])
     if args:

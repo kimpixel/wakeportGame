@@ -4,11 +4,16 @@
 # Aufruf (Projektordner): blender -b --factory-startup --python tools/strand/build_gaeste_dinge.py -- assets/characters/gaeste_dinge.glb
 # Vorne = -Y (im Spiel +Z). Farben sRGB; Weiß (1,1,1) färbt das Spiel ein (Hüte, Schirmtuch, Tasche, Ball).
 import math
+import os
 import sys
 
 import bmesh
 import bpy
 from mathutils import Matrix, Vector
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import kappe
+import kappe_klassisch
 
 V = Vector
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -314,19 +319,16 @@ for a, b in zip(rings, rings[1:]):
         bm.faces.new((a[(i + 1) % 32], a[i], b[i], b[(i + 1) % 32])).smooth = True
 d.add(bm, lambda c: (.25, .20, .16) if .036 < c.z < .06 and math.hypot(c.x / .88, (c.y - KOPF_Y) / 1.08) < .106 else WEISS)
 d.fertig()
-d = Ding("kappe")
-bm = bmesh.new()
-kp = [(.001, .136), (.045, .133), (.078, .119), (.096, .092), (.104, .055), (.106, .030)]
-rings = [[bm.verts.new((r * .86 * math.cos(a), r * 1.06 * math.sin(a) + KOPF_Y, z)) for a in [i / 32 * math.tau for i in range(32)]] for r, z in kp]
-for a, b in zip(rings, rings[1:]):
-    for i in range(32):
-        bm.faces.new((a[(i + 1) % 32], a[i], b[i], b[(i + 1) % 32])).smooth = True
-g = [[bm.verts.new(((-1 + 2 * i / 12) * .080 * (1 - .15 * t ** 2), KOPF_Y - .106 * 1.06 * math.sqrt(max(1 - ((-1 + 2 * i / 12) * .080 / .0912) ** 2, 0)) - .075 * t * math.sqrt(max(1 - (-1 + 2 * i / 12) ** 2 * .75, 0)),
-                    .032 - .012 * t - .020 * (-1 + 2 * i / 12) ** 2)) for t in (0, .5, 1)] for i in range(13)]
-for i in range(12):
-    for j in range(2):
-        bm.faces.new((g[i][j], g[i][j + 1], g[i + 1][j + 1], g[i + 1][j])).smooth = True
-d.add(bm, WEISS).kugel(.007, (0, KOPF_Y, .137), WEISS, seg=8).fertig()
+# Kappe: Cord mit eigenen Bildern (kappe.py), Weiß färbt das Spiel ein; innen dunkler
+me = kappe.netz("kappe", dict(stoff=WEISS, rand=(.42, .41, .39), unten=WEISS, metall=METALL, bunt=WEISS), m=Matrix.Translation((0, KOPF_Y, .009)) @ Matrix.Diagonal((1.02, 1.03, 1.27, 1)))
+me.materials.append(kappe.material("gast_kappe"))
+bpy.context.scene.collection.objects.link(bpy.data.objects.new("kappe", me))
+print("DING kappe", len(me.polygons))
+# Klassische Kappe: Weiß färbt das Spiel ein, der Aufnäher (Farbe knapp unter Weiß) behält sein Bild; anderes Logo = UV verschieben (kappe_klassisch.py)
+me = kappe_klassisch.netz("kappe_klassisch", dict(stoff=WEISS, rand=(.42, .41, .39), unten=WEISS, metall=METALL, bunt=(.90, .90, .90)), 0, Matrix.Translation((0, KOPF_Y, .009)) @ Matrix.Diagonal((1.02, 1.03, 1.14, 1)))
+me.materials.append(kappe_klassisch.material("gast_kappe_klassisch"))
+bpy.context.scene.collection.objects.link(bpy.data.objects.new("kappe_klassisch", me))
+print("DING kappe_klassisch", len(me.polygons))
 d = Ding("sonnenbrille")
 for s in (1, -1):
     bm = bmesh.new()

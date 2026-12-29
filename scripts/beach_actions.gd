@@ -146,12 +146,14 @@ func cam_min() -> float:
 func _collect_seats() -> void:
 	var guests := _walk.guests
 	if guests:
-		for kind: String in ["holzstuhl", "picknicktisch", "plastikstuhl"]:
+		for kind: String in ["holzstuhl", "picknicktisch", "plastikstuhl", "sitzbank"]:
 			for it: Dictionary in BeachProps.items(kind):
 				var model := str(it["model"])
 				var places: Array = [[0.0, 1]]
 				if model == "picknicktisch":
 					places = [[-0.37, 1], [0.37, 1], [-0.37, -1], [0.37, -1]]
+				elif kind == "sitzbank":
+					places = [[-0.24, 1], [0.24, 1]]
 				elif model.begins_with("Bank_"):
 					places = [[-0.33, 1], [0.33, 1]]
 				elif not model.begins_with("Stuhl") and not model.begins_with("plastikstuhl"):

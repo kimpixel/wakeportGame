@@ -7,6 +7,23 @@
 Jede Session baut **ein** Objekt (NAME steht in ihrem Auftrag) und legt seine Positionen fest. Die Steuer-Session baut die
 Ergebnisse ins Spiel ein. Projektregeln: `CLAUDE.md`. Sprache: Deutsch.
 
+## Arbeiten im gemeinsamen Ordner der Haupt-Session (gilt vor allem Folgenden)
+
+Teilt sich die Session den Ordner mit der Haupt-Session und anderen Objekt-Sessions, gilt statt der Punkte unten:
+
+1. **Erst sichten, dann warten:** passende Fotos und den heutigen Stand (Master, Bauskript) ansehen, dem Nutzer kurz sagen, was zu sehen
+   ist, was sich daraus ergibt und was fehlt (Foto, Maß, Ort, was genau stört). Erst nach seiner Antwort bauen. Nichts dazuerfinden.
+2. **Bauen im Hintergrund**, nur die im Auftrag genannten Dateien ändern. Keine Änderung an `scripts/beach_props.gd`, `build_relief.py`,
+   `CLAUDE.md`, `README.md`; keine Physik. Vollständiges PBR auf allen Seiten, Bewegliches mit eigenem Material für den Wind (`BLENDER.md`).
+   Kein Stück Netz ohne Nutzen: der Strand darf beim Fahren kaum kosten.
+3. **Im offenen Master zeigen** (Blender-MCP ist hier erlaubt), nach `BLENDER.md` „Ändern im offenen Master“ und „Mehrere Sessions
+   gleichzeitig“: kurz, nur eigene Objekte, nichts zurücksetzen. Freie Stelle und Laufwege (Ava, Schnelli) frisch prüfen.
+4. **Abnahme:** dem Nutzer sagen, wo es steht, und warten. Seine Wünsche einarbeiten, bis er „passt so“ sagt.
+5. **Übergabe:** danach `C:/projecte/wakeportGame/blender/modelle/strand_neu/NAME.md` schreiben: Objekte und Collection im Master, geänderte
+   Dateien, was die Haupt-Session noch eintragen muss (`KINDS`, Relief, Wind, Kollision, `CLAUDE.md`), Unsicheres.
+6. **Nicht:** `export_strand.ps1`, Godot `--import` oder Tests, commit, push, Branch wechseln, `git stash`/`checkout`/`restore`. Das macht die
+   Haupt-Session einmal für alle, wenn alle Objekte abgenommen sind.
+
 ## Ablauf
 1. Vorhandene Fotos sichten, dem Nutzer kurz sagen: was ist zu sehen, welche Varianten, was fehlt (Ansichten, Maße, Positionen).
 2. **Warten**: Der Nutzer füttert die Session selbst mit weiteren Bildern und Angaben. Erst danach bauen.
@@ -16,7 +33,7 @@ Ergebnisse ins Spiel ein. Projektregeln: `CLAUDE.md`. Sprache: Deutsch.
 ## Ausgabe (nur diese neuen Dateien, im eigenen Worktree)
 - `tools/strand/build_NAME.py`: Blender-Bauskript, erzeugt das glb komplett neu (Vorbild `tools/container/build_container.py`).
 - `assets/buildings/strand/NAME.glb`: ein Objekt je Variante, Ursprung am Boden in der Mitte, Vorderseite im Spiel (glTF, Y oben)
-  nach −Z, echte Maße in Metern, 1–2 Materialien, Texturen höchstens 512 px und selbst erzeugt (keine fremden Assets, keine
+  nach −Z, echte Maße in Metern, 1–2 Materialien, Texturen scharf (Richtwert ab 5 Pixel je cm) mit Relief und Rauheit, auch hinten und unten (PBR, siehe `BLENDER.md`), selbst erzeugt (keine fremden Assets, keine
   Bezahl-Dienste).
 - `assets/buildings/strand/NAME.json`: `{"items": [{"model": "OBJEKTNAME", "x": 0.0, "z": 0.0, "rot": 0.0, "scale": 1.0,
   "note": "Quelle, sicher/geschätzt"}]}` in Spielkoordinaten, `rot` in Grad um Y wie in Godot. Das Spiel setzt die Höhe auf den

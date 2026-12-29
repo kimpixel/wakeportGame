@@ -318,7 +318,22 @@ def spuren(dest, dry):
     schreibe(os.path.join(dest, "assets", "geo", "strand_spuren.json"), '{"rect": %s, "lines": [\n%s\n]}\n' % (json.dumps(rect), ",\n".join(zeilen)), "Reifenspuren: %d Linien" % len(zeilen), dry)
 
 
+def glatt_fuer_export():
+    """Materialien mit "farbbild" zeigen in Blender mehr (Relief, Umgebungsschatten, Zink), ins glb geht nur das Farbbild:
+    die Karten legt das Spiel selbst darüber (BeachProps.set_relief). Der Export speichert den Master nicht."""
+    for ma in bpy.data.materials:
+        if "farbbild" not in ma:
+            continue
+        nt = ma.node_tree
+        b = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+        for k in ("Normal", "Roughness", "Metallic"):
+            for l in list(b.inputs[k].links):
+                nt.links.remove(l)
+        nt.links.new(nt.nodes[ma["farbbild"]].outputs["Color"], b.inputs["Base Color"])
+
+
 def write_glb(path, models):
+    glatt_fuer_export()
     tmp = bpy.data.collections.new("_Export")
     bpy.context.scene.collection.children.link(tmp)
     for o in bpy.context.view_layer.objects:

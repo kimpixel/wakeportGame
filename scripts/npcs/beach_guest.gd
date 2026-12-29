@@ -4,15 +4,24 @@ extends Node3D
 ## (gleiche Netze, andere Farben und Muster), Haltung und Tätigkeit gerechnet. Der Knoten steht auf dem Boden, vorne = lokal +Z.
 ## d-Felder:
 ##  who = Modell, tall = Größe in m (Kinder), pose = Haltung, act = Tätigkeit der Hände (siehe _act), seat = Sitzhöhe (m)
-##  shirt/shorts = Farbe, muster = Webmuster (cloth.gdshader) + mfarbe, hat = sonnenhut/kappe, hcol = Hutfarbe, shades = Sonnenbrille
+##  shirt/shorts = Farbe, muster = Webmuster (cloth.gdshader) + mfarbe, hat = sonnenhut/kappe (Cord)/kappe_klassisch (logo = Aufnäher 0..7), hcol = Hutfarbe, shades = Sonnenbrille
 ##  vest = Westen-Design, helmet = Helm-Design auf dem Kopf, outfit = RiderLook-Felder des Fahrers (rider.glb), board = Brett-Design
+##  schuhe = "sneaker" / "schlappe" / "" barfuß (ohne Angabe: wer steht, geht oder auf Möbeln sitzt, bekommt welche aus SCHUHE; auf Handtüchern und im Sand barfuß)
 ##  look = wohin der Blick meist geht (Welt): Vector3; ohne = umher
 
 const DIR := "res://assets/characters/"
 const REAL := {"kind_f": 1.27, "kind_m": 1.12, "kleinkind": 0.92, "baby": 0.72}     # Größe in m, gebaut sind sie 1,6 m
 const LYING := ["ruecken", "bauch"]
 
+## Schuhe: Art, Farbe, Akzent (Shoes). Boarder tragen Schlappen, bis sie in die Bindung steigen.
+const SCHUHE := [["sneaker", Color(0.93, 0.93, 0.90), Color(0.16, 0.24, 0.40)], ["schlappe", Color(0.10, 0.11, 0.13), Color(0.85, 0.85, 0.82)],
+	["sneaker", Color(0.12, 0.13, 0.15), Color(0.80, 0.80, 0.78)], ["sneaker", Color(0.42, 0.50, 0.55), Color(0.90, 0.88, 0.82)],
+	["schlappe", Color(0.15, 0.25, 0.42), Color(0.88, 0.87, 0.82)], ["sneaker", Color(0.80, 0.72, 0.58), Color(0.55, 0.28, 0.18)], ["sneaker", Color(0.94, 0.93, 0.91), Color(0.62, 0.20, 0.18)]]
+const LATSCHEN := [["schlappe", Color(0.10, 0.11, 0.13), Color(0.85, 0.85, 0.82)], ["schlappe", Color(0.15, 0.25, 0.42), Color(0.88, 0.87, 0.82)], ["schlappe", Color(0.55, 0.56, 0.56), Color(0.12, 0.13, 0.15)]]
+static var _pair := 0                # reihum
+
 var d := {}
+var _sole := 0.0                     # m Schuhsohle unter dem Fuß
 var rig: HumanRig
 var speed := 0.0                     # Gehtempo (setzt BeachGuests)
 var turn := 0.0                      # dreht sich auf der Stelle: Schrittanteil (setzt BeachGuests)
@@ -61,8 +70,14 @@ func setup(data: Dictionary) -> bool:
 	_look.vest_over = d.has("vest")
 	_look.vest_color = d.get("shirt", Color(0.86, 0.85, 0.82))
 	_look.shorts_color = d.get("shorts", Color(0.13, 0.2, 0.32))
+	var paar := _shoes()
+	_look.hide_feet = paar[0] == "sneaker"
 	_look.dress(_fig)
 	Fabric.dress(_look)
+	if paar[0] != "":
+		_sole = Shoes.wear(_fig, rig.skeleton, d["who"], paar[0], paar[1], paar[2]) * _s
+		if d.get("pose", "steht") in ["steht", "geht"]:
+			_fig.position.y = _sole
 	if d.has("muster"):
 		for e: Array in _look._cloth:
 			if not e[1]:
@@ -79,11 +94,23 @@ func setup(data: Dictionary) -> bool:
 	if d.has("helmet"):
 		_wear(Helmet.new(d["helmet"]), Vector3.ZERO, 1.0)
 	if d.has("hat"):
-		_wear(BeachGuests.ding(d["hat"], d.get("hcol", Color(0.85, 0.78, 0.62))), _eyes - rig.rest_global("head").origin, _head_s * 1.05)
+		_wear(BeachGuests.ding(d["hat"], d.get("hcol", Color(0.85, 0.78, 0.62)), Color(0.93, 0.92, 0.88), d.get("logo", 0)), _eyes - rig.rest_global("head").origin, _head_s * 1.05)
 	if d.get("shades", false):
 		_wear(BeachGuests.ding("sonnenbrille"), _eyes - rig.rest_global("head").origin, _head_s)
 	pose(0.0)
 	return true
+
+
+func _shoes() -> Array:
+	if not d.get("pose", "steht") in ["steht", "geht", "stuhl"] or d["who"] in ["baby", "kleinkind"] or d.get("ball", false):
+		return [""]
+	var from: Array = LATSCHEN if d.has("helmet") or d.has("vest") or d.has("outfit") else SCHUHE
+	if d.has("schuhe"):
+		from = from.filter(func(a: Array) -> bool: return a[0] == d["schuhe"])
+		if from.is_empty():
+			return [""]
+	_pair += 1
+	return from[_pair % from.size()]
 
 
 static var _skins := {}
@@ -280,6 +307,7 @@ func _sit_chair(breath: float) -> void:
 			foot = Vector3(sx * 0.07, seat - 0.36 * _s * _u, 0.40 * _s * _u + 0.05 * sin(_t * 2.6 + sx * 1.6))
 		if crossed and side == "r":
 			foot = Vector3(0.17, seat - 0.05, out + 0.10)
+		foot.y += _sole
 		rig.leg(side, _l(foot), _l(Vector3(sx * 0.16, seat + 0.7, out + 0.8)))
 		if not hang and not (crossed and side == "r"):
 			_flat_foot(side, sx * 0.18)
@@ -616,6 +644,11 @@ func _act(act: String, _delta: float) -> void:
 					rig.arm(s, Vector3(k * (0.13 + 0.02 * p), 0.20 + 0.03 * sin(_t * 1.9 + k), reach + 0.03 * q), _elbow(s))
 					rig.rest_hand(s, Vector3(-k * 0.25, -0.35, 1.0), Vector3(-k, -0.2, 0.0), 0.25)
 			_focus = Vector3(0.0, 0.1, reach + 0.1)
+		"rad":                                       # hält ihr E-Bike am linken Lenkergriff (BeachGuests._beim_rad)
+			if d.has("griff"):
+				var g: Vector3 = d["griff"]
+				g.y += global_position.y
+				rig.grip("r", _l(global_transform.affine_inverse() * g), Vector3(1.0, 0.0, 0.0), _elbow("r"))
 		"schieben":                                  # Kinderwagen: Griff 1,02 m hoch
 			var y := 1.02 / _s
 			for s: String in ["l", "r"]:

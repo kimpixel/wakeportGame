@@ -51,8 +51,9 @@ BANNER_ECKEN = ((1257, 344.5), (1657.5, 310), (1681, 667), (1263, 599))
 
 # ---------------------------------------------------------------- Bild
 
-def schrift(pfad):
-    """Aufdrucke ohne Untergrund: rendert Schriften und Formen flach von oben (durchsichtig, wo nichts ist)"""
+def schrift(pfad, nur=None, faktor=1):
+    """Aufdrucke ohne Untergrund: rendert Schriften und Formen flach von oben (durchsichtig, wo nichts ist);
+    nur = ein Feld allein, faktor-mal so fein (build_torbanner.py)"""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
     f = lambda d: bpy.data.fonts.load("C:/Windows/Fonts/" + d)
@@ -226,17 +227,15 @@ def schrift(pfad):
         text(s, x, 832, w, 13, c, halb)
     rect(0, 850, b, 12, (150, 208, 120))
 
-    # Plane am Tor
+    # Banner am Tor (Bild für build_torbanner.py, im gemeinsamen Atlas nicht mehr benutzt)
     feld[0] = _, _, b, h = FELD["tuch"]
-    rect(0, 0, b, h, (33, 33, 36))
+    if not nur:
+        rect(0, 0, b, h, (33, 33, 36))
     text("WAKE", b / 2, 150, 340, 96, weiss, fett)
     text("P", 120, 262, 76, 96, weiss, fett)
     kreis(212, 262, 48, gruen, 54)
     text("RT", 346, 262, 156, 96, weiss, fett)
     text("#MORETHANACABLE", b / 2, 348, 350, 24, weiss, halb)
-    for x in (10, b / 2, b - 10):
-        for y in ((10, h - 10) if x == b / 2 else (10, h / 2, h - 10)):
-            kreis(x, y, 6, (150, 152, 152))
 
     # Werbetafeln
     feld[0] = _, _, b, h = FELD["sandbox"]
@@ -300,6 +299,10 @@ def schrift(pfad):
     sc.camera = co
     r = sc.render
     r.resolution_x, r.resolution_y, r.resolution_percentage, r.film_transparent = TW, TH, 100, True
+    if nur:
+        x, y, b, h = FELD[nur]
+        cam.ortho_scale, co.location = max(b, h), (x + b / 2, TH - y - h / 2, 50)
+        r.resolution_x, r.resolution_y = b * faktor, h * faktor
     sc.view_settings.view_transform = "Standard"
     r.image_settings.file_format, r.image_settings.color_mode, r.dither_intensity, r.filepath = "PNG", "RGBA", 0, pfad
     bpy.ops.render.render(write_still=True)
@@ -482,7 +485,7 @@ def tor_blau(n):
     """Offenes Stahltor, 4,8 m Durchfahrt; Flügel nach innen (+y) aufgeschlagen, rechts Fußgängertür, Betonpfeiler und Häuschen"""
     w = 2.4
 
-    def fluegel(lang, tuch, s):
+    def fluegel(lang):
         z0, z1 = .10, 2.02
         for a in (0, lang - .07):
             q(n, a, a + .07, -.03, .03, z0, z1, "blau")
@@ -492,23 +495,18 @@ def tor_blau(n):
         for i in range(1, k):
             x = .035 + (lang - .07) * i / k
             q(n, x - .009, x + .009, -.018, .018, z0 + .08, z1 - .08, "blau_h", "ou")
-        if tuch:                                              # Plane auf der Seite zum Weg, auf der Rückseite schwarz
-            i = len(n.v)
-            tafel(n, "tuch", .03, lang - .03, .06, z1 - .02, -.045, 1, .09)
-            n.flaeche([(.03, -.04, .06), (lang - .03, -.04, .06), (lang - .03, -.04, z1 - .02), (.03, -.04, z1 - .02)], (0, 1, 0), "schwarz")
-            for z in (.12, 1.0, 1.9):
-                q(n, .0, .06, -.05, -.03, z, z + .01, "zink")
+        # Das Banner ist ein eigenes Tuch mit echten Falten: build_torbanner.py setzt es im Master ein
 
     for x, b in ((-w - .11, .22), (w + .09, .18)):
         q(n, x - b / 2, x + b / 2, -.10, .10, TIEF, 2.12, "blau")
         q(n, x - b / 2 - .01, x + b / 2 + .01, -.11, .11, 2.12, 2.15, "blau_h")
     q(n, -w - .23, -w + .01, -.12, -.10, 1.0, 1.35, "blau_h")
     q(n, -w - .20, -w - .02, -.11, .11, 0, .10, "beton")
-    gedreht(n, lambda: fluegel(2.25, False, 1), -w, .02, 74)
-    # rechter Flügel: Achse am Pfosten, Plane zeigt zum Weg (Raum gespiegelt: von hinten nach vorn gebaut)
+    gedreht(n, lambda: fluegel(2.25), -w, .02, 74)
+    # rechter Flügel: Achse am Pfosten, Banner zeigt zum Weg (Raum gespiegelt: von hinten nach vorn gebaut)
     a = math.radians(106)
     ende = Vector((w + 2.25 * math.cos(a), .02 + 2.25 * math.sin(a), 0))
-    gedreht(n, lambda: fluegel(2.25, True, -1), ende.x, ende.y, 106 - 180)
+    gedreht(n, lambda: fluegel(2.25), ende.x, ende.y, 106 - 180)
     # Fußgängertür
     x0, x1 = w + .22, w + 1.22
     for x in (x0, x1 - .06):
@@ -785,32 +783,6 @@ def werbung(n, feld, b, z0, z1):
         q(n, s * (b - .065) - .05, s * (b - .065) + .05, .03, .13, TIEF, z1 - .05, "rahmen")
 
 
-def fahrrad(n, farbe):
-    """abgestelltes Rad, Fahrtrichtung +x, lehnt leicht"""
-    i = len(n.v)
-    r, k = .33, 14
-    for x in (-.52, .52):
-        c = [Vector((x + r * math.cos(math.tau * j / k), 0, r + r * math.sin(math.tau * j / k))) for j in range(k)]
-        for j in range(k):
-            n.balken(c[j], c[(j + 1) % k], .035, .03, "reifen", VORN, "e")
-        for j in range(0, k, 2):
-            p = c[j]
-            for s in (-1, 1):
-                m = Vector((x, 0, r))
-                d = (p - m).normalized().cross(VORN) * .002
-                n.flaeche([m - d, p - d, p + d, m + d], (0, s, 0), "zink")
-    tret, sattel, kopf, hinten, vorne = (-.10, 0, .30), (-.24, 0, .80), (.36, 0, .80), (-.52, 0, .33), (.52, 0, .33)
-    for a, b, d in ((tret, sattel, .032), (sattel, kopf, .032), (tret, (.39, 0, .70), .036), (hinten, tret, .02), (hinten, sattel, .02), (vorne, kopf, .026)):
-        n.balken(a, b, d, d, farbe, VORN)
-    n.balken(sattel, (-.27, 0, .93), .025, .025, "zink", VORN)
-    q(n, -.40, -.14, -.06, .06, .93, .97, "schwarz")
-    n.balken(kopf, (.33, 0, .98), .025, .025, "zink", VORN)
-    n.balken((.33, -.30, 1.0), (.33, .30, 1.0), .025, .025, "schwarz")
-    n.balken((-.10, -.10, .16), (-.10, .10, .44), .02, .02, "zink", (1, 0, 0))
-    m = Matrix.Rotation(math.radians(5), 4, "X")
-    n.v[i:] = [tuple(m @ Vector(p)) for p in n.v[i:]]
-
-
 def radstaender(n):
     """verzinktes Rohr mit Bügeln, 3 m"""
     for x in (-1.45, 1.45):
@@ -943,9 +915,6 @@ ZUGANG = {"tor_blau": (tor_blau, [TOR]),
           "werbung_sandbox": (lambda n: werbung(n, "sandbox", 1.45, .72, 1.88), [(56.45, 23.15, 42)]),
           "werbung_liquid": (lambda n: werbung(n, "liquid", .95, .72, 1.86), [(53.95, 20.95, 39)]),
           "radstaender": (radstaender, [(43.40, 4.40, 224)]),
-          "fahrrad_rot": (lambda n: fahrrad(n, "rad_rot"), [(43.46, 4.76, 306), (45.65, 5.95, 42)]),
-          "fahrrad_blau": (lambda n: fahrrad(n, "rad_blau"), [(42.96, 4.26, 311), (47.80, 7.95, 38)]),
-          "fahrrad_weiss": (lambda n: fahrrad(n, "rad_weiss"), [(42.51, 3.71, 302)]),
           "palmring": (palmring, [(70.7, 34.0, 0), (74.6, 35.1, 0)]),
           "ast": (ast, [(64.6, 31.3, 47)])}
 DUSCHE = {"dusche": (dusche, [(40.5, -2.4, 254)])}

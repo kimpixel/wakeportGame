@@ -2,13 +2,14 @@
 #
 # Vorschau der Modelle:  blender -b --factory-startup --python tools/strand/build_lampen.py -- BILD.png
 # Im offenen Master: Text mit exec laden (__name__ nicht "__main__"), dann in_master(). Sind schon Lampen da, werden nur die Netze
-# ersetzt, ihre Lage bleibt (Nutzer verschiebt, kopiert, löscht im Master). in_master(neu=True) setzt alle wieder auf LAGEN.
+# ersetzt, ihre Lage bleibt (Nutzer verschiebt, kopiert, löscht im Master). in_master(neu=True) setzt alle wieder auf lagen().
 #
 # Das Licht dazu macht das Spiel (scripts/beach_lamps.gd, LIGHTS: je Modell Ort und Richtung im Modell, gleich halten mit hier).
 # Alle Modelle leuchten nach +x. Ursprung: Strahler = Boden, Fluter = Befestigung (Wand oder Dachkante), Leuchten = Decke.
 #   palmstrahler   Holzpfosten mit Metallkappe, daran unten ein flacher LED-Strahler, der steil nach oben scheint (Fotos des Nutzers)
 #   bodenstrahler  derselbe Strahler ohne Pfosten auf einem Fuß
 #   fluter         LED-Fluter am Bügel, 40° nach unten (Fotos vom Shop: Dachecken, Vordach)
+#   hangstrahler   Fluter oben auf einem kurzen Holzpfosten (Foto vom T2-Steg: am Hang links neben der Treppe zum T1-Startdock)
 #   deckenleuchte  runde Kellerleuchte
 #   leuchtstab     LED-Röhre 1,2 m entlang y
 #   mastglas       nur die leuchtenden Gläser für den lichtmast am Zugang (gleiche Lage wie der Mast), ein Kopf grün (strahlt PORT an)
@@ -133,6 +134,17 @@ def fluter():
     return n
 
 
+def hangstrahler():
+    n = Netz()
+    e = Matrix()
+    n.kasten(e, (-.04, .04), (-.04, .04), (-.35, .56), HOLZ, "z-")
+    n.kasten(e, (-.047, .047), (-.047, .047), (.552, .572), METALL)
+    n.kasten(e, (.04, .145), (-.012, .012), (.495, .52), SCHWARZ)                # Halter am Pfosten
+    strahler(n, (.215, 0, .48), RUNTER, .27, .20, .05)
+    kabel(n, [(.16, .04, .52), (.09, .06, .44), (.045, .05, .30), (.045, .05, .05), (.03, .08, -.03)])
+    return n
+
+
 def deckenleuchte():
     n = Netz()
     n.rohr((0, 0, .03), (0, 0, -.035), .115, SCHWARZ, 16)
@@ -168,7 +180,7 @@ def mastglas():
     return n
 
 
-MODELLE = {"palmstrahler": palmstrahler, "bodenstrahler": bodenstrahler, "fluter": fluter, "deckenleuchte": deckenleuchte,
+MODELLE = {"palmstrahler": palmstrahler, "bodenstrahler": bodenstrahler, "fluter": fluter, "hangstrahler": hangstrahler, "deckenleuchte": deckenleuchte,
            "leuchtstab": leuchtstab, "mastglas": mastglas}
 
 
@@ -301,21 +313,44 @@ def frei(p, palme):
     return d
 
 
+def palmlage(p):
+    """Strahler einer Strand-Palme (Nutzer): 65 cm oberhalb, also auf der Seite zum Shop, Licht in Richtung See (Schwimmsteg_8).
+    Steht dort etwas oder läuft ein Weg durch, höchstens so weit um den Stamm herum, bis 60 cm frei sind (bis 50°)."""
+    d = bpy.data.objects["Schwimmsteg_8"].matrix_world.translation.to_2d() - p
+    w0 = math.atan2(d.y, d.x)
+    platz = lambda w: p - Vector((math.cos(w), math.sin(w))) * .65
+    ab = sorted(range(-50, 51, 5), key=abs)
+    grad = next((g for g in ab if frei(platz(w0 + math.radians(g)), p) >= .6), None)
+    if grad is None:
+        grad = max(ab, key=lambda g: frei(platz(w0 + math.radians(g)), p))
+    w = w0 + math.radians(grad)
+    q = platz(w)
+    return q.x, q.y, boden(*q), math.degrees(w)
+
+
+def palmstrahler_setzen():
+    """Setzt im offenen Master nur die Strahler der Strand-Palmen (nicht Zugang) neu auf palmlage, alle anderen Lampen bleiben."""
+    palmen = [o for o in bpy.data.collections["Neu_palme"].objects if "zugang" not in o.name]
+    for o in bpy.data.collections["Neu_lampe"].objects:
+        if o.data.name != "palmstrahler":
+            continue
+        l = o.matrix_world.translation.to_2d()
+        p = min((a.matrix_world.translation.to_2d() for a in palmen), key=lambda a: (a - l).length)
+        x, y, z, grad = palmlage(p)
+        o.location, o.rotation_euler = (x, y, z), (0, 0, math.radians(grad))
+        print(o.name, round(x, 2), round(y, 2), round(z, 2), round(grad), "frei", round(frei(Vector((x, y)), p), 2))
+
+
 def lagen():
     out = []
-    # 1. jede Palme: Pfosten 65 cm daneben, zur freiesten Seite (bei Gleichstand zum See); am Zugang Strahler ohne Pfosten (Foto)
+    # 1. jede Palme: Pfosten auf der Shop-Seite, Licht zum See (palmlage); am Zugang Strahler ohne Pfosten (Foto)
     for o in bpy.data.collections["Neu_palme"].objects:
         p = o.matrix_world.translation.to_2d()
         if "zugang" in o.name:
             q = p + Vector((-.45, -1.0)).normalized() * .95
             out.append(("bodenstrahler", q.x, q.y, boden(*q), math.degrees(math.atan2(p.y - q.y, p.x - q.x))))
             continue
-        def guete(w):
-            q = p + Vector((math.cos(w), math.sin(w))) * .65
-            return min(frei(q, p), 1.2) + .1 * math.sin(w)
-        w = max((math.tau * i / 24 for i in range(24)), key=guete)
-        q = p + Vector((math.cos(w), math.sin(w))) * .65
-        out.append(("palmstrahler", q.x, q.y, boden(*q), math.degrees(w) + 180))
+        out.append(("palmstrahler", *palmlage(p)))
     # 2. Shop: Fluter an beiden Dachecken und über dem linken Flügel (Fotos), Leuchte unter jedem Vordach, Umkleide
     out += [dachkante(["Erdgeschoss"], haus(.25, .06), FRONT + 25), dachkante(["Erdgeschoss"], haus(7.2, .06), FRONT - 25)]
     out += [dachkante(["Reihe_links"], haus(-6.0, 3.62), FRONT)]
@@ -385,7 +420,7 @@ def in_master(neu=False):
             o = bpy.data.objects.new(name + ".001", netze[name])
             o.location = (x, y, z)
             o.rotation_euler = (0, 0, math.radians(grad))
-            o["boden"] = name in ("palmstrahler", "bodenstrahler")
+            o["boden"] = name in ("palmstrahler", "bodenstrahler", "hangstrahler")
             col.objects.link(o)
     bpy.context.view_layer.update()
     return {k: sum(1 for o in col.objects if o.data == me) for k, me in netze.items()}

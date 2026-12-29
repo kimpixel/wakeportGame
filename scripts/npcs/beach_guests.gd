@@ -29,11 +29,17 @@ var _ball: Node3D
 var _ball_v := Vector2.ZERO
 var _ball_p := Vector2.ZERO          # Auflagepunkt (x, z)
 var _ball_y := 0.0
+static var test_ball: Array[Vector2] = []     # nur Test (--ball=VX,VZ;…): alle 12 s ein Stoß, Log BALL
+var _field: AStarGrid2D              # freie Stellen rund um das Ballspiel
+var _ball_shape := SphereShape3D.new()
+var _boy_shape := CylinderShape3D.new()
+var _test_t := 0.0
+var _test_n := 0
 var _turn := 0
 
 
 ## Ding aus gaeste_dinge.glb, Weiß darin wird col.
-static func ding(ding_name: String, col := Color.WHITE, col2 := Color(0.93, 0.92, 0.88)) -> MeshInstance3D:
+static func ding(ding_name: String, col := Color.WHITE, col2 := Color(0.93, 0.92, 0.88), logo := 0) -> MeshInstance3D:
 	if _dinge.is_empty():
 		var sc := (load(DINGE) as PackedScene).instantiate()
 		for mi: MeshInstance3D in sc.find_children("*", "MeshInstance3D", true, false):
@@ -53,7 +59,19 @@ static func ding(ding_name: String, col := Color.WHITE, col2 := Color(0.93, 0.92
 		gl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		return gl
 	var tuch := ding_name == "schirm_tuch"
-	var key := [col, col2, tuch]
+	var cap := ding_name.begins_with("kappe")
+	var key := [col, col2, tuch] if not cap else [col, ding_name, logo]
+	if not _mats.has(key):
+		var m := ShaderMaterial.new()
+		if cap:                                   # Stoff und Logos stehen als Bilder im Modell
+			var src := (_dinge[ding_name] as Mesh).surface_get_material(0) as BaseMaterial3D
+			m.shader = preload("res://shaders/kappe.gdshader")
+			m.set_shader_parameter("farbe", col)
+			m.set_shader_parameter("logo", logo)
+			m.set_shader_parameter("bild", src.albedo_texture)
+			m.set_shader_parameter("relief", src.normal_texture)
+			m.set_shader_parameter("rau", src.roughness_texture)
+			_mats[key] = m
 	if not _mats.has(key):
 		var m := ShaderMaterial.new()
 		m.shader = preload("res://shaders/gast_ding.gdshader")
@@ -66,6 +84,14 @@ static func ding(ding_name: String, col := Color.WHITE, col2 := Color(0.93, 0.92
 	out.material_override = _mats[key]
 	return out
 
+
+## T1 -> hinter dem Strand entlang zu den Pipi-Boxen und wieder zurück
+const PIPI := [Vector2(30.2, 3.9), Vector2(25.2, 6.5), Vector2(23.8, 12.0), Vector2(22.6, 17.5), Vector2(22.4, 22.0), Vector2(21.8, 27.0), Vector2(20.8, 32.0), Vector2(19.2, 38.0), Vector2(17.5, 44.0),
+	Vector2(15.5, 49.0), Vector2(14.6, 50.5), Vector2(13.7, 51.9), Vector2(14.8, 50.4), Vector2(16.1, 49.0), Vector2(18.1, 44.0), Vector2(19.8, 38.0), Vector2(21.4, 32.0), Vector2(21.8, 27.0), Vector2(22.4, 22.0), Vector2(22.6, 17.5),
+	Vector2(24.4, 12.0), Vector2(25.8, 7.0)]
+
+## Rad vor T1 -> Verkaufsfenster am Shop -> Rad
+const BIER := [Vector2(38.8, -6.5), Vector2(37.2, -3.0), Vector2(32.6, 3.4), Vector2(31.4, 11.2), Vector2(31.75, 14.6), Vector2(31.85, 16.0), Vector2(32.6, 17.1), Vector2(31.7, 15.4), Vector2(31.5, 14.3), Vector2(30.9, 11.0), Vector2(32.2, 3.4), Vector2(37.6, -3.2)]
 
 const WEISS := Color(0.90, 0.89, 0.85)
 const SCHWARZ := Color(0.09, 0.09, 0.10)
@@ -92,20 +118,19 @@ func _list() -> Array:
 		{"who": "baby", "at": Vector2(9.95, 12.95), "face": Vector2(7.8, 10.9), "pose": "boden", "beine": "lang", "act": "nuckeln", "shirt": GELB, "shorts": WEISS, "hat": "sonnenhut",
 			"hcol": WEISS, "wann": "warm", "tuch": [ROSA, WEISS, 0.72, 0.95]},
 		{"who": "guest_m4", "at": Vector2(11.2, 12.3), "face": Vector2(8.9, 9.2), "pose": "bauch", "act": "lesen", "tuch": [BLAU, Color(0.75, 0.80, 0.84)], "shirt": GRUEN,
-			"shorts": SAND, "hat": "kappe", "hcol": BLAU, "wann": "warm", "stufe": 1},
+			"shorts": SAND, "hat": "kappe_klassisch", "logo": 1, "hcol": BLAU, "wann": "warm", "stufe": 1},
 		{"who": "kind_f", "at": Vector2(6.25, 11.35), "face": Vector2(7.0, 10.9), "pose": "kniet", "act": "bauen", "shirt": ROSA, "muster": 4, "shorts": TUERKIS, "wann": "warm", "look": Vector3(7.6, 3.0, 10.2)},
 		{"who": "kleinkind", "at": Vector2(7.55, 10.35), "face": Vector2(7.0, 10.9), "pose": "kniet", "act": "buddeln", "shirt": ORANGE, "shorts": BLAU, "hat": "sonnenhut", "hcol": WEISS, "wann": "warm"},
-		# zweite Familie spaziert mit dem Kinderwagen; ihr Junge schießt den Ball den Hang hoch (face = bergauf) und wartet, bis er zurückrollt
-		{"who": "guest_f2", "way": [Vector2(24.7, 7.9), Vector2(20.5, 5.6), Vector2(16.0, 5.2), Vector2(11.4, 5.6), Vector2(8.6, 9.0), Vector2(11.4, 6.6), Vector2(16.0, 6.4), Vector2(20.4, 6.4)],
-			"speed": 0.95, "every": 4, "pause": Vector2(3, 7), "wagen": true, "act": "schieben", "shirt": GELB, "shorts": WEISS, "shades": true, "wann": "mild"},
-		{"who": "guest_m", "folgt": -1, "neben": 0.95, "shirt": WEISS, "muster": 2, "mfarbe": ROT, "shorts": SCHWARZ, "hat": "kappe", "hcol": SCHWARZ, "wann": "mild"},
+		# zweite Familie steht mit dem Kinderwagen abseits am Rand, oberhalb des Holzschuppens an der Seil-Absperrung (laufen nicht herum); ihr Junge schießt den Ball den Hang hoch (face = bergauf) und wartet, bis er zurückrollt
+		{"who": "guest_f2", "at": Vector2(-0.9, 14.6), "face": Vector2(-3.6, 13.6), "wagen": true, "act": "schieben", "shirt": GELB, "shorts": WEISS, "shades": true, "wann": "mild"},
+		{"who": "guest_m", "at": Vector2(-0.9, 13.5), "face": Vector2(-3.4, 14.1), "act": "reden", "shirt": WEISS, "muster": 2, "mfarbe": ROT, "shorts": SCHWARZ, "hat": "kappe_klassisch", "logo": 0, "hcol": SCHWARZ, "wann": "mild"},
 		{"who": "kind_m", "ball": true, "at": Vector2(5.6, 16.8), "face": Vector2(9.6, 16.9), "pose": "geht", "shirt": BLAU, "muster": 1, "shorts": ROT, "wann": "mild"},
 		# zwei Freundinnen auf Handtüchern
 		{"who": "guest_f", "at": Vector2(12.4, 16.6), "face": Vector2(10.2, 13.4), "pose": "bauch", "act": "handy", "tuch": [ROSA, WEISS], "shirt": FLIEDER, "shorts": WEISS, "shades": true, "wann": "warm"},
 		{"who": "guest_f3", "at": Vector2(13.4, 15.9), "face": Vector2(11.4, 13.0), "pose": "ruecken", "act": "lesen", "tuch": [GELB, WEISS], "shirt": SCHWARZ, "muster": 4, "shorts": ROT, "shades": true, "wann": "warm"},
 		# drei Typen mit Hund, Kühlbox in der Mitte
 		{"who": "guest_m2", "at": Vector2(5.5, 7.6), "face": Vector2(6.3, 6.4), "pose": "boden", "beine": "schneider", "act": "trinken_reden", "ding": "dose", "tuch": [GRAU, SCHWARZ], "shirt": ROT, "shorts": SCHWARZ,
-			"hat": "kappe", "hcol": WEISS, "look": Vector3(7.0, 2.9, 5.6), "wann": "warm"},
+			"hat": "kappe_klassisch", "logo": 2, "hcol": WEISS, "look": Vector3(7.0, 2.9, 5.6), "wann": "warm"},
 		{"who": "guest_m3", "at": Vector2(7.9, 6.9), "face": Vector2(6.3, 6.3), "pose": "boden", "beine": "knie", "act": "trinken", "ding": "flasche", "tuch": [ORANGE, WEISS], "shirt": SCHWARZ, "muster": 2, "mfarbe": GRAU,
 			"shorts": SAND, "shades": true, "look": Vector3(5.6, 2.9, 7.4), "wann": "warm"},
 		{"who": "guest_m", "at": Vector2(6.6, 4.9), "face": Vector2(6.3, 6.4), "pose": "boden", "beine": "halb", "act": "essen", "ding": "brot", "tuch": [GRUEN, WEISS], "shirt": TUERKIS, "muster": 3, "mfarbe": WEISS,
@@ -125,26 +150,42 @@ func _list() -> Array:
 		{"who": "guest_f3", "auf": ["holzstuhl", 21.6, 20.1, 0.0, 1], "act": "lesen", "shirt": WEISS, "shorts": JEANS, "hat": "sonnenhut", "hcol": WEISS, "wann": "mild"},
 		{"who": "guest_m3", "auf": ["holzstuhl", 20.7, 23.3, 0.0, 1], "act": "handy", "shirt": GELB, "shorts": SCHWARZ, "wann": "mild", "stufe": 1},
 		{"who": "guest_f", "auf": ["holzstuhl", 18.5, 25.7, 0.33, 1], "act": "trinken_reden", "ding": "becher", "shirt": TUERKIS, "shorts": WEISS, "shades": true, "hat": "sonnenhut", "hcol": WEISS, "wann": "mild", "stufe": 2},
-		{"who": "guest_m2", "auf": ["holzstuhl", 18.5, 25.7, -0.33, 1], "act": "zuschauen", "shirt": WEISS, "muster": 1, "mfarbe": SCHWARZ, "shorts": GRUEN, "shades": true, "hat": "kappe", "hcol": GRUEN, "wann": "mild", "stufe": 2},
+		{"who": "guest_m2", "auf": ["holzstuhl", 18.5, 25.7, -0.33, 1], "act": "zuschauen", "shirt": WEISS, "muster": 1, "mfarbe": SCHWARZ, "shorts": GRUEN, "shades": true, "hat": "kappe_klassisch", "logo": 4, "hcol": GRUEN, "wann": "mild", "stufe": 2},
 		# Terrasse vor dem Shop
 		{"who": "guest_f2", "auf": ["plastikstuhl", 27.42, 15.24, 0.0, 1], "act": "trinken", "ding": "becher", "shirt": ROSA, "shorts": SCHWARZ, "wann": "mild", "ueber": true},
 		{"who": "guest_f4", "auf": ["plastikstuhl", 28.7, 15.53, 0.0, 1], "act": "reden", "shirt": BLAU, "muster": 4, "shorts": WEISS, "shades": true, "wann": "mild"},
 		{"who": "guest_m", "auf": ["plastikstuhl", 27.93, 18.46, 0.0, 1], "act": "handy", "shirt": GRAU, "shorts": BLAU, "wann": "mild", "stufe": 1},
-		{"who": "guest_m4", "auf": ["plastikstuhl", 26.67, 18.16, 0.0, 1], "act": "essen", "ding": "eis", "takt": 6.0, "shirt": SCHWARZ, "shorts": SAND, "hat": "kappe", "hcol": ROT, "wann": "mild", "stufe": 2},
-		# Boarder: Schwätzchen vor dem Shop, einer an den Umkleiden, einer mit dem Brett zum T2-Steg und zurück, zwei machen Pause
-		{"who": "rider", "at": Vector2(23.0, 25.9), "face": Vector2(24.2, 25.2), "act": "reden", "helmet": 1, "outfit": {"vest": 3, "pants": 1}, "wann": "immer"},
-		{"who": "guest_f4", "at": Vector2(24.2, 25.0), "face": Vector2(23.0, 25.8), "act": "helm", "hdesign": 5, "vest": 7, "shirt": SCHWARZ, "shorts": BLAU, "wann": "immer"},
-		{"who": "rider", "haus": Vector2(8.95, 5.2), "hface": Vector2(8.4, 1.0), "act": "trinken", "ding": "flasche", "outfit": {"top": 4, "vest": 6, "pants": 3}, "helmet": 4, "wann": "immer", "stufe": 1},
+		{"who": "guest_m4", "auf": ["plastikstuhl", 26.67, 18.16, 0.0, 1], "act": "essen", "ding": "eis", "takt": 6.0, "shirt": SCHWARZ, "shorts": SAND, "hat": "kappe_klassisch", "logo": 6, "hcol": ROT, "wann": "mild", "stufe": 2},
+		# Boarder: Schwätzchen vor der Umkleide, einer geht von T1 zu den Pipi-Boxen und zurück, einer mit dem Brett zum T2-Steg und zurück, zwei machen Pause
+		{"who": "rider", "at": Vector2(25.6, 28.9), "face": Vector2(26.7, 28.4), "act": "reden", "helmet": 1, "outfit": {"vest": 3, "pants": 1}, "wann": "immer"},
+		{"who": "guest_f4", "at": Vector2(26.7, 28.4), "face": Vector2(25.6, 28.9), "act": "helm", "hdesign": 5, "vest": 7, "shirt": SCHWARZ, "shorts": BLAU, "wann": "immer"},
+		{"who": "rider", "way": PIPI, "speed": 1.25, "halt": {0: Vector2(30, 45), 11: Vector2(14, 22)}, "act": "", "outfit": {"top": 4, "vest": 6, "pants": 3}, "helmet": 4, "wann": "immer", "stufe": 1},
 		{"who": "rider", "way": [Vector2(24.5, 21.4), Vector2(23.2, 17.4), Vector2(23.0, 12.4), Vector2(19.2, 9.0), Vector2(14.6, 6.9), Vector2(9.6, 4.6), Vector2(9.0, 3.6), Vector2(14.9, 6.2), Vector2(19.9, 8.6), Vector2(23.4, 12.0), Vector2(23.2, 16.6)], "speed": 1.3, "every": 6, "pause": Vector2(5, 9),
 			"act": "brett", "board": 3, "helmet": 2, "outfit": {"top": 5, "pants": 0}, "wann": "immer"},
 		{"who": "guest_m4", "auf": ["holzstuhl", 14.6, 3.0, 0.33, 1], "act": "zuschauen", "vest": 5, "helmet": 6, "shirt": SCHWARZ, "shorts": BLAU, "wann": "immer"},
 		{"who": "rider", "auf": ["holzstuhl", 14.6, 3.0, -0.33, 1], "act": "trinken_reden", "ding": "flasche", "hand": "r", "outfit": {"top": 0, "vest": 0, "pants": 1}, "helmet": 7, "wann": "immer", "stufe": 1},
 		# Kundschaft im Shop bei den Brettern: Romy berät sie (RomyService)
-		{"who": "guest_f3", "haus": Vector2(1.70, 2.76), "hface": Vector2(0.4, 2.45), "act": "", "kunde": true, "shirt": GRUEN, "muster": 1, "shorts": SAND, "wann": "immer"},
+		{"who": "guest_f3", "haus": Vector2(1.70, 2.76), "hface": Vector2(0.4, 2.45), "act": "", "kunde": true, "shirt": GRUEN, "muster": 1, "shorts": SAND, "wann": "offen"},
 		# zwei schauen am Ufer zu
 		{"who": "guest_f3", "at": Vector2(0.6, 6.0), "face": Vector2(-3.5, -14.0), "act": "zeigen", "shirt": ORANGE, "shorts": JEANS, "look": see, "wann": "mild"},
-		{"who": "guest_m3", "at": Vector2(1.6, 5.5), "face": Vector2(-3.0, -14.0), "act": "trinken", "ding": "dose", "shirt": WEISS, "shorts": GRAU, "hat": "kappe", "hcol": GRUEN, "look": see, "wann": "mild", "stufe": 1},
+		{"who": "guest_m3", "at": Vector2(1.6, 5.5), "face": Vector2(-3.0, -14.0), "act": "trinken", "ding": "dose", "shirt": WEISS, "shorts": GRAU, "hat": "kappe_klassisch", "logo": 5, "hcol": SCHWARZ, "look": see, "wann": "mild", "stufe": 1},
+		# Zwei mit dem E-Bike da, abgestiegen, schauen T1 zu: die eine hält ihr Rad, der andere holt sich am Verkaufsfenster ein Bier und trinkt es am Rad
+		{"who": "guest_f", "act": "rad", "shirt": Color(0.07, 0.11, 0.22), "muster": 2, "mfarbe": Color(0.60, 0.76, 0.86), "shorts": Color(0.06, 0.08, 0.14), "shades": true, "look": see, "wann": "mild"}.merged(_beim_rad("ebike_berg_gruen")),
+		{"who": "guest_m3", "way": BIER, "speed": 1.25, "halt": {0: Vector2(50, 80), 6: Vector2(9, 14)}, "blick": {0: Vector2(26.0, -14.0), 6: Vector2(32.9, 18.4)}, "tut": {6: ["trinken", "bier"]},
+			"act": "", "shirt": SCHWARZ, "muster": 2, "mfarbe": ROT, "shorts": SCHWARZ, "shades": true, "wann": "mild"},
 	]
+
+
+## Platz links neben dem Lenker eines E-Bikes, Blick in Fahrtrichtung; griff = linker Lenkergriff in der Welt (Zahlen aus build_ebike.py, Ausgabe „Griffe")
+static func _beim_rad(model: String) -> Dictionary:
+	for it: Dictionary in BeachProps.items("ebike"):
+		if it["model"] == model:
+			var b := Basis(Vector3.UP, deg_to_rad(it["rot"]))
+			var o := Vector3(it["x"], 0.0, it["z"])
+			var at := o + b * Vector3(0.02, 0.0, -0.76)
+			var to := at + b.x
+			return {"at": Vector2(at.x, at.z), "face": Vector2(to.x, to.z), "griff": o + b * Vector3(0.225, 0.951, -0.391)}
+	return {"at": Vector2(29.6, 1.7), "face": Vector2(26.0, -14.0)}
 
 
 func setup(w: BeachWalk, q: int) -> void:
@@ -158,20 +199,35 @@ func setup(w: BeachWalk, q: int) -> void:
 		if int(d.get("stufe", 0)) <= quality:
 			_queue.append(d)
 	_build_things()
+	for i in 2 if quality > 0 else 1:           # paddeln bäuchlings um den Schwimmsteg
+		var p := SupPaddler.new()
+		add_child(p)
+		if p.setup(i):
+			_sets.append({"node": p, "wann": "mild"})
+		else:
+			p.queue_free()
 	var weather: Weather = w.game.weather
 	weather.changed.connect(_season)
 	_season()
 
 
+const WANN := {"immer": 1.0, "offen": 1.5, "mild": 2.0, "warm": 3.0}
+
+
+## Wie viel ist bei diesem Wetter los? 0 niemand, sonst alle bis zu dieser Stufe aus WANN (auch die E-Bikes, BeachProps.season).
+static func level(w: Weather) -> float:
+	if w.storm >= 0.5 or w.snow_now >= 0.1 or w.daylight <= 0.25:
+		return 0.0
+	if w.scenario == "earlybird":                    # nur Boarder und die benannten Figuren (Nutzervorgabe)
+		return 1.0
+	if w.rain_now >= 0.2 or w.warm <= 0.4:
+		return 1.5
+	return 2.0 if w.warm < 0.72 or w.daylight < 0.4 else 3.0
+
+
 ## Wer ist bei diesem Wetter da?
 func _season() -> void:
-	var w: Weather = walk.game.weather
-	var dry := w.rain_now < 0.2
-	_level = 0.0
-	if w.storm < 0.5 and w.snow_now < 0.1 and w.daylight > 0.25:
-		_level = 1.0
-		if dry and w.warm > 0.4:
-			_level = 2.0 if w.warm < 0.72 or w.daylight < 0.4 else 3.0
+	_level = level(walk.game.weather)
 	for s in _all:
 		_show(s["g"], s["d"])
 	for s in _sets:
@@ -179,7 +235,7 @@ func _season() -> void:
 
 
 func _here(d: Dictionary) -> bool:
-	return _level >= float({"immer": 1.0, "mild": 2.0, "warm": 3.0}[d.get("wann", "mild")])
+	return _level >= float(WANN[d.get("wann", "mild")])
 
 
 func _show(n: Node3D, d: Dictionary) -> void:
@@ -281,6 +337,11 @@ func _seat(d: Dictionary) -> Transform3D:
 			d["seat"] = 0.44
 			d["feet"] = 0.36
 			d["lean"] = -0.12
+		"sitzbank":
+			local.z = 0.02
+			d["seat"] = 0.44
+			d["feet"] = 0.42
+			d["lean"] = 0.2
 		"holzstuhl":
 			local.z = -0.03 - float(d.get("vorn", 0.0)) / k
 			d["seat"] = (0.31 if best["model"] == "Bank_4" else 0.25) * k
@@ -642,8 +703,19 @@ func _go(s: Dictionary, delta: float, me: Vector3) -> void:
 	s["wait"] = float(s["wait"]) - delta
 	if float(s["wait"]) > 0.0:
 		want = 0.0
+		var look: Vector2 = s.get("schau", Vector2.INF)
+		if look != Vector2.INF:
+			_turn_to(g, atan2(look.x - here.x, look.y - here.y), delta)
+			return
 	elif to.length() < 0.6:
-		if int(s["next"]) % int(d["every"]) == 0:
+		var i := int(s["next"])
+		if d.has("halt"):                                  # feste Halte: Punkt -> Dauer; "tut": Punkt -> [Tätigkeit, Ding], "blick": Punkt -> wohin er dort schaut
+			if d["halt"].has(i):
+				s["wait"] = randf_range(d["halt"][i].x, d["halt"][i].y)
+				s["schau"] = d.get("blick", {}).get(i, Vector2.INF)
+			if d.get("tut", {}).has(i):
+				g._switch(d["tut"][i][0], d["tut"][i][1])
+		elif i % int(d["every"]) == 0:
 			s["wait"] = randf_range(d["pause"].x, d["pause"].y)
 		s["next"] = (int(s["next"]) + 1) % way.size()
 		return
@@ -747,6 +819,193 @@ func _downhill(p: Vector2) -> Vector2:
 	return Vector2(_ground(p.x - 0.5, p.y) - _ground(p.x + 0.5, p.y), _ground(p.x, p.y - 0.5) - _ground(p.x, p.y + 0.5))
 
 
+func _own_bodies(n: Node) -> Array[RID]:
+	var out: Array[RID] = []
+	for b in n.find_children("*", "CollisionObject3D", true, false):
+		out.append((b as CollisionObject3D).get_rid())
+	return out
+
+
+const FIELD := 9.5                   # m: so weit um seinen Platz läuft er dem Ball nach
+const FIELD_CELL := 0.4
+
+## Spielfeld: Raster der freien Stellen rund um den Platz des Jungen (einmal, wenige ms). Laufende zählen nicht als Hindernis.
+func _build_field(at: Vector2, own: Array[RID]) -> void:
+	var n := int(FIELD * 2.0 / FIELD_CELL) + 1
+	_field = AStarGrid2D.new()
+	_field.region = Rect2i(0, 0, n, n)
+	_field.cell_size = Vector2.ONE * FIELD_CELL
+	_field.offset = at - Vector2.ONE * FIELD
+	_field.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	_field.update()
+	var cyl := CylinderShape3D.new()
+	cyl.radius = 0.32
+	cyl.height = 0.9
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = cyl
+	q.collision_mask = BeachWalk.LAYER
+	q.exclude = own
+	if AvaService.ava is CollisionObject3D and is_instance_valid(AvaService.ava):
+		q.exclude += [(AvaService.ava as CollisionObject3D).get_rid()]
+	for o in _all:
+		if o["d"].has("way") or o["d"].has("folgt"):
+			q.exclude += _own_bodies(o["g"])
+	var space := get_world_3d().direct_space_state
+	for ix in n:
+		for iz in n:
+			var p := _field.offset + Vector2(ix, iz) * FIELD_CELL
+			var y := _ground(p.x, p.y)
+			q.transform.origin = Vector3(p.x, y + 0.73, p.y)
+			if y < 0.35 or not space.intersect_shape(q, 1).is_empty():
+				_field.set_point_solid(Vector2i(ix, iz))
+
+
+func _cell(p: Vector2) -> Vector2i:
+	return Vector2i(((p - _field.offset) / FIELD_CELL).round())
+
+
+func _is_free(p: Vector2) -> bool:
+	var c := _cell(p)
+	return _field.is_in_boundsv(c) and not _field.is_point_solid(c)
+
+
+## Ist der gerade Weg frei?
+func _clear(a: Vector2, b: Vector2) -> bool:
+	var n := ceili(a.distance_to(b) / 0.2)
+	for i in range(1, n + 1):
+		if not _is_free(a.lerp(b, float(i) / n)):
+			return false
+	return true
+
+
+## Nächster Punkt auf dem Weg von a nach b, außen herum um alles Feste; INF = kein Weg.
+func _next_point(a: Vector2, b: Vector2) -> Vector2:
+	if _clear(a, b):
+		return b
+	var from := _cell(a)
+	if not _field.is_in_boundsv(from) or _field.is_point_solid(from):      # steht dicht an etwas: von der nächsten freien Stelle aus
+		var best := INF
+		for ix in range(-2, 3):
+			for iz in range(-2, 3):
+				var c := _cell(a) + Vector2i(ix, iz)
+				if _field.is_in_boundsv(c) and not _field.is_point_solid(c) and _field.get_point_position(c).distance_to(a) < best:
+					best = _field.get_point_position(c).distance_to(a)
+					from = c
+		return _field.get_point_position(from) if best < INF else Vector2.INF
+	if not _is_free(b):
+		return Vector2.INF
+	var path := _field.get_point_path(from, _cell(b))
+	if path.size() < 2:
+		return Vector2.INF
+	var next := path[1]
+	for i in range(2, path.size()):                  # so weit voraus, wie es geradeaus geht: keine Treppchen
+		if not _clear(a, path[i]):
+			break
+		next = path[i]
+	return next
+
+
+## Schiebt eine Form (Radius r, Mitte mid) waagrecht aus allem Festen heraus. Antwort: Verschiebung (x, z).
+func _push_out(shape: Shape3D, r: float, mid: Vector3, own: Array[RID]) -> Vector2:
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = shape
+	q.collision_mask = BeachWalk.LAYER
+	q.exclude = own
+	var out := Vector2.ZERO
+	for _i in 3:
+		q.transform.origin = mid + Vector3(out.x, 0.0, out.y)
+		var hit := get_world_3d().direct_space_state.get_rest_info(q)
+		if hit.is_empty():
+			break
+		var away := q.transform.origin - (hit["point"] as Vector3)
+		var flat := Vector2(away.x, away.z)
+		if flat.length() < 0.01:
+			var nrm: Vector3 = hit["normal"]
+			flat = Vector2(nrm.x, nrm.z)
+			if flat.length() < 0.2:
+				break
+			flat = flat.normalized() * 0.01
+		out += flat.normalized() * maxf(r - flat.length() + 0.005, 0.005)
+	return out
+
+
+## Bewegt den Ball in kleinen Schritten; an allem Festen prallt er ab.
+func _move_ball(delta: float, own: Array[RID]) -> void:
+	var far := _ball_v.length() * delta
+	var n := maxi(ceili(far / 0.08), 1)
+	for _i in n:
+		if _ball_v.length() < 0.001:
+			return
+		_ball_p += _ball_v * delta / n
+		var y := maxf(_ball_y, _ground(_ball_p.x, _ball_p.y))
+		var out := _push_out(_ball_shape, BALL_R, Vector3(_ball_p.x, y + BALL_R + 0.08, _ball_p.y), own)
+		if out != Vector2.ZERO:
+			_ball_p += out
+			var nrm := out.normalized()
+			if _ball_v.dot(nrm) < 0.0:
+				_ball_v = _ball_v.bounce(nrm) * 0.45
+
+
+## Von wo aus schießt er? Normal den Hang hoch (up). Liegt der Ball abseits oder ist dort kein Platz, so, dass er zurück zum Platz rollt.
+func _kick_dir(p: Vector2, at: Vector2, up: Vector2, here: Vector2) -> Vector2:
+	var off := p - at
+	var home := at + up * 1.5 - p
+	var want := up if absf(off.cross(up)) < 1.8 and off.dot(up) < 5.5 and off.dot(up) > -2.0 else home.normalized()
+	for a: float in [0.0, 0.5, -0.5, 1.0, -1.0, 1.5, -1.5, 2.1, -2.1, PI]:
+		var k := want.rotated(a)
+		var spot := p - k * REACH
+		if _is_free(spot) and _next_point(here, spot) != Vector2.INF:
+			return k
+	return Vector2.ZERO
+
+
+func _in_view(p: Vector2) -> bool:
+	var cam := get_viewport().get_camera_3d()
+	var at := Vector3(p.x, _ground(p.x, p.y) + 0.3, p.y)
+	return cam != null and cam.global_position.distance_to(at) < 45.0 and cam.is_position_in_frustum(at)
+
+
+## Nur Test: stößt den Ball an und meldet jede Sekunde, wo Ball und Junge sind und ob sie in etwas Festem stecken.
+func _test_play(s: Dictionary, delta: float) -> void:
+	if test_ball.is_empty():
+		return
+	var g: BeachGuest = s["g"]
+	var own: Array[RID] = _own_bodies(g)
+	var pts := [Vector3(_ball_p.x, _ball_y + BALL_R + 0.1, _ball_p.y), g.position + Vector3(0.0, 0.8, 0.0)]
+	var was: Array = s.get("test", pts)
+	s["test"] = pts
+	for i in 2:
+		if (pts[i] as Vector3).distance_to(was[i]) < 1.0:
+			var ray := PhysicsRayQueryParameters3D.create(was[i], pts[i], BeachWalk.LAYER, own)
+			var hit := get_world_3d().direct_space_state.intersect_ray(ray)
+			if not hit.is_empty() and (hit["normal"] as Vector3).y < 0.7:
+				print("BALL WAND %s bei %s" % ["Ball" if i == 0 else "Junge", hit["position"]])
+	var old := _test_t
+	_test_t += delta
+	if floorf(_test_t / 12.0) > floorf(old / 12.0) and _test_n < test_ball.size():
+		_ball_v = test_ball[_test_n]
+		s["mode"] = "warten"
+		_test_n += 1
+		print("BALL Stoß %s" % _ball_v)
+	if floorf(_test_t * 2.0) == floorf(old * 2.0):
+		return
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.collision_mask = BeachWalk.LAYER
+	q.exclude = own
+	var ball := SphereShape3D.new()
+	ball.radius = BALL_R * 0.6
+	q.shape = ball
+	q.transform.origin = Vector3(_ball_p.x, _ball_y + BALL_R + 0.1, _ball_p.y)
+	var a := not get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+	var cyl := CylinderShape3D.new()
+	cyl.radius = 0.15
+	cyl.height = 0.8
+	q.shape = cyl
+	q.transform.origin = g.position + Vector3(0.0, 0.8, 0.0)
+	var c := not get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+	print("BALL t=%.1f ball %.2f,%.2f junge %.2f,%.2f %s%s%s" % [_test_t, _ball_p.x, _ball_p.y, g.position.x, g.position.z, s["mode"], " BALL-DRIN" if a else "", " JUNGE-DRIN" if c else ""])
+
+
 func _roll(p: Vector2, v: Vector2, delta: float) -> Vector2:
 	var pull := _downhill(p) * BALL_ROLL
 	if v.length() < 0.05 and pull.length() < BALL_BRAKE:
@@ -756,12 +1015,25 @@ func _roll(p: Vector2, v: Vector2, delta: float) -> Vector2:
 
 
 ## Der Junge steht unten am Hang, schießt den Ball hoch, wartet, bis er wieder herunterrollt, geht ihm die paar Schritte entgegen
-## und schießt erneut: mal direkt, mal stoppt er ihn erst mit der Sohle. Der Ball folgt nur Hang, Rollwiderstand und Tritten.
+## und schießt erneut: mal direkt, mal stoppt er ihn erst mit der Sohle. Der Ball folgt nur Hang, Rollwiderstand und Tritten und
+## prallt an allem Festen ab. Rollt er weg, holt der Junge ihn außen herum um Gebäude und Möbel und kickt ihn zurück; kommt er nicht
+## hin (See, unter der Hütte, weiter als FIELD), geht er zurück, und der Ball liegt wieder bei ihm, sobald man nicht hinsieht.
 func _play(s: Dictionary, delta: float) -> void:
 	var g: BeachGuest = s["g"]
 	var d: Dictionary = s["d"]
 	var up := ((d["face"] as Vector2) - (d["at"] as Vector2)).normalized()
 	var here := Vector2(g.position.x, g.position.z)
+	var home: Vector2 = d["at"]
+	if not s.has("own"):
+		s["own"] = _own_bodies(g)
+	var own: Array[RID] = s["own"]
+	if _field == null:
+		if not _queue.is_empty():             # erst wenn alle anderen sitzen und stehen
+			return
+		_ball_shape.radius = BALL_R
+		_boy_shape.radius = 0.24
+		_boy_shape.height = 0.9
+		_build_field(home, own)
 	if _ball == null:
 		_ball = ding("ball", ROT)
 		_ball.scale = Vector3.ONE * BALL_R / 0.15
@@ -770,10 +1042,12 @@ func _play(s: Dictionary, delta: float) -> void:
 		_ball_v = Vector2.ZERO
 		s["mode"] = "halt"
 		s["wait"] = 1.0
+	_test_play(s, delta)
 	var hop: float = s.get("hop", 0.0)
 	var mode: String = s["mode"]
 	s["wait"] = float(s["wait"]) - delta
 	var gap := _ball_p - here
+	var kd: Vector2 = s.get("kd", up)      # Schussrichtung
 	g.kick += delta
 	match mode:
 		"halt":                               # Ball liegt vor ihm, Fuß darauf; dann ausholen
@@ -786,9 +1060,15 @@ func _play(s: Dictionary, delta: float) -> void:
 			g.foot = move_toward(g.foot, 0.0, delta * 8.0)
 			if g.kick >= 0.0:
 				if gap.length() < REACH + 0.3:
-					var aim := (d["at"] as Vector2) + up * 5.0 - _ball_p       # immer wieder den Hang hoch, nie genau gleich
-					_ball_v = aim.normalized().rotated(randf_range(-0.13, 0.13)) * randf_range(3.1, 4.0)
-					hop = randf_range(0.3, 1.3)
+					if kd.dot(up) > 0.8:
+						var aim := home + up * 5.0 - _ball_p       # immer wieder den Hang hoch, nie genau gleich
+						if aim.dot(up) < 1.0:
+							aim = up
+						_ball_v = aim.normalized().rotated(randf_range(-0.13, 0.13)) * randf_range(3.1, 4.0)
+						hop = randf_range(0.3, 1.3)
+					else:                          # zurück zum Platz
+						_ball_v = kd * clampf(sqrt(1.4 * _ball_p.distance_to(home + up * 1.5)) + 0.4, 1.2, 3.6)
+						hop = 0.3
 				mode = "warten"
 				s["stopp"] = randf() < 0.45
 				s["wait"] = 0.5                # ausschwingen lassen
@@ -804,11 +1084,30 @@ func _play(s: Dictionary, delta: float) -> void:
 				v = _roll(p, v, 0.08)
 				p += v * 0.08
 				eta += 0.08
+				if not _is_free(p):               # dort prallt er ab: bis davor laufen, dann neu schauen
+					p -= v * 0.16
+					break
 				if v == Vector2.ZERO or v.dot(up) < 0.0 and (p - (d["at"] as Vector2)).dot(up) < REACH:
 					break
-			s["ziel"] = p - up * REACH
+			var k := _kick_dir(p, home, up, here)
+			if k != Vector2.ZERO:
+				kd = k
+				s["ziel"] = p - kd * REACH
+				s["fort"] = 0.0
+			else:                                  # nicht zu holen: zurück zum Platz
+				s["ziel"] = home
+				s["fort"] = float(s.get("fort", 0.0)) + 0.15
+				if float(s["fort"]) > 3.0 and here.distance_to(home) < 1.0 and (float(s["fort"]) > 40.0 or not _in_view(_ball_p) and not _in_view(home)):
+					_ball_p = here + up * REACH
+					_ball_v = Vector2.ZERO
+					_ball_y = _ground(_ball_p.x, _ball_p.y)
+					s["fort"] = 0.0
+					s["ziel"] = here
+					kd = up
+					gap = _ball_p - here
+			s["kd"] = kd
 		var eta_hit := (gap.length() - REACH) / maxf(_ball_v.length(), 0.05)
-		if gap.length() < 1.6 and gap.dot(up) > 0.0 and absf(gap.cross(up)) < 0.22 and _ball_v.dot(up) <= 0.0:
+		if gap.length() < 1.6 and gap.dot(kd) > 0.0 and absf(gap.cross(kd)) < 0.22 and _ball_v.dot(kd) <= 0.02:
 			if (_ball_v.length() < 0.15 and gap.length() < REACH + 0.12) or (bool(s["stopp"]) and eta_hit < 0.02):
 				mode = "halt"
 				s["wait"] = randf_range(0.9, 2.2)
@@ -818,22 +1117,36 @@ func _play(s: Dictionary, delta: float) -> void:
 			elif bool(s["stopp"]) and eta_hit < 0.25:
 				g.foot = move_toward(g.foot, 1.0, delta * 5.0)
 	s["mode"] = mode
-	# laufen: seitlich unter den Ball, Blick zum Ball
-	var to: Vector2 = (s.get("ziel", here) as Vector2) - here if mode == "warten" and float(s["wait"]) <= 0.0 else Vector2.ZERO
+	# laufen: hinter den Ball (nicht durch ihn hindurch), Blick zum Ball
+	var to := Vector2.ZERO
+	if mode == "warten" and float(s["wait"]) <= 0.0:
+		var goal: Vector2 = s.get("ziel", here)
+		var near := Geometry2D.get_closest_point_to_segment(_ball_p, here, goal)
+		if near.distance_to(_ball_p) < 0.3 and near.distance_to(goal) > 0.05 and _ball_v.length() < 0.6:
+			var side := (goal - here).normalized().orthogonal()
+			if side.dot(here - _ball_p) < 0.0:
+				side = -side
+			for by: Vector2 in [_ball_p + side * 0.6, _ball_p - side * 0.6]:
+				if _is_free(by):
+					goal = by
+					break
+		var next := _next_point(here, goal)
+		to = next - here if next != Vector2.INF else Vector2.ZERO
 	var go := (to * 2.2).limit_length(2.6 if to.length() > 1.2 else 1.3) if to.length() > (0.05 if g.speed > 0.05 else 0.14) else Vector2.ZERO
 	var v_me: Vector2 = (s.get("vel", Vector2.ZERO) as Vector2).lerp(go, 1.0 - exp(-7.0 * delta))
 	if go == Vector2.ZERO and v_me.length() < 0.06:
 		v_me = Vector2.ZERO
 	s["vel"] = v_me
 	g.speed = v_me.length()
-	var face := gap.normalized() if gap.length() > 0.2 else up
+	var face := gap.normalized() if gap.length() > 0.2 else kd
 	if mode != "warten":
-		face = up.lerp(face, 0.5)
+		face = kd.lerp(face, 0.5)
 	if g.speed > 0.7:
 		face = v_me.normalized() if v_me.normalized().dot(face) > -0.3 else face
 	g.rotation.y = lerp_angle(g.rotation.y, atan2(face.x, face.y), 1.0 - exp(-6.0 * delta))
 	if g.speed > 0.0:
 		var p := here + v_me * delta
+		p += _push_out(_boy_shape, _boy_shape.radius, Vector3(p.x, _ground(p.x, p.y) + 0.73, p.y), own)
 		if p.distance_to(Vector2(walk._body.position.x, walk._body.position.z)) > 0.5:
 			g.position = Vector3(p.x, lerpf(g.position.y, _ground(p.x, p.y), 1.0 - exp(-12.0 * delta)), p.y)
 			g.add_way(g.speed * delta * (1.0 if v_me.dot(face) > -0.1 else -1.0))
@@ -848,7 +1161,7 @@ func _play(s: Dictionary, delta: float) -> void:
 		_ball_v = _roll(_ball_p, _ball_v, delta)
 		if _ground(_ball_p.x, _ball_p.y) < 0.35 and _ball_v.dot(up) < 0.0:      # nicht in den See
 			_ball_v = _ball_v.move_toward(Vector2.ZERO, delta * 8.0)
-	_ball_p += _ball_v * delta
+	_move_ball(delta, own)
 	# Höhe: rollt auf dem Boden, nach dem Schuss ein kleiner Hüpfer
 	var floor_y := _ground(_ball_p.x, _ball_p.y)
 	_ball_y += hop * delta

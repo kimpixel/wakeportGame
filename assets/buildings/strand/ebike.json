@@ -1,0 +1,7 @@
+{"items": [
+  {"model": "ebike_stadt_blau", "x": 43.35, "z": -4.75, "rot": -52.0, "scale": 1.0, "note": "aus dem Blender-Master"},
+  {"model": "ebike_stadt_weiss", "x": 42.75, "z": -4.1, "rot": -56.0, "scale": 1.0, "note": "aus dem Blender-Master"},
+  {"model": "ebike_berg_blau", "x": 45.65, "z": -5.95, "rot": 42.0, "scale": 1.0, "note": "aus dem Blender-Master"},
+  {"model": "ebike_berg_gruen", "x": 37.3, "z": -6.9, "rot": -147.0, "scale": 1.0, "note": "aus dem Blender-Master"},
+  {"model": "ebike_berg_rot", "x": 36.95, "z": -7.45, "rot": -147.0, "scale": 1.0, "note": "aus dem Blender-Master"}
+]}

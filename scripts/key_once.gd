@@ -13,6 +13,9 @@ func _init() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if TestRun.is_device(event) and TestRun.no_input():      # Test: niemand fährt aus Versehen mit
+		get_viewport().set_input_as_handled()
+		return
 	var k := event as InputEventKey
 	if k == null or not k.pressed or k.echo or k.physical_keycode == KEY_NONE:
 		return

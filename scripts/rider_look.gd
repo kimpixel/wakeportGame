@@ -52,6 +52,7 @@ var vest := 8            # VEST_DESIGNS
 var shorts_color := Color(0.15, 0.35, 0.7)    # nur andere Figuren (Cargohose)
 var pants := 0           # GameSettings.PANTS: 0/1 Boardshorts blau/schwarz, 2 lange Hose, 3 Neopren
 var top := 0             # TOPS (0 = nur Weste)
+var vest_own := {}       # eigenes Design statt VEST_DESIGNS[vest], z. B. die rote Leihweste (SupPaddler)
 var vest_over := false   # Leute am See mit eigener Weste (leute_weste): über dem Shirt anziehen
 var sim_rig: HumanRig    # gesetzt = Stoffsimulation (nur eigener Fahrer, nicht am Handy), sonst die Näherung im Shader
 var _sims: Array[ClothSim] = []
@@ -93,8 +94,10 @@ static func top_swatch(id: int) -> Array:
 
 
 ## Einzelne Weste zum Hinlegen/Aufhängen am Strand: dieselbe wie am Fahrer (Design = VEST_DESIGNS), aber ohne Körper
-## darin: flach zusammengefallen. Ursprung mittig unten am Saum, +Y = oben, +Z = vorne (Reißverschluss).
-const VEST_FLAT := 0.032      # m, halbe Dicke der flachen Weste
+## darin: Vorder- und Rückenteil liegen aufeinander, beide dick gepolstert (Schwimmweste). Ursprung mittig unten am Saum, +Y = oben, +Z = vorne (Reißverschluss).
+const VEST_FLAT := 0.056      # m, Dicke eines Polsterteils (vorne und hinten, die Weste ist also doppelt so dick)
+const VEST_GAP := 0.005       # m, halber Spalt zwischen beiden Teilen
+const VEST_PAD := 0.007       # m, so weit wölben sich die Kammern vor (alle 7,5 cm wie in vest.gdshader)
 const VEST_WIDER := 1.22      # so viel breiter wird der flache Rumpf (die Schultern kaum)
 static var _vest_mesh: Mesh
 
@@ -114,15 +117,17 @@ static func make_vest(id: int) -> Node3D:
 	return n
 
 
-## Weste flach drücken: je Höhe die Mitte zwischen Bauch und Rücken suchen und die Tiefe auf VEST_FLAT stauchen, dafür
-## wird der Rumpf breiter; leichte Wellen, damit sie weich aussieht.
+## Weste ohne Körper: der Hohlraum fällt zusammen, die Schaumpolster behalten ihre Dicke. Innenseite = Normale zeigt zur Mitte.
+## Der Rumpf wird dabei breiter; leichte Wellen, damit sie weich aussieht.
 static func _flat_vest(full: Mesh) -> ArrayMesh:
 	const BINS := 24
+	const PITCH := 0.075
 	var box := full.get_aabb()
 	var lo := PackedFloat32Array()
 	var hi := PackedFloat32Array()
-	lo.resize(BINS)
-	hi.resize(BINS)
+	var half := PackedFloat32Array()       # halbe Breite je Höhe
+	for a: PackedFloat32Array in [lo, hi, half]:
+		a.resize(BINS)
 	lo.fill(INF)
 	hi.fill(-INF)
 	for s in full.get_surface_count():
@@ -130,24 +135,76 @@ static func _flat_vest(full: Mesh) -> ArrayMesh:
 			var b := clampi(int((p.y - box.position.y) / box.size.y * BINS), 0, BINS - 1)
 			lo[b] = minf(lo[b], p.z)
 			hi[b] = maxf(hi[b], p.z)
+			half[b] = maxf(half[b], absf(p.x - box.get_center().x))
 	var at := func(arr: PackedFloat32Array, t: float) -> float:      # weich zwischen den Höhen
 		var f := clampf(t * BINS - 0.5, 0.0, BINS - 1.0)
 		return lerpf(arr[int(f)], arr[mini(int(f) + 1, BINS - 1)], f - floorf(f))
+	# Punkte an derselben Stelle (UV-Nähte, Reißverschluss) sind ein Knoten, sonst reißt die Weste dort auf
+	var ids := {}
+	var node: Array[PackedInt32Array] = []       # je Oberfläche: Punkt -> Knoten
+	var pos := PackedVector3Array()
+	var nrm := PackedVector3Array()
+	var tris := PackedInt32Array()
+	for s in full.get_surface_count():
+		var arr := full.surface_get_arrays(s)
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+		var map := PackedInt32Array()
+		for i in v.size():
+			var key := v[i].snappedf(0.0002)
+			if not ids.has(key):
+				ids[key] = pos.size()
+				pos.append(v[i])
+				nrm.append(Vector3.ZERO)
+			map.append(ids[key])
+			nrm[ids[key]] += n[i]
+		node.append(map)
+		for i: int in arr[Mesh.ARRAY_INDEX]:
+			tris.append(map[i])
+	var outer := PackedVector3Array()             # x: 0 innen … 1 außen, an den Rändern weich
+	for i in pos.size():
+		var p := pos[i]
+		var t := (p.y - box.position.y) / box.size.y
+		var a: float = at.call(lo, t)
+		var b: float = at.call(hi, t)
+		var dir := Vector2((p.x - box.get_center().x) / maxf(at.call(half, t), 0.001), (p.z - (a + b) * 0.5) / maxf((b - a) * 0.5, 0.001))
+		var nn := nrm[i].normalized()
+		outer.append(Vector3(smoothstep(-0.25, 0.35, Vector2(nn.x, nn.z).dot(dir.normalized())), 0.0, 0.0))
+	outer = _relax(outer, tris, 2)
+	for i in pos.size():
+		var p := pos[i]
+		var y := p.y - box.position.y
+		var a: float = at.call(lo, y / box.size.y)
+		var b: float = at.call(hi, y / box.size.y)
+		var r := maxf((b - a) * 0.5, 0.001)
+		var q := clampf((p.z - (a + b) * 0.5) / r, -1.0, 1.0)      # -1 Rücken … 1 Bauch
+		var side := signf(q) * smoothstep(0.0, 0.22, absf(q))      # an den Seiten laufen beide Teile rund zusammen
+		var thick := minf(VEST_FLAT, r) * pow(absf(q), 0.35)
+		var pad := VEST_PAD * pow(absf(sin(PI * y / PITCH)), 0.6) * smoothstep(0.1, 0.6, absf(q)) * (1.0 - smoothstep(0.36, 0.42, y))
+		var wide := lerpf(VEST_WIDER, 1.03, smoothstep(0.26, 0.5, y))
+		var x := (p.x - box.get_center().x) * wide * lerpf(0.9, 1.0, outer[i].x)
+		pos[i] = Vector3(x, y, side * lerpf(minf(VEST_GAP, thick), thick + pad, outer[i].x) + 0.006 * sin(x * 13.0 + 0.8) * sin(y * 11.0 + 0.5))
+	pos = _relax(pos, tris, 2)
+	for s in full.get_surface_count():            # Reißverschluss obenauf, sonst sticht der Stoff durch
+		if full.surface_get_material(s).resource_name.ends_with("vest_zip"):
+			var done := {}
+			for i in node[s]:
+				if not done.has(i):
+					done[i] = true
+					pos[i].z += 0.004
+	nrm.fill(Vector3.ZERO)
+	for k in range(0, tris.size(), 3):
+		var fn := (pos[tris[k + 2]] - pos[tris[k]]).cross(pos[tris[k + 1]] - pos[tris[k]])      # Godot: im Uhrzeigersinn = vorne
+		for c in 3:
+			nrm[tris[k + c]] += fn
 	var out := ArrayMesh.new()
 	for s in full.get_surface_count():
 		var arr := full.surface_get_arrays(s)
 		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
 		for i in v.size():
-			var p := v[i]
-			var y := p.y - box.position.y
-			var a: float = at.call(lo, y / box.size.y)
-			var b: float = at.call(hi, y / box.size.y)
-			var squeeze := minf(1.0, VEST_FLAT / maxf((b - a) * 0.5, 0.001))
-			var wide := lerpf(VEST_WIDER, 1.03, smoothstep(0.26, 0.5, y))
-			var x := (p.x - box.get_center().x) * wide
-			v[i] = Vector3(x, y, (p.z - (a + b) * 0.5) * squeeze + 0.006 * sin(x * 13.0 + 0.8) * sin(y * 11.0 + 0.5))
-			n[i] = Vector3(n[i].x / wide, n[i].y, n[i].z / squeeze).normalized()
+			v[i] = pos[node[s][i]]
+			n[i] = nrm[node[s][i]].normalized()
 		var flat := []
 		flat.resize(Mesh.ARRAY_MAX)
 		flat[Mesh.ARRAY_VERTEX] = v
@@ -157,6 +214,29 @@ static func _flat_vest(full: Mesh) -> ArrayMesh:
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, flat)
 		out.surface_set_material(s, full.surface_get_material(s))
 	return out
+
+
+## Werte je Knoten mit den Nachbarn im Netz mitteln.
+static func _relax(val: PackedVector3Array, tris: PackedInt32Array, steps: int) -> PackedVector3Array:
+	for step in steps:
+		var sum := PackedVector3Array()
+		sum.resize(val.size())
+		var count := PackedInt32Array()
+		count.resize(val.size())
+		for k in range(0, tris.size(), 3):
+			var a := tris[k]
+			var b := tris[k + 1]
+			var c := tris[k + 2]
+			sum[a] += val[b] + val[c]
+			sum[b] += val[c] + val[a]
+			sum[c] += val[a] + val[b]
+			count[a] += 2
+			count[b] += 2
+			count[c] += 2
+		for i in val.size():
+			if count[i] > 0:
+				val[i] = val[i].lerp(sum[i] / count[i], 0.5)
+	return val
 
 
 ## Alles unter n anziehen (nach jeder Änderung erneut aufrufen).
@@ -354,7 +434,7 @@ func _dress_mesh(mi: MeshInstance3D) -> void:
 				_sims.append(sim)
 		return
 	# Impact-Weste: Design per Shader (Außenseite, Reißverschluss), Futter und Einfassung in Designfarben
-	var design: Dictionary = VEST_DESIGNS[clampi(vest, 0, VEST_DESIGNS.size() - 1)]
+	var design: Dictionary = VEST_DESIGNS[clampi(vest, 0, VEST_DESIGNS.size() - 1)] if vest_own.is_empty() else vest_own
 	for si in mi.mesh.get_surface_count():
 		var sm := mi.mesh.surface_get_material(si)
 		if sm == null:

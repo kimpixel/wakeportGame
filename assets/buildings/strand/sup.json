@@ -1,0 +1,14 @@
+{"items": [
+  {"model": "sup", "x": -12.747, "z": 5.979, "rot": -8.3, "scale": 1.0, "y": 0.0, "note": "aus dem Blender-Master"},
+  {"model": "sup_leine", "x": -12.747, "z": 5.979, "rot": -8.3, "scale": 1.0, "y": 0.0, "note": "aus dem Blender-Master"},
+  {"model": "sup", "x": -13.857, "z": 5.759, "rot": -15.3, "scale": 1.0, "y": 0.0, "note": "aus dem Blender-Master"},
+  {"model": "sup_leine", "x": -13.857, "z": 5.759, "rot": -15.3, "scale": 1.0, "y": 0.0, "note": "aus dem Blender-Master"},
+  {"model": "sup", "x": -15.364, "z": 5.454, "rot": -9.3, "scale": 1.0, "y": 0.0, "note": "aus dem Blender-Master"},
+  {"model": "sup_leine", "x": -15.364, "z": 5.454, "rot": -9.3, "scale": 1.0, "y": 0.0, "note": "aus dem Blender-Master"},
+  {"model": "sup", "x": -15.01, "z": 10.416, "rot": 165.7, "scale": 1.0, "y": 0.0, "note": "aus dem Blender-Master"},
+  {"model": "sup_leine", "x": -15.01, "z": 10.416, "rot": 165.7, "scale": 1.0, "y": 0.0, "note": "aus dem Blender-Master"},
+  {"model": "sup", "x": -16.119, "z": 10.193, "rot": 172.7, "scale": 1.0, "y": 0.0, "note": "aus dem Blender-Master"},
+  {"model": "sup_leine", "x": -16.119, "z": 10.193, "rot": 172.7, "scale": 1.0, "y": 0.0, "note": "aus dem Blender-Master"},
+  {"model": "sup", "x": -17.628, "z": 9.895, "rot": 166.7, "scale": 1.0, "y": 0.0, "note": "aus dem Blender-Master"},
+  {"model": "sup_leine", "x": -17.628, "z": 9.895, "rot": 166.7, "scale": 1.0, "y": 0.0, "note": "aus dem Blender-Master"}
+]}

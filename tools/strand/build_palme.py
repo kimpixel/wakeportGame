@@ -1,12 +1,13 @@
 # Erzeugt die Hanfpalmen am Strand von Terminal 2 als .glb (Blender per Skript, keine fremden Assets).
 # Vorlage: Fotos vom Strand (dicker Faserstamm mit abgesägten Blattstielen, steife Fächerblätter, die unteren hängen
-# und sind gelb bis braun).
+# und sind gelb bis braun). Größe und Dichte nach Fotos des Nutzers von 2023 und 2025: 3 bis 3,7 m hoch, Kronen rund 2,6 m
+# breit und buschig (34 Blätter, die unteren hängen bis über den Stamm).
 #
 # Aufruf (aus dem Projektordner):
 #   blender -b --factory-startup --python tools/strand/build_palme.py -- assets/buildings/strand/palme.glb [vorschau-präfix]
 #
-# Objekte: palme_gross, palme_mittel, palme_schlank, dazu je eins mit Endung _fern (grob, gleiche Silhouette).
-# Ursprung = Stammfuß am Boden. Ein Material, eine Textur (512 px, hier gerechnet), Alpha-Ausschnitt (MASK), beidseitig.
+# Objekte: palme_gross, palme_mittel, palme_schlank, palme_klein, palme_zugang (höher), dazu je eins mit Endung _fern (grob, gleiche Silhouette).
+# Ursprung = Stammfuß am Boden. Ein Material, eine Textur (1024 px, hier gerechnet), Alpha-Ausschnitt (MASK), beidseitig.
 import math
 import random
 import sys
@@ -15,21 +16,22 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
-SIZE = 512
+SIZE = 1024
 SS = 3                      # Überabtastung beim Zeichnen der Blätter
-# Felder der Textur in Pixeln (x, y von oben, Breite, Höhe)
-T_GREEN = (0, 0, 320, 320)
-T_YELLOW = (320, 0, 192, 192)
-T_BROWN = (320, 192, 192, 192)
-T_BARK = (0, 320, 320, 192)
-T_FRINGE = (320, 384, 192, 80)
-T_STEM = (320, 464, 96, 48)     # grüner Blattstiel
-T_CUT = (416, 464, 48, 48)      # helle Schnittfläche der abgesägten Stiele
+# Felder der Textur in Pixeln (x, y von oben, Breite, Höhe). Die Anteile am Bild fest lassen: BeachProps.PALM_FANS und der
+# Kronenansatz in _build_palms lesen sie aus den UVs.
+T_GREEN = (0, 0, 640, 640)
+T_YELLOW = (640, 0, 384, 384)
+T_BROWN = (640, 384, 384, 384)
+T_BARK = (0, 640, 640, 384)
+T_FRINGE = (640, 768, 384, 160)
+T_STEM = (640, 928, 192, 96)    # grüner Blattstiel
+T_CUT = (832, 928, 96, 96)      # helle Schnittfläche der abgesägten Stiele
 
 FAN_CENTER = 0.43           # Blattansatz im Feld (Anteil von unten)
 FAN_R = 0.52                # längster Strahl (Anteil der Feldbreite)
 FAN_HALF = math.radians(152)    # halber Öffnungswinkel des Fächers
-SEGS = 30                   # Blattstrahlen
+SEGS = 38                   # Blattstrahlen
 
 
 # ---------------------------------------------------------------- Textur
@@ -47,12 +49,12 @@ def fan(n, base, tip, seed, ragged):
     seg = np.clip(np.floor(k), 0, SEGS - 1).astype(int)
     t = (k - seg) * 2 - 1                                   # -1..1 quer über den Strahl
     mid = (np.arange(SEGS) + 0.5) / SEGS * 2 - 1
-    length = FAN_R * (1.0 - 0.17 * np.abs(mid) ** 1.6) * (1.0 - ragged * rng.random(SEGS))
-    split = 0.46 * FAN_R
+    length = FAN_R * (1.0 - 0.20 * np.abs(mid) ** 1.6) * (1.0 - ragged * rng.random(SEGS))
+    split = 0.36 * FAN_R
     d_ang = 2 * FAN_HALF / SEGS
     lr = length[seg]
     along = np.clip((r - split) / np.maximum(lr - split, 1e-4), 0, 1)
-    half_w = 0.5 * d_ang * split * (1.0 - 0.72 * along ** 1.3) * 1.12
+    half_w = 0.5 * d_ang * split * (1.0 + 0.16 * np.sin(np.pi * np.minimum(along * 1.6, 1.0)) - 0.80 * along ** 1.7) * 1.10
     side = np.abs(t) * 0.5 * d_ang * r
     inside = (np.abs(a) <= FAN_HALF) & (r < lr) & ((r < split) | (side < half_w))
     # Farbe: Falten (eine Hälfte heller), Mittelrippe, zur Spitze gelblicher
@@ -79,9 +81,9 @@ def strands(w, h, count, seed, base, lo, hi, wrap, vertical):
     for _ in range(count):
         px, py = rng.random() * w, rng.random() * h
         ang = rng.normal(math.pi / 2, 0.45) if vertical else rng.normal(0.0, 0.75)
-        turn = rng.normal(0, 0.035)
+        turn = rng.normal(0, 0.018)
         c = np.array(lo) + (np.array(hi) - np.array(lo)) * rng.random() ** 1.6
-        for _s in range(int(rng.uniform(18, 60))):
+        for _s in range(int(rng.uniform(36, 120))):
             ix, iy = int(px), int(py)
             if wrap:
                 ix %= w
@@ -101,11 +103,11 @@ def make_texture():
         x, y, w, h = rect
         img[y:y + h, x:x + w] = px
 
-    put(T_GREEN, fan(320, (0.36, 0.47, 0.13), (0.64, 0.66, 0.27), 3, 0.10))
-    put(T_YELLOW, fan(192, (0.52, 0.53, 0.16), (0.82, 0.68, 0.28), 5, 0.16))
-    put(T_BROWN, fan(192, (0.52, 0.37, 0.20), (0.72, 0.54, 0.33), 8, 0.32))
+    put(T_GREEN, fan(640, (0.33, 0.43, 0.12), (0.60, 0.63, 0.25), 3, 0.16))
+    put(T_YELLOW, fan(384, (0.52, 0.53, 0.16), (0.82, 0.68, 0.28), 5, 0.16))
+    put(T_BROWN, fan(384, (0.52, 0.37, 0.20), (0.72, 0.54, 0.33), 8, 0.32))
     x, y, w, h = T_BARK
-    bark, _ = strands(w, h, 2600, 11, (0.27, 0.205, 0.15), (0.30, 0.23, 0.165), (0.60, 0.475, 0.34), True, False)
+    bark, _ = strands(w, h, 6500, 11, (0.27, 0.205, 0.15), (0.30, 0.23, 0.165), (0.60, 0.475, 0.34), True, False)
     # dunkle Querringe der Blattansätze
     ring = 0.80 + 0.20 * np.cos(np.arange(h) / h * math.tau * 6)[:, None, None]
     put(T_BARK, np.dstack([bark * ring, np.ones((h, w))]))
@@ -114,7 +116,7 @@ def make_texture():
     rng = np.random.default_rng(21)
     fr = np.zeros((h, w, 4))
     fr[..., :3] = (0.38, 0.29, 0.205)
-    for i in range(150):
+    for i in range(260):
         px, slope = rng.uniform(4, w - 4), rng.normal(0, 0.28)
         c = np.array((0.28, 0.21, 0.15)) + np.array((0.28, 0.22, 0.16)) * rng.random()
         for row in range(int(h * rng.uniform(0.35, 0.97))):
@@ -263,24 +265,24 @@ def leaves(net, spec, rng, coarse):
     for i in range(n):
         q = i / (n - 1)                             # 0 = jüngstes (oben), 1 = ältestes (unten)
         a = i * 2.39996 + rng.uniform(-0.25, 0.25)
-        elev = math.radians(84 - spec["droop"] * q ** 1.05 + rng.uniform(-6, 6))
+        elev = math.radians(86 - spec["droop"] * q ** 1.12 + rng.uniform(-9, 9))
         size = spec["leaf"] * (0.86 + 0.14 * math.sin(math.pi * min(q * 1.3, 1.0))) * rng.uniform(0.94, 1.06)
         rect = T_GREEN
         if i >= n - spec["brown"]:
-            rect, size, elev = T_BROWN, size * 0.92, math.radians(rng.uniform(-34, -14))
+            rect, size, elev = T_BROWN, size * 0.92, math.radians(rng.uniform(-62, -40))
         elif i >= n - spec["brown"] - spec["yellow"]:
             rect = T_YELLOW
         out = Vector((math.cos(a), math.sin(a), 0))
         side = Vector((-out.y, out.x, 0))
         d0 = out * math.cos(elev) + Vector((0, 0, math.sin(elev)))
-        base = top + Vector((0, 0, 0.02 - 0.20 * q * spec["leaf"])) + out * spec["r"] * 0.45 * q
-        stem = (0.30 + 0.17 * q) * size * (0.8 if rect is T_BROWN else 1.0)
+        base = top + Vector((0, 0, 0.02 - 0.26 * q * spec["leaf"])) + out * spec["r"] * 0.45 * q
+        stem = (0.32 + 0.24 * math.sin(math.pi * min(q * 0.75, 0.5)) ) * size * rng.uniform(0.80, 1.16) * (0.8 if rect is T_BROWN else 1.0)
         hub = base + d0 * stem + Vector((0, 0, 0.05 * size * math.sin(math.pi * q)))
         # Fächer neigt sich gegenüber dem Stiel weiter nach außen und unten
-        fe = elev - math.radians(42 if rect is T_BROWN else 10 + 26 * q)
+        fe = elev - math.radians(42 if rect is T_BROWN else 6 + 30 * q)
         ax = out * math.cos(fe) + Vector((0, 0, math.sin(fe)))
         nor = (-out * math.sin(fe) + Vector((0, 0, math.cos(fe))))
-        roll = Matrix.Rotation(rng.uniform(-0.35, 0.35), 3, ax)
+        roll = Matrix.Rotation(rng.uniform(-0.55, 0.55), 3, ax)
         sd, nor = roll @ side, roll @ nor
         soft = (nor * 0.6 + out * 0.35 + Vector((0, 0, 0.45))).normalized()
         w = 0.010 * spec["leaf"]
@@ -296,9 +298,9 @@ def leaves(net, spec, rng, coarse):
                 k = (j + 1) % 3
                 net.f += [(lo[j], lo[k], hi[k]), (lo[j], hi[k], hi[j])]
         scale = 0.47 * size / FAN_R                 # Meter je Feldbreite
-        droop = (0.05 + 0.16 * q) * size + (0.10 * size if rect is T_BROWN else 0.0)
+        droop = (0.06 + 0.24 * q) * size * rng.uniform(0.7, 1.4) + (0.10 * size if rect is T_BROWN else 0.0)
         fold = 0.10 + 0.12 * (1 - q) + (0.25 if rect is T_BROWN else 0.0)
-        wedges, rings = (4, 1) if coarse else (8, 2)
+        wedges, rings = (4, 1) if coarse else (10, 3)
         c = net.add(hub, soft, rect, 0.5, FAN_CENTER)
         prev = None
         for k in range(wedges + 1):
@@ -306,7 +308,7 @@ def leaves(net, spec, rng, coarse):
             row = []
             for j in range(1, rings + 1):
                 # außen so weit, dass die Strahlspitzen innerhalb des Vielecks bleiben, aber im Feld
-                rr = (FAN_R * (1.0 - 0.13 * abs(ang / FAN_HALF) ** 1.6)) * (0.55 if j < rings else 1.05)
+                rr = (FAN_R * (1.0 - 0.13 * abs(ang / FAN_HALF) ** 1.6)) * (1.05 if j == rings else 0.45 if j == 1 else 0.76)
                 uu, vv = math.sin(ang) * rr, math.cos(ang) * rr
                 uu, vv = max(-0.5, min(0.5, uu)), max(-FAN_CENTER, min(1 - FAN_CENTER, vv))
                 rel = math.hypot(uu, vv) / FAN_R
@@ -327,15 +329,21 @@ def leaves(net, spec, rng, coarse):
 
 # trunk = Stammhöhe, r = Stammradius, leaf = Blattgröße, droop = Grad vom jüngsten zum ältesten Blatt
 VARIANTS = [
-    # vordere Palme in shop2.png: hoher dicker Stamm, eher wenige Blätter, braune hängende dabei
-    {"name": "palme_gross", "trunk": 2.50, "r": 0.150, "lean": (0.06, 0.03), "leaf": 0.98, "leaves": 15, "droop": 112,
-     "yellow": 2, "brown": 3, "stubs": 42, "fringe": 46, "rings": 15, "seed": 4},
-    # vor dem Shop (shop.png): breite volle Krone, untere Blätter gelblich
-    {"name": "palme_mittel", "trunk": 2.10, "r": 0.165, "lean": (-0.05, 0.05), "leaf": 1.12, "leaves": 17, "droop": 122,
-     "yellow": 3, "brown": 1, "stubs": 34, "fringe": 40, "rings": 13, "seed": 9},
-    # im alten Schrägluftbild noch klein (ca. 1 m), laut Nutzer inzwischen normal groß: jünger, schlanker Stamm
-    {"name": "palme_schlank", "trunk": 1.75, "r": 0.130, "lean": (0.07, -0.03), "leaf": 1.00, "leaves": 15, "droop": 112,
-     "yellow": 2, "brown": 1, "stubs": 30, "fringe": 34, "rings": 11, "seed": 14},
+    # die meisten Palmen am Strand (2023: 3 m, Krone 2,2 m; seitdem gewachsen)
+    {"name": "palme_gross", "trunk": 2.55, "r": 0.150, "lean": (0.06, 0.03), "leaf": 1.36, "leaves": 34, "droop": 122,
+     "yellow": 2, "brown": 1, "stubs": 46, "fringe": 50, "rings": 16, "seed": 4},
+    # an der Terrasse (Foto 2025: breite, sehr volle Krone, untere Blätter hängen bis über den Stamm)
+    {"name": "palme_mittel", "trunk": 2.42, "r": 0.150, "lean": (-0.05, 0.05), "leaf": 1.24, "leaves": 34, "droop": 122,
+     "yellow": 2, "brown": 1, "stubs": 38, "fringe": 44, "rings": 14, "seed": 9},
+    # vor dem Shop (Foto 2023 mit dem Fahrrad)
+    {"name": "palme_schlank", "trunk": 2.40, "r": 0.155, "lean": (0.07, -0.03), "leaf": 1.34, "leaves": 34, "droop": 122,
+     "yellow": 2, "brown": 1, "stubs": 42, "fringe": 46, "rings": 15, "seed": 14},
+    # niedriger, am Schuppen und Richtung T1: gleiche Krone, kürzerer Stamm
+    {"name": "palme_klein", "trunk": 2.02, "r": 0.150, "lean": (0.04, -0.05), "leaf": 1.34, "leaves": 34, "droop": 120,
+     "yellow": 2, "brown": 1, "stubs": 32, "fringe": 38, "rings": 12, "seed": 31},
+    # die zwei am Zugang vor dem Bambuszaun: höher
+    {"name": "palme_zugang", "trunk": 3.10, "r": 0.170, "lean": (0.05, 0.06), "leaf": 1.36, "leaves": 34, "droop": 122,
+     "yellow": 2, "brown": 1, "stubs": 54, "fringe": 60, "rings": 19, "seed": 23},
 ]
 
 
@@ -394,10 +402,10 @@ def render(prefix, objs):
     sc.collection.objects.link(cam)
     sc.camera = cam
     for i, ob in enumerate(objs):
-        ob.location = ((i // 2) * 2.6 - 2.6, 0, 0) if i % 2 == 0 else ((i // 2) * 2.6 - 2.6, 30, 0)
-    views = {"nah": ((0, -9.0, 1.6), (0, 0, 1.45), 42, (1500, 700)), "fern": ((0, 21.0, 1.6), (0, 30, 1.45), 42, (1500, 700)),
-             "krone": ((0.6, -2.6, 2.4), (0.0, 0, 1.75), 35, (1000, 800)),
-             "stamm": ((-2.2, -1.5, 1.3), (-2.6, 0, 1.1), 35, (700, 800))}
+        ob.location = ((i // 2) * 3.2 - 6.4, 30 * (i % 2), 0)
+    views = {"nah": ((0, -12.0, 1.7), (0, 0, 2.0), 42, (1700, 560)), "fern": ((0, 18.0, 1.7), (0, 30, 2.0), 34, (1500, 620)),
+             "krone": ((-1.0, -4.3, 1.9), (-1.6, 0, 2.3), 34, (1000, 900)),
+             "stamm": ((-4.4, -1.6, 1.4), (-4.8, 0, 1.5), 32, (700, 800))}
     for name, (pos, look, lens, res) in views.items():
         cam.location, cam.data.lens = pos, lens
         cam.rotation_euler = (Vector(look) - Vector(pos)).to_track_quat("-Z", "Y").to_euler()

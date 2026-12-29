@@ -13,7 +13,7 @@ enum State { IDLE, START, RUN, BRAKE, PAUSE, FETCH, HOLD, DONE }
 const FETCH_SPEED := 2.5
 
 const CARRIER_HANG := 0.45                # Zugseil hängt so weit unter dem Stahlseil
-const MARKER_COUNT := 12
+const CARRIER_MODEL := "res://assets/buildings/carrier.glb"   # tools/strand/build_carrier.py, Ursprung = unterer Strang
 const STRAND := 0.18                      # Stränge so weit über/unter der Rollenmitte (nur Optik)
 
 ## Geometrie im lokalen Raum der Anlage (Seil entlang -z). Vor add_child() setzen.
@@ -49,8 +49,6 @@ var _pause_t := 0.0
 var _after_turn := false
 var _carrier: Node3D
 var _pulleys: Array[Node3D] = []
-var _markers_a: Array[Node3D] = []
-var _markers_b: Array[Node3D] = []
 
 
 ## Platziert die Anlage zwischen zwei Mastpunkten (Spielkoordinaten).
@@ -92,14 +90,11 @@ func _ready() -> void:
 	# Carrier
 	_carrier = Node3D.new()
 	add_child(_carrier)
-	Util.box(_carrier, Vector3(0.2, 0.24, 0.7), Vector3(0.0, -0.05, 0.0), Util.mat(Color(0.95, 0.75, 0.1), 0.5))
-	Util.beam(_carrier, Vector3(0.0, -0.15, 0.0), Vector3(0.0, STRAND - CARRIER_HANG, 0.0), 0.025, steel)
-
-	# Markierungen auf beiden Strängen machen die Laufrichtung der Schlaufe sichtbar
-	var mk := Util.mat(Color(0.9, 0.15, 0.1), 0.5)
-	for i in MARKER_COUNT:
-		_markers_a.append(Util.box(self, Vector3(0.09, 0.09, 0.35), Vector3.ZERO, mk))
-		_markers_b.append(Util.box(self, Vector3(0.09, 0.09, 0.35), Vector3.ZERO, mk))
+	if ResourceLoader.exists(CARRIER_MODEL):   # ein Netz, ein Material; endet am Aufhängepunkt der Leine
+		var model := (load(CARRIER_MODEL) as PackedScene).instantiate()
+		for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+			(mi.mesh.surface_get_material(0) as BaseMaterial3D).vertex_color_use_as_albedo = true   # Farben stecken im Netz
+		_carrier.add_child(model)
 
 
 ## Endmast im See: A-förmiger Gittermast (zwei Leiter-Beine) auf einer kleinen Plattform über Pfählen.
@@ -369,12 +364,5 @@ func _process(_delta: float) -> void:
 	var cs := lerpf(_prev_s, s, frac)
 	var travel := lerpf(_prev_travel, cable_travel, frac)
 	_carrier.position = Vector3(0.0, cable_y(cs) - STRAND, cs)
-	var length := mast_a_z - mast_b_z
-	for i in MARKER_COUNT:
-		var base := i * length / MARKER_COUNT
-		var za := mast_b_z + fposmod(travel + base, length)
-		var zb := mast_b_z + fposmod(-travel + base, length)
-		_markers_a[i].position = Vector3(0.0, cable_y(za) - STRAND, za)
-		_markers_b[i].position = Vector3(0.0, cable_y(zb) + STRAND, zb)
 	for p in _pulleys:
 		p.rotation.x = -travel / STRAND

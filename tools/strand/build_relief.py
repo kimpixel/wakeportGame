@@ -6,7 +6,8 @@
 # Dunkel = tief (Fugen, Maserung, Risse), dazu feine Fasern in Holzrichtung, weil die Farbbilder grob sind. Die Farben bleiben, wie
 # sie sind. Zugeschaltet werden die Karten nur im Strand-Modus am Desktop (BeachProps.set_relief); im Web-Paket fehlen sie.
 # NAME = Dateiname des Farbbilds. Nach einer Änderung an einem Farbbild erneut ausführen, danach --import:
-#   blender -b --factory-startup --python tools/strand/build_relief.py -- assets/buildings
+#   blender -b --factory-startup --python tools/strand/build_relief.py -- assets/buildings [TEIL_DES_NAMENS ...]   (ohne = alle)
+# Eigene Karten, nicht von hier: Ankerblock T2 (build_ankerblock.py)
 import math
 import os
 import sys
@@ -14,7 +15,8 @@ import sys
 import bpy
 import numpy as np
 
-QUELLE = os.path.abspath(sys.argv[-1])     # Blender speichert relative Pfade sonst woanders
+ARGUMENTE = sys.argv[sys.argv.index("--") + 1:]
+QUELLE = os.path.abspath(ARGUMENTE[0])     # Blender speichert relative Pfade sonst woanders
 ZIEL = os.path.join(QUELLE, "relief")
 
 # Felder je Bild: (x0, y0, x1, y1) in Pixeln des Farbbilds von oben links, Art. Was in keinem Feld liegt, bleibt glatt
@@ -45,7 +47,11 @@ BILDER = {
                                     ((384, 0, 416, 512), ("glatt", 0.45)), ((416, 0, 432, 512), "rinde"),
                                     ((432, 0, 448, 512), ("glatt", 0.6)), ((448, 0, 512, 384), "holz_v"),
                                     ((448, 384, 512, 512), ("glatt", 0.5))],
-    "strand/palme_palme.png": [((0, 320, 320, 512), "rinde")],
+    "strand/palme_palme.png": [((0, 640, 640, 1024), "rinde")],
+    "strand/schild_Schild_Brett.jpg": [(ALLES, "holz_h")],
+    "strand/schild_schild_baden.jpg": [(ALLES, "holz_h"), ((0, 0, 90, 388), "holz_v"), ((934, 0, 1024, 388), "holz_v"),
+                                       ((90, 90, 934, 298), ("glatt", 0.55))],
+    "strand/schild_wegweiser_beidseitig.jpg": [(ALLES, "holz_h")],
 }
 # Art: Tiefe aus dem Farbbild, Tiefe der feinen Fasern, Rauheit oben, Rauheit in den Vertiefungen
 ART = {
@@ -176,6 +182,9 @@ def beton_fein(n=1024):
 
 
 os.makedirs(ZIEL, exist_ok=True)
+NUR = ARGUMENTE[1:]
 for datei, felder in BILDER.items():
-    bauen(datei, felder)
-beton_fein()
+    if not NUR or any(n in datei for n in NUR):
+        bauen(datei, felder)
+if not NUR:
+    beton_fein()

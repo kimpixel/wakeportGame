@@ -423,7 +423,7 @@ def dock(m):
         for i in range(k):
             c = 2.2 + 1.13 * i
             m.face([(c + .035 * math.cos(j * math.pi / 3), d + .035 * math.sin(j * math.pi / 3), H + .003) for j in range(6)], (0, 0, 1), "Schwarz")
-    # Holzdeck, links davon der schmale Streifen mit den Brettständern
+    # Holzdeck, links davon ein schmaler Streifen
     for s0, s1, h in ((-1.93, .95, H), (-L, -1.97, H - .02)):
         f = [(s0, -W), (s1, -W), (s1, W), (s0, W)]
         m.dielen(f, h, (0, 1), .145, "dunkel")
@@ -437,14 +437,7 @@ def dock(m):
         m.box(2.03, 3.14, d1 - .19, d1, z - .035, z, "riffel%d" % (5 + i % 3))
     for d in (W - .42, W - 1.02):
         _g["matte"](m, (2.58, d), .92, .44, 0, lambda s, t, d=d: H + .055 - .005 * (W - d) / .2)
-    # Brettständer: je zwei dunkle Platten, oben und unten mit einem Balken verbunden, Haken aus Stahl
-    for d in (.75, -.95):
-        for s in (-3.25, -2.62):
-            m.box(s - .03, s + .03, d - .30, d + .30, H - .02, H + 1.18, "Schwarz", "h")
-            for k in range(4):
-                m.beam((s + .03, d - .16 + .10 * k, H + .28 + .22 * k), (s + .20, d - .16 + .10 * k, H + .32 + .22 * k), .018, .018, "Stahl")
-        for dd, h in ((d + .20, H + 1.08), (d - .20, H + .10)):
-            m.box(-3.22, -2.65, dd - .05, dd + .05, h - .06, h + .06, "rahmen", "aA")
+    # Die Brettständer sind eigene Objekte (Neu_brettstaender, build_brettstaender.py)
 
 
 # ---------------------------------------------------------------- Boden

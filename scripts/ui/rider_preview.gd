@@ -195,7 +195,7 @@ func _process(delta: float) -> void:
 	if _vp == null or not is_visible_in_tree():
 		return
 	var turn := 0.0
-	for pad in Input.get_connected_joypads():
+	for pad in TestRun.pads():
 		var ax := Input.get_joy_axis(pad, JOY_AXIS_RIGHT_X)
 		if absf(ax) > 0.2:
 			turn += ax
