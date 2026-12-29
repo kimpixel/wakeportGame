@@ -6,6 +6,7 @@ extends RefCounted
 ## main.gd hört auf `changed` und wendet den jeweiligen Wert an.
 
 signal changed(key: String)
+signal costume_changed                # Kostüm an oder aus (set_costume)
 
 const FILE := "user://settings.cfg"
 const SECTION := "optionen"
@@ -17,6 +18,10 @@ const PANTS := 4
 ## Oberteil über der Weste (RiderLook.TOPS): nur Weste, T-Shirt schwarz, T-Shirt weiß, Hoodie;
 ## dazu Longsleeve unter der Weste und Funktionsshirt ohne Weste
 const TOPS := 6
+## Kleidung der eigenen Figur (Brett und Bindung gehören nicht dazu)
+const WEAR := ["helmet", "vest", "pants", "top"]
+## Nikolaus-Kostüm (Nummern hinter den wählbaren: man kann es weder auswählen noch würfeln)
+const NIKOLAUS := {"helmet": Helmet.SANTA_HAT, "vest": -1, "pants": PANTS, "top": TOPS}
 ## Seilzug-Grenze: ab so viel Zug wird einem die Handle aus der Hand gerissen
 ## Wählbar nur noch 1 = An und 3 = Aus (für die Rangliste gleiche Bedingungen); 0 locker und 2 streng aus
 ## früheren Versionen werden beim Laden zu An.
@@ -97,6 +102,7 @@ const DEFAULT_CHANGES := {
 
 var values := DEFAULTS.duplicate()
 var no_save := false               # Tests: nie speichern (sie laufen mit Standardwerten und löschten sonst die echten Einstellungen)
+var costume := false               # Nikolaus-Szenario: Kostüm liegt über der eigenen Kleidung (dressed), values bleiben unberührt; nie gespeichert
 var _mobile := false
 
 
@@ -181,6 +187,32 @@ func save_file() -> void:
 
 func get_v(key: String) -> Variant:
 	return values[key]
+
+
+## Kostüm an- oder ausziehen (main.gd, sobald das Szenario wechselt). true = hat sich geändert.
+func set_costume(on: bool) -> bool:
+	if on == costume:
+		return false
+	costume = on
+	costume_changed.emit()
+	return true
+
+
+## Was die Figur wirklich trägt: own (helmet, vest, pants, top; helmet/vest -1 = keine), darüber das Kostüm.
+func dressed(own: Dictionary) -> Dictionary:
+	if costume:
+		return NIKOLAUS
+	return {
+		"helmet": int(own["helmet"]),
+		"vest": clampi(int(own["vest"]), -1, RiderLook.VEST_DESIGNS.size() - 1),
+		"pants": clampi(int(own["pants"]), 0, PANTS - 1),
+		"top": clampi(int(own["top"]), 0, TOPS - 1),
+	}
+
+
+## Kleidung auf dem Wasser: die Einstellungen, im Nikolaus-Szenario das Kostüm.
+func outfit() -> Dictionary:
+	return dressed(values)
 
 
 ## Wert setzen, speichern und melden (nur bei Änderung).

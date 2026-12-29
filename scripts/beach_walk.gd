@@ -90,7 +90,7 @@ var _land_t := 9.0                   # s seit der Landung
 var _land_k := 0.0                   # Wucht der Landung 0..1
 var _eye_y := NAN                    # Höhe des Kamera-Blickpunkts, weich
 var _bump: FistBump
-var wear := {}                       # was die Figur anhat: helmet (-1 = keiner), vest (-1 = keine), pants, top
+var wear := {}                       # eigene Kleidung (darüber evtl. das Kostüm, GameSettings.dressed): helmet (-1 = keiner), vest (-1 = keine), pants, top
 var acts: BeachActions               # Taste Alt: setzen, Türen, Brett tragen
 var guests: BeachGuests
 var _doors: BeachDoors
@@ -515,18 +515,21 @@ func _build_figure() -> void:
 	var human: Node3D = (load(MODEL) as PackedScene).instantiate()
 	_fig.add_child(human)
 	_rig = HumanRig.new(HumanRig.find_skeleton(human))
-	_look.vest = clampi(int(wear["vest"]), 0, RiderLook.VEST_DESIGNS.size() - 1)
-	_look.pants = clampi(int(wear["pants"]), 0, GameSettings.PANTS - 1)
-	_look.top = clampi(int(wear["top"]), 0, GameSettings.TOPS - 1)
+	var worn: Dictionary = (game.settings as GameSettings).dressed(wear)      # im Nikolaus-Szenario das Kostüm, wear bleibt
+	if game._quit_after > 0.0:
+		print("STRAND trägt ", worn, ", eigene Kleidung ", wear)
+	_look.vest = maxi(worn["vest"], 0)
+	_look.pants = worn["pants"]
+	_look.top = worn["top"]
 	_look.sim_rig = _rig
 	_look.dress(human)
 	Fabric.dress(_look)
-	if int(wear["helmet"]) < 0:
+	if int(worn["helmet"]) < 0:
 		return
 	var att := BoneAttachment3D.new()
 	att.bone_name = "head"
 	_rig.skeleton.add_child(att)
-	var helmet := Helmet.new(int(wear["helmet"]))
+	var helmet := Helmet.worn(worn["helmet"])
 	helmet.transform = Transform3D(_rig.rest_global("head").basis.orthonormalized().inverse(), Vector3.ZERO)
 	att.add_child(helmet)
 
