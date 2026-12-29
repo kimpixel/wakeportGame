@@ -382,7 +382,7 @@ func refresh_mode(mode_id: String, task_idx: int) -> void:
 		_task_select.select(clampi(task_idx, 0, list.size() - 1))
 		var t: Dictionary = list[clampi(task_idx, 0, list.size() - 1)]
 		var best := Training.best(mode_id, t["id"])
-		var line: String = tr(t["goal"])
+		var line := Training.text(t, "goal", settings != null and bool(settings.values["goofy"]))
 		if not is_nan(float(best[1])):
 			line += "\n" + tr("Bestwert: %s") % Training.format_value(t, best[1])
 		_task_info.text = line

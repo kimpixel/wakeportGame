@@ -15,3 +15,5 @@ __pycache__/
 # Rohdaten der NPC-Figuren (groß, nur lokal, siehe tools/character/npc/ANLEITUNG.md)
 blender/modelle/npc/
 blender/modelle/fahrer_haut_probe*
+# Aufnahmen des Animations-Katalogs (erzeugt mit tools/animation/aufnehmen.js)
+tools/animation/aufnahmen/

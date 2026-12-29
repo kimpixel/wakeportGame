@@ -114,7 +114,7 @@ func begin(mode: String, idx: int) -> void:
 	if not active:
 		get_tree().paused = false
 		return
-	panel.show_intro(_mode_name(), task_idx, list.size(), task, _best(), task_idx + 1 < list.size())
+	panel.show_intro(_mode_name(), task_idx, list.size(), task, _best(), task_idx + 1 < list.size(), game.rider.goofy)
 	_update_hud()
 
 

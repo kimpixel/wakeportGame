@@ -119,6 +119,25 @@ func bend_spine(q: Quaternion) -> void:
 		rotate_global(b, part)
 
 
+## Nur Arme und Hände Gelenk für Gelenk mit einer früheren Haltung (snapshot) mischen: 0 = jetzige, 1 = frühere.
+func blend_arms_from(from: Array, w: float) -> void:
+	if w <= 0.0:
+		return
+	for i in skeleton.get_bone_count():
+		var part := skeleton.get_bone_name(i).get_slice("_", 0)
+		if part in ["upperarm", "lowerarm", "hand", "index", "middle", "ring", "pinky", "thumb"]:
+			skeleton.set_bone_pose_rotation(i, skeleton.get_bone_pose_rotation(i).slerp((from[1] as Array)[i], w))
+
+
+## Wo die geschlossene Hand die Stange hält (Skelettraum, Umkehrung von grip).
+func held_point(side: String) -> Vector3:
+	var hand := global_pose("hand_" + side).origin
+	var f := (global_pose("middle_01_" + side).origin - hand).normalized()
+	var a := global_pose("index_01_" + side).origin - global_pose("pinky_01_" + side).origin
+	a = (a - f * a.dot(f)).normalized()
+	return hand + f * GRIP_ALONG + f.cross(a) * (1.0 if side == "l" else -1.0) * GRIP_PALM
+
+
 ## Kopf (und etwas der Hals) Richtung Zielpunkt drehen, begrenzt.
 func look_at(target: Vector3, max_angle := 1.1) -> void:
 	for b: String in ["neck_01", "head"]:
@@ -198,7 +217,8 @@ const FINGER_CURL := [1.3, 1.45, 0.8]    # Beugung Grund-, Mittel-, Endgelenk (r
 const THUMB_CURL := [0.0, 0.3, 0.45]    # Daumen-Mittel-/Endglied zur Stange
 const THUMB_UNDER := 0.03              # Daumen so weit unter der Stangenmitte (Handflächenseite)
 
-func grip(side: String, grip_point: Vector3, toward_center: Vector3, elbow_pole: Vector3) -> void:
+## straight 0..1: Hand in einer Linie mit dem Unterarm statt flach (Handgelenk nicht hochgeknickt).
+func grip(side: String, grip_point: Vector3, toward_center: Vector3, elbow_pole: Vector3, straight := 0.0) -> void:
 	var s := 1.0 if side == "l" else -1.0     # Spiegelung: linke und rechte Hand sind Spiegelbilder
 	var hand := "hand_" + side
 	var rh := rest_global(hand)
@@ -213,7 +233,16 @@ func grip(side: String, grip_point: Vector3, toward_center: Vector3, elbow_pole:
 	var f_new := (d - bar * d.dot(bar)).normalized()
 	var palm := f_new.cross(bar) * s
 	arm(side, grip_point - f_new * GRIP_ALONG - palm * GRIP_PALM, elbow_pole)
-	set_end_basis(hand, _frame_rot(f_rest, a_rest, f_new, bar) * rh.basis)
+	straight *= smoothstep(0.3, 0.45, shoulder.distance_to(grip_point))      # eng gefalteter Arm: Unterarm-Richtung zu unruhig
+	if straight > 0.0:                    # der Unterarm hängt selbst von der Handlage ab: ein paar Schritte annähern
+		var flat := f_new
+		for i in 4:
+			var fore := forearm(side)
+			fore = (fore - bar * fore.dot(bar) * 0.45).normalized()          # darf die Stange etwas schräg fassen
+			f_new = flat.slerp(fore, straight).normalized()
+			palm = f_new.cross(bar).normalized() * s
+			arm(side, grip_point - f_new * GRIP_ALONG - palm * GRIP_PALM, elbow_pole)
+	set_end_basis(hand, _frame_rot(f_rest, a_rest, f_new, (bar - f_new * bar.dot(f_new)).normalized()) * rh.basis)
 	# Finger zur Faust: jedes Glied dreht seine Spitze Richtung Handfläche
 	var curl_axis := f_new.cross(palm).normalized()
 	for finger: String in ["index", "middle", "ring", "pinky"]:

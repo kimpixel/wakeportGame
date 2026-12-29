@@ -49,6 +49,7 @@ extends Node3D
 ##   --pause-at=SEK    Test: zu dieser Zeit pausieren (mit --shot: Bild der Pause)
 ##   --settings-at=SEK Test: zu dieser Zeit pausieren und die Einstellungen im Spiel öffnen (mit --shot: Bild davon)
 ##   --debug-params[=BEREICH]  Debug-Overlay (Parameter-Regler, im Spiel F4) gleich offen, z. B. =Strand-Licht
+##   --anim-record=KATALOG.json,ID,ZIEL.json  Trick für den Animations-Katalog aufnehmen und beenden (AnimRecorder, tools/animation/ANLEITUNG.md)
 ##   --hitbox          Fangzonen der Slider zeigen (im Spiel: F3)
 ##   --set=NAME=WERT   Test: Einstellung setzen (ohne zu speichern), z. B. --set=goofy=true
 ##   --music=DATEI[,…] Test: Musik aus diesen Dateien (nichts kopiert; eigene Titel werden im Test nie gespielt)
@@ -203,6 +204,7 @@ var _next_id := ""
 var _next_at := NAN              # Test: Szenario-Wechsel (wie Z)
 var _settings_at := -1.0        # Test: zu dieser Zeit die Einstellungen im Spiel öffnen
 var _debug_page := ""
+var _anim_record := ""          # Test: Trick für den Animations-Katalog aufnehmen (--anim-record)
 var _debug_params_arg := false  # Test: Debug-Overlay gleich offen (--debug-params)
 var _hitbox_arg := false        # Test: Fangzonen der Slider zeigen
 var _set_args: Array[String] = []   # Test: --set=NAME=WERT
@@ -595,6 +597,10 @@ func _ready() -> void:
 			_start_run()
 		else:
 			pc.start()
+	if _anim_record != "":
+		var rec := AnimRecorder.new(_anim_record)
+		rec.rider = rider
+		add_child(rec)
 	if _export_path != "":
 		_export_scene.call_deferred()
 		return
@@ -2287,6 +2293,8 @@ func _parse_args() -> void:
 		elif arg == "--debug-params" or arg.begins_with("--debug-params="):
 			_debug_params_arg = true
 			_debug_page = arg.substr(15)
+		elif arg.begins_with("--anim-record="):
+			_anim_record = arg.substr(14)
 		elif arg == "--hitbox":
 			_hitbox_arg = true
 		elif arg.begins_with("--set="):

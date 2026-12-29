@@ -66,7 +66,7 @@ msgid "Ein Haubentaucher ist direkt unter dir durchgetaucht."
 msgstr "Un grèbe huppé a plongé juste sous toi."
 
 #: scripts/achievements.gd:19
-#: scripts/main.gd:433
+#: scripts/main.gd:435
 msgid "Schwanenliebe"
 msgstr "Amour de cygnes"
 
@@ -232,7 +232,7 @@ msgstr "Réessayer"
 
 #: scripts/beach_pack.gd:105
 #: scripts/ui/setup_editor.gd:206
-#: scripts/ui/task_panel.gd:250
+#: scripts/ui/task_panel.gd:251
 msgid "Zurück"
 msgstr "Retour"
 
@@ -252,15 +252,15 @@ msgstr "Plage non chargée"
 msgid "Bitte prüfe deine Internetverbindung."
 msgstr "Vérifie ta connexion Internet."
 
-#: scripts/beach_walk.gd:632
+#: scripts/beach_walk.gd:633
 msgid "Pfeile: laufen     Finger ziehen: umsehen     AKTION: setzen, Tür, Brett     Menü oben links: zurück zur Startseite"
 msgstr "Flèches : marcher     Glisser le doigt : regarder     ACTION: s’asseoir, porte, planche     Menu en haut à gauche : retour à l’accueil"
 
-#: scripts/beach_walk.gd:634
+#: scripts/beach_walk.gd:635
 msgid "Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Alt: Aktion (setzen, bestellen, Brett …)     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite     K: Outfit würfeln     Z / 1 – 9: Szenario"
 msgstr "Flèches / WASD : marcher     Maj : courir     Espace : sauter     Alt : action (s’asseoir, commander, planche …)     Souris (clic) : regarder     R : retour au départ     Tab : accueil     K : tenue au hasard     Z / 1 – 9 : scénario"
 
-#: scripts/beach_walk.gd:798
+#: scripts/beach_walk.gd:799
 msgid "Weiter geht es hier noch nicht."
 msgstr "On ne peut pas encore aller plus loin."
 
@@ -485,9 +485,9 @@ msgid "als %s"
 msgstr "en tant que %s"
 
 #: scripts/challenge.gd:919
-#: scripts/main.gd:1604
-#: scripts/main.gd:1609
 #: scripts/main.gd:1610
+#: scripts/main.gd:1615
+#: scripts/main.gd:1616
 msgid "Rangliste: %s"
 msgstr "Classement : %s"
 
@@ -500,8 +500,8 @@ msgstr "Erreur"
 
 #: scripts/challenge.gd:944
 #: scripts/leaderboard.gd:245
-#: scripts/training.gd:542
-#: scripts/ui/task_panel.gd:239
+#: scripts/training.gd:554
+#: scripts/ui/task_panel.gd:240
 msgid "%d Punkt"
 msgid_plural "%d Punkte"
 msgstr[0] "%d point"
@@ -543,13 +543,13 @@ msgid "Bestwert %s"
 msgstr "Record %s"
 
 #: scripts/challenge.gd:111
-#: scripts/main.gd:1762
+#: scripts/main.gd:1768
 msgid "VERSUCH"
 msgstr "ESSAI"
 
 #: scripts/challenge.gd:129
 #: scripts/hud.gd:263
-#: scripts/main.gd:1762
+#: scripts/main.gd:1768
 msgid "ZEIT"
 msgstr "TEMPS"
 
@@ -787,89 +787,89 @@ msgstr "Nom : seulement lettres, chiffres, espaces, . _ -"
 msgid "Diesen Namen bitte nicht"
 msgstr "Choisis un autre nom, s'il te plaît"
 
-#: scripts/main.gd:341
+#: scripts/main.gd:343
 msgid "Abgesoffen!"
 msgstr "Coulé !"
 
-#: scripts/main.gd:430
+#: scripts/main.gd:432
 msgid "Was ein Frechdachs!"
 msgstr "Petit coquin !"
 
-#: scripts/main.gd:438
+#: scripts/main.gd:440
 msgid "Badegast nass gespritzt!"
 msgstr "Baigneur arrosé !"
 
-#: scripts/main.gd:442
+#: scripts/main.gd:444
 msgid "Zugvogel!"
 msgstr "Oiseau migrateur !"
 
-#: scripts/main.gd:457
+#: scripts/main.gd:459
 msgid "Hecht erwischt!"
 msgstr "Brochet percuté !"
 
-#: scripts/main.gd:463
+#: scripts/main.gd:465
 msgid "SUP nass gespritzt!"
 msgstr "SUP arrosé !"
 
-#: scripts/main.gd:466
+#: scripts/main.gd:468
 msgid "Igitt – Insekt verschluckt!"
 msgstr "Beurk – avalé un insecte !"
 
-#: scripts/main.gd:472
+#: scripts/main.gd:474
 msgid "Arschbombe!"
 msgstr "Bombe !"
 
-#: scripts/main.gd:475
+#: scripts/main.gd:477
 msgid "Steg-Landung!"
 msgstr "Atterrissage ponton !"
 
-#: scripts/main.gd:1194
+#: scripts/main.gd:1200
 msgid "Seil reißt ab: an"
 msgstr "Arrachement : on"
 
-#: scripts/main.gd:1194
+#: scripts/main.gd:1200
 msgid "Seil reißt ab: aus – keine Rangliste"
 msgstr "Arrachement : off – pas de classement"
 
-#: scripts/main.gd:1311
+#: scripts/main.gd:1317
 msgid "Setup: %s"
 msgstr "Setup : %s"
 
-#: scripts/main.gd:1543
+#: scripts/main.gd:1549
 msgid "Strafzeit −%d:%02d"
 msgstr "Pénalité −%d:%02d"
 
-#: scripts/main.gd:1557
+#: scripts/main.gd:1563
 msgid "Zeit um!  %d Punkte"
 msgstr "Temps écoulé !  %d points"
 
-#: scripts/main.gd:1566
-#: scripts/main.gd:1603
+#: scripts/main.gd:1572
+#: scripts/main.gd:1609
 msgid "Letzte Runde: %d Punkte"
 msgstr "Dernière manche : %d points"
 
-#: scripts/main.gd:1596
+#: scripts/main.gd:1602
 msgid "Rangliste …"
 msgstr "Classement …"
 
-#: scripts/main.gd:1602
+#: scripts/main.gd:1608
 msgid "Platz %d von %d"
 msgstr "Place %d sur %d"
 
-#: scripts/main.gd:1604
-#: scripts/main.gd:1607
+#: scripts/main.gd:1610
+#: scripts/main.gd:1613
 msgid "Dein Bestwert: %s"
 msgstr "Ton record : %s"
 
-#: scripts/main.gd:1605
+#: scripts/main.gd:1611
 msgid "PLATZ %d von %d"
 msgstr "PLACE %d SUR %d"
 
-#: scripts/main.gd:1760
+#: scripts/main.gd:1766
 msgid "FREI"
 msgstr "LIBRE"
 
-#: scripts/main.gd:1766
+#: scripts/main.gd:1772
 msgid ""
 "Fahrer %d km/h   ·   Anlage %s: %s (Tempo %d km/h)\n"
 "Wenden %d   ·   Kamera: %s%s"
@@ -877,58 +877,58 @@ msgstr ""
 "Rider %d km/h   ·   Téléski %s : %s (vitesse %d km/h)\n"
 "Virages %d   ·   Caméra : %s%s"
 
-#: scripts/main.gd:1796
+#: scripts/main.gd:1802
 msgid "STURZ  –  der Operator bringt dir die Handle"
 msgstr "CHUTE  –  l'opérateur t'apporte le palonnier"
 
-#: scripts/main.gd:1797
+#: scripts/main.gd:1803
 msgid "STURZ  –  die Handle liegt bereit"
 msgstr "CHUTE  –  le palonnier est prêt"
 
-#: scripts/main.gd:1799
+#: scripts/main.gd:1805
 msgid "ca. %d s"
 msgstr "env. %d s"
 
-#: scripts/main.gd:1801
+#: scripts/main.gd:1807
 msgid "SCHWIMMEN halten"
 msgstr "Maintenir NAGER"
 
-#: scripts/main.gd:1801
-#: scripts/main.gd:1805
+#: scripts/main.gd:1807
+#: scripts/main.gd:1811
 msgid "Zur Handle schwimmen"
 msgstr "Nager jusqu'au palonnier"
 
-#: scripts/main.gd:1802
+#: scripts/main.gd:1808
 #: scripts/ui/touch_pad.gd:252
 msgid "SKIP"
 msgstr "SKIP"
 
-#: scripts/main.gd:1802
-#: scripts/main.gd:1806
+#: scripts/main.gd:1808
+#: scripts/main.gd:1812
 msgid "Sofort weiterfahren"
 msgstr "Repartir tout de suite"
 
-#: scripts/main.gd:1802
-#: scripts/main.gd:1803
-#: scripts/main.gd:1806
-#: scripts/main.gd:1807
+#: scripts/main.gd:1808
+#: scripts/main.gd:1809
+#: scripts/main.gd:1812
+#: scripts/main.gd:1813
 msgid "keine Strafzeit"
 msgstr "pas de pénalité"
 
-#: scripts/main.gd:1803
-#: scripts/main.gd:1807
+#: scripts/main.gd:1809
+#: scripts/main.gd:1813
 msgid "Zurück zum Steg"
 msgstr "Retour au ponton"
 
-#: scripts/main.gd:1805
+#: scripts/main.gd:1811
 msgid "LEERTASTE halten"
 msgstr "Maintenir ESPACE"
 
-#: scripts/main.gd:1806
+#: scripts/main.gd:1812
 msgid "STRG"
 msgstr "CTRL"
 
-#: scripts/main.gd:1818
+#: scripts/main.gd:1824
 msgid ""
 "Neigungssensor nicht verfügbar –\n"
 "Bewegungssensoren im Browser erlauben"
@@ -936,43 +936,43 @@ msgstr ""
 "Capteur d'inclinaison indisponible –\n"
 "autorise les capteurs de mouvement dans le navigateur"
 
-#: scripts/main.gd:1823
+#: scripts/main.gd:1829
 msgid "SPRUNG-START  %d %%"
 msgstr "DÉPART PONTON  %d %%"
 
-#: scripts/main.gd:1906
+#: scripts/main.gd:1912
 msgid "Hitboxen an"
 msgstr "Hitboxes on"
 
-#: scripts/main.gd:1906
+#: scripts/main.gd:1912
 msgid "Hitboxen aus"
 msgstr "Hitboxes off"
 
-#: scripts/main.gd:1949
+#: scripts/main.gd:1955
 msgid "Wende um die Boje"
 msgstr "Virage autour de la bouée"
 
-#: scripts/main.gd:1949
+#: scripts/main.gd:1955
 msgid "Saubere Wende"
 msgstr "Virage propre"
 
-#: scripts/main.gd:2112
+#: scripts/main.gd:2118
 msgid "Ins Boot gefahren!"
 msgstr "Foncé dans le bateau !"
 
-#: scripts/main.gd:2113
+#: scripts/main.gd:2119
 msgid "Boot crash!"
 msgstr "Crash bateau !"
 
-#: scripts/main.gd:126
+#: scripts/main.gd:127
 msgid "Terminal 1"
 msgstr "Terminal 1"
 
-#: scripts/main.gd:126
+#: scripts/main.gd:127
 msgid "Terminal 2"
 msgstr "Terminal 2"
 
-#: scripts/main.gd:1762
+#: scripts/main.gd:1768
 msgid "MODUS"
 msgstr "MODE"
 
@@ -1025,68 +1025,68 @@ msgstr "Pin"
 msgid "Großer Busch"
 msgstr "Grand buisson"
 
-#: scripts/rider.gd:943
+#: scripts/rider.gd:955
 msgid "Seil aus der Hand gerissen!"
 msgstr "Câble arraché des mains !"
 
-#: scripts/rider.gd:1553
+#: scripts/rider.gd:1566
 msgid "Quer abgefahren – Brett gerade stellen oder driften!"
 msgstr "Sorti en travers – redresse la planche ou drifte !"
 
-#: scripts/rider.gd:1588
+#: scripts/rider.gd:1601
 msgid "Treppe nur im Drift!"
 msgstr "Escalier seulement en drift !"
 
-#: scripts/rider.gd:1614
+#: scripts/rider.gd:1627
 msgid "Drift-Press zu quer gedriftet!"
 msgstr "Drift press – trop en travers !"
 
-#: scripts/rider.gd:1666
+#: scripts/rider.gd:1679
 msgid "Gegen den Steg!"
 msgstr "Contre le ponton !"
 
-#: scripts/rider.gd:1669
-#: scripts/rider.gd:2195
+#: scripts/rider.gd:1682
+#: scripts/rider.gd:2222
 msgid "Gegen %s gefahren!"
 msgstr "Contre %s !"
 
-#: scripts/rider.gd:1956
+#: scripts/rider.gd:1969
 msgid "das Hindernis"
 msgstr "l'obstacle"
 
-#: scripts/rider.gd:2374
+#: scripts/rider.gd:2401
 msgid "Verkantet gelandet!"
 msgstr "Atterri sur la carre !"
 
-#: scripts/rider.gd:2378
+#: scripts/rider.gd:2405
 msgid "Auf dem Ball gelandet!"
 msgstr "Atterri sur le ballon !"
 
-#: scripts/rider.gd:2381
+#: scripts/rider.gd:2408
 msgid "Zu harte Landung!"
 msgstr "Atterrissage trop dur !"
 
-#: scripts/rider.gd:2384
+#: scripts/rider.gd:2411
 msgid "Überschlag nicht geschafft!"
 msgstr "Rotation pas terminée !"
 
-#: scripts/rider.gd:2387
+#: scripts/rider.gd:2414
 msgid "Backroll nicht geschafft!"
 msgstr "Backroll pas terminé !"
 
-#: scripts/rider.gd:2551
+#: scripts/rider.gd:2578
 msgid "Ab ans Ufer!"
 msgstr "Direction la rive !"
 
-#: scripts/rider.gd:2554
+#: scripts/rider.gd:2581
 msgid "Gegen den Mast!"
 msgstr "Contre le mât !"
 
-#: scripts/rider.gd:2981
+#: scripts/rider.gd:3014
 msgid "%s – Drift-Winkel %d°  (erlaubt bis %d°)"
 msgstr "%s – angle de drift %d°  (autorisé jusqu'à %d°)"
 
-#: scripts/rider.gd:2983
+#: scripts/rider.gd:3016
 msgid "DRIFT – Kante gelöst, Brett rutscht quer (%.1f m/s)"
 msgstr "DRIFT – carre relâchée, la planche glisse en travers (%.1f m/s)"
 
@@ -1142,49 +1142,49 @@ msgstr "novembre"
 msgid "Dezember"
 msgstr "décembre"
 
-#: scripts/training.gd:522
+#: scripts/training.gd:534
 msgid "%d %% eingesunken"
 msgstr "%d %% coulé"
 
-#: scripts/training.gd:530
+#: scripts/training.gd:542
 msgid "%d %% im Press"
 msgstr "%d %% en press"
 
-#: scripts/training.gd:532
+#: scripts/training.gd:544
 msgid "%d Wechsel"
 msgid_plural "%d Wechsel"
 msgstr[0] "%d changement"
 msgstr[1] "%d changements"
 
-#: scripts/training.gd:534
+#: scripts/training.gd:546
 msgid "%d Slider"
 msgid_plural "%d Slider"
 msgstr[0] "%d slider"
 msgstr[1] "%d sliders"
 
-#: scripts/training.gd:536
+#: scripts/training.gd:548
 msgid "%d Umdrehung"
 msgid_plural "%d Umdrehungen"
 msgstr[0] "%d rotation"
 msgstr[1] "%d rotations"
 
-#: scripts/training.gd:538
+#: scripts/training.gd:550
 msgid "%d %% im Drift"
 msgstr "%d %% en drift"
 
-#: scripts/training.gd:551
+#: scripts/training.gd:563
 msgid "bis %d %%"
 msgstr "jusqu'à %d %%"
 
-#: scripts/training.gd:551
+#: scripts/training.gd:563
 msgid "nicht einsinken"
 msgstr "ne pas couler"
 
-#: scripts/training.gd:553
+#: scripts/training.gd:565
 msgid "bis %s"
 msgstr "jusqu'à %s"
 
-#: scripts/training.gd:553
+#: scripts/training.gd:565
 msgid "ab %s"
 msgstr "dès %s"
 
@@ -1392,12 +1392,12 @@ msgid "Der große Kicker L (rechts): höher, steiler – und härter bei der Lan
 msgstr "Le grand Kicker L (à droite) : plus haut, plus raide – et plus dur à la réception."
 
 #: scripts/training.gd:112
-#: scripts/training.gd:376
+#: scripts/training.gd:388
 msgid "Leertaste halten + an der Kante loslassen"
 msgstr "Maintenir Espace + relâcher au bord"
 
 #: scripts/training.gd:113
-#: scripts/training.gd:377
+#: scripts/training.gd:389
 msgid "SPRUNG halten + an der Kante loslassen"
 msgstr "Maintenir SAUT + relâcher au bord"
 
@@ -1568,16 +1568,16 @@ msgid "Rechts stehen vier Slider hintereinander: Full Pipe, Rail, A-Frame, Pipe.
 msgstr "À droite, quatre sliders à la suite : Full Pipe, Rail, A-Frame, Pipe. Combien en passes-tu en un run ?"
 
 #: scripts/training.gd:170
-#: scripts/training.gd:408
-#: scripts/training.gd:432
-#: scripts/training.gd:440
+#: scripts/training.gd:420
+#: scripts/training.gd:444
+#: scripts/training.gd:452
 msgid "← / →  lenken     Leertaste  Absprung"
 msgstr "← / →  diriger     Espace  appel"
 
 #: scripts/training.gd:171
-#: scripts/training.gd:409
-#: scripts/training.gd:433
-#: scripts/training.gd:441
+#: scripts/training.gd:421
+#: scripts/training.gd:445
+#: scripts/training.gd:453
 msgid "Neigen  lenken     SPRUNG  Absprung"
 msgstr "Incliner  diriger     SAUT  appel"
 
@@ -1610,7 +1610,7 @@ msgid "Nicht über die Auffahrt fahren, sondern vor der Pipe abspringen. Eine Vi
 msgstr "Ne monte pas par la rampe, saute devant la pipe. Un quart de tour suffit – la planche se cale en travers. À la fin, redresse la planche (← / →) ou maintiens le drift, sinon tu tombes en travers dans l'eau."
 
 #: scripts/training.gd:182
-#: scripts/training.gd:339
+#: scripts/training.gd:351
 msgid "Special"
 msgstr "Special"
 
@@ -1701,794 +1701,824 @@ msgid "Krypt"
 msgstr "Krypt"
 
 #: scripts/training.gd:214
-msgid "Krypt (Raley 180 rechts)"
-msgstr "Krypt (Raley 180 à droite)"
+msgid "Krypt (Raley 180)"
+msgstr "Krypt (Raley 180)"
 
 #: scripts/training.gd:217
+#: scripts/training.gd:230
 msgid "Raley mit genau einer halben Drehung nach rechts. Gemessen: größte Höhe."
 msgstr "Raley avec exactement un demi-tour vers la droite. Mesuré : hauteur max."
 
 #: scripts/training.gd:218
+#: scripts/training.gd:231
 msgid "Raley, dann gegen Ende →  halten (180)"
 msgstr "Raley, puis vers la fin maintenir →  (180)"
 
 #: scripts/training.gd:219
+#: scripts/training.gd:232
 msgid "Raley, dann gegen Ende nach rechts neigen (180)"
 msgstr "Raley, puis vers la fin incliner à droite (180)"
 
 #: scripts/training.gd:220
 #: scripts/training.gd:227
-msgid "Erst strecken lassen, dann ← / → : der Schwung bricht ab, du schwingst zurück und drehst aufrecht – rechtzeitig loslassen."
-msgstr "Laisse-toi d'abord tendre, puis ← / → : le swing s'arrête, tu reviens et tournes debout – relâche à temps."
-
-#: scripts/training.gd:221
-msgid "Blind Judge"
-msgstr "Blind Judge"
-
-#: scripts/training.gd:221
-msgid "Blind Judge (Raley 180 links)"
-msgstr "Blind Judge (Raley 180 à gauche)"
-
-#: scripts/training.gd:224
 msgid "Raley mit genau einer halben Drehung nach links. Gemessen: größte Höhe."
 msgstr "Raley avec exactement un demi-tour vers la gauche. Mesuré : hauteur max."
 
-#: scripts/training.gd:225
+#: scripts/training.gd:221
+#: scripts/training.gd:228
 msgid "Raley, dann gegen Ende ←  halten (180)"
 msgstr "Raley, puis vers la fin maintenir ←  (180)"
 
-#: scripts/training.gd:226
+#: scripts/training.gd:222
+#: scripts/training.gd:229
 msgid "Raley, dann gegen Ende nach links neigen (180)"
 msgstr "Raley, puis vers la fin incliner à gauche (180)"
 
-#: scripts/training.gd:228
-msgid "313 (Raley 360 links)"
-msgstr "313 (Raley 360 à gauche)"
+#: scripts/training.gd:223
+#: scripts/training.gd:233
+msgid "Erst strecken lassen, dann ← / → : der Schwung bricht ab, du schwingst zurück und drehst aufrecht – rechtzeitig loslassen."
+msgstr "Laisse-toi d'abord tendre, puis ← / → : le swing s'arrête, tu reviens et tournes debout – relâche à temps."
 
-#: scripts/training.gd:231
+#: scripts/training.gd:224
+msgid "Blind Judge"
+msgstr "Blind Judge"
+
+#: scripts/training.gd:224
+msgid "Blind Judge (Raley 180)"
+msgstr "Blind Judge (Raley 180)"
+
+#: scripts/training.gd:234
+msgid "313 (Raley 360)"
+msgstr "313 (Raley 360)"
+
+#: scripts/training.gd:237
 msgid "Raley mit genau einer ganzen Drehung nach links. Gemessen: größte Höhe."
 msgstr "Raley avec exactement un tour complet vers la gauche. Mesuré : hauteur max."
 
-#: scripts/training.gd:232
+#: scripts/training.gd:238
 msgid "Raley, dann gegen Ende ←  halten (360)"
 msgstr "Raley, puis vers la fin maintenir ←  (360)"
 
-#: scripts/training.gd:233
+#: scripts/training.gd:239
 msgid "Raley, dann gegen Ende nach links neigen (360)"
 msgstr "Raley, puis vers la fin incliner à gauche (360)"
 
-#: scripts/training.gd:234
+#: scripts/training.gd:240
+msgid "Raley mit genau einer ganzen Drehung nach rechts. Gemessen: größte Höhe."
+msgstr "Raley avec exactement un tour complet vers la droite. Mesuré : hauteur max."
+
+#: scripts/training.gd:241
+msgid "Raley, dann gegen Ende →  halten (360)"
+msgstr "Raley, puis vers la fin maintenir →  (360)"
+
+#: scripts/training.gd:242
+msgid "Raley, dann gegen Ende nach rechts neigen (360)"
+msgstr "Raley, puis vers la fin incliner à droite (360)"
+
+#: scripts/training.gd:243
 msgid "Viel Höhe holen – die ganze Drehung braucht die Zeit vom höchsten Punkt bis zur Landung."
 msgstr "Prends beaucoup de hauteur – le tour complet demande tout le temps du point le plus haut à la réception."
 
-#: scripts/training.gd:235
+#: scripts/training.gd:244
 msgid "S-Bend"
 msgstr "S-Bend"
 
-#: scripts/training.gd:238
+#: scripts/training.gd:247
 msgid "Raley-Absprung und gestreckt einmal um die eigene Längsachse – ohne Drehung danach. Gemessen: größte Höhe."
 msgstr "Appel de Raley et, tendu, un tour autour de ton axe long – sans rotation ensuite. Mesuré : hauteur max."
 
-#: scripts/training.gd:239
+#: scripts/training.gd:248
 msgid "Raley, gleich nach dem Absprung ↑"
 msgstr "Raley, juste après l'appel ↑"
 
-#: scripts/training.gd:240
+#: scripts/training.gd:249
 msgid "Raley, gleich nach dem Absprung ▲"
 msgstr "Raley, juste après l'appel ▲"
 
-#: scripts/training.gd:241
-#: scripts/training.gd:248
+#: scripts/training.gd:250
+#: scripts/training.gd:257
 msgid "Die Taste nur ganz am Anfang drücken – später wird es ein normaler Raley."
 msgstr "N'appuie qu'au tout début – plus tard, ça devient un Raley normal."
 
-#: scripts/training.gd:242
+#: scripts/training.gd:251
 msgid "Backroll (todo)"
 msgstr "Backroll (todo)"
 
-#: scripts/training.gd:242
+#: scripts/training.gd:251
 msgid "Backroll (Invert, todo)"
 msgstr "Backroll (Invert, todo)"
 
-#: scripts/training.gd:245
+#: scripts/training.gd:254
 msgid "Raley-Absprung und seitlich nach außen kopfüber rollen – ohne Drehung danach. Gemessen: größte Höhe."
 msgstr "Appel de Raley et rouler la tête en bas sur le côté vers l'extérieur – sans rotation ensuite. Mesuré : hauteur max."
 
-#: scripts/training.gd:246
+#: scripts/training.gd:255
 msgid "Raley, gleich nach dem Absprung ↓"
 msgstr "Raley, juste après l'appel ↓"
 
-#: scripts/training.gd:247
+#: scripts/training.gd:256
 msgid "Raley, gleich nach dem Absprung ▼"
 msgstr "Raley, juste après l'appel ▼"
 
-#: scripts/training.gd:249
+#: scripts/training.gd:258
 msgid "Special - S-Bend to Blind"
 msgstr "Special - S-Bend to Blind"
 
-#: scripts/training.gd:249
+#: scripts/training.gd:258
 msgid "Special: S-Bend to Blind"
 msgstr "Special : S-Bend to Blind"
 
-#: scripts/training.gd:252
+#: scripts/training.gd:261
 msgid "S-Bend und danach genau eine halbe Drehung nach links – blind landen. Gemessen: größte Höhe."
 msgstr "S-Bend puis exactement un demi-tour vers la gauche – réception blind. Mesuré : hauteur max."
 
-#: scripts/training.gd:253
+#: scripts/training.gd:262
 msgid "Raley, gleich nach dem Absprung ↑, nach der Drehung um die Handle ←  (180)"
 msgstr "Raley, juste après l'appel ↑, après la rotation autour du palonnier ←  (180)"
 
-#: scripts/training.gd:254
+#: scripts/training.gd:263
 msgid "Raley, gleich nach dem Absprung ▲, nach der Drehung um die Handle nach links neigen (180)"
 msgstr "Raley, juste après l'appel ▲, après la rotation autour du palonnier incliner à gauche (180)"
 
-#: scripts/training.gd:255
-msgid "Viel Höhe holen: ← erst, wenn der S-Bend durch ist – dann schwingst du zurück und drehst aufrecht. Rechtzeitig loslassen."
-msgstr "Prends beaucoup de hauteur : ← seulement une fois le S-Bend fini – alors tu reviens et tournes debout. Relâche à temps."
+#: scripts/training.gd:264
+msgid "S-Bend und danach genau eine halbe Drehung nach rechts – blind landen. Gemessen: größte Höhe."
+msgstr "S-Bend puis exactement un demi-tour vers la droite – réception blind. Mesuré : hauteur max."
 
-#: scripts/training.gd:257
+#: scripts/training.gd:265
+msgid "Raley, gleich nach dem Absprung ↑, nach der Drehung um die Handle →  (180)"
+msgstr "Raley, juste après l'appel ↑, après la rotation autour du palonnier →  (180)"
+
+#: scripts/training.gd:266
+msgid "Raley, gleich nach dem Absprung ▲, nach der Drehung um die Handle nach rechts neigen (180)"
+msgstr "Raley, juste après l'appel ▲, après la rotation autour du palonnier incliner à droite (180)"
+
+#: scripts/training.gd:267
+msgid "Viel Höhe holen: ← / → erst, wenn der S-Bend durch ist – dann schwingst du zurück und drehst aufrecht. Rechtzeitig loslassen."
+msgstr "Prends beaucoup de hauteur : ← / → seulement une fois le S-Bend fini – alors tu reviens et tournes debout. Relâche à temps."
+
+#: scripts/training.gd:269
 msgid "Sprung-Start"
 msgstr "Départ ponton"
 
-#: scripts/training.gd:257
+#: scripts/training.gd:269
 msgid "Vom Startsteg: gegen das Seil stemmen, bis es dich losreißt."
 msgstr "Depuis le ponton de départ : résiste au câble jusqu'à ce qu'il t'arrache."
 
-#: scripts/training.gd:258
+#: scripts/training.gd:270
 msgid "Nolli"
 msgstr "Nolli"
 
-#: scripts/training.gd:258
+#: scripts/training.gd:270
 msgid "Nolli vom Steg"
 msgstr "Nolli depuis le ponton"
 
-#: scripts/training.gd:261
+#: scripts/training.gd:273
 msgid "Bleib auf dem Startsteg mit dem Brett längs zum Seil (50-50) stehen und halte ↓: du stemmst dich gegen das anfahrende Seil, der Seilzug lädt sich auf. Bei maximaler Seilspannung reißt es dich nach vorne – ein Nolli. Gemessen: größte Höhe."
 msgstr "Reste sur le ponton de départ, planche dans l'axe du câble (50-50), et maintiens ↓ : tu résistes au câble qui démarre, la tension monte. À tension maximale, il te projette en avant – un Nolli. Mesuré : hauteur max."
 
-#: scripts/training.gd:262
+#: scripts/training.gd:274
 msgid "↓ halten (schon beim Countdown), bis das Seil losreißt"
 msgstr "Maintenir ↓ (dès le compte à rebours) jusqu'à ce que le câble t'arrache"
 
-#: scripts/training.gd:263
+#: scripts/training.gd:275
 msgid "▼ halten (schon beim Countdown), bis das Seil losreißt"
 msgstr "Maintenir ▼ (dès le compte à rebours) jusqu'à ce que le câble t'arrache"
 
-#: scripts/training.gd:264
+#: scripts/training.gd:276
 msgid "Je genauer das Brett längs zum Seil steht, desto mehr Power. Nicht vorher loslassen – sonst ist es ein normaler Start."
 msgstr "Plus la planche est dans l'axe du câble, plus il y a de puissance. Ne lâche pas avant – sinon c'est un départ normal."
 
-#: scripts/training.gd:265
+#: scripts/training.gd:277
 msgid "Nolli 180/360"
 msgstr "Nolli 180/360"
 
-#: scripts/training.gd:265
+#: scripts/training.gd:277
 msgid "Nolli mit Drehung"
 msgstr "Nolli avec rotation"
 
-#: scripts/training.gd:268
+#: scripts/training.gd:280
 msgid "Nolli vom Steg und in der Luft drehen: 180 = Bronze, 360 = Silber, 540 = Gold."
 msgstr "Nolli depuis le ponton et rotation en l'air : 180 = bronze, 360 = argent, 540 = or."
 
-#: scripts/training.gd:269
+#: scripts/training.gd:281
 msgid "↓ halten bis zum Riss, dann in der Luft ← / →  drehen"
 msgstr "Maintenir ↓ jusqu'à l'arrachement, puis tourner en l'air avec ← / →"
 
-#: scripts/training.gd:270
+#: scripts/training.gd:282
 msgid "▼ halten bis zum Riss, dann in der Luft neigen = drehen"
 msgstr "Maintenir ▼ jusqu'à l'arrachement, puis incliner en l'air = tourner"
 
-#: scripts/training.gd:271
+#: scripts/training.gd:283
 msgid "Gleich nach dem Riss drehen und rechtzeitig loslassen – das Brett muss zur Landung in Fahrtrichtung zeigen."
 msgstr "Tourne juste après l'arrachement et relâche à temps – la planche doit pointer dans le sens de la marche à la réception."
 
-#: scripts/training.gd:272
+#: scripts/training.gd:284
 msgid "Raley Start"
 msgstr "Raley Start"
 
-#: scripts/training.gd:272
+#: scripts/training.gd:284
 msgid "Raley Start vom Steg"
 msgstr "Raley Start depuis le ponton"
 
-#: scripts/training.gd:275
+#: scripts/training.gd:287
 msgid "Dreh dich auf dem Steg um 90°, sodass das Brett quer zum Seil steht, und halte ↓: du sitzt tief auf der Kante, Brust zum Seil. Reißt das Seil los, schwingt dein Körper um den Griff wie beim Raley. Gemessen: größte Höhe."
 msgstr "Tourne-toi de 90° sur le ponton pour que la planche soit en travers du câble, et maintiens ↓ : tu es assis bas sur la carre, poitrine vers le câble. Quand le câble t'arrache, ton corps balance autour du palonnier comme pour un Raley. Mesuré : hauteur max."
 
-#: scripts/training.gd:276
+#: scripts/training.gd:288
 msgid "← / →  auf dem Steg quer drehen     ↓ halten, bis das Seil losreißt"
 msgstr "← / →  tourner en travers sur le ponton     maintenir ↓ jusqu'à ce que le câble t'arrache"
 
-#: scripts/training.gd:277
+#: scripts/training.gd:289
 msgid "Neigen  auf dem Steg quer drehen     ▼ halten, bis das Seil losreißt"
 msgstr "Incliner  tourner en travers sur le ponton     maintenir ▼ jusqu'à ce que le câble t'arrache"
 
-#: scripts/training.gd:278
+#: scripts/training.gd:290
 msgid "Schon beim Countdown drehen – je genauer quer, desto höher. Ab 45° Abweichung wird es ein Nolli."
 msgstr "Tourne déjà pendant le compte à rebours – plus c'est en travers, plus c'est haut. À partir de 45° d'écart, ça devient un Nolli."
 
-#: scripts/training.gd:279
+#: scripts/training.gd:291
 msgid "Raley Start + Invert"
 msgstr "Raley Start + Invert"
 
-#: scripts/training.gd:279
+#: scripts/training.gd:291
 msgid "Raley Start mit Invert"
 msgstr "Raley Start avec invert"
 
-#: scripts/training.gd:282
+#: scripts/training.gd:294
 msgid "Raley Start und in der Luft noch etwas dazu: 180 = Bronze, S-Bend oder Backroll = Silber, S-Bend/Backroll + 360 = Gold. Gemessen: Punkte des Sprungs."
 msgstr "Raley Start et quelque chose en plus en l'air : 180 = bronze, S-Bend ou Backroll = argent, S-Bend/Backroll + 360 = or. Mesuré : points du saut."
 
-#: scripts/training.gd:283
+#: scripts/training.gd:295
 msgid "Quer drehen, ↓ halten bis zum Riss, in der Luft loslassen, dann gleich ↑ S-Bend / ↓ Backroll, gegen Ende ← / →  drehen"
 msgstr "Tourner en travers, maintenir ↓ jusqu'à l'arrachement, relâcher en l'air, puis aussitôt ↑ S-Bend / ↓ Backroll, vers la fin tourner avec ← / →"
 
-#: scripts/training.gd:284
+#: scripts/training.gd:296
 msgid "Quer drehen, ▼ halten bis zum Riss, in der Luft loslassen, dann gleich ▲ S-Bend / ▼ Backroll, gegen Ende neigen  drehen"
 msgstr "Tourner en travers, maintenir ▼ jusqu'à l'arrachement, relâcher en l'air, puis aussitôt ▲ S-Bend / ▼ Backroll, vers la fin incliner pour tourner"
 
-#: scripts/training.gd:285
+#: scripts/training.gd:297
 msgid "Das gehaltene ↓ zählt nicht – erst loslassen, dann sofort ↑ oder ↓ drücken: der Trick wird nur ganz am Anfang gewählt."
 msgstr "Le ↓ maintenu ne compte pas – relâche d'abord, puis appuie tout de suite sur ↑ ou ↓ : le trick se choisit seulement au tout début."
 
-#: scripts/training.gd:287
+#: scripts/training.gd:299
 msgid "Driften"
 msgstr "Drift"
 
-#: scripts/training.gd:287
+#: scripts/training.gd:299
 msgid "Kante lösen und gleiten: das Brett dreht frei, die Fahrtrichtung bleibt."
 msgstr "Relâcher la carre et glisser : la planche tourne librement, la direction reste."
 
-#: scripts/training.gd:288
+#: scripts/training.gd:300
 msgid "360 im Drift"
 msgstr "360 en drift"
 
-#: scripts/training.gd:288
+#: scripts/training.gd:300
 msgid "360er im Drift"
 msgstr "360 en drift"
 
-#: scripts/training.gd:291
+#: scripts/training.gd:303
 msgid "Driften heißt: die Kante lösen. Das Brett liegt flach und greift nicht mehr – Lenken ändert die Fahrtrichtung nicht, nur der Seilzug zieht dich, und das Brett lässt sich frei herumdrehen. Dreh so zwischen den roten Bojen (Ufer bis Endmast) fünf 360er in die eine und fünf in die andere Richtung – gezählt wird jede volle Umdrehung im Drift, höchstens fünf je Richtung."
 msgstr "Drifter, c'est relâcher la carre. La planche est à plat et n'accroche plus – diriger ne change pas ta direction, seul le câble te tire, et la planche tourne librement. Entre les bouées rouges (rive jusqu'au mât final), fais cinq 360 dans un sens et cinq dans l'autre – chaque tour complet en drift compte, cinq au maximum par sens."
 
-#: scripts/training.gd:292
+#: scripts/training.gd:304
 msgid "Strg halten  driften     ← / →  Brett drehen"
 msgstr "Maintenir Ctrl  drift     ← / →  tourner la planche"
 
-#: scripts/training.gd:293
+#: scripts/training.gd:305
 msgid "DRIFT halten  driften     Neigen  Brett drehen"
 msgstr "Maintenir DRIFT  drift     incliner  tourner la planche"
 
-#: scripts/training.gd:294
+#: scripts/training.gd:306
 msgid "Erst fünf in eine Richtung, dann umsteuern – die Strecke reicht nur knapp, also nicht trödeln. Wer den Drift loslässt, verliert die angefangene Umdrehung – und quer greift die Kante hart und bremst."
 msgstr "D'abord cinq dans un sens, puis change – la distance suffit tout juste, donc pas de flânerie. Qui lâche le drift perd le tour commencé – et en travers la carre accroche fort et freine."
 
-#: scripts/training.gd:295
+#: scripts/training.gd:307
 msgid "Wende im Drift"
 msgstr "Virage en drift"
 
-#: scripts/training.gd:295
+#: scripts/training.gd:307
 msgid "Die Wende durchgleiten"
 msgstr "Glisser tout le virage"
 
-#: scripts/training.gd:298
+#: scripts/training.gd:310
 msgid "Vor der Wende am Endmast mächtig Schwung holen und dann die ganze Wende im Drift durchgleiten – ohne einzusinken. Gemessen: Anteil der Wende, in dem du im Drift gleitest, ohne einzusinken (vom Bremsen des Carriers, bis das Seil in der neuen Richtung wieder zieht)."
 msgstr "Prends un max d'élan avant le virage au mât final, puis glisse tout le virage en drift – sans couler. Mesuré : part du virage en drift sans couler (du freinage du carrier jusqu'à ce que le câble tire à nouveau dans l'autre sens)."
 
-#: scripts/training.gd:299
+#: scripts/training.gd:311
 msgid "← / →  lenken (Schwung holen)     Strg halten  driften"
 msgstr "← / →  diriger (prendre de l'élan)     maintenir Ctrl  drift"
 
-#: scripts/training.gd:300
+#: scripts/training.gd:312
 msgid "Neigen  lenken (Schwung holen)     DRIFT halten  driften"
 msgstr "Incliner  diriger (prendre de l'élan)     maintenir DRIFT  drift"
 
-#: scripts/training.gd:301
+#: scripts/training.gd:313
 msgid "An der roten Boje weit rauskanten und Tempo aufbauen. Im Drift bremst das Wasser weniger – du gleitest weiter. Ist zu wenig Schwung da, sinkst du ein."
 msgstr "À la bouée rouge, carve loin vers l'extérieur et prends de la vitesse. En drift l'eau freine moins – tu glisses plus loin. Pas assez d'élan, et tu coules."
 
-#: scripts/training.gd:302
+#: scripts/training.gd:314
 msgid "Drift nach Feature"
 msgstr "Drift après feature"
 
-#: scripts/training.gd:302
+#: scripts/training.gd:314
 msgid "Nach dem Feature driften"
 msgstr "Drifter après le feature"
 
-#: scripts/training.gd:306
+#: scripts/training.gd:318
 msgid "Terminal 2, Setup Juli & August: von der Mitte Richtung Steg über ein Feature deiner Wahl und gleich danach driften – mindestens 10 m. Gemessen: der längste Drift, der direkt nach einem Feature beginnt (auch nach dem Sprung davon)."
 msgstr "Terminal 2, setup Juillet & Août : du milieu vers le ponton, passe sur un feature de ton choix et drifte juste après – au moins 10 m. Mesuré : le plus long drift qui commence juste après un feature (aussi après en avoir sauté)."
 
-#: scripts/training.gd:307
+#: scripts/training.gd:319
 msgid "Strg schon auf dem Feature halten und danach nicht loslassen"
 msgstr "Maintenir Ctrl dès le feature et ne pas lâcher ensuite"
 
-#: scripts/training.gd:308
+#: scripts/training.gd:320
 msgid "DRIFT schon auf dem Feature halten und danach nicht loslassen"
 msgstr "Maintenir DRIFT dès le feature et ne pas lâcher ensuite"
 
-#: scripts/training.gd:309
+#: scripts/training.gd:321
 msgid "Mit Drift darf das Brett beim Abgang auch quer stehen. Der Seilzug zieht dich im Drift zur Seilmitte – vorher weit außen auf das Feature fahren."
 msgstr "Avec le drift, la planche peut aussi être en travers à la sortie. En drift, le câble te tire vers le milieu – prends le feature bien à l'extérieur."
 
-#: scripts/training.gd:310
+#: scripts/training.gd:322
 msgid "Tailpress im Drift"
 msgstr "Tailpress en drift"
 
-#: scripts/training.gd:313
+#: scripts/training.gd:325
 msgid "Auf dem Weg zum vorderen Wendepunkt driften und dabei ins Tail drücken: das Brett kippt um das Tail, die Nose steht hoch, die freie Hand streift das Wasser. Du gleitest mit dem ganzen Schwung weiter. Driftest du querer, als es dein Tempo erlaubt (höchstens 86°, nach links wie nach rechts), stürzt du – mit ← / → den Winkel halten. Gemessen: Anteil der Wende im vollen Tailpress (vom Bremsen des Carriers, bis das Seil in der neuen Richtung wieder zieht) – ohne einzusinken. Gold = die ganze Wende."
 msgstr "En allant vers le virage avant, drifte et appuie sur le tail : la planche bascule sur le tail, le nose se lève, ta main libre effleure l'eau. Tu glisses avec tout ton élan. Si tu driftes plus en travers que ta vitesse le permet (86° max, à gauche comme à droite), tu tombes – tiens l'angle avec ← / →. Mesuré : part du virage en tailpress complet (du freinage du carrier jusqu'à ce que le câble tire à nouveau dans l'autre sens) – sans couler. Or = tout le virage."
 
-#: scripts/training.gd:314
+#: scripts/training.gd:326
 msgid "Strg halten  driften     ↓ halten  Tailpress     ← / →  Drift-Winkel halten"
 msgstr "Maintenir Ctrl  drift     maintenir ↓  Tailpress     ← / →  tenir l'angle de drift"
 
-#: scripts/training.gd:315
+#: scripts/training.gd:327
 msgid "DRIFT halten  driften     ▼ halten  Tailpress     Neigen  Winkel halten"
 msgstr "Maintenir DRIFT  drift     maintenir ▼  Tailpress     incliner  tenir l'angle"
 
-#: scripts/training.gd:316
+#: scripts/training.gd:328
 msgid "Hart rauskanten, im Drift das Brett erst weit quer drehen (um 75°), dann ins Tail drücken – so bremst nichts. Im goldenen Bereich des Bogens (die letzten rund 45° vor der Grenze) bremst der Press gar nicht; querer als 86° reißt es dich um. Den Winkel mit ← / → halten, während dich das Seil um den Carrier schwingt."
 msgstr "Carve fort, en drift tourne d'abord la planche bien en travers (environ 75°), puis appuie sur le tail – ainsi rien ne freine. Dans la zone dorée de l'arc (les ~45° avant la limite), le press ne freine pas du tout ; au-delà de 86°, tu tombes. Tiens l'angle avec ← / → pendant que le câble te fait tourner autour du carrier."
 
-#: scripts/training.gd:318
+#: scripts/training.gd:330
 msgid "Transfer"
 msgstr "Transfert"
 
-#: scripts/training.gd:318
+#: scripts/training.gd:330
 msgid "Von einem Feature auf ein anderes springen."
 msgstr "Sauter d'un feature à un autre."
 
-#: scripts/training.gd:319
+#: scripts/training.gd:331
 msgid "Klein"
 msgstr "Petit"
 
-#: scripts/training.gd:319
+#: scripts/training.gd:331
 msgid "Pyramid auf Pyramid-Rail"
 msgstr "Pyramid vers Pyramid Rail"
 
-#: scripts/training.gd:322
+#: scripts/training.gd:334
 #: setups/parts.json
 msgid "Pyramid"
 msgstr "Pyramid"
 
-#: scripts/training.gd:322
+#: scripts/training.gd:334
 #: setups/parts.json
 msgid "A-Frame Rail"
 msgstr "A-Frame Rail"
 
-#: scripts/training.gd:323
+#: scripts/training.gd:335
 msgid "Erst auf die Pyramid, dann aufs Rail springen"
 msgstr "D'abord sur la Pyramid, puis sauter sur le rail"
 
-#: scripts/training.gd:325
+#: scripts/training.gd:337
 msgid "Terminal 2, Setup C: über die Pyramid fahren und oben seitlich auf das A-Frame Rail daneben springen. Gemessen: Sprunghöhe – so hoch wie möglich, aber das Rail noch erwischen."
 msgstr "Terminal 2, setup C : passe sur la Pyramid et en haut saute de côté sur l'A-Frame Rail à côté. Mesuré : hauteur du saut – le plus haut possible, mais en attrapant encore le rail."
 
-#: scripts/training.gd:326
+#: scripts/training.gd:338
 msgid "Leertaste halten + loslassen  Absprung, in der Luft ← / →  Richtung Rail"
 msgstr "Maintenir Espace + relâcher  appel, en l'air ← / →  vers le rail"
 
-#: scripts/training.gd:327
+#: scripts/training.gd:339
 msgid "SPRUNG halten + loslassen  Absprung, in der Luft neigen  Richtung Rail"
 msgstr "Maintenir SAUT + relâcher  appel, en l'air incliner  vers le rail"
 
-#: scripts/training.gd:328
+#: scripts/training.gd:340
 msgid "Auf der Pyramid nahe an der Rail-Seite fahren, dann kurz abspringen – das Einloggen zieht dich aufs Rail."
 msgstr "Sur la Pyramid, roule près du côté du rail, puis saute brièvement – l'aide au lock t'amène sur le rail."
 
-#: scripts/training.gd:329
+#: scripts/training.gd:341
 msgid "Groß"
 msgstr "Grand"
 
-#: scripts/training.gd:329
+#: scripts/training.gd:341
 msgid "Wedge auf Down Ledge"
 msgstr "Wedge vers Down Ledge"
 
-#: scripts/training.gd:332
+#: scripts/training.gd:344
 #: setups/parts.json
 msgid "Cheese Wedge"
 msgstr "Cheese Wedge"
 
-#: scripts/training.gd:332
-#: scripts/training.gd:342
-#: scripts/training.gd:352
+#: scripts/training.gd:344
+#: scripts/training.gd:354
+#: scripts/training.gd:364
 #: setups/parts.json
 msgid "Down Ledge"
 msgstr "Down Ledge"
 
-#: scripts/training.gd:333
+#: scripts/training.gd:345
 msgid "Erst über den Wedge, dann auf die Down Ledge springen"
 msgstr "D'abord sur le wedge, puis sauter sur la Down Ledge"
 
-#: scripts/training.gd:335
+#: scripts/training.gd:347
 msgid "Terminal 1, Setup A: über den Wedge (Kicker-Höhe wie Kicker M) und seitlich hoch auf die Down Ledge springen. Gemessen: Sprunghöhe – so hoch wie möglich, aber die Ledge noch erwischen."
 msgstr "Terminal 1, setup A : sur le wedge (hauteur comme le Kicker M) et saute de côté vers le haut sur la Down Ledge. Mesuré : hauteur du saut – le plus haut possible, mais en attrapant encore la ledge."
 
-#: scripts/training.gd:336
+#: scripts/training.gd:348
 msgid "Leertaste halten (auf dem Wedge) + an der Kante loslassen, in der Luft ← / →  Richtung Ledge"
 msgstr "Maintenir Espace (sur le wedge) + relâcher au bord, en l'air ← / →  vers la ledge"
 
-#: scripts/training.gd:337
+#: scripts/training.gd:349
 msgid "SPRUNG halten (auf dem Wedge) + an der Kante loslassen, in der Luft neigen"
 msgstr "Maintenir SAUT (sur le wedge) + relâcher au bord, en l'air incliner"
 
-#: scripts/training.gd:338
+#: scripts/training.gd:350
 msgid "Die Ledge ist höher als die Kante des Wedges – voll aufladen und kräftig abspringen."
 msgstr "La ledge est plus haute que le bord du wedge – charge à fond et saute fort."
 
-#: scripts/training.gd:339
+#: scripts/training.gd:351
 msgid "Curb auf Down Ledge"
 msgstr "Curb vers Down Ledge"
 
-#: scripts/training.gd:342
-#: scripts/training.gd:352
+#: scripts/training.gd:354
+#: scripts/training.gd:364
 #: setups/parts.json
 msgid "Transition Curb"
 msgstr "Transition Curb"
 
-#: scripts/training.gd:343
-#: scripts/training.gd:353
+#: scripts/training.gd:355
+#: scripts/training.gd:365
 msgid "Erst auf die Transition Curb, dann auf die Down Ledge springen"
 msgstr "D'abord sur la Transition Curb, puis sauter sur la Down Ledge"
 
-#: scripts/training.gd:345
+#: scripts/training.gd:357
 msgid "Terminal 2, Setup D: mit einem Ollie auf die Transition Curb, darauf hoch und dann auf die Down Ledge daneben springen. Wie du slidest, ist egal. Gemessen: Sprunghöhe von der Curb – so hoch wie möglich, aber die Ledge noch erwischen."
 msgstr "Terminal 2, setup D : un ollie sur la Transition Curb, monte dessus puis saute sur la Down Ledge à côté. Ta façon de slider importe peu. Mesuré : hauteur du saut depuis la curb – le plus haut possible, mais en attrapant encore la ledge."
 
-#: scripts/training.gd:346
+#: scripts/training.gd:358
 msgid "Leertaste: Ollie auf die Curb, auf der Curb nochmal abspringen, in der Luft ← / →"
 msgstr "Espace : ollie sur la curb, ressauter sur la curb, en l'air ← / →"
 
-#: scripts/training.gd:347
+#: scripts/training.gd:359
 msgid "SPRUNG: Ollie auf die Curb, auf der Curb nochmal abspringen, in der Luft neigen"
 msgstr "SAUT : ollie sur la curb, ressauter sur la curb, en l'air incliner"
 
-#: scripts/training.gd:348
+#: scripts/training.gd:360
 msgid "Auf der Curb ist glattes Plastik – lenken geht nicht. Schon vor dem Ollie auf die richtige Linie gehen."
 msgstr "La curb est en plastique glissant – impossible de diriger. Place-toi sur la bonne ligne avant l'ollie."
 
-#: scripts/training.gd:349
+#: scripts/training.gd:361
 msgid "Special Press"
 msgstr "Special Press"
 
-#: scripts/training.gd:349
+#: scripts/training.gd:361
 msgid "Curb auf Down Ledge mit Nosepress"
 msgstr "Curb vers Down Ledge avec nosepress"
 
-#: scripts/training.gd:355
+#: scripts/training.gd:367
 msgid "Wie Transfer special, aber auf der Down Ledge einen Nosepress halten. Gemessen: Sekunden im Press."
 msgstr "Comme le transfert special, mais tiens un nosepress sur la Down Ledge. Mesuré : secondes en press."
 
-#: scripts/training.gd:356
+#: scripts/training.gd:368
 msgid "Auf der Ledge ↑ halten (Nosepress)"
 msgstr "Sur la ledge maintenir ↑ (nosepress)"
 
-#: scripts/training.gd:357
+#: scripts/training.gd:369
 msgid "Auf der Ledge ▲ halten (Nosepress)"
 msgstr "Sur la ledge maintenir ▲ (nosepress)"
 
-#: scripts/training.gd:358
+#: scripts/training.gd:370
 msgid "Erst sauber auf der Ledge landen, dann ↑ drücken – beim Abgang loslassen."
 msgstr "Atterris d'abord proprement sur la ledge, puis appuie sur ↑ – relâche à la sortie."
 
-#: scripts/training.gd:362
+#: scripts/training.gd:374
 #: setups/parts.json
 msgid "Pool"
 msgstr "Pool"
 
-#: scripts/training.gd:362
+#: scripts/training.gd:374
 msgid "Der 6-Stair Pool: rein ins Becken, die Treppe im Drift, auf den Rand und die Ausgänge."
 msgstr "Le 6-Stair Pool : dans le bassin, l'escalier en drift, sur le bord et les sorties."
 
-#: scripts/training.gd:363
+#: scripts/training.gd:375
 msgid "Pool Drop"
 msgstr "Pool Drop"
 
-#: scripts/training.gd:363
+#: scripts/training.gd:375
 msgid "Pool Drop – Höhe"
 msgstr "Pool Drop – hauteur"
 
-#: scripts/training.gd:365
-#: scripts/training.gd:373
+#: scripts/training.gd:377
+#: scripts/training.gd:385
 msgid "Nicht über die Rampe ins Becken"
 msgstr "Pas par la rampe dans le bassin"
 
-#: scripts/training.gd:367
+#: scripts/training.gd:379
 msgid "Fahr über die Rampe des Pools und spring ins Becken. Gemessen: höchster Punkt über dem See."
 msgstr "Passe sur la rampe du pool et saute dans le bassin. Mesuré : point le plus haut au-dessus du lac."
 
-#: scripts/training.gd:368
+#: scripts/training.gd:380
 msgid "← / →  lenken     Leertaste halten + an der Kante loslassen  Absprung"
 msgstr "← / →  diriger     maintenir Espace + relâcher au bord  appel"
 
-#: scripts/training.gd:369
+#: scripts/training.gd:381
 msgid "Neigen  lenken     SPRUNG halten + an der Kante loslassen  Absprung"
 msgstr "Incliner  diriger     maintenir SAUT + relâcher au bord  appel"
 
-#: scripts/training.gd:370
+#: scripts/training.gd:382
 msgid "Mittig auf die Rampe zielen, voll aufladen und genau an der Kante loslassen. Nicht zu weit springen – hinter dem Becken kommt die Treppe."
 msgstr "Vise le milieu de la rampe, charge à fond et relâche pile au bord. Ne saute pas trop loin – après le bassin vient l'escalier."
 
-#: scripts/training.gd:371
+#: scripts/training.gd:383
 msgid "Pool Drop – Weite"
 msgstr "Pool Drop – distance"
 
-#: scripts/training.gd:375
+#: scripts/training.gd:387
 msgid "Wie eben, aber so weit wie möglich ins Becken. Gemessen: Weite vom Absprung bis zur Landung im Becken."
 msgstr "Pareil, mais le plus loin possible dans le bassin. Mesuré : distance de l'appel à la réception dans le bassin."
 
-#: scripts/training.gd:378
+#: scripts/training.gd:390
 msgid "Mit vollem Tempo und voller Ladung – das Becken ist 15 m lang, die Landung muss im Wasser sein."
 msgstr "À pleine vitesse et pleine charge – le bassin fait 15 m, la réception doit être dans l'eau."
 
-#: scripts/training.gd:379
+#: scripts/training.gd:391
 msgid "Treppe runter"
 msgstr "Escalier en descente"
 
-#: scripts/training.gd:379
+#: scripts/training.gd:391
 msgid "Die Treppe im Drift hinunter"
 msgstr "Descendre l'escalier en drift"
 
-#: scripts/training.gd:381
+#: scripts/training.gd:393
 msgid "Nicht über die Treppe"
 msgstr "Pas par l'escalier"
 
-#: scripts/training.gd:383
+#: scripts/training.gd:395
 msgid "Rein ins Becken, durchfahren und die Treppe am Ende im Drift hinunter in den See. Gemessen: Tempo unten."
 msgstr "Dans le bassin, traverse-le et descends l'escalier au bout en drift jusque dans le lac. Mesuré : vitesse en bas."
 
-#: scripts/training.gd:384
-#: scripts/training.gd:392
+#: scripts/training.gd:396
+#: scripts/training.gd:404
 msgid "Strg (Drift) halten, bevor das Brett die Treppe erreicht"
 msgstr "Maintenir Ctrl (drift) avant que la planche n'atteigne l'escalier"
 
-#: scripts/training.gd:385
-#: scripts/training.gd:393
+#: scripts/training.gd:397
+#: scripts/training.gd:405
 msgid "DRIFT halten, bevor das Brett die Treppe erreicht"
 msgstr "Maintenir DRIFT avant que la planche n'atteigne l'escalier"
 
-#: scripts/training.gd:386
+#: scripts/training.gd:398
 msgid "Ohne Drift ist die Treppe ein Sturz. Gerade auf die Treppe zielen – die Stufen sind glatt, lenken geht dort nicht."
 msgstr "Sans drift, l'escalier, c'est la chute. Vise l'escalier bien droit – les marches sont glissantes, impossible de diriger."
 
-#: scripts/training.gd:387
+#: scripts/training.gd:399
 msgid "Treppe hoch"
 msgstr "Escalier en montée"
 
-#: scripts/training.gd:387
+#: scripts/training.gd:399
 msgid "Die Treppe im Drift hinauf"
 msgstr "Monter l'escalier en drift"
 
-#: scripts/training.gd:389
+#: scripts/training.gd:401
 msgid "Nicht über die Treppe ins Becken"
 msgstr "Pas par l'escalier dans le bassin"
 
-#: scripts/training.gd:391
+#: scripts/training.gd:403
 msgid "Von hinten zwischen den Ausgängen auf die Treppe zu und im Drift hinauf ins Becken. Gemessen: Tempo oben."
 msgstr "Par l'arrière, entre les sorties, vers l'escalier et monte en drift dans le bassin. Mesuré : vitesse en haut."
 
-#: scripts/training.gd:394
+#: scripts/training.gd:406
 msgid "Hinauf braucht Schwung: mit vollem Tempo und gespanntem Seil kommen. Im Becken vor der Rampe abspringen, sonst fährt man gegen die Wand."
 msgstr "Monter demande de l'élan : arrive à pleine vitesse avec le câble tendu. Dans le bassin, saute avant la rampe, sinon tu fonces dans le mur."
 
-#: scripts/training.gd:395
+#: scripts/training.gd:407
 msgid "Coping"
 msgstr "Coping"
 
-#: scripts/training.gd:395
+#: scripts/training.gd:407
 msgid "Auf dem Rand sliden"
 msgstr "Slider sur le bord"
 
-#: scripts/training.gd:397
+#: scripts/training.gd:409
 #: setups/parts.json
 msgid "Pool Coping"
 msgstr "Pool Coping"
 
-#: scripts/training.gd:399
+#: scripts/training.gd:411
 msgid "Fahr außen über die Rampe direkt auf den Rand des Beckens (Coping) und rutsch so weit wie möglich. Gemessen: Meter auf dem Rand."
 msgstr "Passe par l'extérieur de la rampe directement sur le bord du bassin (coping) et glisse le plus loin possible. Mesuré : mètres sur le bord."
 
-#: scripts/training.gd:400
+#: scripts/training.gd:412
 msgid "← / →  lenken (auf dem Rand: Boardslide / 50-50)"
 msgstr "← / →  diriger (sur le bord : Boardslide / 50-50)"
 
-#: scripts/training.gd:401
+#: scripts/training.gd:413
 msgid "Neigen  lenken (auf dem Rand deutlich neigen: Boardslide / 50-50)"
 msgstr "Incliner  diriger (sur le bord incliner nettement : Boardslide / 50-50)"
 
-#: scripts/training.gd:402
+#: scripts/training.gd:414
 msgid "Die Spur genau auf den Rand legen (ganz rechts auf der Rampe). Der Rand ist nur 40 cm breit – das Einloggen hilft."
 msgstr "Place ta ligne exactement sur le bord (tout à droite sur la rampe). Le bord ne fait que 40 cm de large – l'aide au lock aide."
 
-#: scripts/training.gd:403
+#: scripts/training.gd:415
 msgid "Coping to Ledge"
 msgstr "Coping to Ledge"
 
-#: scripts/training.gd:403
+#: scripts/training.gd:415
 msgid "Rand und Ausgang in einem Zug"
 msgstr "Bord et sortie d'un seul coup"
 
-#: scripts/training.gd:405
+#: scripts/training.gd:417
 msgid "Nicht vom Rand auf den Ausgang"
 msgstr "Pas du bord vers la sortie"
 
-#: scripts/training.gd:407
+#: scripts/training.gd:419
 msgid "Auf dem Rand sliden und am Ende über die Safety ohne Absetzen auf die Down Ledge. Gemessen: Meter auf Rand und Ledge zusammen."
 msgstr "Slide sur le bord et au bout passe la safety vers la Down Ledge sans reposer. Mesuré : mètres sur le bord et la ledge ensemble."
 
-#: scripts/training.gd:410
+#: scripts/training.gd:422
 msgid "Die Safety am Anfang der Ledge wirft dich ein Stück hoch – gerade bleiben, dann landest du wieder auf der Ledge."
 msgstr "La safety au début de la ledge te soulève un peu – reste droit, et tu retombes sur la ledge."
 
-#: scripts/training.gd:411
+#: scripts/training.gd:423
 msgid "Stair Gap"
 msgstr "Stair Gap"
 
-#: scripts/training.gd:411
+#: scripts/training.gd:423
 msgid "Über die Treppe springen"
 msgstr "Sauter par-dessus l'escalier"
 
-#: scripts/training.gd:413
+#: scripts/training.gd:425
 msgid "Kein Sprung aus dem Becken über die Treppe"
 msgstr "Pas de saut du bassin par-dessus l'escalier"
 
-#: scripts/training.gd:415
+#: scripts/training.gd:427
 msgid "Im Becken Anlauf nehmen und am Ende über die ganze Treppe in den See springen. Gemessen: Weite des Sprungs."
 msgstr "Prends de l'élan dans le bassin et au bout saute par-dessus tout l'escalier dans le lac. Mesuré : distance du saut."
 
-#: scripts/training.gd:416
+#: scripts/training.gd:428
 msgid "Leertaste halten + am Ende des Beckens loslassen"
 msgstr "Maintenir Espace + relâcher au bout du bassin"
 
-#: scripts/training.gd:417
+#: scripts/training.gd:429
 msgid "SPRUNG halten + am Ende des Beckens loslassen"
 msgstr "Maintenir SAUT + relâcher au bout du bassin"
 
-#: scripts/training.gd:418
+#: scripts/training.gd:430
 msgid "Erst kurz vor der Treppe loslassen. Landest du auf den Stufen, brauchst du Drift."
 msgstr "Ne relâche que juste avant l'escalier. Si tu atterris sur les marches, il te faut le drift."
 
-#: scripts/training.gd:419
+#: scripts/training.gd:431
 msgid "Pool Special"
 msgstr "Pool Special"
 
-#: scripts/training.gd:421
+#: scripts/training.gd:433
 msgid "Pool Drop und Treppe im Drift nicht geschafft"
 msgstr "Pool Drop et escalier en drift ratés"
 
-#: scripts/training.gd:423
+#: scripts/training.gd:435
 msgid "Die Pool-Linie in einem Zug: Pool Drop (gern mit Drehung) und dann die Treppe im Drift hinunter – als Kombination. Gemessen: Punkte der Pool-Tricks."
 msgstr "La ligne du pool d'un seul coup : Pool Drop (avec rotation si tu veux) puis l'escalier en drift – en combo. Mesuré : points des tricks du pool."
 
-#: scripts/training.gd:424
+#: scripts/training.gd:436
 msgid "Leertaste  Absprung an der Rampe     ← / →  in der Luft drehen     Strg  Drift auf der Treppe"
 msgstr "Espace  appel à la rampe     ← / →  tourner en l'air     Ctrl  drift dans l'escalier"
 
-#: scripts/training.gd:425
+#: scripts/training.gd:437
 msgid "SPRUNG  Absprung an der Rampe     Neigen  in der Luft drehen     DRIFT  auf der Treppe"
 msgstr "SAUT  appel à la rampe     Incliner  tourner en l'air     DRIFT  dans l'escalier"
 
-#: scripts/training.gd:426
+#: scripts/training.gd:438
 msgid "Im Becken läuft die Kombination weiter, auch ohne Drift. Drehungen im Drop bringen mehr Punkte, die Treppe zählt in der Kombination doppelt."
 msgstr "Dans le bassin, le combo continue, même sans drift. Les rotations pendant le drop rapportent plus de points, l’escalier compte double dans le combo."
 
-#: scripts/training.gd:427
-#: scripts/training.gd:429
+#: scripts/training.gd:439
+#: scripts/training.gd:441
 #: setups/parts.json
 msgid "Donkey Rail"
 msgstr "Donkey Rail"
 
-#: scripts/training.gd:427
+#: scripts/training.gd:439
 msgid "Ausgang: Donkey Rail"
 msgstr "Sortie : Donkey Rail"
 
-#: scripts/training.gd:431
+#: scripts/training.gd:443
 msgid "Pool B (hinten rechts): links über die Rampe auf den Rand und über die Safety auf das Donkey Rail. Gemessen: Meter auf dem Rail."
 msgstr "Pool B (derrière à droite) : à gauche par la rampe sur le bord et par la safety sur le Donkey Rail. Mesuré : mètres sur le rail."
 
-#: scripts/training.gd:434
+#: scripts/training.gd:446
 msgid "Erst runter, dann flach: auf dem flachen Stück bremst es nicht mehr, dort ruhig bleiben."
 msgstr "D'abord en descente, puis à plat : sur la partie plate ça ne freine plus, reste calme."
 
-#: scripts/training.gd:435
-#: scripts/training.gd:437
+#: scripts/training.gd:447
+#: scripts/training.gd:449
 #: setups/parts.json
 msgid "Low to High Ledge"
 msgstr "Low to High Ledge"
 
-#: scripts/training.gd:435
+#: scripts/training.gd:447
 msgid "Ausgang: Low to High Ledge"
 msgstr "Sortie : Low to High Ledge"
 
-#: scripts/training.gd:439
+#: scripts/training.gd:451
 msgid "Pool B: rechts auf den Rand und auf die Low to High Ledge – sie steigt noch an. Gemessen: Meter auf der Ledge."
 msgstr "Pool B : à droite sur le bord et sur la Low to High Ledge – elle monte encore. Mesuré : mètres sur la ledge."
 
-#: scripts/training.gd:442
+#: scripts/training.gd:454
 msgid "Bergauf kostet Tempo: mit gespanntem Seil auf den Rand kommen. Hinten ist sie 2 m hoch – gerade abspringen."
 msgstr "La montée coûte de la vitesse : arrive sur le bord avec le câble tendu. Au bout elle fait 2 m de haut – saute bien droit."
 
-#: scripts/training.gd:443
-#: scripts/training.gd:445
+#: scripts/training.gd:455
+#: scripts/training.gd:457
 #: setups/parts.json
 msgid "Double Kinked Rail"
 msgstr "Double Kinked Rail"
 
-#: scripts/training.gd:443
+#: scripts/training.gd:455
 msgid "Ausgang: Double Kinked Rail"
 msgstr "Sortie : Double Kinked Rail"
 
-#: scripts/training.gd:447
+#: scripts/training.gd:459
 msgid "Pool C (links): außen über die Rampe auf den Rand und auf das Double Kinked Rail mit zwei Knicken. Gemessen: Meter auf dem Rail."
 msgstr "Pool C (à gauche) : par l'extérieur de la rampe sur le bord et sur le Double Kinked Rail à deux coudes. Mesuré : mètres sur le rail."
 
-#: scripts/training.gd:450
+#: scripts/training.gd:462
 msgid "Außen zieht das Seil dich zur Mitte – auf dem Rand nicht gegenlenken, das Einloggen hält die Spur."
 msgstr "À l'extérieur, le câble te tire vers le milieu – ne contre-braque pas sur le bord, l'aide au lock tient la ligne."
 
-#: scripts/training.gd:451
-#: scripts/training.gd:453
+#: scripts/training.gd:463
+#: scripts/training.gd:465
 #: setups/parts.json
 msgid "Flat Down Ledge"
 msgstr "Flat Down Ledge"
 
-#: scripts/training.gd:451
+#: scripts/training.gd:463
 msgid "Ausgang: Flat Down Ledge"
 msgstr "Sortie : Flat Down Ledge"
 
-#: scripts/training.gd:455
+#: scripts/training.gd:467
 msgid "Pool C: innen (zum Seil hin) auf den Rand und auf die Flat Down Ledge – erst flach, dann abwärts. Gemessen: Meter auf der Ledge."
 msgstr "Pool C : à l'intérieur (côté câble) sur le bord et sur la Flat Down Ledge – d'abord à plat, puis en descente. Mesuré : mètres sur la ledge."
 
-#: scripts/training.gd:458
+#: scripts/training.gd:470
 msgid "Die innere Seite liegt nah am Seil – das Seil zieht kaum quer, dafür ist die Spur schmal."
 msgstr "Le côté intérieur est près du câble – le câble tire à peine sur le côté, mais la ligne est étroite."
 
-#: scripts/training.gd:462
+#: scripts/training.gd:474
 msgid "Rail to Rail"
 msgstr "Rail to Rail"
 
-#: scripts/training.gd:462
+#: scripts/training.gd:474
 msgid "Auf dem Slider seitlich auf den Nachbarn hinüberspringen."
 msgstr "Sauter de côté du slider vers son voisin."
 
-#: scripts/training.gd:463
+#: scripts/training.gd:475
 msgid "Pipe to Pipe"
 msgstr "Pipe to Pipe"
 
-#: scripts/training.gd:466
+#: scripts/training.gd:478
 msgid "Rechts stehen zwei Pipes nebeneinander (0,8 m Lücke). Über die Auffahrt auf die äußere, kurze Pipe, dann seitlich auf die innere, lange Pipe hinüberspringen. Gemessen: gerutschte Meter auf der zweiten Pipe – je früher der Transfer, desto mehr."
 msgstr "À droite, deux pipes côte à côte (0,8 m d'écart). Monte par la rampe sur la pipe extérieure courte, puis saute de côté sur la pipe intérieure longue. Mesuré : mètres glissés sur la deuxième pipe – plus le transfert est tôt, plus il y en a."
 
-#: scripts/training.gd:467
+#: scripts/training.gd:479
 msgid "Auf der Pipe Leertaste halten, dabei ← (Seite), Leertaste loslassen = Hop"
 msgstr "Sur la pipe maintenir Espace, en même temps ← (côté), relâcher Espace = hop"
 
-#: scripts/training.gd:468
+#: scripts/training.gd:480
 msgid "Auf der Pipe SPRUNG halten, dabei ← (Seite), SPRUNG loslassen = Hop"
 msgstr "Sur la pipe maintenir SAUT, en même temps ← (côté), relâcher SAUT = hop"
 
-#: scripts/training.gd:469
+#: scripts/training.gd:481
 msgid "Schon auf der Auffahrt laden, auf der Pipe ← dazu und loslassen. Die Hop-Hilfe zielt auf die Mitte der Nachbar-Pipe. In der Luft dreht ←/→ erst wieder, wenn du es einmal losgelassen hast."
 msgstr "Charge déjà sur la rampe, ajoute ← sur la pipe et relâche. L'aide au hop vise le milieu de la pipe voisine. En l'air, ←/→ ne tourne à nouveau qu'une fois relâché."
 
-#: scripts/training.gd:470
+#: scripts/training.gd:482
 msgid "Pipe to Pipe to Pipe"
 msgstr "Pipe to Pipe to Pipe"
 
-#: scripts/training.gd:473
+#: scripts/training.gd:485
 msgid "Links stehen drei Pipes versetzt nebeneinander wie eine Treppe zur Seilmitte. Auf die erste, dann zweimal hinüber: Pipe 1 → Pipe 2 → Pipe 3. Gemessen: gerutschte Meter auf der dritten Pipe."
 msgstr "À gauche, trois pipes décalées côte à côte comme un escalier vers le milieu. Sur la première, puis deux fois de côté : Pipe 1 → Pipe 2 → Pipe 3. Mesuré : mètres glissés sur la troisième pipe."
 
-#: scripts/training.gd:474
+#: scripts/training.gd:486
 msgid "Auf der Pipe Leertaste halten, dabei → (Seite), Leertaste loslassen = Hop – auf Pipe 2 gleich nochmal"
 msgstr "Sur la pipe maintenir Espace, en même temps → (côté), relâcher Espace = hop – sur la pipe 2 tout de suite encore"
 
-#: scripts/training.gd:475
+#: scripts/training.gd:487
 msgid "Auf der Pipe SPRUNG halten, dabei → (Seite), SPRUNG loslassen = Hop – auf Pipe 2 gleich nochmal"
 msgstr "Sur la pipe maintenir SAUT, en même temps → (côté), relâcher SAUT = hop – sur la pipe 2 tout de suite encore"
 
-#: scripts/training.gd:476
+#: scripts/training.gd:488
 msgid "Pipe 2 ist kurz: sofort nach der Landung wieder laden. Ein kurzer Druck reicht für den Hop – voll aufladen muss man nicht."
 msgstr "La pipe 2 est courte : recharge tout de suite après la réception. Une courte pression suffit pour le hop – pas besoin de charger à fond."
 
@@ -3120,7 +3150,7 @@ msgid "CHALLENGE STARTEN"
 msgstr "LANCER LE CHALLENGE"
 
 #: scripts/ui/start_screen.gd:387
-#: scripts/ui/task_panel.gd:224
+#: scripts/ui/task_panel.gd:225
 msgid "Bestwert: %s"
 msgstr "Record : %s"
 
@@ -3697,46 +3727,46 @@ msgid "Gespeichert – du stehst jetzt als „%s“ in der Rangliste."
 msgstr "Enregistré – tu apparais maintenant au classement en tant que « %s »."
 
 #: scripts/ui/task_panel.gd:150
-#: scripts/ui/task_panel.gd:211
+#: scripts/ui/task_panel.gd:212
 msgid "LOS"
 msgstr "GO"
 
 #: scripts/ui/task_panel.gd:153
-#: scripts/ui/task_panel.gd:309
+#: scripts/ui/task_panel.gd:310
 msgid "Nächste Challenge"
 msgstr "Challenge suivant"
 
-#: scripts/ui/task_panel.gd:210
+#: scripts/ui/task_panel.gd:211
 msgid "Steuerung:"
 msgstr "Commandes :"
 
-#: scripts/ui/task_panel.gd:210
+#: scripts/ui/task_panel.gd:211
 msgid "Tipp:"
 msgstr "Astuce :"
 
-#: scripts/ui/task_panel.gd:211
-#: scripts/ui/task_panel.gd:228
-#: scripts/ui/task_panel.gd:249
+#: scripts/ui/task_panel.gd:212
+#: scripts/ui/task_panel.gd:229
+#: scripts/ui/task_panel.gd:250
 msgid "Leertaste"
 msgstr "Espace"
 
-#: scripts/ui/task_panel.gd:226
+#: scripts/ui/task_panel.gd:227
 msgid "Neue Bestleistung!"
 msgstr "Nouveau record perso !"
 
-#: scripts/ui/task_panel.gd:228
+#: scripts/ui/task_panel.gd:229
 msgid "NOCHMAL"
 msgstr "ENCORE"
 
-#: scripts/ui/task_panel.gd:236
+#: scripts/ui/task_panel.gd:237
 msgid "RUNDE BEENDET"
 msgstr "MANCHE TERMINÉE"
 
-#: scripts/ui/task_panel.gd:249
+#: scripts/ui/task_panel.gd:250
 msgid "ERNEUT SPIELEN"
 msgstr "REJOUER"
 
-#: scripts/ui/task_panel.gd:273
+#: scripts/ui/task_panel.gd:274
 msgid "Trag deinen Namen ein – sonst stehst du als „Anonym“ in der Rangliste."
 msgstr "Entre ton nom – sinon tu apparais au classement en tant que « Anonym »."
 

@@ -94,6 +94,26 @@ static func foot_yaw(front: bool) -> float:
 	return DUCK if front else -DUCK
 
 
+## Durchbiegung beim Press (nur Optik): das Brett ist zwischen den Bindungen steif, gebogen wird nur die Flex-Zone zwischen
+## Bindung und gedrücktem Ende (FLEX_FROM..FLEX_TO, Abstand von der Mitte), dahinter läuft das Ende gerade aus.
+## bend = (Winkel des Endes gegen die Mitte in rad, +1/-1 = gedrücktes Ende bei +Z/-Z). Gleiche Rechnung in wakeboard.gdshader.
+const FLEX_FROM := 0.33
+const FLEX_TO := 0.6
+
+
+## Höhe der Unterseite im Abstand s von der Mitte zum gedrückten Ende.
+static func bent_bottom(angle: float, s: float) -> float:
+	var d := maxf(s - FLEX_FROM, 0.0)
+	var l := FLEX_TO - FLEX_FROM
+	return rocker(s) + tan(angle) * (d * d / (2.0 * l) if d < l else d - l * 0.5)
+
+
+var _board_mat: ShaderMaterial
+
+func set_bend(bend: Vector2) -> void:
+	_board_mat.set_shader_parameter("bend", Vector2(tan(bend.x), bend.y))
+
+
 var _boots: Array[Dictionary] = []    # je Schuh: Knoten, vorne?, Meshes (für flex)
 const FLEX_MAX := 0.6                 # rad: weiter knickt der Schaft nicht
 
@@ -124,6 +144,8 @@ func _init(design: Dictionary = {}) -> void:
 			mat.set_shader_parameter(side + "_tex", load(path))
 			mat.set_shader_parameter("use_" + side + "_tex", true)
 	mi.material_override = mat
+	mat.set_shader_parameter("flex_zone", Vector2(FLEX_FROM, FLEX_TO))
+	_board_mat = mat
 	add_child(mi)
 	var boot_id := clampi(int(design.get("boots", 0)), 0, BOOTS.size() - 1)
 	var boot_path: String = BOOTS[boot_id]
