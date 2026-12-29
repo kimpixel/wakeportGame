@@ -40,7 +40,10 @@ Master, `blender/modelle/` und Fotos liegen zusätzlich im **privaten** Repo `ki
 ## Regeln
 
 1. **Lage und Modelle nie von Hand in JSON oder glb ändern.** Der nächste Export überschreibt es. Immer im Master ändern.
-2. **Nur eine Session gleichzeitig am Master.** Der Nutzer hat ihn meist offen, das Blender-MCP steuert genau diese eine Szene.
+2. **Erst Blender, dann Abnahme, dann Spiel** (Nutzervorgabe): jede Änderung an Objekten zuerst im offenen Master zeigen und auf die Abnahme
+   des Nutzers warten. Erst danach `export_strand.ps1`, `--import` und Test im Spiel. Dinge, die nicht im Master stehen (Figuren, Kleidung,
+   Carrier), kommen zum Ansehen in die Collection `Abnahme/NAME` (wird nicht exportiert) und nach der Abnahme wieder weg.
+   Arbeiten mehrere Sessions am Master: Abschnitt „Mehrere Sessions gleichzeitig“.
 3. **Nichts zurücksetzen, was der Nutzer verschoben oder gemalt hat.** Bauskripte ersetzen Netze, die Lage vorhandener Objekte bleibt.
 4. Masten, Seilrollen, Betonblöcke und T2-Startsteg sind fest (Seil und Physik hängen daran).
 5. Das Google-Bild ist nur Vorlage zum Malen und Ausrichten.
@@ -76,10 +79,27 @@ ausführen.
 **Bauskripte im offenen Blender ausführen:** Text mit `exec` laden; `__name__` nicht auf `__main__` setzen, wenn nur einzelne Funktionen
 gebraucht werden. Umgebungsvariablen stehen im Kopf des Skripts (meist `WAKEPORT_ROOT` = Projektordner).
 
+## Boden formen
+
+Seitenleiste N → „Strand“ → „Boden formen“: **Rampe ziehen** (vom Anfang zum Ende ziehen, Breite am Regler), **Glätten**, **Tiefer**, **Höher** (malen).
+Objekte mit der Eigenschaft `boden` gehen mit. Pfosten der Seil-Absperrung darf man löschen oder verschieben, danach `absperrung.py` ausführen
+(`bauen()`), es spannt die Seile neu. Der Seegrund vor den Stegen bleibt gesperrt (Fahrphysik).
+
+## Mehrere Sessions gleichzeitig
+
+Es gibt nur ein offenes Blender mit einem Master. Damit sich Sessions nicht stören:
+
+- **Modellieren im Hintergrund** (`blender -b --factory-startup --python tools/strand/build_NAME.py -- ZIEL.blend`), nicht im offenen Master.
+- In den Master nur **kurz** einsetzen: Prüfen, Einsetzen, `undo_push` und Speichern in **einem** `execute_blender_code`-Aufruf, wenige
+  Sekunden, keine Renderings und keine Simulation darin. Die Lage der Nachbarn dabei frisch auslesen, nie aus dem Gedächtnis.
+- Nur die **eigenen** Objekte anfassen. Kein Strg+Z/`undo`, kein Neuladen der Datei: das nimmt den anderen ihre Arbeit weg.
+- Gemeinsame Dateien (`beach_props.gd`, `build_relief.py`, `CLAUDE.md`) ändert nur die Haupt-Session; die anderen schreiben auf, was dort
+  hinein muss. Export, `--import` und Test macht ebenfalls nur die Haupt-Session, einmal für alle.
+
 ## Neues Objekt
 
 1. Fotos des Nutzers ansehen (`fotos/wakeport/beach/`), Maße ableiten, Fehlendes nachfragen. Nichts dazuerfinden.
-2. Bauskript schreiben (Vorbild `build_flaggen.py`, `build_starthaus_t2.py`): echte Meter, Ursprung am Boden, Texturen klein halten.
+2. Bauskript schreiben (Vorbild `build_flaggen.py`, `build_starthaus_t2.py`): echte Meter, Ursprung am Boden, vollständiges PBR-Material auf allen Seiten (Abschnitt „PBR“).
 3. Im Master in `Strand_Objekte/Neu_ART` ablegen. Eine neue Untergruppe `Neu_xyz` ist eine neue Art, das Spiel findet sie selbst.
 4. Dünne Flächen mit Schrift (Fahnen, Schilder) je Seite eine eigene Fläche geben und das Material einseitig machen
    (`use_backface_culling`), sonst ist die Rückseite spiegelverkehrt.
@@ -126,6 +146,17 @@ Hängendes kommen gleich beim Import an den Wetter-Wind, Starres (Holz, Beton, M
 - **Nur Optik:** keine Wirkung auf Kollision, Wasser oder Fahrt. Für alle Exemplare zusammen ein Netz (Zeichenaufrufe beim Fahren).
 - **Prüfen** mit `--scenario=hochsommer` (fast still) und `--scenario=gewitter` (kräftig), je zwei Bilder kurz nacheinander.
 
+## PBR: immer (Nutzervorgabe)
+
+Jedes neue oder geänderte Objekt braucht ein vollständiges Material und muss auch aus nächster Nähe gut aussehen:
+
+1. **Farbbild scharf**, Richtwert ab 5 Pixel je cm, UVs in echten Maßen (kein gestrecktes Foto, kein kleiner Atlas für große Flächen).
+2. **Normalen und Rauheit**: neues Farbbild in `BILDER` von `build_relief.py` eintragen oder im eigenen Bauskript rechnen
+   (Vorlagen: `build_ankerblock.py` Beton, `build_flaggen.py schildholz()` Holz).
+3. **Alle Seiten**: Rückseite, Kanten, Beine, Unterseite. Einfarbige Flächen nur für wirklich einfarbige Dinge (lackiertes Blech, Seil).
+4. **Stoff** ist Netz mit Falten plus Wind: Material `Stoff_NAME`, UV-Ebene „Wind“ (0, Beweglichkeit), Vorlage `build_torbanner.py`.
+5. Neben dem Farbbild steht kein Licht: keine gemalten Schatten, das macht das Relief.
+
 ## Relief auf Holz und Beton
 
 Maserung, Fugen und Poren (Normalen und Rauheit) leitet `tools/strand/build_relief.py` aus den Farbbildern ab, sie stecken nicht im glb.
@@ -136,6 +167,14 @@ blender -b --factory-startup --python tools/strand/build_relief.py -- assets/bui
 ```
 
 Danach `--import`. Zu sehen nur im Strand-Modus am Desktop (`BeachProps.set_relief`), Vergleich mit `--ohne-relief`.
+
+## Größe im Browser
+
+`index.pck` darf höchstens 100 MB haben (GitHub), `web.yml` warnt ab 85 MB; Stand Dezember 2026: ca. 84 MB. Godot packt neue Bilder
+verlustfrei, ein JPG wird dabei mehrfach so groß. Nach dem ersten `--import` deshalb in der `.import`-Datei jedes neuen Farbbilds
+`compress/mode=1` und `compress/lossy_quality=0.9` setzen, erneut importieren und die `.import`-Datei mit committen (Relief-Bilder sind
+nicht im Browser-Paket). Bei sehr feinen Netzen, die `BeachProps` zusammenfasst, dazu `meshes/generate_lods=false` und
+`meshes/create_shadow_meshes=false` (`zaun.glb`: 5,5 statt 2,5 MB). Messen: `--headless --export-pack Web PFAD/index.pck`.
 
 ## Testen
 

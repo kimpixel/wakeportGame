@@ -20,6 +20,7 @@ const REST := [0.012, 0.01, 0.015, 0.035, 0.02]
 const CRATERS := 14                  # so viele gleichzeitig (Feld krater im Gelände-Shader: 16)
 const STAY := 100.0                  # s unverändert, danach spült ihn der Regen in WASH s zu
 const WASH := 60.0
+const CLEAR := 3.0                   # s: so schnell ist er weg, sobald kein Gewitter mehr ist
 const COOL := 9.0                    # s, bis die Mitte nicht mehr glüht
 const SUNK := 0.8                    # m: so tief zieht der Shader das Gelände unter dem Krater-Netz weg (wie terrain.gdshaderinc)
 
@@ -522,6 +523,8 @@ func top_at(x: float, z: float) -> float:
 func bolt(at: Vector3) -> void:
 	if walk.people:
 		walk.people.scare(at)
+	if walk.guests:
+		walk.guests.scare(at)
 
 
 ## Blitz ist hier an Land eingeschlagen (Storm): im Sand Fontäne und Krater, dazu die Druckwelle.
@@ -739,6 +742,9 @@ func _look(c: Dictionary) -> void:
 
 func _step_craters(delta: float) -> void:
 	for c: Dictionary in _craters.duplicate():
+		if weather.storm < 0.5 and not c["test"] and c["rate"] < WASH / CLEAR:      # Gewitter vorbei (anderes Szenario): Boden gleich wieder heil
+			c["rate"] = WASH / CLEAR
+			c["age"] = maxf(c["age"], STAY)
 		c["age"] += delta * c["rate"]
 		var left := _left(c)
 		if c["age"] >= STAY + WASH:

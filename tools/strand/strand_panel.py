@@ -3,6 +3,7 @@
 # Liegt als Text im Blender-Master und läuft beim Öffnen, wenn Blender Skripte ausführen darf.
 import math
 import random
+import time
 
 import bpy
 import gpu
@@ -558,7 +559,7 @@ class STRAND_OT_linie(bpy.types.Operator):
         if self.nr != SETZT["nr"] or context.mode != "OBJECT":
             if self.nr == SETZT["nr"]:
                 setzen_beenden()
-            if not SETZT["was"].startswith("linie_"):          # sonst gehört die Vorschau schon dem nächsten Linien-Werkzeug
+            if not SETZT["was"].startswith(("linie_", "form_")):          # sonst gehört die Vorschau schon dem nächsten Linien-Werkzeug
                 self.schluss(context)
             return {"FINISHED", "PASS_THROUGH"}
         if event.type == "ESC" and event.value == "PRESS" or (
@@ -645,6 +646,165 @@ class STRAND_OT_linien_sicht(bpy.types.Operator):
         for o in obs:
             o.hide_set(aus)
         return {"FINISHED"}
+
+
+# ---- Boden formen: nur die Höhe von Gelaende_Kern (0,5 m Raster); was dort steht (Eigenschaft boden), geht mit.
+FORM = (("rampe", "Rampe ziehen", "IPO_LINEAR"), ("glatt", "Glätten", "MOD_SMOOTH"), ("tief", "Tiefer", "TRIA_DOWN"), ("hoch", "Höher", "TRIA_UP"))
+
+
+def gelaende():
+    """Punkte des Bodens (n x 3), das Raster hat k x k Punkte in Reihenfolge"""
+    me = boden().data
+    co = np.empty(len(me.vertices) * 3, np.float32)
+    me.vertices.foreach_get("co", co)
+    return co.reshape(-1, 3)
+
+
+def gelaende_setzen(co):
+    me = boden().data
+    me.vertices.foreach_set("co", co.ravel())
+    me.update()
+
+
+def weich_01(x):
+    x = np.clip(x, 0, 1)
+    return x * x * (3 - 2 * x)
+
+
+def mitnehmen(alt, neu):
+    """alles, was auf dem Boden steht, geht mit (alt, neu = Höhen der Punkte)"""
+    co = gelaende()
+    m = np.abs(neu - alt) > .003
+    if not m.any():
+        return
+    p, d = co[m, :2], (neu - alt)[m]
+    for col in bpy.data.collections["Strand_Objekte"].children:
+        for o in col.objects:
+            if o.parent or not o.get("boden", True):
+                continue
+            w = np.hypot(p[:, 0] - o.location.x, p[:, 1] - o.location.y)
+            i = int(np.argmin(w))
+            if w[i] < .4:
+                o.location.z += float(d[i])
+
+
+def rampe(a, b, breite=4.0, rand=1.8):
+    """gerade Rampe von a nach b (x, y, z), breite = eben quer dazu, daneben und an beiden Enden läuft sie weich ins Gelände"""
+    co = gelaende()
+    alt = co[:, 2].copy()
+    a, b = np.array(a, float), np.array(b, float)
+    v = b[:2] - a[:2]
+    l = max(np.hypot(*v), .01)
+    v /= l
+    s = (co[:, 0] - a[0]) * v[0] + (co[:, 1] - a[1]) * v[1]
+    q = np.abs((co[:, 0] - a[0]) * -v[1] + (co[:, 1] - a[1]) * v[0])
+    ziel = a[2] + (b[2] - a[2]) * np.clip(s / l, 0, 1)
+    ab = np.hypot(np.maximum(q - breite / 2, 0), np.maximum(np.maximum(-s, s - l), 0))
+    w = 1 - weich_01(ab / rand)
+    co[:, 2] += (ziel - alt) * w
+    gelaende_setzen(co)
+    mitnehmen(alt, co[:, 2])
+
+
+def form_strich(art, ort, radius, menge):
+    """ein Tupfer mit dem runden Pinsel"""
+    co = gelaende()
+    k = round(len(co) ** .5)
+    d = np.hypot(co[:, 0] - ort[0], co[:, 1] - ort[1])
+    w = 1 - weich_01(d / radius)
+    if art == "glatt":
+        z = np.pad(co[:, 2].reshape(k, k), 2, "edge")
+        for ax in (0, 1):
+            z = (z + np.roll(z, 1, ax) + np.roll(z, -1, ax)) / 3
+        co[:, 2] += (z[2:-2, 2:-2].ravel() - co[:, 2]) * w * min(1, menge * 6)
+    else:
+        co[:, 2] += w * menge * (.25 if art == "hoch" else -.25)
+    gelaende_setzen(co)
+
+
+class STRAND_OT_form(bpy.types.Operator):
+    bl_idname = "strand.form"
+    bl_label = "Boden formen"
+    bl_description = ("Rampe: von unten nach oben ziehen, loslassen = fertig (Breite: Regler). Glätten, Tiefer, Höher: mit gedrückter Maustaste darüberfahren. "
+                      "Strg+Z = zurück. Beenden: Rechtsklick, Esc oder Taste noch einmal")
+    bl_options = {"REGISTER"}
+    art: bpy.props.StringProperty()
+    ort = STRAND_OT_linie.ort
+
+    def schluss(self, context):
+        vorschau(False)
+        if not SETZT["was"]:
+            STRAND_OT_setzen.aufraeumen(self, context)
+
+    def strich(self, context):
+        jetzt = time.time()
+        form_strich(self.art, self.unten, context.scene.strand_breite / 2, min(jetzt - self.zeit, .1))
+        self.zeit = jetzt
+
+    def modal(self, context, event):
+        if self.nr != SETZT["nr"] or context.mode != "OBJECT":
+            if self.nr == SETZT["nr"]:
+                setzen_beenden()
+            if not SETZT["was"].startswith(("linie_", "form_")):
+                self.schluss(context)
+            return {"FINISHED", "PASS_THROUGH"}
+        if event.type in {"ESC", "RIGHTMOUSE", "RET"} and event.value == "PRESS" and self.unten is None:
+            setzen_beenden()
+            self.schluss(context)
+            return {"FINISHED"}
+        if event.type == "LEFTMOUSE" and event.value in {"PRESS", "DOUBLE_CLICK"}:
+            ort = self.ort(event)
+            if ort is False:
+                return {"PASS_THROUGH"}
+            if ort is not None:
+                self.unten, self.alt, self.zeit = ort, gelaende()[:, 2].copy(), time.time()
+                if self.art == "rampe":
+                    VORSCHAU["orte"] = [ort]
+            return {"RUNNING_MODAL"}
+        if self.unten is None:
+            return {"PASS_THROUGH"}
+        if event.type == "LEFTMOUSE" and event.value == "RELEASE":
+            if self.art == "rampe":
+                ziel = VORSCHAU["maus"]
+                VORSCHAU["orte"], VORSCHAU["maus"] = [], None
+                if ziel is not None and (ziel - self.unten).length > .5:
+                    rampe(self.unten, ziel, context.scene.strand_breite)
+            else:
+                mitnehmen(self.alt, gelaende()[:, 2])
+            self.unten = self.alt = None
+            bpy.ops.ed.undo_push(message="Boden formen")
+            self.area.tag_redraw()
+        elif event.type in {"MOUSEMOVE", "INBETWEEN_MOUSEMOVE", "TIMER"}:
+            ort = self.ort(event) if event.type != "TIMER" else self.unten
+            if ort:
+                if self.art == "rampe":
+                    if event.type != "TIMER":
+                        VORSCHAU["maus"] = ort
+                else:
+                    self.unten = ort
+                    if time.time() - self.zeit > .04:
+                        self.strich(context)
+                self.area.tag_redraw()
+        return {"RUNNING_MODAL"}
+
+    def invoke(self, context, event):
+        was = "form_" + self.art
+        if was == SETZT["was"]:
+            setzen_beenden()
+            return {"CANCELLED"}
+        if context.object and context.mode != "OBJECT":
+            bpy.ops.object.mode_set(mode="OBJECT")
+        bpy.ops.ed.undo_push(message="Vor dem Formen")
+        SETZT["nr"] += 1
+        SETZT["was"] = was
+        self.nr, self.area, self.unten, self.alt, self.zeit = SETZT["nr"], context.area, None, None, 0.0
+        vorschau(True)
+        VORSCHAU["farbe"] = (1.0, 0.9, 0.2)
+        context.window.cursor_modal_set("CROSSHAIR")
+        context.workspace.status_text_set("Von unten nach oben ziehen, loslassen = Rampe   |   Rechtsklick = fertig" if self.art == "rampe"
+                                          else "Mit gedrückter Maustaste darüberfahren   |   Rechtsklick = fertig")
+        context.window_manager.modal_handler_add(self)
+        return {"RUNNING_MODAL"}
 
 
 def vorlage(was):
@@ -777,6 +937,15 @@ class STRAND_PT_boden(bpy.types.Panel):
         r.operator("strand.linien_neu", icon="FILE_REFRESH")
         r.operator("strand.linien_sicht", icon="HIDE_OFF")
         l.separator()
+        l.label(text="Boden formen")
+        g = l.grid_flow(row_major=True, columns=2, align=True)
+        g.scale_y = 1.3
+        for art, text, icon in FORM:
+            g.operator("strand.form", text=text, icon=icon, depress=SETZT["was"] == "form_" + art).art = art
+        l.prop(context.scene, "strand_breite", slider=True)
+        if SETZT["was"] == "form_rampe":
+            l.label(text="Von unten nach oben ziehen")
+        l.separator()
         l.label(text="Setzen (auf den Boden klicken)")
         g = l.grid_flow(row_major=True, columns=2, align=True)
         for was, text in PFLANZEN:
@@ -798,7 +967,7 @@ def strand_farbe(context):
 
 
 KLASSEN = (STRAND_OT_ansicht, STRAND_OT_sonne, STRAND_OT_wasser, STRAND_OT_malen, STRAND_OT_fertig, STRAND_OT_setzen, STRAND_OT_setzen_ende, STRAND_OT_linie,
-          STRAND_OT_linien_neu, STRAND_OT_linien_sicht, STRAND_PT_boden)
+          STRAND_OT_linien_neu, STRAND_OT_linien_sicht, STRAND_OT_form, STRAND_PT_boden)
 
 
 def malt_boden():
@@ -823,6 +992,11 @@ def staerke_setzen(_s, v):
 
 
 def regler():
+    bpy.types.Scene.strand_breite = bpy.props.FloatProperty(name="Breite (m)", default=4.0, min=1.0, max=12.0, options={"SKIP_SAVE"}, description="Breite von Rampe und Pinsel")
+    regler_malen()
+
+
+def regler_malen():
     """Stärke 0..100 % und Pinselgröße als einfache Regler (statt Blenders Kreis mit Umschalt+F)"""
     bpy.types.Scene.strand_staerke = bpy.props.IntProperty(
         name="Stärke", subtype="PERCENTAGE", min=0, max=100, options={"SKIP_SAVE"},

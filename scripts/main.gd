@@ -6,11 +6,22 @@ extends Node3D
 ##   --autotest        Autopilot + Autostart + Telemetrie im Log
 ##   --quit=SEK        nach SEK Sekunden Simulationszeit beenden
 ##   --next-at=SEK[,ID]  nächstes (wie Taste Z) bzw. dieses Szenario, zum Prüfen des Übergangs
+##   --wetter-folge=SEK:ID;SEK:ID…  mehrere Szenario-Wechsel nacheinander (Strand: Gäste gehen und kommen, Log GÄSTE)
+##   --wetter-zufall=N,BIS[,PAUSE]  Zufallstest: ab 4 s bis BIS s alle 1,5..PAUSE s (Standard 12) ein zufälliges Szenario, auch mitten
+##                     in der Bewegung; am Ende Hochsommer. N = Startwert; Log WETTERFOLGE = dieselbe Folge für --wetter-folge
+##   --gaeste-reagieren[=AN[,AUS]]  Strand: Gäste gehen und kommen mit dem Wetter (GuestFlow.REAGIEREN, sonst aus: sie wechseln sofort).
+##                     Für alle Tests des Kommens und Gehens nötig (--wetter-folge, --wetter-zufall, --tuch-halt, --rad-halt,
+##                     --strand-raster). Mit AN erst ab dieser Sekunde, ab AUS wieder aus (wie im F4-Panel umgelegt)
+##   --tuch-halt=K     Strand: jeder schüttelt sein Handtuch aus und bleibt dabei bei K (0..1) stehen (Haltung ansehen)
+##   --rad-halt=K      Strand: das grüne E-Bike bleibt beim Aufsteigen bei K (0..1) stehen (Haltung ansehen)
+##   --zufall=N        fester Zufall: derselbe Lauf noch einmal (z. B. Bilder zu verschiedenen Zeiten desselben Ablaufs)
 ##   --shot=PFAD.png   Screenshot speichern (mit --shot-time=SEK) und beenden; Log „RENDER …“ = Draw Calls/Dreiecke des Bildes
 ##   --export-glb=PFAD Spielwelt als glTF für Blender exportieren und beenden (SceneExport, Features mit --setup=ID bzw.
 ##                     --export-setups=all|none; weiter mit tools/import_reference.py)
 ##   --bg / --fg       Fenster unsichtbar im Hintergrund (außerhalb des Bildschirms, ohne Fokus) bzw. sichtbar;
-##                     --bg gilt automatisch bei --shot und --write-movie
+##                     --bg gilt automatisch bei jedem Testlauf (scripts/test_run.gd: --autotest, --quit, --shot, --write-movie …)
+##   --mit-ton         Testläufe sind sonst stumm und ohne Musik
+##   --mit-eingabe     Testläufe hören sonst nicht auf Tastatur, Maus und Gamepad (--hold und --touch-at gehen immer)
 ##   --cam=side|orbit  Kameramodus beim Start
 ##   --setup=ID        Feature-Setup aus setups/index.json (z. B. 2026-09, a, b)
 ##   --terminal=T1|T2  an welcher Anlage man fährt (der NPC fährt an der anderen)
@@ -201,6 +212,7 @@ var _ragdoll_speed := 9.0
 var _ragdoll_t := -1.0         # Test: Zeit seit dem Wurf (Log), -1 = aus
 var _pause_at := -1.0           # Test: zu dieser Zeit pausieren (und Screenshot)
 var _next_id := ""
+var _wetter_folge: Array = []    # Test: [[SEK, ID], …]
 var _next_at := NAN              # Test: Szenario-Wechsel (wie Z)
 var _settings_at := -1.0        # Test: zu dieser Zeit die Einstellungen im Spiel öffnen
 var _debug_page := ""
@@ -228,6 +240,7 @@ func _ready() -> void:
 	_parse_args()
 	_lang = _initial_lang()
 	_background_window()
+	TestRun.start()
 	Analytics.init()                        # Nutzungsstatistik (nur Web-Hauptversion)
 	_build_environment()
 	Geo.ensure_loaded()
@@ -238,6 +251,7 @@ func _ready() -> void:
 
 	water = Water.new()
 	add_child(water)
+	BeachSups.water = water
 	water.sun = weather.sun
 	water.env = weather.env
 	cable = CableSystem.new()
@@ -423,6 +437,7 @@ func _ready() -> void:
 		wildlife.apply_season(weather)
 		bathers.apply_season(weather)
 		storm.apply_season(weather)
+		BeachProps.season(beach, weather)
 	weather.changed.connect(season)
 	var lampen := BeachLamps.new()
 	beach.add_child(lampen)
@@ -476,7 +491,7 @@ func _ready() -> void:
 	rider.landed_on_dock.connect(func() -> void:
 		hud.show_trick(tr("Steg-Landung!"))
 		_unlock_achievement("steg"))
-	settings.no_save = not OS.get_cmdline_user_args().is_empty()
+	settings.no_save = not OS.get_cmdline_user_args().is_empty() or TestRun.active()
 	if not _test_log:
 		settings.load_file(mobile.active)     # Tests laufen immer mit Standardwerten
 		if _lang_web != "-" and settings.values["lang"] != _lang_web:   # Browser: Sprache aus dem localStorage gilt
@@ -487,7 +502,7 @@ func _ready() -> void:
 	# eigene Musik des Spielers (an/aus kommt mit den Einstellungen)
 	music = Music.new()
 	music.enabled = false
-	music.no_save = not OS.get_cmdline_user_args().is_empty()   # Tests: keine eigenen Titel, nichts kopieren
+	music.no_save = settings.no_save   # Tests: keine eigenen Titel, nichts kopieren
 	add_child(music)
 	if not _music_args.is_empty():
 		music.add_paths(_music_args)
@@ -574,6 +589,8 @@ func _ready() -> void:
 		features.show_hitboxes = true
 		drift_debug.show_lines = true
 		trick_log.visible = true
+	if TestRun.silent():
+		settings.values["music"] = false
 	for a: String in _set_args:
 		var kv := a.split("=", true, 1)
 		if kv.size() == 2 and settings.values.has(kv[0]):
@@ -1846,6 +1863,9 @@ func _process(_delta: float) -> void:
 			_pick_scenario(_next_id)
 		else:
 			_next_scenario()
+	while not _wetter_folge.is_empty() and _elapsed >= float(_wetter_folge[0][0]):
+		print("WETTER t=%.1f %s" % [_elapsed, _wetter_folge[0][1]])
+		_pick_scenario(_wetter_folge.pop_front()[1])
 	if _shot_path != "" and not _shot_taken and _elapsed >= _shot_time:
 		_take_shot()
 
@@ -1983,15 +2003,6 @@ func _on_trick(trick_name: String, points: int) -> void:
 
 
 # ---------------------------------------------------------------- Eingabe
-
-## Test mit --hold: Gamepad-Belegung entfernen – Godot liest Gamepads auch ohne Fensterfokus, ein Spieler am
-## Controller nebenher fuhr sonst in die Testläufe hinein (zusätzliche Sprünge, Drehungen).
-func _drop_pad_input() -> void:
-	for action in InputMap.get_actions():
-		for ev in InputMap.action_get_events(action):
-			if ev is InputEventJoypadButton or ev is InputEventJoypadMotion:
-				InputMap.action_erase_event(action, ev)
-
 
 func _setup_input() -> void:
 	# Gamepad (Namen wie PS4): Kreuz = A, Kreis = B, Dreieck = Y, Options = START, Share = BACK, PS = GUIDE
@@ -2230,14 +2241,14 @@ func _test_ragdoll_log(delta: float) -> void:
 		fh, " IM FEATURE" if fh > FeaturePart.NONE + 1.0 and c.y < fh - 0.15 else "", rd.velocity().length()])
 
 
-## Test: Fenster unsichtbar im Hintergrund (--bg; automatisch bei --shot und --write-movie, --fg schaltet ab).
+## Test: Fenster unsichtbar im Hintergrund (bei jedem automatischen Lauf, siehe TestRun; --fg schaltet ab).
 ## Es wird normal gerendert, liegt aber links außerhalb aller Bildschirme und nimmt keinen Fokus –
 ## minimiert ginge nicht (Godot zeichnet dann nicht), headless rendert gar nicht.
 func _background_window() -> void:
 	var user := OS.get_cmdline_user_args()
 	if "--fg" in user or DisplayServer.get_name() == "headless" or OS.has_feature("web"):
 		return
-	if not ("--bg" in user or _shot_path != "" or "--write-movie" in OS.get_cmdline_args()):
+	if not TestRun.active():
 		return
 	var win := get_window()
 	if win.mode != Window.MODE_WINDOWED:
@@ -2251,7 +2262,7 @@ func _background_window() -> void:
 
 
 func _parse_args() -> void:
-	Achievements.no_save = not OS.get_cmdline_user_args().is_empty()   # Tests speichern keine Erfolge
+	Achievements.no_save = not OS.get_cmdline_user_args().is_empty() or TestRun.active()   # Tests speichern keine Erfolge
 	for arg in OS.get_cmdline_user_args():
 		if arg == "--autotest":
 			_test_log = true
@@ -2266,6 +2277,27 @@ func _parse_args() -> void:
 		elif arg.begins_with("--next-at="):
 			_next_at = arg.substr(10).get_slice(",", 0).to_float()
 			_next_id = arg.get_slice(",", 1) if "," in arg else ""
+		elif arg.begins_with("--zufall="):
+			seed(arg.substr(9).to_int())
+		elif arg.begins_with("--wetter-zufall="):
+			var zz := arg.substr(16).split_floats(",")
+			var wuerfel := RandomNumberGenerator.new()
+			wuerfel.seed = int(zz[0])
+			var bis := zz[1] if zz.size() > 1 else 120.0
+			var pause := zz[2] if zz.size() > 2 else 12.0
+			var wann := 4.0
+			var zuletzt := ""
+			while wann < bis:
+				var id: String = BeachGuests.SZENEN[wuerfel.randi() % BeachGuests.SZENEN.size()]
+				if id != zuletzt:
+					_wetter_folge.append([snappedf(wann, 0.1), id])
+					zuletzt = id
+				wann += wuerfel.randf_range(1.5, pause)
+			_wetter_folge.append([bis, "hochsommer"])
+			print("WETTERFOLGE ", ";".join(_wetter_folge.map(func(e: Array) -> String: return "%s:%s" % [e[0], e[1]])))
+		elif arg.begins_with("--wetter-folge="):
+			for part in arg.substr(15).split(";", false):
+				_wetter_folge.append([part.get_slice(":", 0).to_float(), part.get_slice(":", 1)])
 		elif arg.begins_with("--shot-time="):
 			_shot_time = arg.substr(12).to_float()
 		elif arg.begins_with("--hold="):
@@ -2273,7 +2305,6 @@ func _parse_args() -> void:
 				var a := h.split("@")
 				var tt := a[1].split("-")
 				_hold.append([a[0], tt[0].to_float(), tt[1].to_float()])
-			_drop_pad_input.call_deferred()
 		elif arg.begins_with("--dpress-hold="):
 			_test_dpress_hold = deg_to_rad(arg.substr(14).to_float())
 		elif arg.begins_with("--dpress="):
@@ -2404,6 +2435,10 @@ func _parse_args() -> void:
 			_strand_arg = BeachWalk.START
 		elif arg.begins_with("--ava="):
 			AvaService.test_ziel = arg.substr(6)
+		elif arg.begins_with("--ball="):
+			for part in arg.substr(7).split(";"):
+				var bv := part.split_floats(",")
+				BeachGuests.test_ball.append(Vector2(bv[0], bv[1]))
 		elif arg.begins_with("--romy="):
 			RomyService.test_ware = arg.substr(7)
 		elif arg == "--no-screen":

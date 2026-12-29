@@ -20,7 +20,7 @@ const KINDS := {
 	"startsteg": {},
 	"holzsteg": {},
 	"brettstaender": {},
-	"palme": {"near": 45.0},            # Krone bewegt der Wind (_build_palms)
+	"palme": {"near": COARSE},          # Krone bewegt der Wind (_build_palms)
 	"holzstuhl": {"range": 130.0, "tilt": true},
 	"picknicktisch": {"range": 130.0, "tilt": true},
 	"plastikstuhl": {"range": 100.0},
@@ -29,7 +29,7 @@ const KINDS := {
 	"zelt": {},                         # Plane bewegt der Wind (_build_tarp)
 	"sonnenschirm": {"range": 50.0},   # gilt für Gestell und Hülse (dünner als ein Bildpunkt); Tuch bewegt der Wind (_build_parasol)
 	"kreidetafel": {"range": 50.0},
-	"zaun": {"range": 130.0},
+	"zaun": {"near": COARSE, "range": 130.0},     # Seile bewegt der Wind (_build_ropes)
 	"flechtzaun": {"range": 130.0},
 	"stromkasten": {"range": 130.0},
 	"pipiboxen": {"range": 60.0},      # Lichterkette bewegt der Wind (_build_bar)
@@ -37,13 +37,28 @@ const KINDS := {
 	"zugang": {"range": WAY_RANGE},    # Weg vom blauen Tor zum Strand (build_zugang.py); Planen bewegt der Wind (_build_bar)
 	"lampe": {"range": 160.0},         # Strahler, Leuchten und Fluter; das Licht dazu macht BeachLamps
 	"dusche": {"range": 40.0},         # Duschen neben dem Shop; Pflanze im Wind (_build_bar)
+	"sup": {},                          # Leih-SUPs am Schwimmsteg, schaukeln einzeln (BeachSups)
+	"bojenleine": {},                   # gelbe Leine zum Badebereich, ca. 270 m (_build_buoys)
+	"dock_dinge": {"range": 40.0},      # Eimer und lose Handles am Startdock
+	"schirm_schwarz": {"range": 50.0},  # gilt für das Gestell; Tuch bewegt der Wind (_build_parasol)
+	"stehtisch": {"range": 40.0},
+	"tonnentisch": {"range": 50.0},
+	"ebike": {"near": COARSE, "range": 45.0},     # E-Bikes am Radständer und vor T1 (build_ebike.py)
+	"sitzbank": {"range": 40.0},        # links und rechts neben der Shoptür
 	"aussenbar": {},                    # Wimpel, Lichterketten und Pflanzen bewegt der Wind (_build_bar)
 }
 const GAME_MODELS := ["wakeboard", "helm", "weste", "leihweste", "shop_innen"]    # stellt Beach._boards_and_helmets hin (Leihwesten: Modell aus dem glb, pendeln einzeln), shop_innen: ShopInside, nur im Strand-Modus
+const COARSE := 0.01               # near: beim Fahren immer das grobe Netz, das feine nur im Strand-Modus
 const TILT_MAX := 0.2              # höchstens so stark neigen (rad)
 const FAR := "fern"                # Meta: grobes Netz, keine Kollision im Strand-Modus
 const NO_COLLIDE := "ohne_kollision"
+const COLLIDE := "kollision"       # Meta: grobes Netz, das trotzdem für die Kollision im Strand-Modus zählt
+const ROPE_MAT := "Absperrung_Seil"
 const TRUNK_R := 0.16
+const BANNER := preload("res://shaders/banner.gdshader")
+const PARASOL := preload("res://shaders/parasol.gdshader")
+const ROPE := preload("res://shaders/seil.gdshader")
+const SUP_ROPE := preload("res://shaders/sup_leine.gdshader")
 
 ## Palmenstämme (Fußpunkt) für die Kollision im Strand-Modus: gegen die Wedel soll man nicht laufen.
 static var trunks: Array[Vector3] = []
@@ -60,6 +75,12 @@ static func build(parent: Node3D) -> void:
 		if meshes.is_empty() or not data is Dictionary:
 			push_error("Strand-Objekt fehlt: " + kind)
 			continue
+		if kind == "sup" and flags:
+			_build_sups(parent, data["items"], meshes)
+			continue
+		if kind == "bojenleine" and flags:
+			_build_buoys(parent, data["items"], meshes)
+			continue
 		var near := {}                     # Material -> SurfaceTool
 		var far := {}
 		for it: Dictionary in data["items"]:
@@ -73,13 +94,13 @@ static func build(parent: Node3D) -> void:
 			if model == "grillhuette" and flags:
 				_add(near, _build_garlands(parent, meshes[model], xf), xf)
 				continue
-			if model in ["aussenbar", "pipiboxen", "gelaendetor", "tor_blau", "werbung_sandbox", "werbung_liquid", "dusche"] and flags:
+			if _base(model) in ["aussenbar", "pipiboxen", "gelaendetor", "tor_blau", "werbung_sandbox", "werbung_liquid", "dusche"] and flags:
 				_add(near, _build_bar(parent, meshes[model], xf, model), xf)
 				continue
 			if model == "partyzelt" and flags:
 				_add(near, _build_tarp(parent, meshes[model], xf), xf)
 				continue
-			if model == "sonnenschirm" and flags:
+			if _base(model) in ["sonnenschirm", "schirm_schwarz"] and flags:
 				_add(near, _build_parasol(parent, meshes[model], xf), xf)
 				continue
 			_add(near, meshes[model], xf, flags and kind == "fahne")
@@ -96,22 +117,56 @@ static func build(parent: Node3D) -> void:
 				mi.visibility_range_end = WAY_RANGE
 				mi.set_meta(NO_COLLIDE, true)
 			rows = rows.filter(func(it: Dictionary) -> bool: return not at_way.call(it))
-		for mi in _build_palms(parent, rows, meshes, "") if sway else _commit(parent, near, kind):
+		var into := parent
+		if kind == "ebike":                # eigener Knoten: nur da, wenn auch die Badegäste da sind (season)
+			into = Node3D.new()
+			into.name = BIKES
+			parent.add_child(into)
+		for mi in _build_palms(parent, rows, meshes, "") if sway else _commit(into, near, kind):
+			if kind == "ebike":
+				mi.set_meta(NO_COLLIDE, true)
 			mi.visibility_range_end = switch_at if switch_at > 0.0 else float(opt.get("range", 0.0))
 			if kind == "palme":
 				mi.set_meta(NO_COLLIDE, true)
+			if kind == "zaun" and flags:
+				_build_ropes(mi)
 		if kind == "fahne" and flags:
 			_build_flags(parent, data["items"], meshes)
 		if switch_at > 0.0:
-			for mi in _build_palms(parent, rows, meshes, "_fern") if sway else _commit(parent, far, kind + "_fern"):
+			for mi in _build_palms(parent, rows, meshes, "_fern") if sway else _commit(into, far, kind + "_fern"):
 				mi.visibility_range_begin = switch_at
+				mi.visibility_range_end = float(opt.get("range", 0.0))
 				mi.set_meta(FAR, true)
+				if kind == "ebike" or kind == "zaun" and (mi.material_override as Material).resource_name == ROPE_MAT:
+					mi.set_meta(COLLIDE, true)       # gegen die feinen Seile (161000 Dreiecke) und Räder rechnet die Kollision nicht
 
 
 ## Zeilen (Modell, x, z, rot …) einer Art, z. B. für Hindernisse auf dem Wasser.
+const BIKES := "Ebikes"
+
+
+## E-Bikes hängen am Wetter wie ihre Besitzer: bei Regen, Gewitter, Schnee, nachts und in der Early Bird Session sind keine da, auch keine Kollision.
+static func season(beach: Node3D, weather: Weather) -> void:
+	if not bikes_hold:
+		show_bikes(beach, BeachGuests.raeder_da(weather))
+
+
+static var bikes_hold := false       # Strand-Modus: die Räder bleiben, bis ihre Besitzer gegangen sind (BeachGuests)
+
+static func show_bikes(beach: Node3D, on: bool) -> void:
+	(beach.get_node(BIKES) as Node3D).visible = on
+	for col in beach.get_tree().get_nodes_in_group(BIKES):
+		(col as CollisionShape3D).set_deferred("disabled", not on)
+
+
 static func items(kind: String) -> Array:
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(DIR + kind + ".json"))
 	return data["items"] if data is Dictionary else []
+
+
+## Modellname ohne die Zählnummer aus Blender: ein im Master umgebautes Modell heißt dort z. B. "tor_blau_001".
+static func _base(model: String) -> String:
+	return model.left(-4) if model.length() > 4 and model[-4] == "_" and model.right(3).is_valid_int() else model
 
 
 ## Bekannte Arten und alles, was im Blender-Master neu dazukam.
@@ -411,6 +466,9 @@ static func _build_bar(parent: Node3D, mesh: Mesh, xf: Transform3D, model: Strin
 		var mat := mesh.surface_get_material(s) as StandardMaterial3D
 		var arr := mesh.surface_get_arrays(s)
 		var plant := mat.resource_name.begins_with("Halme")
+		if mat.resource_name.begins_with("Stoff_"):
+			_add_banner(parent, arr, mat, xf, model)
+			continue
 		if not plant and not mat.resource_name.begins_with("Kette_"):
 			rest.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 			rest.surface_set_material(rest.get_surface_count() - 1, mat)
@@ -475,6 +533,43 @@ static func _build_bar(parent: Node3D, mesh: Mesh, xf: Transform3D, model: Strin
 	return rest
 
 
+## Textilbanner (tools/strand/build_torbanner.py): Falten im Netz, der Wind bewegt es zwischen den Ösen (banner.gdshader),
+## das Gewebe kommt im Strand-Modus dazu (_raise).
+static func _add_banner(parent: Node3D, arr: Array, mat: StandardMaterial3D, xf: Transform3D, model: String) -> void:
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+	var free: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV2]
+	var out := Vector3.ZERO
+	for i in n.size():
+		out += xf.basis * n[i]
+	out = Vector3(out.x, 0.0, out.z).normalized()
+	var along := Vector3.UP.cross(out).normalized()
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
+	for i: int in arr[Mesh.ARRAY_INDEX]:
+		var w := xf * v[i]
+		st.set_normal((xf.basis * n[i]).normalized())
+		st.set_uv(uv[i])
+		st.set_custom(0, Color(1.0 - free[i].y, (w - xf.origin).dot(along), w.y - xf.origin.y, 0.0))
+		st.add_vertex(w)
+	st.index()
+	var m := ShaderMaterial.new()
+	m.shader = BANNER
+	m.set_shader_parameter("bild", mat.albedo_texture)
+	m.set_shader_parameter("aussen", out)
+	var mi := MeshInstance3D.new()
+	mi.name = "Strand_%s_banner" % model
+	mi.mesh = st.commit()
+	mi.material_override = m
+	mi.extra_cull_margin = 0.3
+	mi.visibility_range_end = WAY_RANGE
+	mi.set_meta(NO_COLLIDE, true)
+	parent.add_child(mi)
+
+
+const PRINT_HEM := 0.25            # m: Höhe des Volants am schwarzen Schirm (tools/strand/build_schirm_schwarz.py)
 const TARP_FIELD := 2.0            # m: Abstand der Pfosten und Sparren (BAHN in tools/strand/build_partyzelt.py)
 const TARP_WALL := 2.2             # m: Traufhöhe
 const TARP_ROOF := Vector2(1.2, 3.0)   # m: Höhe und Tiefe einer Dachhälfte
@@ -534,19 +629,21 @@ static func _build_tarp(parent: Node3D, mesh: Mesh, xf: Transform3D) -> Mesh:
 	return rest
 
 
-## Sonnenschirm vor dem Shop: das Tuch (Material "Plane_…") als eigenes Netz, zwischen den Streben bewegt es parasol.gdshader.
+## Sonnenschirme vor dem Shop: das Tuch (Material "Plane_…", bedruckt "Stoff_…") als eigenes Netz, zwischen den Streben bewegt es parasol.gdshader.
 ## Zurück kommt das feste Gestell mit Bodenhülse.
 static func _build_parasol(parent: Node3D, mesh: Mesh, xf: Transform3D) -> Mesh:
 	var rest := ArrayMesh.new()
 	for s in mesh.get_surface_count():
 		var mat := mesh.surface_get_material(s) as StandardMaterial3D
 		var arr := mesh.surface_get_arrays(s)
-		if not mat.resource_name.begins_with("Plane_"):
+		var printed := mat.resource_name.begins_with("Stoff_")
+		if not printed and not mat.resource_name.begins_with("Plane_"):
 			rest.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 			rest.surface_set_material(rest.get_surface_count() - 1, mat)
 			continue
 		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+		var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
 		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
 		var wide := 0.0                    # halbe Breite (Ecken)
 		var top_y := -INF
@@ -555,6 +652,7 @@ static func _build_parasol(parent: Node3D, mesh: Mesh, xf: Transform3D) -> Mesh:
 			wide = maxf(wide, minf(absf(p.x), absf(p.z)))
 			top_y = maxf(top_y, p.y)
 			rim_y = minf(rim_y, p.y)
+		var hem_y := rim_y + (PRINT_HEM if printed else 0.0)     # Traufe
 		var tool := SurfaceTool.new()
 		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 		tool.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
@@ -569,23 +667,73 @@ static func _build_parasol(parent: Node3D, mesh: Mesh, xf: Transform3D) -> Mesh:
 			var top := maxf(v[idx[j]].y, maxf(v[idx[j + 1]].y, v[idx[j + 2]].y))
 			for k in 3:
 				var i := idx[j + k]
+				var hang := top - v[i].y if hem and top - v[i].y > 0.03 else 0.0
+				if printed:                      # hoher Volant: halber Ausschlag, an den Ecken stoßen zwei zusammen und bleiben fest
+					hang = clampf(hem_y - v[i].y, 0.0, 0.3) * 0.5 if hem else 0.0
+					hang *= smoothstep(0.0, 0.5, wide - minf(absf(v[i].x), absf(v[i].z)))
 				tool.set_normal((xf.basis * n[i]).normalized())
-				tool.set_custom(0, Color(v[i].x, v[i].z, wide, top - v[i].y if hem and top - v[i].y > 0.03 else 0.0))
+				tool.set_uv(uv[i] if uv.size() > i else Vector2.ZERO)
+				tool.set_custom(0, Color(v[i].x, v[i].z, wide, hang))
 				tool.set_custom(1, Color(out.x, out.y, out.z, 0.0))
 				tool.add_vertex(xf * v[i])
 		tool.index()
 		var m := ShaderMaterial.new()
-		m.shader = preload("res://shaders/parasol.gdshader")
+		m.shader = PARASOL
 		m.set_shader_parameter("farbe", mat.albedo_color)
-		m.set_shader_parameter("neigung", Vector2(top_y - rim_y, wide).normalized())
+		m.set_shader_parameter("neigung", Vector2(top_y - hem_y, wide).normalized())
+		if printed:
+			m.set_shader_parameter("mit_bild", true)
+			m.set_shader_parameter("bild", mat.albedo_texture)
 		var mi := MeshInstance3D.new()
-		mi.name = "Strand_sonnenschirm_tuch"
+		mi.name = "Strand_schirm_schwarz_tuch" if printed else "Strand_sonnenschirm_tuch"
 		mi.mesh = tool.commit()
 		mi.material_override = m
 		mi.extra_cull_margin = 0.3
 		mi.set_meta(NO_COLLIDE, true)
 		parent.add_child(mi)
 	return rest
+
+
+## Seil-Absperrung (tools/strand/absperrung.py): das feine Seilnetz pendelt mit seil.gdshader; beim Fahren sieht man nur das grobe, das still hängt.
+static func _build_ropes(mi: MeshInstance3D) -> void:
+	var src := mi.material_override as StandardMaterial3D
+	if src == null or src.resource_name != ROPE_MAT:
+		return
+	var m := ShaderMaterial.new()
+	m.shader = ROPE
+	m.set_shader_parameter("bild", src.albedo_texture)
+	mi.material_override = m
+	mi.extra_cull_margin = 0.5
+	mi.set_meta(NO_COLLIDE, true)
+
+
+static func _build_sups(parent: Node3D, rows: Array, meshes: Dictionary) -> void:
+	var sups := BeachSups.new()
+	sups.name = "Strand_sups"
+	parent.add_child(sups)
+	for line: bool in [false, true]:       # erst die Bretter, dann die Festmacher dazu
+		for it: Dictionary in rows:
+			if (_base(it["model"]) == "sup_leine") == line:
+				if line:
+					sups.add_line(meshes[it["model"]], place(it))
+				else:
+					sups.add(meshes[it["model"]], place(it))
+
+
+## Gelbe Bojenleine zum Badebereich: von überall zu sehen (Signalfarbe, leuchtet nachts), jede Boje schaukelt einzeln (BuoyLine).
+static func _build_buoys(parent: Node3D, rows: Array, meshes: Dictionary) -> void:
+	var mats := {}
+	for s in (meshes[rows[0]["model"]] as Mesh).get_surface_count():
+		var m := (meshes[rows[0]["model"]] as Mesh).surface_get_material(s)
+		mats[m.resource_name] = m.duplicate()
+	Weather.glow_at_night(mats["Boje_Gelb"])
+	rows = rows.duplicate()                # der Reihe nach vom Ufer weg, damit die Ketten passen
+	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["z"]) > float(b["z"]))
+	var tubes := BuoyLine.split(rows, meshes, "Boje_Gelb")
+	var line := BuoyLine.new()
+	line.name = "Strand_bojenleine"
+	line.setup(tubes[0], tubes[1], mats["Boje_Gelb"], BuoyLine.split(rows, meshes, "Boje_Kette")[1], mats["Boje_Kette"])
+	parent.add_child(line)
 
 
 ## Fächer in der Palmentextur (512 px, tools/strand/build_palme.py): Blattansatz x, y und Feldbreite
@@ -740,7 +888,7 @@ static func set_walk(beach: Node, on: bool) -> void:
 		if mi.has_meta(FAR):
 			mi.visible = false
 		else:
-			mi.visibility_range_end = 0.0 if mi.get_parent() == beach else mi.visibility_range_end * WALK_DECO
+			mi.visibility_range_end = 0.0 if mi.get_parent() == beach or mi.get_parent().name == BIKES else mi.visibility_range_end * WALK_DECO
 	print("SICHTWEITE Strand: %d Netze" % _ride.size())
 
 
@@ -749,11 +897,16 @@ static func set_walk(beach: Node, on: bool) -> void:
 const RELIEF := "res://assets/buildings/relief/"     # aus tools/strand/build_relief.py, NAME = Dateiname des Farbbilds
 const CONCRETE := "Ufer_Beton"                       # Röhren und Steine: Poren nach der Lage in der Welt
 const CONCRETE_TILE := 1.0                           # m
+const ZINC := "mast_mast_textur"                     # Masten: Zinkblumen aus der Nähe (tools/strand/build_zink.py) ...
+const ZINC_TILE := 0.5                               # ... m je Kachel (KACHEL dort)
+static var ZINC_METAL := 0.3                         # Metallglanz der verzinkten Teile
 
 const BOARD_DEPTH := 1.34                            # Heightmap der Shop-Wand: Prozent der Kachel (2,16 m), also 2,9 cm
+const DEPTHS := {"mast_ankerblock_beton": 0.6}       # andere Bilder mit Heightmap: Löcher und Risse im Beton, ca. 1,5 cm
+const AO_LIGHT := 0.6                                # so stark wirkt der Umgebungsschatten (NAME_ao.jpg) auch in der Sonne
 
 const DECKING := "strand_gebaeude_shop_riffel"         # Riffeldielen: die Kopien in den Strand-Modellen nutzen dasselbe Relief
-static var _raised := {}                             # Material -> [Rauheit, Texturfilter] ohne Relief
+static var _raised := {}                             # Material -> [Rauheit, Texturfilter, Metall] ohne Relief
 
 
 ## Maserung, Fugen und Poren auf Holz, Beton, Masten und Palmenstämmen, die auf das Licht reagieren. Nur aus der Nähe zu sehen,
@@ -782,9 +935,14 @@ static func set_relief(beach: Node, on: bool) -> void:
 		sm.texture_filter = _raised[m][1]
 		sm.heightmap_enabled = false
 		sm.heightmap_texture = null
+		sm.ao_enabled = false
+		sm.ao_texture = null
 		sm.detail_enabled = false
 		sm.detail_albedo = null
 		sm.detail_normal = null
+		sm.detail_mask = null
+		sm.metallic = _raised[m][2]
+		sm.metallic_texture = null
 		sm.uv2_triplanar = false
 		sm.uv2_world_triplanar = false
 	_raised.clear()
@@ -804,7 +962,12 @@ static func _raise(m: Material) -> void:
 		return
 	if m is ShaderMaterial:
 		var sh := m as ShaderMaterial
-		if sh.shader != preload("res://shaders/palm.gdshader"):
+		if sh.shader == BANNER or (sh.shader == PARASOL and sh.get_shader_parameter("mit_bild") == true):
+			_raised[m] = []
+			sh.set_shader_parameter("relief", load(Fabric.DIR + "gewebe.png"))
+			sh.set_shader_parameter("relief_an", true)
+			return
+		if not sh.shader in [preload("res://shaders/palm.gdshader"), ROPE, SUP_ROPE]:
 			return
 		var bark := _maps(sh.get_shader_parameter("bild"))
 		if not bark.is_empty():
@@ -819,7 +982,7 @@ static func _raise(m: Material) -> void:
 	if sm.albedo_texture.resource_path.get_file().get_basename().ends_with(CONCRETE):
 		if not ResourceLoader.exists(RELIEF + "beton_fein_relief.jpg"):
 			return
-		_raised[m] = [sm.roughness, sm.texture_filter]
+		_raised[m] = [sm.roughness, sm.texture_filter, sm.metallic]
 		sm.normal_enabled = true
 		sm.detail_enabled = true
 		sm.detail_uv_layer = BaseMaterial3D.DETAIL_UV_2
@@ -833,13 +996,27 @@ static func _raise(m: Material) -> void:
 	var maps := _maps(sm.albedo_texture)
 	if maps.is_empty():
 		return
-	_raised[m] = [sm.roughness, sm.texture_filter]
+	_raised[m] = [sm.roughness, sm.texture_filter, sm.metallic]
 	# Rillen und Fugen der Dielen bleiben auch flach gesehen scharf
 	sm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	sm.normal_enabled = true
 	sm.normal_texture = maps[0]
 	sm.roughness = 1.0
 	sm.roughness_texture = maps[1]
+	if sm.albedo_texture.resource_path.get_file().get_basename() == ZINC and ResourceLoader.exists(RELIEF + "zink_maske.png"):
+		var zinc: Texture2D = load(RELIEF + "zink_maske.png")
+		sm.metallic = ZINC_METAL
+		sm.metallic_texture = zinc
+		sm.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+		sm.detail_enabled = true
+		sm.detail_mask = zinc
+		sm.detail_uv_layer = BaseMaterial3D.DETAIL_UV_2
+		sm.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
+		sm.detail_albedo = load(RELIEF + "zink_farbe.jpg")
+		sm.detail_normal = load(RELIEF + "zink_relief.jpg")
+		sm.uv2_triplanar = true
+		sm.uv2_world_triplanar = true
+		sm.uv2_scale = Vector3.ONE / ZINC_TILE
 	# Shop-Wand: glatte Fläche, die hinteren Bretter liegen nur durch die Heightmap tiefer
 	var height := RELIEF + sm.albedo_texture.resource_path.get_file().get_basename() + "_hoehe.jpg"
 	if ResourceLoader.exists(height):
@@ -847,8 +1024,13 @@ static func _raise(m: Material) -> void:
 		sm.heightmap_deep_parallax = true
 		sm.heightmap_min_layers = 8
 		sm.heightmap_max_layers = 32
-		sm.heightmap_scale = BOARD_DEPTH
+		sm.heightmap_scale = DEPTHS.get(height.get_file().trim_suffix("_hoehe.jpg"), BOARD_DEPTH)
 		sm.heightmap_texture = load(height)
+	var shade := height.replace("_hoehe.jpg", "_ao.jpg")
+	if ResourceLoader.exists(shade):
+		sm.ao_enabled = true
+		sm.ao_texture = load(shade)
+		sm.ao_light_affect = AO_LIGHT
 
 
 ## [Normalen, Rauheit] zu einem Farbbild, leer wenn es keine gibt.

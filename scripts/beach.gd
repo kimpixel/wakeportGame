@@ -41,6 +41,7 @@ func _ready() -> void:
 	_build_models()                    # Blender-Modell: schon ein Netz je Material
 	BeachProps.build(self)             # aus dem Blender-Master: Starthaus T2, weiße Stege, Stühle, Palmen, Ufermasten, Grillhütte, Fahnen, Zelt …
 	_stage(_build_water_items)
+	_build_buoy_line()
 
 
 ## Einen Bereich bauen und seine festen Einzelteile zu wenigen Netzen zusammenfassen (MeshMerge): der Strand darf beim
@@ -247,11 +248,11 @@ func _operator(terminal: String, path: Array[Vector3], crowd: Array[Dictionary])
 
 func _build_t1_start() -> void:
 	# Der Steg selbst (7,0 x 4,4 m) kommt mit Treppe und Hütte aus dem Blender-Master (tools/strand/build_t1.py, T1_Startdock);
-	# lokal: +x = zum See, +z = zum Wald. Am Ende bei −z stehen die Brettständer.
+	# lokal: +x = zum See, +z = zum Wald. Die zwei Brettständer stehen am landseitigen Rand (Neu_brettstaender).
 	var dock := _node(21.9, -29.5, Lake.DOCK_T1_Y - 0.15)
 	# Steuermann für T1 am landseitigen Rand des Stegs
 	var dw := func(l: Vector3) -> Vector3: return dock.global_transform * l
-	_operator("T1", [dw.call(Vector3(-1.6, 0.15, -1.6)), dw.call(Vector3(-1.6, 0.15, 0.5)),
+	_operator("T1", [dw.call(Vector3(-1.2, 0.15, -1.6)), dw.call(Vector3(-1.2, 0.15, 0.5)),
 		dw.call(Vector3(-0.6, 0.15, 2.6)), dw.call(Vector3(1.2, 0.15, 2.7))], people_t1)
 	# wartender Fahrer am T1-Steg: sitzt an der Seekante, links am Rand (nicht im Weg des Startenden)
 	var east := dock.global_basis.x
@@ -278,32 +279,37 @@ func _build_water_items() -> void:
 	boat = FilmCrew.make_boat()
 	var moor := _node(12.05, 5.9, 0.03, 4.0)
 	moor.add_child(boat)
-	# Gelbe Bojenleine (Abgrenzung zum Badebereich im Norden): ca. 2 m lange gelbe
-	# Schwimmzylinder, aneinandergekettet
+
+
+## Zweite gelbe Bojenleine (Abgrenzung zum Badebereich im Norden): ca. 4 m lange gelbe Schwimmzylinder, aneinandergekettet, schaukeln einzeln.
+func _build_buoy_line() -> void:
 	var tube := CylinderMesh.new()
 	tube.top_radius = 0.13
 	tube.bottom_radius = 0.13
-	tube.height = 1.9
+	tube.height = 3.9
 	tube.radial_segments = 10
 	tube.rings = 1
 	var yellow := Util.mat(Color(1.0, 0.82, 0.1), 0.45)
 	Weather.glow_at_night(yellow)
-	var link_mat := Util.mat(Color(0.15, 0.15, 0.15), 0.6)
+	var link := SphereMesh.new()
+	link.radius = 0.07
+	link.height = 0.14
+	link.radial_segments = 8
+	link.rings = 4
 	var pts := [Vector2(4.0, 11.0), Vector2(22.0, 26.0), Vector2(60.0, 55.0), Vector2(110.0, 92.0)]
+	var rest: Array[Transform3D] = []
 	for s in pts.size() - 1:
 		var a: Vector2 = pts[s]
 		var b: Vector2 = pts[s + 1]
-		var n := int(a.distance_to(b) / 2.0)
+		var n := int(a.distance_to(b) / 4.0)
 		for k in n:
 			var p0 := Geo.rel_to_game(a.lerp(b, float(k) / n).x, a.lerp(b, float(k) / n).y)
 			var p1 := Geo.rel_to_game(a.lerp(b, float(k + 1) / n).x, a.lerp(b, float(k + 1) / n).y)
 			if Geo.height(p0.x, p0.y) > -0.1 or Geo.height(p1.x, p1.y) > -0.1:
 				continue
-			var mi := MeshInstance3D.new()
-			mi.mesh = tube
-			mi.material_override = yellow
-			var t := Util.beam_transform(Vector3(p0.x, 0.03, p0.y), Vector3(p1.x, 0.03, p1.y), 1.0)
-			t.basis = t.basis.orthonormalized()          # Zylinderlänge bleibt 1,9 m, nur ausrichten
-			mi.transform = t
-			add_child(mi)
-			Util.sphere(self, 0.07, Vector3(p1.x, 0.03, p1.y), link_mat)    # Kettenglied
+			var z := Vector3(p1.x - p0.x, 0.0, p1.y - p0.y).normalized()
+			rest.append(Transform3D(Basis(Vector3.UP.cross(z), Vector3.UP, z), Vector3((p0.x + p1.x) * 0.5, 0.03, (p0.y + p1.y) * 0.5)))
+	var line := BuoyLine.new()
+	line.name = "Bojenleine"
+	line.setup(rest, BuoyLine.along_z(tube), yellow, link, Util.mat(Color(0.15, 0.15, 0.15), 0.6))
+	add_child(line)

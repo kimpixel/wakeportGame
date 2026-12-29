@@ -9,22 +9,22 @@ extends ShopService
 
 const TUER := Vector2(30.93, 24.41)  # im Shop vor dem Tresen (Haus u 3,75 / w 2,55), die Tür bleibt frei
 const VOR := Vector2(28.1, 23.75)
-const T1_WEG := [Vector2(27.5, 22.6), Vector2(27.5, 20.2), Vector2(28.75, 18.75), Vector2(29.5, 15.5), Vector2(30.9, 13.1), Vector2(31.3, 11.25), Vector2(33.2, -3.0), Vector2(31.5, -1.6),
+const T1_WEG := [Vector2(27.2, 22.4), Vector2(27.5, 20.2), Vector2(28.75, 18.75), Vector2(29.5, 15.5), Vector2(30.9, 13.1), Vector2(31.3, 11.25), Vector2(33.2, -3.0), Vector2(31.5, -1.6),
 	Vector2(30.3, -3.3), Vector2(30.1, -4.3), Vector2(30.07, -5.74), Vector2(32.1, -7.28), Vector2(34.45, -8.99), Vector2(34.86, -10.1), Vector2(34.0, -11.46), Vector2(32.31, -13.75), Vector2(33.3, -15.31), Vector2(33.46, -17.6),
 	Vector2(32.6, -18.6), Vector2(30.7, -18.9), Vector2(29.35, -19.15)]
 const ZIELE := [
-	{"id": "terrasse", "way": [Vector2(27.5, 22.6), Vector2(27.5, 20.2), Vector2(28.75, 18.75), Vector2(28.45, 16.25)], "at": Vector2(28.16, 15.54),
+	{"id": "terrasse", "way": [Vector2(27.2, 22.4), Vector2(27.5, 20.2), Vector2(28.75, 18.75), Vector2(28.45, 16.25)], "at": Vector2(28.16, 15.54),
 		"gaeste": [Vector2(27.42, 15.24), Vector2(28.7, 15.53)]},
-	{"id": "terrasse2", "way": [Vector2(26.6, 19.1)], "at": Vector2(27.2, 18.42), "gaeste": [Vector2(27.93, 18.46), Vector2(26.67, 18.16)]},
+	{"id": "terrasse2", "way": [Vector2(27.2, 22.4), Vector2(26.6, 19.1)], "at": Vector2(27.2, 18.42), "gaeste": [Vector2(27.93, 18.46), Vector2(26.67, 18.16)]},
 	{"id": "tisch1", "way": [Vector2(27.5, 22.8), Vector2(25.5, 17.75), Vector2(25.0, 4.75), Vector2(22.75, 2.45)], "at": Vector2(23.05, 1.6),
 		"gaeste": [Vector2(22.6, 1.4), Vector2(23.8, 1.0), Vector2(23.1, 1.2)]},
 	{"id": "tisch2", "way": [Vector2(27.5, 22.8), Vector2(25.5, 17.75), Vector2(25.95, 1.85)], "at": Vector2(25.7, 0.92), "gaeste": [Vector2(26.3, 0.4), Vector2(24.9, 0.6)]},
 	{"id": "tisch3", "way": [Vector2(27.5, 22.8), Vector2(25.5, 17.75), Vector2(28.45, 1.15)], "at": Vector2(28.2, 0.22), "gaeste": [Vector2(28.8, -0.2), Vector2(27.4, -0.2)]},
-	{"id": "kumpels", "way": [Vector2(21.5, 18.75), Vector2(15.3, 15.3), Vector2(10.25, 9.0), Vector2(8.75, 6.0), Vector2(7.7, 5.35)], "at": Vector2(7.05, 5.85),
+	{"id": "kumpels", "way": [Vector2(25.88, 20.87), Vector2(24.14, 20.43), Vector2(21.5, 18.75), Vector2(18.1, 16.3), Vector2(15.3, 15.3), Vector2(10.25, 9.0), Vector2(8.75, 6.0), Vector2(7.7, 5.35)], "at": Vector2(7.05, 5.85),
 		"gaeste": [Vector2(7.9, 6.9), Vector2(5.5, 7.6), Vector2(6.6, 4.9)]},
-	{"id": "freundinnen", "way": [Vector2(21.5, 18.75), Vector2(13.5, 14.5), Vector2(11.0, 14.6)], "at": Vector2(11.45, 15.15), "gaeste": [Vector2(12.4, 16.6), Vector2(13.4, 15.9)], "nur": "tablett"},
-	{"id": "familie", "way": [Vector2(21.5, 18.75), Vector2(15.3, 15.3), Vector2(11.75, 11.0), Vector2(9.5, 11.0), Vector2(8.8, 11.75)], "at": Vector2(8.85, 12.5), "gaeste": [Vector2(9.0, 14.1)]},
-	{"id": "T2", "way": [Vector2(24.0, 18.75), Vector2(18.0, 11.0), Vector2(12.8, 9.4), Vector2(12.1, 5.0), Vector2(9.4, 2.9), Vector2(6.25, 0.1), Vector2(5.9, -1.5), Vector2(5.0, -2.3), Vector2(2.4, -2.95), Vector2(1.8, -3.45)], "at": Vector2(1.9, -4.22)},
+	{"id": "freundinnen", "way": [Vector2(25.88, 20.87), Vector2(24.14, 20.43), Vector2(21.5, 18.75), Vector2(18.1, 16.3), Vector2(15.3, 15.3), Vector2(13.5, 14.5), Vector2(11.0, 14.6)], "at": Vector2(11.45, 15.15), "gaeste": [Vector2(12.4, 16.6), Vector2(13.4, 15.9)], "nur": "tablett"},
+	{"id": "familie", "way": [Vector2(25.88, 20.87), Vector2(24.14, 20.43), Vector2(21.5, 18.75), Vector2(18.1, 16.3), Vector2(15.3, 15.3), Vector2(11.75, 11.0), Vector2(9.5, 11.0), Vector2(8.8, 11.75)], "at": Vector2(8.85, 12.5), "gaeste": [Vector2(9.0, 14.1)]},
+	{"id": "T2", "way": [Vector2(25.88, 20.87), Vector2(24.14, 20.43), Vector2(24.0, 18.75), Vector2(18.0, 11.0), Vector2(12.8, 9.4), Vector2(12.1, 5.0), Vector2(9.4, 2.9), Vector2(6.25, 0.1), Vector2(5.9, -1.5), Vector2(5.0, -2.3), Vector2(2.4, -2.95), Vector2(1.8, -3.45)], "at": Vector2(1.9, -4.22)},
 	{"id": "T1", "way": T1_WEG, "at": Vector2(28.95, -19.95)},
 ]
 const TRINKEN := ["bier", "spritz", "hugo", "limo"]
@@ -114,7 +114,7 @@ func _leute(z: Dictionary) -> Array[BeachGuest]:
 	for p: Vector2 in z.get("gaeste", []):
 		for e: Dictionary in guests._all:
 			var g: BeachGuest = e["g"]
-			if g.visible and not g in out and not e["d"].has("way") and Vector2(g.position.x, g.position.z).distance_to(p) < 0.8:
+			if g.visible and not g in out and not e["d"].has("way") and not g.beschaeftigt and Vector2(g.position.x, g.position.z).distance_to(p) < 0.8:
 				out.append(g)
 				break
 	return out

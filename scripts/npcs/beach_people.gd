@@ -9,12 +9,12 @@ const DIR := "res://assets/characters/npc/"
 ## Läuft: way = Punkte im Kreis, speed in m/s (bis ca. 1,7 Gehen, ab ca. 3,4 Rennen), an jedem every-ten Punkt wait Sekunden Pause.
 ## Steht: at = Platz, face = Punkt, zu dem man schaut; hip = linke Hand in der Hüfte, talk = erklärt mit der rechten Hand, nod = nickt zu.
 ## bump = s bis zum nächsten Fistbump (sonst FistBump.PAUSE); Schnelli: 0, der findet das einfach geil.
-## service = arbeitet im Shop, Wege und Arme macht eine eigene Klasse: "ava" AvaService (Bedienung), "romy" RomyService (Beratung). scale = Größe, lift = Höhe über dem Boden (Schlappen).
+## service = arbeitet im Shop, Wege und Arme macht eine eigene Klasse: "ava" AvaService (Bedienung), "romy" RomyService (Beratung). scale = Größe, lift = Höhe über dem Boden (Schlappen), schuhe = Art, Farbe, Akzent (Shoes); Schnelli rennt barfuß.
 const PEOPLE := [
 	{"id": "schnelli", "scale": 1.05, "bump": 0.0, "speed": 3.6, "way": [Vector2(-5, -8.3), Vector2(1, -8.5), Vector2(6, -8.6), Vector2(6.3, -10.4), Vector2(1, -10.7), Vector2(-5, -10.4)], "wait": Vector2(1.5, 4.0), "every": 5},
-	{"id": "ava", "scale": 1.04, "at": Vector2(3.7, 0.0), "face": Vector2(3.7, -1.0), "service": "ava"},
+	{"id": "ava", "scale": 1.04, "at": Vector2(3.7, 0.0), "face": Vector2(3.7, -1.0), "service": "ava", "schuhe": ["sneaker", Color(0.94, 0.93, 0.91), Color(0.94, 0.93, 0.91)]},
 	{"id": "cliff", "scale": 1.0, "at": Vector2(4.0, -5.0), "face": Vector2(5.3, -5.5), "lift": 0.016, "hip": true, "talk": true},
-	{"id": "flippy", "scale": 1.0, "at": Vector2(5.3, -5.5), "face": Vector2(4.0, -5.0), "hip": true, "nod": true},
+	{"id": "flippy", "scale": 1.0, "at": Vector2(5.3, -5.5), "face": Vector2(4.0, -5.0), "hip": true, "nod": true, "schuhe": ["sneaker", Color(0.13, 0.14, 0.16), Color(0.80, 0.80, 0.78)]},
 	{"id": "romy", "scale": 1.05, "at": RomyService.THEKE, "face": Vector2(3.0, 3.0), "lift": 0.016, "service": "romy"},
 ]
 ## Gewitter: Schnelli rennt beim ersten nahen Knall auf diesem Weg unter das Vordach am Shop-Fenster (um die Holzstühle herum) und bleibt dort,
@@ -48,6 +48,9 @@ func setup(w: BeachWalk, hip: float) -> void:
 		model.position.y = d.get("lift", 0.0)
 		fig.add_child(model)
 		var rig := HumanRig.new(HumanRig.find_skeleton(model))
+		if d.has("schuhe"):
+			var paar: Array = d["schuhe"]
+			model.position.y = Shoes.wear(model, rig.skeleton, d["id"], paar[0], paar[1], paar[2], true) * float(d["scale"])
 		var tall: float = (rig.rest_global("head").origin.y + 0.2) * float(d["scale"])
 		var cap := CapsuleShape3D.new()
 		cap.radius = 0.22
@@ -62,6 +65,13 @@ func setup(w: BeachWalk, hip: float) -> void:
 		var to: Vector2 = d["face"] if d.has("face") else (d["way"] as Array)[1]
 		var q := BeachWalk.house(to.x, to.y) - p
 		fig.rotation.y = atan2(q.x, q.y)
+		for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):     # Kappe: Stofffarbe steht je Eckpunkt, der Import wendet sie nicht an
+			for i in mi.mesh.get_surface_count():
+				var m := mi.mesh.surface_get_material(i) as BaseMaterial3D
+				if m and m.resource_name.ends_with("_kappe"):
+					m = m.duplicate()
+					m.vertex_color_use_as_albedo = true
+					mi.set_surface_override_material(i, m)
 		var cloth := ClothSim.new(rig, model)
 		_all.append({"cloth": cloth, "d": d, "fig": fig, "rig": rig, "next": 1, "v": 0.0, "cycle": randf(), "wait": 0.0, "t": randf() * 20.0,
 			"look": 0.0, "side": 0.0, "seed": randf() * 40.0, "k": rig.rest_global("pelvis").origin.y / ref_hip,

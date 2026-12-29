@@ -51,10 +51,10 @@
       "model": "ankerblock_t2",
       "x": 3.2,
       "z": 10.53,
-      "y": 2.15,
+      "y": 2.05,
       "rot": 0.795,
       "scale": 1.0,
-      "note": "Betonblock der Stützseile; Lage aus dem Google-Luftbild. Seile im Mast-Modell enden genau hier, nicht verschieben"
+      "note": "Betonblock der Stützseile; Lage aus dem Google-Luftbild, 10 cm tiefer als das Gelände (Nutzer). Seile im Mast-Modell enden genau hier, nicht verschieben"
     }
   ]
 }

@@ -6,6 +6,7 @@ from mathutils.bvhtree import BVHTree
 ROOT, D, NAME = sys.argv[sys.argv.index("--")+1:]; V = Vector
 sys.path.insert(0, os.path.join(ROOT, "tools/character/npc")); from figuren import figur
 import haar as haar_, kleid as kleid_
+sys.path.insert(0, os.path.join(ROOT, "tools/strand"))      # kappe.py
 CFG = figur(NAME); KAPPE = CFG["kappe"]; EXTRAS = CFG["extras"]
 def px(i, n=None):
     i.colorspace_settings.name = "Non-Color"
@@ -166,16 +167,10 @@ if CFG["bart"]:
     for _ in range(3): lo2 = lo.copy(); [lo2.__setitem__(i, .5*lo[i]+.5*np.mean([lo[k] for k in nb[i]])) for i in sel]; lo = lo2
     print("BART", NAME, len(sel), lo.max()); ns = [q.normal.copy() for q in me.vertices]
     for i in sel: me.vertices[i].co += (ns[i]+V((0, 0, -.35)))*lo[i]*amt
-# ---- Zubehoer: ein Netz, eine kleine Textur (Palette + Logo)
+# ---- Zubehoer: ein Netz, eine kleine Textur (Palette)
 PAL = {}; TX = np.zeros((256, 256, 3), np.float32)
 def pal(n, c): k = len(PAL); PAL[n] = ((k+.5)/8, .06); TX[0:32, k*32:(k+1)*32] = c
 pal("stoff", KAPPE["stoff"] if KAPPE else (.5,.5,.5)); pal("rand", KAPPE["rand"] if KAPPE else (.15,.16,.18)); pal("schwarz", (.03,.03,.035)); pal("glas", (.045,.05,.06)); pal("gummi", (.09,.09,.10)); pal("band", (.62,.47,.32)); pal("metall", (.55,.56,.58)); pal("gold", (.86,.66,.30))
-Y, X = np.mgrid[0:200, 0:256]; X = X/256; Y = Y/200; L = np.full((200, 256, 3), .035, np.float32)     # Logo: Sonne ueber Wellen (erfunden)
-rand = np.maximum(abs(X-.5)*2, abs(Y-.5)*2); L[(rand > .90)&(rand < .95)] = .85
-L[((X-.5)*1.28)**2+(Y-.56)**2 < .20**2] = (.93,.62,.20)
-for k in range(3):
-    q = .50-.13*k+.045*np.sin(X*15+k*1.6); L[(abs(Y-q) < .075)&(rand < .86)] = .035; L[(abs(Y-q) < .034)&(rand < .84)] = .9
-TX[56:256] = L
 bm = bmesh.new(); UL = bm.loops.layers.uv.new("UVMap"); GR = bm.verts.layers.int.new("gruppe"); GN = [""]
 GLAS = bm.faces.layers.int.new("glas")
 def add(verts, faces, col, g, uvs=None, glatt=True):
@@ -199,80 +194,32 @@ def tube(pts, r, col, g, closed=False, seg=8):
     add(vs, fs, col, g)
 dg = bpy.context.evaluated_depsgraph_get(); bv = BVHTree.FromPolygons([W @ q.co for q in me.vertices], [tuple(p.vertices) for p in me.polygons])
 allv = [W @ q.co for q in me.vertices]; z1 = max(p.z for p in allv); kopf = [p for p in allv if p.z > ey.z+.03]
-if KAPPE:
-    fw = -1 if KAPPE["schirm"] == "vorn" else 1            # Schirm vorne (-Y) bzw. hinten
-    cen = V((0, (min(p.y for p in kopf)+max(p.y for p in kopf))/2, ey.z+.03)); NA, NL = 64, 12
-    rim = lambda a: ey.z+.056-.030*(1-math.cos(a))/2-.004*math.sin(a)**2       # a = 0 vorne am Gesicht
-    R = np.zeros((NL+1, NA)); DIR = {}
-    for i in range(NL+1):
-        for j in range(NA):
-            a = j*math.tau/NA; hz = V((math.sin(a), -math.cos(a), 0)); e0 = math.atan2(rim(a)-cen.z, .09); el = e0+(math.pi/2-e0)*(i/NL); d = hz*math.cos(el)+V((0, 0, math.sin(el)))
-            hit = bv.ray_cast(cen+d*.4, -d)[0]; R[i, j] = (hit-cen).length if hit else .1; DIR[i, j] = d
-    for _ in range(4): R[:] = np.maximum(R, (np.roll(R, 1, 1)+np.roll(R, -1, 1)+R)/3)
-    for _ in range(3):
-        R = (np.roll(R, 1, 1)+np.roll(R, -1, 1)+2*R)/4; Q = np.pad(R, ((1, 1), (0, 0)), mode="edge"); R = (Q[:-2]+Q[2:]+2*R)/4
-    R[NL] = R[NL].mean(); P = {}
-    for i in range(NL+1):
-        for j in range(NA):
-            a = j*math.tau/NA; vo = max(0, fw*-math.cos(a)*-1 if fw == 1 else math.cos(a)); vo = max(0, math.cos(a)) if fw == -1 else max(0, -math.cos(a))
-            P[i, j] = cen+DIR[i, j]*(R[i, j]+.009+.016*vo*math.sin(math.pi*min(i/NL*1.15, 1)))
-    if fw == 1:                   # Rand der Oeffnung auf die Ellipse ziehen (sonst Treppenstufen)
-        rho = lambda a, i: math.hypot(a/.50, (i-1)/4.6); weg = lambda i, a: i >= 1 and rho(a, i) < 1
-        def PB(i, a): j = a/(math.tau/NA); i0 = min(int(i), NL-1); j0_ = math.floor(j); u, w = i-i0, j-j0_; g = lambda r, c: P[r, c % NA]; return (g(i0, j0_)*(1-w)+g(i0, j0_+1)*w)*(1-u)+(g(i0+1, j0_)*(1-w)+g(i0+1, j0_+1)*w)*u
-        neu = {}; da = math.tau/NA
-        for i in range(2, 9):
-            for j in range(-NA//4, NA//4):
-                n4 = [weg(i+di, (j+dj+.5)*da) for di in (-1, 0) for dj in (-1, 0)]
-                if any(n4) and not all(n4): r_ = max(rho(j*da, i), .3); neu[i, j % NA] = PB(max(1, 1+(i-1)/r_), j*da/r_)
-        P.update(neu)
-    vs = [P[i, j] for i in range(NL+1) for j in range(NA)]; ix = lambda i, j: i*NA+j % NA; fs = []
-    for i in range(NL):
-        for j in range(NA):
-            a = (j+.5)*math.tau/NA; a = a-math.tau if a > math.pi else a
-            if fw == 1 and i >= 1 and (a/.50)**2+((i-1)/4.6)**2 < 1: continue        # Oeffnung ueber dem Verstellband
-            fs.append((ix(i, j), ix(i, j+1), ix(i+1, j+1), ix(i+1, j)))
-    add(vs, fs, "stoff", "head")
-    inn = [cen+(p-cen)*.965 for p in vs]; add(inn, [f[::-1] for f in fs], "rand", "head")        # Innenseite
-    tube([P[0, j] for j in range(NA)], .0028, "rand", "head", True); top = P[NL, 0]; tube([top-V((0,0,.002)), top+V((0,0,.004))], .007, "rand", "head")
-    for j0 in (0, 11, 21, 32, 43, 53):
-        s = [P[i, j0]+(P[i, j0]-cen).normalized()*.0006 for i in range(NL+1) if fw == -1 or i > 5 or 6 < j0 < 58]; tube(s, .0011, "rand", "head", seg=5)
-    BR = 17 if fw == -1 else 25; j0 = 0 if fw == -1 else NA//2; vo = []; FT = 6 if fw == -1 else 9      # Schirm
-    for q in range(BR):
-        j = j0-BR//2+q; p = P[0, j % NA]; t = (q-(BR-1)/2)/((BR-1)/2)
-        if fw == -1:
-            L0 = .072*max(0, 1-abs(t)**3.2)**.6
-            for k in range(FT): f = k/(FT-1); vo.append(V((p.x*(1+.10*f), p.y+fw*L0*f, p.z+.002-.010*f-.010*t*t*(.3+.7*f))))
-        else:         # Kappe verkehrt herum: Schirm setzt rundum am Rand an, faellt schraeg in den Nacken, Seiten nach unten gewoelbt
-            L0 = .070*max(0, 1-abs(t)**2.8)**.55; m = P[0, j0]
-            for k in range(FT):
-                f = k/(FT-1); w = L0*f; ab = .52+.22*f          # Neigung nach unten, zur Kante etwas steiler
-                vo.append(V((p.x*(1-.05*f), p.y+math.cos(ab)*w, p.z+.001-math.sin(ab)*w-.020*t*t*f)))
-    g6 = [(q*FT+k, q*FT+k+1, q*FT+k+FT+1, q*FT+k+FT) for q in range(BR-1) for k in range(FT-1)]
-    if fw == -1: g6 = [f[::-1] for f in g6]
-    add(vo, [f[::-1] for f in g6], "stoff", "head"); add([p-V((0,0,.003)) for p in vo], g6, KAPPE["unten"], "head")
-    tube([vo[q*FT+FT-1]-V((0,0,.0015)) for q in range(BR)], .0021, "rand", "head", seg=6)
-    if fw == 1:       # Naehte auf dem Schirm, Verstellband vorne ueber der Stirn
-        for k in (3, 5, 7): tube([vo[q*FT+k]+V((0, .0003, .0005)) for q in range(1, BR-1)], .0007, "rand", "head", seg=4)
-    if h:                         # Haarkarten unter der Kappe flach anlegen, am Rand weich, Stirn unter dem Schirm frei
+kappe_ob = None
+if KAPPE:                         # Cord-Kappe: gemeinsame Form aus tools/strand/kappe.py, an den Kopf angepasst; eigenes Netz mit eigenen Bildern
+    import kappe as kappe_
+    hinten = KAPPE["schirm"] == "hinten"; cen = V((0, (min(p.y for p in kopf)+max(p.y for p in kopf))/2, ey.z+.03))
+    hw = max(abs(p.x) for p in kopf if p.z > ey.z+.045); hy = (max(p.y for p in kopf)-min(p.y for p in kopf))/2
+    vo = ey.z+(.024 if hinten else .012)                                    # seitlicher Rand ueber den Ohren
+    sc_ = V(((hw+.0075)/kappe_.B, (hy+.0085)/kappe_.T, 0)); kipp = Matrix.Rotation(-.20 if hinten else 0, 4, "X")      # verkehrt herum leicht in den Nacken gezogen
+    sc_.z = (z1+.037-vo)/kappe_.H
+    MK = Matrix.Translation((0, cen.y, vo)) @ kipp @ (Matrix.Rotation(math.pi, 4, "Z") if hinten else Matrix()) @ Matrix.Diagonal((*sc_, 1))
+    fk = dict(stoff=KAPPE["stoff"], rand=KAPPE["rand"], unten=(.05, .05, .055) if KAPPE["unten"] == "schwarz" else KAPPE["rand"], metall=(.62, .63, .65), bunt=(1, 1, 1))
+    zk = kappe_.netz("kappe", fk, KAPPE["logo"], MK); kappe_ob = bpy.data.objects.new("kappe", zk); sc.collection.objects.link(kappe_ob)
+    kv = BVHTree.FromPolygons([q.co for q in zk.vertices], [tuple(p.vertices) for p in zk.polygons])
+    if h:                         # Haarkarten unter der Kappe flach anlegen, Stirn unter dem Schirm frei
         hw_, hi_ = h.matrix_world, h.matrix_world.inverted(); weg_ = set()
         for q in h.data.vertices:
-            c = hw_ @ q.co; d = c-cen; a = math.atan2(d.x, -d.y); el = math.atan2(d.z, math.hypot(d.x, d.y)); e0 = math.atan2(rim(a)-cen.z, .09); t = (el-e0)/(math.pi/2-e0)*NL
-            if t < -2: continue
-            jj = a/(math.tau/NA); j0_ = math.floor(jj); u = jj-j0_; i0 = min(max(int(t), 0), NL-1); w_ = min(max(t-i0, 0), 1); g = lambda i, j: (P[i, j % NA]-cen).length
-            grenze = ((g(i0, j0_)*(1-u)+g(i0, j0_+1)*u)*(1-w_)+(g(i0+1, j0_)*(1-u)+g(i0+1, j0_+1)*u)*w_)*.95+max(0, -t)*.006
-            if d.length > grenze: q.co = hi_ @ (cen+d*(grenze/d.length))
-        if fw == -1:
+            c = hw_ @ q.co; d = c-cen; u = d.normalized(); hit = kv.ray_cast(cen+u*.35, -u)[0]
+            if not hit:           # knapp unter dem Rand: wie am Rand darueber
+                u = V((d.x, d.y, max(d.z, 0)+.012)).normalized(); hit = kv.ray_cast(cen+u*.35, -u)[0]
+                if not hit or c.z < vo-.030: continue
+                g_ = min(1, ((hit-cen).length-.004+max(0, vo-c.z)*.25)/max(d.length, .01)); q.co = hi_ @ V((cen.x+d.x*g_, cen.y+d.y*g_, c.z)); continue
+            if .02 < (hit-cen).length < .15 and d.length > (hit-cen).length-.0065: q.co = hi_ @ (cen+u*((hit-cen).length-.0065))
+        if not hinten:
             for p_ in h.data.polygons:
                 m_ = hw_ @ p_.center
                 if m_.y < cen.y-.045 and abs(m_.x) < .062: weg_.add(p_.index)
             hb = bmesh.new(); hb.from_mesh(h.data); hb.faces.ensure_lookup_table(); bmesh.ops.delete(hb, geom=[hb.faces[i] for i in weg_], context="FACES"); hb.to_mesh(h.data); hb.free()
-    if KAPPE["logo"]:             # Logo-Aufnaeher vorne in der Mitte
-        pv, pu, GX, GY = [], [], 9, 7; ct = BVHTree.FromPolygons(vs, fs)
-        for r in range(GY):
-            for c in range(GX):
-                x = (c/(GX-1)-.5)*.066; z = P[0, 0].z+.010+r/(GY-1)*.046; hit = ct.ray_cast(V((x, cen.y-.4, z)), V((0, 1, 0)))[0]
-                pv.append(hit+V((0, -.0022, 0))); pu.append((.004+c/(GX-1)*.992, (57+r/(GY-1)*198)/256))
-        add(pv, [(r*GX+c, r*GX+c+1, (r+1)*GX+c+1, (r+1)*GX+c) for r in range(GY-1) for c in range(GX-1)], None, "head", pu)
 n0_ = len(bm.verts)
 if EXTRAS & {"sonnenbrille", "brille_haar"}:      # Sonnenbrille
     ev = [e.matrix_world @ q.co for q in e.data.vertices if (e.matrix_world @ q.co).x > 0]; ex = sum(p.x for p in ev)/len(ev); ez = ey.z-.003
@@ -380,6 +327,9 @@ if len(bm.faces):
         g_.inputs["Base Color"].default_value = (.012, .016, .022, 1); g_.inputs["Roughness"].default_value = .06; g_.inputs["Metallic"].default_value = .0; zm.materials.append(gm)
         for x, gl in zip(zm.polygons, zm.attributes["glas"].data): x.material_index = 1 if gl.value else 0
     z.parent = arm; z.modifiers.new("arm", "ARMATURE").object = arm; parts.append(z)
+if kappe_ob:
+    kappe_ob.data.materials.append(kappe_.material(NAME+"_kappe")); kappe_ob.vertex_groups.new(name="head").add(range(len(kappe_ob.data.vertices)), 1, "REPLACE")
+    kappe_ob.parent = arm; kappe_ob.modifiers.new("arm", "ARMATURE").object = arm; parts.append(kappe_ob); print("KAPPE", NAME, len(kappe_ob.data.polygons))
 if CFG["kleid"]:                  # Latzkleid: eigenes Netz, verdeckte Teile des Shirts darunter weg
     KL = kleid_.Kleid(J, b, CFG["kleid"]); ko = KL.bauen(); KL.shorts_enger(teil); ko.data.materials.append(mat(NAME+"_kleid", img(KL.textur(), "kleid", "JPEG", 90), .85)); ko.parent = arm; ko.modifiers.new("arm", "ARMATURE").object = arm; parts.append(ko)
     weg = {p.index for p in me.polygons if teil[p.index] == 1 and all(KL.arm[i] < .3 and KL.verdeckt(KL.co[i]) for i in p.vertices)}; kb = bmesh.new(); kb.from_mesh(me); kb.faces.ensure_lookup_table(); bmesh.ops.delete(kb, geom=[kb.faces[i] for i in weg], context="FACES"); kb.to_mesh(me); kb.free(); print("KLEID verdeckt", len(weg))

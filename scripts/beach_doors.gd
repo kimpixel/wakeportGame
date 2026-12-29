@@ -65,9 +65,20 @@ func seats() -> Array[Dictionary]:
 	return out
 
 
-func toggle(d: Dictionary) -> void:
+## gast: jemand anderes geht hindurch (ToiletTrip) – leiser, je weiter weg, und ohne Vibration
+func toggle(d: Dictionary, gast := false) -> void:
 	d["open"] = not d["open"]
-	_walk.tap(0.9 if d["open"] else 0.7, -20.0, 10, 0.1)
+	d["gast"] = gast
+	_sound(d, 0.9 if d["open"] else 0.7, -20.0, 10, 0.1)
+
+
+func _sound(d: Dictionary, pitch: float, db: float, ms: int, rumble: float) -> void:
+	if not d.get("gast", false):
+		_walk.tap(pitch, db, ms, rumble)
+		return
+	var far := _walk._body.global_position.distance_to(d["at"])
+	if far < 25.0:
+		(_walk.game.sfx as Sfx).tap(pitch, db - 20.0 * log(maxf(far / 1.5, 1.0)) / log(10.0))
 
 
 func _process(delta: float) -> void:
@@ -80,7 +91,7 @@ func _process(delta: float) -> void:
 				(l["node"] as Node3D).rotation.y = deg_to_rad(l["angle"]) * smoothstep(0.0, 1.0, d["k"])
 				(l["shape"] as CollisionShape3D).disabled = true
 			if d["k"] == goal and goal == 0.0:
-				_walk.tap(0.55, -13.0, 15, 0.2)          # fällt zu
+				_sound(d, 0.55, -13.0, 15, 0.2)          # fällt zu
 		elif not d["solid"] and not _blocked(d):          # erst wieder fest, wenn man nicht mehr im Türblatt steht
 			d["solid"] = true
 			for l: Dictionary in d["leaves"]:
@@ -222,7 +233,7 @@ func _sort(tri: Array, rest: Array, sets: Array) -> void:
 		sets[1].append_array(turned)
 		return
 	# ihre Einrichtung auch in die vordere (ohne die Seitenwände, die sind dort schon da)
-	if _within(tri, x + 0.0499, x + WC_W - 0.0499, 0.089, 1.1495, 0.099, 2.21) \
+	if _within(tri, x + 0.0499, x + WC_W - 0.0499, 0.089, 1.1505, 0.099, 2.21) \
 			and not _within(tri, x + 0.049, x + 0.0505, -1.0, 3.0, 0.0, 3.0) and not _within(tri, x + WC_W - 0.0505, x + WC_W - 0.049, -1.0, 3.0, 0.0, 3.0):
 		rest.append_array(_moved(tri, Transform3D(Basis.IDENTITY, Vector3(WC[0] - WC[1], 0.0, 0.0))))
 	# Schwingtüren am Pissoir: das Schild geht über beide und wird in der Mitte geteilt; was am Pfosten sitzt, bleibt

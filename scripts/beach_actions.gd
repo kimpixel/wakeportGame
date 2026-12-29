@@ -146,12 +146,14 @@ func cam_min() -> float:
 func _collect_seats() -> void:
 	var guests := _walk.guests
 	if guests:
-		for kind: String in ["holzstuhl", "picknicktisch", "plastikstuhl"]:
+		for kind: String in ["holzstuhl", "picknicktisch", "plastikstuhl", "sitzbank"]:
 			for it: Dictionary in BeachProps.items(kind):
 				var model := str(it["model"])
 				var places: Array = [[0.0, 1]]
 				if model == "picknicktisch":
 					places = [[-0.37, 1], [0.37, 1], [-0.37, -1], [0.37, -1]]
+				elif kind == "sitzbank":
+					places = [[-0.24, 1], [0.24, 1]]
 				elif model.begins_with("Bank_"):
 					places = [[-0.33, 1], [0.33, 1]]
 				elif not model.begins_with("Stuhl") and not model.begins_with("plastikstuhl"):
@@ -204,6 +206,8 @@ func _taken(s: Dictionary) -> bool:
 		if c is Person and (c as Person).is_visible_in_tree() and (c as Person).global_position.distance_to(pos) < 0.55:
 			return true
 	if _walk.guests:
+		if _walk.guests.vergeben(pos):                 # der Gast ist nur kurz weg bzw. kommt gerade wieder
+			return true
 		for g: Dictionary in _walk.guests._all:
 			var n: Node3D = g["g"]
 			if n.visible and Vector2(n.global_position.x - pos.x, n.global_position.z - pos.z).length() < 0.42:

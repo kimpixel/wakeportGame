@@ -7,9 +7,16 @@ render_mode cull_disabled;
 
 global uniform vec4 wind_now;      // Windgeschwindigkeit x, z (m/s, mit Böen), Flatter-Phase, mittlere Stärke (m/s)
 uniform vec4 farbe : source_color = vec4(1.0);
+uniform bool mit_bild = false;                  // bedrucktes Tuch (schwarzer Schirm), sonst einfarbig
+uniform sampler2D bild : source_color, filter_linear_mipmap_anisotropic;
+uniform bool relief_an = false;                 // Gewebe aus der Nähe: nur Strand-Modus am Desktop (BeachProps.set_relief)
+uniform sampler2D relief : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;     // stoff_gewebe.png
+const float TUCH = 1.561;                       // m Tuch je Bildbreite (4,0 m / 2,5625, tools/strand/build_schirm_schwarz.py)
 uniform vec2 neigung = vec2(0.51, 0.86);        // Schirmseite: Höhe, Tiefe (Länge 1)
 
 varying float v_shade;
+varying vec3 v_quer;
+varying vec3 v_hoch;
 
 // Auslenkung nach außen (m); p = quer / nach außen auf der Schirmseite
 float bulge(vec2 p, float wide, float press, float power, float seed) {
@@ -38,10 +45,21 @@ void vertex() {
 	float hang = CUSTOM0.w;                                      // Saum schlägt nach außen und innen
 	VERTEX += CUSTOM1.xyz * hang * power * (0.35 + 0.6 * sin(p.x * 12.0 - (wind_now.z + seed) * 3.1));
 	v_shade = clamp(du / 0.1 * 0.5, -0.3, 0.2);
+	vec3 quer = cross(vec3(0.0, 1.0, 0.0), CUSTOM1.xyz);
+	v_quer = (VIEW_MATRIX * vec4(quer, 0.0)).xyz;
+	v_hoch = (VIEW_MATRIX * vec4(cross(NORMAL, quer), 0.0)).xyz;
 }
 
 void fragment() {
-	ALBEDO = farbe.rgb * (1.0 + v_shade) * (FRONT_FACING ? 1.0 : 0.75);
+	vec3 c = mit_bild ? texture(bild, UV).rgb : farbe.rgb;
 	ROUGHNESS = 0.85;
-	BACKLIGHT = farbe.rgb * 0.35;                                // Sonne scheint durchs Tuch
+	if (relief_an) {
+		vec3 g = texture(relief, UV * TUCH / 0.2).rgb;
+		vec2 s = (g.rg * 4.0 - 2.0) * 0.5;
+		NORMAL = normalize(NORMAL - v_quer * s.x + v_hoch * s.y);
+		c *= mix(0.72, 1.1, g.b);
+		ROUGHNESS = mix(0.95, 0.78, g.b);
+	}
+	ALBEDO = c * (1.0 + v_shade) * (FRONT_FACING ? 1.0 : 0.75);
+	BACKLIGHT = c * 0.35;                                // Sonne scheint durchs Tuch
 }

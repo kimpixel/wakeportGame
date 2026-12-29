@@ -1,0 +1,10 @@
+{"items": [
+  {"model": "bojenleine_8", "x": -168.843, "z": -154.067, "rot": 0.0, "scale": 1.0, "y": 0.0, "note": "aus dem Blender-Master"},
+  {"model": "bojenleine_7", "x": -157.233, "z": -135.521, "rot": 0.0, "scale": 1.0, "y": 0.0, "note": "aus dem Blender-Master"},
+  {"model": "bojenleine_6", "x": -130.726, "z": -106.61, "rot": 0.0, "scale": 1.0, "y": 0.0, "note": "aus dem Blender-Master"},
+  {"model": "bojenleine_5", "x": -99.301, "z": -84.18, "rot": 0.0, "scale": 1.0, "y": 0.0, "note": "aus dem Blender-Master"},
+  {"model": "bojenleine_4", "x": -73.864, "z": -65.335, "rot": 0.0, "scale": 1.0, "y": 0.0, "note": "aus dem Blender-Master"},
+  {"model": "bojenleine_3", "x": -48.429, "z": -36.03, "rot": 0.0, "scale": 1.0, "y": 0.0, "note": "aus dem Blender-Master"},
+  {"model": "bojenleine_2", "x": -30.726, "z": -0.479, "rot": 0.0, "scale": 1.0, "y": 0.0, "note": "aus dem Blender-Master"},
+  {"model": "bojenleine_1", "x": -16.75, "z": 36.948, "rot": 0.0, "scale": 1.0, "y": 0.0, "note": "aus dem Blender-Master"}
+]}

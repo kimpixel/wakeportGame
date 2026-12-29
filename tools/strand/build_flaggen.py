@@ -4,6 +4,7 @@
 #
 # 1. Bild mit allen Aufdrucken: blender -b --factory-startup --python tools/strand/build_flaggen.py -- atlas BILD.png
 #    Bild des Wegweisers mit Rückseiten: WAKEPORT_ROOT setzen, ebenso mit „-- wegweiser“.
+#    Holz für Rückseite, Kanten und Pfosten des Schilds „Badenverboten“ (gerechnet): ebenso mit „-- schildholz“.
 # 2. Im offenen Master: WAKEPORT_ROOT = Projektordner, WAKEPORT_ATLAS auf das Bild setzen und ausführen. Ersetzt die Modelle; Objekte, die es schon gibt,
 #    behalten ihre Lage. Danach speichern und tools/export_strand.ps1.
 import math
@@ -258,7 +259,6 @@ class Netz:
 
 STANGE = lambda: farbe("Flagge_Stange", (0.02, 0.02, 0.022), 0.6)
 MAST = lambda: farbe("Flagge_Mast", (0.8, 0.8, 0.8), 0.5)
-HOLZ = lambda: farbe("Schild_Holz", (0.23, 0.205, 0.175))
 HOEHE, BREIT, UNTEN, KNICK = 4.4, 0.75, 0.75, 3.35
 
 
@@ -318,13 +318,24 @@ def foto(name, datei):
 
 def verbot(name, mat=None):
     """Baden verboten: Holzrahmen auf zwei Pfosten nach dem Foto des Nutzers (Dezember 2026), Vorderseite = -y. Rahmen und
-    Plane vorne sind das entzerrte Foto (1024 x 388 = 1,9 x 0,72 m, Rahmen 90 Pixel)."""
+    Plane vorne sind das entzerrte Foto (1024 x 388 = 1,9 x 0,72 m, Rahmen 90 Pixel), Rückseite, Kanten und Pfosten schild_holz.jpg."""
     n = Netz()
-    h, f = HOLZ(), foto("Schild_Baden", "schild_baden.jpg")
+    h, f = foto("Schild_Brett", "schild_holz.jpg"), foto("Schild_Baden", "schild_baden.jpg")
     b, u, o, r = 0.95, 0.38, 1.10, 0.167
     vorn, tief, hinten = -0.035, -0.012, 0.025
-    for x in (-0.62, 0.62):
-        n.kasten((x - 0.04, hinten, -0.45), (x + 0.04, hinten + 0.08, o - 0.08), h)
+
+    def holz(pts, reihe, versatz=0.0):
+        """Viereck; Faser = erste Kante, quer dazu die ganze Reihe des Bilds"""
+        a, e = HOLZ_REIHEN[reihe]
+        l = (Vector(pts[1]) - Vector(pts[0])).length / HOLZ_M
+        v0, v1 = 1 - (e - 1) / HOLZ_H, 1 - (a + 1) / HOLZ_H
+        n.flaeche(pts, h, [(versatz, v0), (versatz + l, v0), (versatz + l, v1), (versatz, v1)])
+    for k, x in enumerate((-0.62, 0.62)):
+        e = [(x - 0.04, hinten), (x + 0.04, hinten), (x + 0.04, hinten + 0.08), (x - 0.04, hinten + 0.08)]
+        for i in range(4):
+            (x0, y0), (x1, y1) = e[i], e[(i + 1) % 4]
+            holz([(x1, y1, -0.45), (x1, y1, o - 0.08), (x0, y0, o - 0.08), (x0, y0, -0.45)], "pfosten%d" % ((i + k) % 2), 0.13 * i + 0.05 * k)
+        holz([(q[0], q[1], o - 0.08) for q in e], "kante", 0.4)
     A = [(-b, u), (b, u), (b, o), (-b, o)]
     I = [(-b + r, u + r), (b - r, u + r), (b - r, o - r), (-b + r, o - r)]
     uv = lambda q: [((x + b) / (2 * b), (z - u) / (o - u)) for x, z in q]
@@ -332,11 +343,71 @@ def verbot(name, mat=None):
         j = (i + 1) % 4
         q = [A[i], A[j], I[j], I[i]]                           # Rahmenleiste, auf Gehrung
         n.flaeche([(x, vorn, z) for x, z in q], f, uv(q))
-        n.flaeche([(A[j][0], vorn, A[j][1]), (A[i][0], vorn, A[i][1]), (A[i][0], hinten, A[i][1]), (A[j][0], hinten, A[j][1])], h)
-        n.flaeche([(I[i][0], vorn, I[i][1]), (I[j][0], vorn, I[j][1]), (I[j][0], tief, I[j][1]), (I[i][0], tief, I[i][1])], h)
+        holz([(A[j][0], vorn, A[j][1]), (A[i][0], vorn, A[i][1]), (A[i][0], hinten, A[i][1]), (A[j][0], hinten, A[j][1])], "kante", 0.21 * i)
+        holz([(I[i][0], vorn, I[i][1]), (I[j][0], vorn, I[j][1]), (I[j][0], tief, I[j][1]), (I[i][0], tief, I[i][1])], "kante", 0.33 * i)
     n.flaeche([(x, tief, z) for x, z in I], f, uv(I))
-    n.flaeche([(x, hinten, z) for x, z in A][::-1], h)
+    holz([(b, hinten, u), (-b, hinten, u), (-b, hinten, o), (b, hinten, o)], "rueck")
     return n.fertig(name)
+
+
+HOLZ_W, HOLZ_H, HOLZ_M = 2048, 1024, 1.9                  # Bild des Schildholzes: so viele m je Bildbreite
+HOLZ_REIHEN = {"rueck": (0, 776), "pfosten0": (776, 862), "pfosten1": (862, 948), "kante": (948, 1013)}      # Zeilen von oben
+
+
+def schildholz():
+    """Baut bilder/schild_holz.jpg: verwittertes graues Holz passend zum fotografierten Rahmen, Faser waagrecht. Oben vier Bretter
+    der Rückseite mit Fugen und Schrauben, darunter zwei Pfostenseiten und eine Kante. Relief dazu: build_relief.py."""
+    import numpy as np
+    rng = np.random.default_rng(17)
+    bild = np.zeros((HOLZ_H, HOLZ_W, 3))
+
+    def rauschen(h, rx, ry):
+        fy, fx = np.fft.fftfreq(h)[:, None], np.fft.fftfreq(HOLZ_W)[None]
+        g = np.fft.ifft2(np.fft.fft2(rng.standard_normal((h, HOLZ_W))) * np.exp(-2 * np.pi ** 2 * ((fx * rx) ** 2 + (fy * ry) ** 2))).real
+        return g / g.std()
+
+    def brett(h, ton, aeste):
+        y, x = np.mgrid[0:h, 0:HOLZ_W].astype(float)
+        q = y + 5 * rauschen(h, 260, 30) + rng.uniform(0, 60)
+        ast = np.zeros((h, HOLZ_W))
+        for _ in range(aeste):                                # Jahresringe laufen um die Äste herum
+            cx, cy, g = rng.uniform(80, HOLZ_W - 80), rng.uniform(.2, .8) * h, rng.uniform(7, 13)
+            d = np.hypot((x - cx) / 2.0, y - cy) / g
+            q += np.sign(y - cy) * -g * 1.3 * np.exp(-np.hypot((x - cx) / 4.5, y - cy) / g / 1.3)
+            ast = np.maximum(ast, np.clip(1.35 - d, 0, 1) * (.75 + .25 * np.cos(d * 11)))
+        ringe = .5 + .5 * np.sin(q * .62 + 1.6 * np.sin(q * .13))
+        faser = rauschen(h, 70, .7) * .6 + rauschen(h, 22, .6) * .4
+        f = 1 + .20 * (ringe - .5) + .13 * faser + .07 * rauschen(h, 200, 14)
+        riss = np.clip(rauschen(h, 130, .8) - 2.15, 0, 1) * 1.5
+        f *= (1 - .60 * np.clip(riss, 0, 1)) * (1 - .55 * ast)
+        c = np.array((.405, .375, .345)) * ton * f[..., None]
+        warm = np.clip(rauschen(h, 160, 12) * .5, 0, 1)[..., None]                    # wo das Grau dünner ist
+        return c * (1 + warm * np.array((.12, .03, -.07)))
+    for i in range(4):
+        bild[194 * i:194 * (i + 1)] = brett(194, (1.0, .92, 1.05, .95)[i], 3)
+        for k, t in ((0, .16), (1, .30), (2, .62), (191, .74), (192, .30), (193, .16)):
+            bild[194 * i + k] *= t
+    for n, (a, b) in HOLZ_REIHEN.items():
+        if n != "rueck":
+            bild[a:b] = brett(b - a, .93, 2)
+    yy, xx = np.mgrid[0:HOLZ_H, 0:HOLZ_W]
+    for x in (-.62, .62):                                     # Schrauben über den Pfosten: Rost läuft herunter
+        for i in range(4):
+            for dy in (52, 142):
+                cx, cy = (x + .95) / HOLZ_M * HOLZ_W + (22 if dy == 52 else -20), 194 * i + dy
+                d = np.hypot(xx - cx, yy - cy)
+                lauf = np.exp(-((xx - cx) / 4.5) ** 2) * np.clip((yy - cy) / 6, 0, 1) * np.exp(-np.clip(yy - cy, 0, None) / 26) * .4
+                bild *= 1 - lauf[..., None] * np.array((.25, .55, .75))
+                kopf = np.clip(5.2 - d, 0, 1)[..., None]
+                bild = bild * (1 - np.clip(7 - d, 0, 1)[..., None] * .55)
+                bild = bild * (1 - kopf) + kopf * np.array((.36, .30, .26)) * (1 - .6 * (np.minimum(abs(xx - cx), abs(yy - cy)) < 1.1) * (d < 3.6))[..., None]
+    neu = np.ones((HOLZ_H, HOLZ_W, 4), np.float32)
+    neu[..., :3] = np.clip(bild, 0, 1)
+    aus = bpy.data.images.new("holz", HOLZ_W, HOLZ_H)
+    aus.pixels.foreach_set(neu[::-1].ravel())
+    aus.filepath_raw = os.path.join(os.environ["WAKEPORT_ROOT"], "tools", "strand", "bilder", "schild_holz.jpg")
+    aus.file_format = "JPEG"
+    aus.save(quality=90)
 
 
 WEG_H = 1776       # Bildhöhe: oben fünf Rückseiten (750 Zeilen, 2 leer), darunter bilder/wegweiser.jpg (1024)
@@ -491,3 +562,5 @@ if "--" in sys.argv and sys.argv[sys.argv.index("--") + 1:][:1] == ["atlas"]:
     atlas(sys.argv[-1])
 elif "--" in sys.argv and sys.argv[sys.argv.index("--") + 1:][:1] == ["wegweiser"]:
     wegweiser_bild()
+elif "--" in sys.argv and sys.argv[sys.argv.index("--") + 1:][:1] == ["schildholz"]:
+    schildholz()

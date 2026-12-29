@@ -86,6 +86,7 @@ Mischt Körper- und Kopftextur weich am Hals, ersetzt aufgemalte Augen auf den L
 Bart und Zubehör und schreibt `assets/characters/npc/NAME.glb`. Die UV2 darin (`stoff`) braucht die Stoffsimulation im Spiel. Bilder
 `NAME_kontrolle_kopf/ganz/stoff.png` ansehen. Probelauf in einen anderen Ordner: `NPC_ZIEL=C:/…`. `fertig` ist wiederholbar: gleiche Eingabe = gleiche Datei.
 
+Kappe: die Cord-Kappe aus `tools/strand/kappe.py` (Cliff, Flippy, Opa) nehmen, eigene Bilder `NAME_kappe_*`, im `.import` verlustbehaftet.
 Häufige Nacharbeit: Farbreste am Shirt → `shirt_rein`; Bart zu flach/zu dick → `bart`; Kappe, Brille, Uhr usw. → `kappe`/`extras`.
 **Kleid**: `kleid=dict(saum=…)` legt ein Latzkleid aus Jeans über Shirt und Shorts (`kleid.py`: eigenes Netz, gerechnete Textur, keine KI; der Rock hängt an der
 Stoffsimulation). Zum Retexture geht die Figur ohne Kleid. Lehren: doppelte Ecken an den Nähten brauchen gleiche Gewichte (sonst Spalt), Träger folgen dem
