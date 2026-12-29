@@ -231,6 +231,13 @@ const TOE_LEGS := 0.84              # m: Becken dabei so weit über die Kante hi
 const TOE_KNEES := 0.8             # Knieabstand dabei im Verhältnis zu den Füßen
 const TOE_EDGE := 0.75             # so weit kippt das Brett dabei mit dem Körper auf die Zehenkante (1 = genauso weit)
 static var TOE_HIP := 45.0         # Grad: so weit dreht das Becken dabei höchstens mit zum Seil, den Rest macht die Wirbelsäule
+## heelside gekantet (nach Foto): alles wächst stufenlos mit der Neigung bis HEEL_FULL
+const HEEL_FULL := 1.0             # rad: ab dieser Neigung volle Haltung
+const HEEL_LEAN := 1.35            # rad: weiter lehnt man sich nicht hinaus (sonst läge der Po im Wasser)
+static var HEEL_EDGE := 0.95       # so weit stellt sich das Brett mit dem Körper auf die Fersenkante (1 = genauso weit)
+static var HEEL_LEGS := 0.86       # m: Abstand Becken–Füße, wenn man dabei den Sprung lädt (größer = Beine gestreckter)
+static var HEEL_BACK := 0.2        # m: Becken dann zum hinteren Fuß, dadurch drückt sich das vordere Bein durch
+static var HEEL_TORSO := 0.6       # Oberkörper lehnt nur diesen Anteil mit, er bleibt aufrechter als die Beine
 const TOE_ROUND := 225.0          # Grad (180 = Seil genau hinter dem Rücken): darüber wechselt der Griff zur anderen Hüfte
 const TOE_BAR_TILT := 0.7          # rad: so weit kippt die Stange dabei höchstens (vorderes Ende hoch)
 const TOE_ARM := 0.42              # m: so weit bleibt der Griff dabei mindestens von der vorderen Schulter weg
@@ -433,6 +440,9 @@ var _toe := 0.0                   # toeside gekantet (Seil hinter der vorderen S
 var _toe_on := 0.0                # dasselbe ohne Rücksicht auf die Hände (auch einhändig): sperrt den Handle Pass
 var _toe_end := 1.0               # dabei vorderes Brettende: 1 Nose, -1 Tail (beim Ankanten festgehalten)
 var _toe_side := 1.0              # dasselbe weich (-1 … 1)
+var _heel := 0.0                  # heelside gekantet (0 … 1, wächst mit der Neigung): Brett aufgestellt
+var _heel_push := 0.0             # dabei Sprung gedrückt (0 … 1): statt in die Knie zu gehen, drückt sich das vordere Bein durch
+var _heel_side := 1.0             # dabei vorderes Brettende: 1 Nose, -1 Tail (weich)
 var _toe_wrist: Array[Quaternion] = [Quaternion.IDENTITY, Quaternion.IDENTITY]   # Handgelenke im letzten Bild (links, rechts)
 var _twist_vis := 0.0             # Rumpfdrehung zum Seil, auf dem Wasser zeitlich begrenzt
 var _one_wrist := Quaternion.IDENTITY   # Handgelenk der freien Hand im letzten Bild
@@ -671,6 +681,8 @@ func reset() -> void:
 	_ups = 0.0
 	_bump = 0.0
 	_lean_roll = 0.0
+	_heel = 0.0
+	_heel_push = 0.0
 	_lean_pitch = 0.0
 	_crouch = 0.0
 	_edge_vis = 0.0
@@ -2670,7 +2682,7 @@ func _process(delta: float) -> void:
 				- _steer * clampf(speed / 8.0, 0.0, 1.0) * 0.35
 			target_pitch = atan2(pull.dot(forward()), MASS * GRAVITY) * 0.5
 			# Sprung aufladen: stufenlos vom geraden Stand bis tief in die Knie
-			target_crouch = minf(_load * 0.95 + _edge_vis * 0.12, 1.0)
+			target_crouch = minf(_load * 0.95 * (1.0 - _heel_push) + _edge_vis * 0.12, 1.0)
 			if speed < 2.5 and not _in_dock(pos.x, pos.z):
 				target_crouch = maxf(target_crouch, 0.3)
 			if _brace or _yanked:
@@ -2784,8 +2796,9 @@ func _process(delta: float) -> void:
 	var k := 1.0 - exp(-delta * 8.0)
 	_edge_vis = lerpf(_edge_vis, _edge, k)
 	_release_vis = lerpf(_release_vis, _release, k)
-	# toeside in beide Richtungen gleich weit (Regular und Goofy): weiter hinaus läge man flach auf dem Wasser
-	_lean_roll = lerpf(_lean_roll, clampf(target_roll, -0.85, lerpf(1.5, TOE_LEAN, _toe_on)), k)
+	# Regular und Goofy gleich weit: heelside bis HEEL_LEAN, toeside bis TOE_LEAN (weiter hinaus läge man flach auf dem Wasser)
+	var out_max := lerpf(lerpf(1.5, HEEL_LEAN, _heel), TOE_LEAN, _toe_on)
+	_lean_roll = lerpf(_lean_roll, clampf(target_roll * _facing(), -TOE_LEAN, out_max) * _facing(), k)
 	_lean_pitch = lerpf(_lean_pitch, clampf(target_pitch, -0.6, 0.6), k)
 	_crouch = lerpf(_crouch, target_crouch, k)
 
@@ -3368,9 +3381,9 @@ func _press_contact(ang: float) -> float:
 
 ## Brettlage im Stehen (Fahrerposition, gekippt mit der Kante).
 func _board_stand_xf(nolli := true) -> Transform3D:
-	var roll := _lean_roll * lerpf(0.35 + 0.45 * _edge_vis, TOE_EDGE, _toe_on) * (1.0 - 0.85 * _release_vis)
-	# toeside steht das Brett deutlich auf der Zehenkante; es kippt um die Kante im Wasser, darum etwas höher
-	var lift := _toe_on * 0.1 * absf(sin(roll))
+	var roll := _lean_roll * lerpf(lerpf(0.35 + 0.45 * _edge_vis, HEEL_EDGE, _heel), TOE_EDGE, _toe_on) * (1.0 - 0.85 * _release_vis)
+	# gekantet steht das Brett deutlich auf der Kante; es kippt um die Kante im Wasser, darum etwas höher
+	var lift := (_toe_on * 0.1 + _heel * 0.13) * absf(sin(roll))
 	var xf := _pose_frame() * Transform3D(Basis.from_euler(Vector3(0.0, 0.0, roll)), Vector3(0.0, BOARD_Y + lift, 0.0))
 	var pl := _press_local()
 	if absf(pl) > 0.01:
@@ -3508,6 +3521,10 @@ func _pose_stand() -> void:
 		mid = mid0.lerp(mid, NOLLI_PELVIS)
 	var hip_h := 0.84 - 0.36 * _crouch            # tief in den Knien: Becken ~0,5 m über den Füßen
 	var lean_local := Vector3(-sin(_lean_roll) * lerpf(0.55, TOE_LEGS, _toe_on), hip_h * cos(_lean_roll) * cos(_lean_pitch), sin(_lean_pitch) * 0.4)
+	if _heel_push > 0.001:
+		# heelside gekantet geht man in die Knie; Sprung gedrückt (Raley): Beine drücken gegen das Brett, das Becken rückt nach
+		# hinten – vorderes Bein fast gerade, hinteres gebeugt
+		lean_local = lean_local.lerp(Vector3(-sin(_lean_roll) * HEEL_LEGS, cos(_lean_roll) * HEEL_LEGS, HEEL_BACK * _heel_side), _heel_push)
 	var pelvis_world := mid + rb * lean_local
 	# Becken- und Oberkörperneigung (Welt -> Skelettraum)
 	var skel_b := _rig.skeleton.global_transform.basis.orthonormalized()
@@ -3515,7 +3532,8 @@ func _pose_stand() -> void:
 	# Raley: Becken/Oberkörper schwingen nur teilweise mit (Hohlkreuz, Kopf Richtung Griff)
 	var torso := rb0 * Basis(Vector3.BACK, RALEY_TORSO * _raley_side * _raley_ang - _flip * _facing())
 	_raley_chest = torso * Vector3.RIGHT * _facing()    # Brust-/Bauchseite (für den Griff beim Raley)
-	var lean_w := torso * Basis.from_euler(Vector3(_lean_pitch * 0.5, 0.0, _lean_roll * 0.6)) * rb0.inverse()
+	var upright := lerpf(1.0, HEEL_TORSO, _heel)
+	var lean_w := torso * Basis.from_euler(Vector3(_lean_pitch * 0.5, 0.0, _lean_roll * 0.6 * upright)) * rb0.inverse()
 	var to_skel := func(bw: Basis) -> Basis: return skel_b.inverse() * bw * skel_b
 	# Oberkörper zum Seil drehen und etwas weiter zurücklehnen
 	var rope_h := Vector3(rope_dir.x, 0.0, rope_dir.z)
@@ -3531,7 +3549,7 @@ func _pose_stand() -> void:
 	# auf dem Wasser dreht der Rumpf zügig, aber nie in einem Bild auf die andere Seite
 	_twist_vis = move_toward(_twist_vis, twist, TWIST_RATE * get_process_delta_time()) if mode == Mode.WATER and not is_sliding() else twist
 	twist = _twist_vis
-	var spine_w := Basis(Vector3.UP, twist) * (rb * Basis.from_euler(Vector3(_lean_pitch * 0.4, 0.0, _lean_roll * 0.4 - 1.4 * _tuck * _facing())) * rb.inverse())   # eingerollt: Brust zu den Knien
+	var spine_w := Basis(Vector3.UP, twist) * (rb * Basis.from_euler(Vector3(_lean_pitch * 0.4, 0.0, _lean_roll * 0.4 * upright - 1.4 * _tuck * _facing())) * rb.inverse())   # eingerollt: Brust zu den Knien
 	# toeside gekantet dreht das Becken mit (um die Körperachse), die Wirbelsäule entsprechend weniger: Schultern bleiben, wo sie sind
 	var hip_turn := clampf(twist * 0.5, -deg_to_rad(TOE_HIP), deg_to_rad(TOE_HIP)) * _toe_on
 	var hip_w := Basis((lean_w * rb0 * Vector3.UP).normalized(), hip_turn)
@@ -3623,14 +3641,15 @@ func _pose_legs(board: Transform3D, pelvis_world: Vector3, frame := Basis.IDENTI
 	var ank_r := board * Wakeboard.ankle_local(false)
 	var pole_l := pelvis_world + knee_dir + rb * Vector3(0, 0, -sz)
 	var pole_r := pelvis_world + knee_dir + rb * Vector3(0, 0, sz)
-	if _toe_on > 0.001:
-		# toeside gelehnt: Knie nach vorne quer zum Bein und nah beieinander (sonst klappten sie zur O-Stellung auseinander)
+	var edged := maxf(_toe_on, _heel) if frame == Basis.IDENTITY else _toe_on
+	if edged > 0.001:
+		# gekantet: Knie nach vorne quer zum Bein und nah beieinander (sonst klappten sie zur O-Stellung auseinander)
 		var foot_mid := (ank_l + ank_r) * 0.5
 		var leg_dir := (pelvis_world - foot_mid).normalized()
 		var fwd := (chest - leg_dir * chest.dot(leg_dir)).normalized()
 		var knees := (pelvis_world + foot_mid) * 0.5 + fwd * 1.0
-		pole_l = pole_l.lerp(knees + rb * Vector3(0, 0, -sz * TOE_KNEES), _toe_on)
-		pole_r = pole_r.lerp(knees + rb * Vector3(0, 0, sz * TOE_KNEES), _toe_on)
+		pole_l = pole_l.lerp(knees + rb * Vector3(0, 0, -sz * TOE_KNEES), edged)
+		pole_r = pole_r.lerp(knees + rb * Vector3(0, 0, sz * TOE_KNEES), edged)
 	_rig.leg("l", skel_inv * ank_l, skel_inv * pole_l)
 	_rig.leg("r", skel_inv * ank_r, skel_inv * pole_r)
 	var bb := board.basis.orthonormalized()
@@ -4238,6 +4257,17 @@ func _step_one_hand(delta: float) -> void:
 		toe = smoothstep(96.0, 118.0, away)
 	_toe_side = move_toward(_toe_side, _toe_end, delta * 5.0)
 	_toe_on = lerpf(_toe_on, toe, 1.0 - exp(-delta * 9.0))
+	var heel := 0.0
+	if mode == Mode.WATER and attached and _getup >= 1.0 and not drifting and not is_sliding() and not _brace and not _yanked:
+		heel = clampf(_lean_roll * _facing() / HEEL_FULL, 0.0, 1.0) * smoothstep(1.0, 4.0, horizontal_speed())
+		if _heel < 0.01:
+			_heel_side = 1.0 if vel.dot(-global_basis.z) >= 0.0 else -1.0
+		else:
+			_heel_side = move_toward(_heel_side, 1.0 if vel.dot(-global_basis.z) >= 0.0 else -1.0, delta * 5.0)
+	_heel = lerpf(_heel, heel * (1.0 - _toe_on), 1.0 - exp(-delta * 9.0))
+	# gestreckt, bevor die Ladung für den Raley reicht (RALEY_LOAD); nur leicht gekantet bleibt es beim In-die-Knie-Gehen
+	var push := smoothstep(0.0, 0.7, _load) * smoothstep(0.5, 0.95, _heel) if mode == Mode.WATER else 0.0
+	_heel_push = lerpf(_heel_push, push, 1.0 - exp(-delta * 12.0))
 	_toe = _toe_on * (1.0 - smoothstep(0.0, 1.0, _one))       # folgt dem Zugreifen direkt, nicht noch einmal verzögert
 	var loose := false                 # locker genug, um loszulassen
 	if can:

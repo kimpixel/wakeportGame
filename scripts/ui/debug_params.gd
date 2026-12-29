@@ -19,6 +19,7 @@ const GROUPS := [
 	["Drift", [["rider", "DRIFT_DRAG", 0.0, 2.0], ["rider", "DRIFT_SPIN", 0.0, 4.0], ["rider", "DRIFT_ROPE_GIVE", 0.5, 30.0], ["rider", "DRIFT_ROPE_SETTLE", 0.0, 10.0]]],
 	["Fahren", [
 		["rider", "ONE_ON", "Einhändig fahren"], ["rider", "ONE_PULL", 100.0, 3000.0], ["rider", "ONE_ANGLE", 10.0, 90.0], ["rider", "TOE_HIP", 0.0, 90.0],
+		["rider", "HEEL_EDGE", 0.3, 1.2], ["rider", "HEEL_LEGS", 0.5, 0.95], ["rider", "HEEL_BACK", 0.0, 0.3], ["rider", "HEEL_TORSO", 0.0, 1.0],
 		["rider", "DRAG_QUAD"], ["rider", "DRAG_LIN"], ["rider", "PLOW_DRAG"], ["rider", "PLANE_SPEED"],
 		["rider", "GRIP_QUAD"], ["rider", "GRIP_LIN"], ["rider", "TURN_RATE"]]],
 	["Anprall", [["rider", "BUMP_SAVE_SPEED", 0.0, 8.0], ["rider", "BUMP_BOUNCE", 0.0, 1.0], ["rider", "BUMP_LOSS", 0.0, 0.6],
