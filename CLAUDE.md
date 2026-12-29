@@ -79,6 +79,9 @@ Ledge, „cheesewedge“ = Cheese Wedge, „Transitionrail“ = Transition Rail.
 - **Animationen immer über den Animations-Katalog** (Standard-Workflow, Nutzervorgabe; `tools/animation/ANLEITUNG.md` zuerst lesen): vorher
   aufnehmen (`node tools/animation/aufnehmen.js --stand=vorher ID`), ändern, neu aufnehmen, im Browser neben „vorher“ zeigen
   (`preview_start` `animations-katalog`), auf Freigabe warten. Neuer Trick = neuer Eintrag in `tools/animation/katalog.json`; immer heelside angefahren (außer Tricks, die „Toeside …“ heißen), Regular und Goofy.
+- **Hände/Finger nie einzeln posieren** (Nutzervorgabe): alle Wakeboard-Animationen nehmen die Hand-Vorlagen `assets/poses/haende.json` (offene Hand, Hand am
+  Griff, greifen, loslassen; `scripts/hand_pose.gd`, gesetzt von `Rider._step_hands` am Ende jeder Haltung). Einstellen in der Hand-Werkstatt des Katalogs
+  (`/haende`), Regeln in `tools/animation/ANLEITUNG.md`, Abschnitt „Hände“.
 - README.md und die Hilfe im HUD (`scripts/hud.gd`, `HELP`/`HELP_MOBILE`) bei Steuerungs- und
   Regeländerungen mitpflegen.
 - **Sprachen**: Das Spiel gibt es auf Deutsch, Englisch, Französisch, Spanisch, Niederländisch, Polnisch, Tschechisch

@@ -1,0 +1,72 @@
+{
+  "finger": {
+    "index": "Zeigefinger",
+    "middle": "Mittelfinger",
+    "ring": "Ringfinger",
+    "pinky": "Kleiner Finger",
+    "thumb": "Daumen"
+  },
+  "posen": {
+    "offen": {
+      "name": "Offene Hand (locker)",
+      "index": [14, 20, 12, 5],
+      "middle": [18, 24, 14, 0],
+      "ring": [22, 28, 16, -4],
+      "pinky": [26, 30, 18, -10],
+      "thumb": [38, 22, 0, 4, 4]
+    },
+    "bereit": {
+      "name": "Offen vor dem Griff",
+      "index": [8, 10, 6, 6],
+      "middle": [8, 11, 7, 1],
+      "ring": [8, 12, 7, -4],
+      "pinky": [8, 12, 8, -10],
+      "thumb": [76, 52, 0, 5, 5]
+    },
+    "griff": {
+      "name": "Hand am Griff",
+      "index": [51, 63, 30, 2],
+      "middle": [55, 67, 36, 0],
+      "ring": [45, 61, 34, -2],
+      "pinky": [31, 37, 40, -5],
+      "thumb": [72, 65, 4, 33, 44]
+    }
+  },
+  "animationen": {
+    "greifen": {
+      "name": "Hand greift Handle",
+      "dauer": 0.25,
+      "kontakt": 0.64,
+      "ablauf": [
+        [0, "offen"],
+        [0.45, "bereit"],
+        [0.68, "bereit"],
+        [1, "griff"]
+      ],
+      "versatz": {
+        "index": 0.04,
+        "middle": 0.02,
+        "ring": 0.01,
+        "pinky": 0,
+        "thumb": 0.06
+      }
+    },
+    "loslassen": {
+      "name": "Hand lässt Handle los",
+      "dauer": 0.4,
+      "ablauf": [
+        [0, "griff"],
+        [0.25, "bereit"],
+        [0.6, "bereit"],
+        [1, "offen"]
+      ],
+      "versatz": {
+        "index": 0.03,
+        "middle": 0.06,
+        "ring": 0.1,
+        "pinky": 0.14,
+        "thumb": 0
+      }
+    }
+  }
+}

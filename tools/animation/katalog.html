@@ -33,7 +33,7 @@ td{padding:3px 0;border-bottom:1px solid var(--lin);vertical-align:top}td:last-c
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head><body>
-<nav><h1>Animations-Katalog</h1><input type="search" id="such" placeholder="Trick suchen" aria-label="Trick suchen"><div id="liste"></div></nav>
+<nav><h1>Animations-Katalog</h1><p style="margin:0 0 8px"><a href="/haende" style="color:inherit">Hand-Vorlagen</a></p><input type="search" id="such" placeholder="Trick suchen" aria-label="Trick suchen"><div id="liste"></div></nav>
 <main><canvas id="c"></canvas><div class="lab" id="la"></div><div class="lab" id="lb"></div><div id="msg">Lädt …</div></main>
 <aside id="info"></aside>
 <footer>
@@ -41,7 +41,7 @@ td{padding:3px 0;border-bottom:1px solid var(--lin);vertical-align:top}td:last-c
  <div id="bar"><button id="play">Pause</button>
   <span class="paar" role="group" aria-label="Stance"><button data-goofy="0">Regular</button><button data-goofy="1">Goofy</button></span>
   <select id="spd" aria-label="Tempo"><option value="1">Tempo 1×</option><option value="0.5" selected>Tempo ½</option><option value="0.25">Tempo ¼</option><option value="0.1">Tempo 1/10</option></select>
-  <button data-cam="seite">Seite</button><button data-cam="hinten">Hinten</button><button data-cam="andere">Andere Seite</button><button data-cam="vorne">Vorne</button><button data-cam="oben">Oben</button>
+  <button data-cam="seite">Seite</button><button data-cam="hinten">Hinten</button><button data-cam="andere">Andere Seite</button><button data-cam="vorne">Vorne</button><button data-cam="oben">Oben</button><button id="nah" title="Kamera auf die Handle">Hände nah</button>
   <button id="spur">Spur</button></div>
 </footer>
 <script type="module">
@@ -70,7 +70,7 @@ let MOD;
 async function modelle(){const L=new GLTFLoader(),[r,h,b]=await Promise.all(['rider','helmet','boot'].map(n=>L.loadAsync('/modelle/'+n+'.glb')));
  const zeig=/^(riderbody|legs_lower|boardshorts|vest|ridereyebrow001|ridereyelashes01|riderlow-poly)/;
  r.scene.traverse(o=>{if(!o.isMesh)return;let n=o;while(n.parent&&!/^(rider\.?[a-z]|legs|board|vest|top|neo|trous)/.test(n.name))n=n.parent;
-  o.visible=zeig.test(n.name.replace(/\./g,''));o.frustumCulled=false;const m=o.material=o.material.clone();if(/shorts/.test(m.name))m.color.set(0x2f62b8);if(m.map&&/eyebrow|eyelash/.test(m.name))m.transparent=true});
+  o.visible=zeig.test(n.name.replace(/\./g,''));o.frustumCulled=false;const m=o.material=o.material.clone();if(/shorts/.test(m.name))m.color.set(0x2f62b8);const haar=/eyebrow|eyelash/.test(m.name);m.transparent=haar&&!!m.map;m.depthWrite=!haar;if(/short02/.test(m.name))m.alphaTest=.4});
  r.scene.updateMatrixWorld(true);MOD={r:r.scene,h:h.scene,b:b.scene}}
 class Figur{
  constructor(){this.s=new THREE.Scene();this.s.background=new THREE.Color(0xa3c1ca);this.s.add(new THREE.HemisphereLight(0xe6f4ff,0x51666c,2.3));const d=new THREE.DirectionalLight(0xfff1dc,2.2);d.position.set(4,8,3);this.s.add(d);
@@ -100,7 +100,7 @@ class Figur{
   return k<.5?a[7]:b[7]}
 }
 /* ---------- Zustand ---------- */
-let K,DA={},A=null,B=null,FA,FB,cur,t=0,play=true,az=0,elv=.08,dist=7.5,spur=false,dreh=0;
+let K,DA={},A=null,B=null,FA,FB,cur,t=0,play=true,az=0,elv=.08,dist=7.5,spur=false,dreh=0,nah=false;
 const CAM={seite:[Math.PI/2,.06],hinten:[0,.12],andere:[-Math.PI/2,.06],vorne:[Math.PI,.08],oben:[0,1.45]};
 async function hole(id){const a=await(await fetch('/aufnahmen/'+datei(id)+'.json')).json(),e=K.animationen.find(x=>x.id===id.split('@')[0]);
  if(e.null){const o=a.ereignisse.find(x=>x.art===e.null);if(o){const d=o.t;a.bilder.forEach(b=>b[0]-=d);a.ereignisse.forEach(x=>x.t-=d)}}
@@ -111,7 +111,9 @@ const kurs=a=>{const p=pfad(a,-.4),q=pfad(a,.3);return Math.atan2(-(q[0]-p[0]),-
 const mitte=(a,x)=>{const r=[0,0];for(let i=-5;i<=5;i++){const y=x+i*.05,B=a.bilder,b=B.reduce((p,q)=>Math.abs(q[0]-y)<Math.abs(p[0]-y)?q:p),[o]=[pfad(a,x)];r[0]+=(b[4][0]+(b[5][0]+b[5][3])/2)/2-pfad(a,b[0])[0]+o[0];r[1]+=(b[4][2]+(b[5][2]+b[5][5])/2)/2-pfad(a,b[0])[1]+o[1]}return[r[0]/11,r[1]/11]};
 const ende=()=>A.bilder.at(-1)[0],anf=()=>A.bilder[0][0];
 
-function kamera(F,x,asp,d=dist){const a=F.A,[px,pz]=mitte(a,x),w=az+kurs(a),y=1.1+Math.max(0,F.hoch||0)*.95;cam.aspect=asp;cam.updateProjectionMatrix();d*=Math.max(1,.8/asp);
+// Mitte der Handle zur Zeit x (für die Nahansicht der Hände)
+const griff=(a,x)=>{const B=a.bilder;let i=B.findIndex(b=>b[0]>=x);if(i<1)i=i<0?B.length-1:1;const p=B[i-1],q=B[i],k=Math.min(1,Math.max(0,(x-p[0])/(q[0]-p[0])));return[0,1,2].map(j=>{const m=b=>(b[5][j]+b[5][j+3])/2;return m(p)+(m(q)-m(p))*k})};
+function kamera(F,x,asp,d=dist){const a=F.A;let[px,pz]=mitte(a,x),y=1.1+Math.max(0,F.hoch||0)*.95;const w=az+kurs(a);if(nah){[px,y,pz]=griff(a,x);d*=.22}cam.aspect=asp;cam.updateProjectionMatrix();d*=Math.max(1,.8/asp);
  cam.position.set(px+Math.sin(w)*Math.cos(elv)*d,y+Math.sin(elv)*d,pz+Math.cos(w)*Math.cos(elv)*d);cam.up.set(0,1,0);if(elv>1.3)cam.up.set(-Math.sin(w),0,-Math.cos(w));cam.lookAt(px,y,pz)}
 function mal(F,x,vx,w,h,d){F.zeige(x);const B=F.A.bilder;let s=0,n=0;for(const b of B)if(Math.abs(b[0]-x)<.25){s+=b[7].h;n++}F.hoch=n?s/n:0;kamera(F,x,w/h,d);F.spur.visible=spur;R.setViewport(vx,0,w,h);R.setScissor(vx,0,w,h);R.render(F.s,cam)}
 function bild(){if(!A)return;const c=$('c'),w=c.clientWidth,h=c.clientHeight,q=R.getPixelRatio();if(c.width!==Math.floor(w*q)||c.height!==Math.floor(h*q))R.setSize(w,h,false);
@@ -190,6 +192,7 @@ function setCam(n){[az,elv]=CAM[n];document.querySelectorAll('[data-cam]').forEa
 document.querySelectorAll('[data-goofy]').forEach(b=>b.onclick=()=>{setGoofy(b.dataset.goofy==='1');waehle(cur.id,vs,t)});
 $('play').onclick=()=>setPlay(!play);$('such').oninput=liste;$('spur').onclick=()=>{spur=!spur;$('spur').classList.toggle('on',spur);bild()};
 document.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>setCam(b.dataset.cam));
+$('nah').onclick=()=>{nah=!nah;$('nah').classList.toggle('on',nah);bild()};
 let zieh=null;const C=$('c');C.onpointerdown=e=>{zieh=[e.clientX,e.clientY];C.setPointerCapture(e.pointerId)};C.onpointermove=e=>{if(!zieh)return;az-=(e.clientX-zieh[0])*.008;elv=Math.min(1.5,Math.max(-.1,elv+(e.clientY-zieh[1])*.006));zieh=[e.clientX,e.clientY];document.querySelectorAll('[data-cam]').forEach(b=>b.classList.remove('on'));bild()};C.onpointerup=()=>{zieh=null;if(A)streifen()};
 C.addEventListener('wheel',e=>{e.preventDefault();dist=Math.min(20,Math.max(3,dist*(1+e.deltaY*.001)));bild()},{passive:false});
 const TLE=$('tl'),such=e=>{const r=TLE.getBoundingClientRect();t=Math.min(ende(),Math.max(anf(),anf()+(e.clientX-r.left-TL.l)/(r.width-TL.l-TL.r)*(ende()-anf())));setPlay(false)};let tz=false;TLE.onpointerdown=e=>{if(!A)return;tz=true;TLE.setPointerCapture(e.pointerId);such(e)};TLE.onpointermove=e=>tz&&such(e);TLE.onpointerup=()=>tz=false;
@@ -199,20 +202,20 @@ addEventListener('resize',()=>{if(A){streifen();bild()}});
 // Seite geändert = neu laden, Katalog oder gezeigte Aufnahme geändert = nur die austauschen; Trick, Zeit und Kamera bleiben
 let LS=null,kette=Promise.resolve();
 async function neuerStand(s){const alt=LS;LS=s;if(!alt)return;
- if(s.seite!==alt.seite){try{sessionStorage.ansicht=JSON.stringify({t,play,k:[az,elv,dist,spur],spd:$('spd').value,cam:document.querySelector('[data-cam].on')?.dataset.cam})}catch{}location.reload();return}
+ if(s.seite!==alt.seite){try{sessionStorage.ansicht=JSON.stringify({t,play,nah,k:[az,elv,dist,spur],spd:$('spd').value,cam:document.querySelector('[data-cam].on')?.dataset.cam})}catch{}location.reload();return}
  const kat=s.katalog!==alt.katalog;if(kat)K=await(await fetch('/katalog.json')).json();
  DA=s.aufnahmen;const id=K.animationen.some(e=>e.id===cur.id)?cur.id:K.animationen[0].id;
  if(kat||[cur.id,vs].some(x=>x&&s.aufnahmen[datei(x)]!==alt.aufnahmen[datei(x)]))await waehle(id,vs,A?t:null);
  else{liste();if(A&&Object.keys(s.aufnahmen).join()!==Object.keys(alt.aufnahmen).join())info()}}
 function live(){new EventSource('/live').onmessage=e=>{kette=kette.then(()=>neuerStand(JSON.parse(e.data))).catch(x=>console.error('Aktualisieren:',x))}}
-window.dbg={go:async(id,x,c,v)=>{await waehle(id,v||'');if(c)setCam(c);t=x;setPlay(false)},
+window.dbg={nah:v=>{nah=v;$('nah').classList.toggle('on',v)},go:async(id,x,c,v)=>{await waehle(id,v||'');if(c)setCam(c);t=x;setPlay(false)},
  // Bildfolge als Bogen über der Seite (zum Prüfen): dbg.folge('raley_toe','vorne',[0,.2,.4],5,1.7); 6. Angabe = Vergleich daneben (dann sp 2, z 1); ohne Angaben = weg
  folge:async(id,c,zeiten,sp=5,z=1.7,v)=>{document.getElementById('bogen')?.remove();if(!id)return;await dbg.go(id,zeiten[0],c,v);const W=innerWidth,H=innerHeight,o=el('canvas',{id:'bogen',width:W,height:H});o.style.cssText='position:fixed;inset:0;z-index:99;background:#000';
   const g=o.getContext('2d'),q=$('c'),zl=Math.ceil(zeiten.length/sp),w=W/sp,h=H/zl;g.fillStyle='#ff0';g.font='bold 20px sans-serif';
   zeiten.forEach((x,i)=>{t=x;bild();const qh=q.height/z,qw=qh*w/h,X=i%sp*w,Y=Math.floor(i/sp)*h;g.drawImage(q,(q.width-qw)/2,(q.height-qh)/2,qw,qh,X,Y,w-3,h-3);g.fillText(x.toFixed(2),X+8,Y+22)});document.body.append(o)}};
 try{[K]=await Promise.all([fetch('/katalog.json').then(r=>r.json()),stand(),modelle()]);const[id,v]=decodeURIComponent(location.hash.slice(1)).split('~');setGoofy(goofy);setCam('hinten');
  let m=null;try{m=JSON.parse(sessionStorage.ansicht||'null');sessionStorage.removeItem('ansicht')}catch{}
- if(m){[az,elv,dist,spur]=m.k;$('spd').value=m.spd;$('spur').classList.toggle('on',spur);document.querySelectorAll('[data-cam]').forEach(b=>b.classList.toggle('on',b.dataset.cam===m.cam))}
+ if(m){[az,elv,dist,spur]=m.k;nah=!!m.nah;$('nah').classList.toggle('on',nah);$('spd').value=m.spd;$('spur').classList.toggle('on',spur);document.querySelectorAll('[data-cam]').forEach(b=>b.classList.toggle('on',b.dataset.cam===m.cam))}
  await waehle(K.animationen.some(e=>e.id===id)?id:'sbend',v,m?m.t:null);if(m)setPlay(m.play);live()}
 catch(e){$('msg').textContent='Konnte nicht laden: '+e.message;throw e}
 let last=performance.now();(function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;if(play&&A){t+=dt*+$('spd').value;if(t>ende())t=anf();bild()}requestAnimationFrame(loop)})(last);

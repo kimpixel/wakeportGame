@@ -4,6 +4,8 @@ const http = require('http'), fs = require('fs'), path = require('path'), { spaw
 const HERE = __dirname, ROOT = path.resolve(HERE, '../..'), OUT = path.join(HERE, 'aufnahmen'), PORT = 8791;
 const DATEIEN = {
   '/': [path.join(HERE, 'katalog.html'), 'text/html; charset=utf-8'],
+  '/haende': [path.join(HERE, 'haende.html'), 'text/html; charset=utf-8'],
+  '/haende.json': [path.join(ROOT, 'assets/poses/haende.json'), 'application/json'],
   '/katalog.json': [path.join(HERE, 'katalog.json'), 'application/json'],
   ...Object.fromEntries(['characters/rider.glb', 'characters/helmet.glb', 'board/boot.glb'].map(f => ['/modelle/' + path.basename(f), [path.join(ROOT, 'assets', f), 'model/gltf-binary']])),
 };
@@ -11,7 +13,7 @@ const zeit = f => fs.statSync(f, { throwIfNoEntry: false })?.mtimeMs || 0;
 const aufnahmen = () => !fs.existsSync(OUT) ? {} : Object.fromEntries(fs.readdirSync(OUT).filter(f => f.endsWith('.json')).map(f => [f.slice(0, -5), zeit(path.join(OUT, f))]));
 // Offene Seiten aktualisieren sich selbst: /live schickt den Stand aller Dateien beim Verbinden und bei jeder Änderung
 const offen = new Set();
-const stand = () => 'data: ' + JSON.stringify({ seite: Object.keys(DATEIEN).filter(k => k !== '/katalog.json').map(k => zeit(DATEIEN[k][0])).join(), katalog: zeit(DATEIEN['/katalog.json'][0]), aufnahmen: aufnahmen() }) + '\n\n';
+const stand = () => 'data: ' + JSON.stringify({ seite: Object.keys(DATEIEN).filter(k => !['/katalog.json', '/haende', '/haende.json'].includes(k)).map(k => zeit(DATEIEN[k][0])).join(), katalog: zeit(DATEIEN['/katalog.json'][0]), aufnahmen: aufnahmen() }) + '\n\n';
 let warte;
 const melden = () => { clearTimeout(warte); warte = setTimeout(() => { const s = stand(); for (const r of offen) r.write(s); }, 300); };
 fs.mkdirSync(OUT, { recursive: true });
@@ -38,6 +40,19 @@ http.createServer((q, r) => {
     let log = '';
     p.stdout.on('data', d => log += d); p.stderr.on('data', d => log += d);
     return p.on('close', c => { laeuft = false; json({ ok: c === 0, log }); });
+  }
+  if (pfad === '/haende.json' && q.method === 'POST' && q.headers['x-katalog']) {     // Hand-Werkstatt speichert die Vorlagen
+    let t = '';
+    q.on('data', d => { t += d; if (t.length > 1e5) q.destroy(); });
+    return q.on('end', () => {
+      try {
+        const d = JSON.parse(t), zahl = a => Array.isArray(a) && a.every(Number.isFinite);
+        if (!Object.values(d.posen).every(p => Object.keys(d.finger).every(g => zahl(p[g])))) throw Error('unvollständig');
+        // je Pose und Finger eine Zeile, damit Änderungen im Git lesbar bleiben
+        fs.writeFileSync(DATEIEN[pfad][0], JSON.stringify(d, null, 2).replace(/\[[^\[\]{}]*\]/g, a => JSON.stringify(JSON.parse(a)).replace(/,/g, ', ')) + '\n');
+        json({ ok: true });
+      } catch (e) { json({ fehler: e.message }, 400); }
+    });
   }
   const m = pfad.match(/^\/aufnahmen\/([\w-]+(?:@[\w-]+)?)\.json$/);
   const d = m ? [path.join(OUT, m[1] + '.json'), 'application/json'] : DATEIEN[pfad];

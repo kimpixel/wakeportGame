@@ -31,6 +31,21 @@ Ohne ID nimmt `aufnehmen.js` alle auf (beide Stances, ca. 100 s; `--regular` / `
 zwischen zwei minimal verschiedenen Flügen (Landung 2,07 / 2,10 s) – das ist keine Änderung der Mechanik. Aufnahmen liegen in `aufnahmen/` und sind nicht im Git: in einem neuen Checkout einmal
 alle aufnehmen.
 
+## Hände: immer die Vorlagen
+
+**Keine Animation bekommt eigene Fingerwinkel** (Nutzervorgabe). Es gibt feste Vorlagen in `assets/poses/haende.json`: Posen `offen` (freie Hand,
+locker), `griff` (Hand an der Handle), `bereit` (offen kurz vor dem Griff, nur Zwischenstand) und die Bewegungen `greifen` und `loslassen`.
+
+- **Ansehen und einstellen**: Hand-Werkstatt http://localhost:8791/haende (Link oben links im Katalog): Regler je Finger, „Speichern“ schreibt die Datei,
+  das Spiel übernimmt sie beim nächsten Start. „Hände nah“ im Katalog zeigt die Hände in der echten Aufnahme.
+- **Neue Animation**: nur Arme und Handgelenk vorgeben. Die Finger setzt `Rider._step_hands` am Ende jeder Haltung von selbst: Hand an der Stange =
+  `griff`, sonst `offen`, dazwischen die Bewegung. Mit `HumanRig.grip` liegt die Stange richtig in der Handfläche; `HumanRig.held_point` sagt, wo die Hand
+  sie hält. Wird eine Haltung überblendet, die Handle an diese Stelle mitnehmen, sonst schwebt sie kurz neben der Hand.
+- **Greifen** (Nutzervorgabe): die Hand bleibt offen, kommt von innen oben auf die Stange (nie von unten hindurch) und schließt erst, wenn sie dort liegt, dann schnell;
+  Loslassen denselben Weg zurück. Weg der zweiten Hand: `Rider._reach_for_bar` (`ONE_ABOVE`, `ONE_INSIDE`, `ONE_TOUCH`); `kontakt` in `greifen` = bis dahin bleibt die Hand offen.
+- Andere Figuren: `HumanRig.hand_pose(seite, "offen")` bzw. `hand_move(seite, "greifen", 0..1)`. Glas, Flasche, Brot, Faust haben eigene Griffe (`grasp`, `pinch`, `fist`).
+- Rechnen: `scripts/hand_pose.gd` und `tools/animation/haende.html` müssen gleich bleiben, ebenso die Lage der Stange (`HumanRig.GRIP_ALONG`/`GRIP_PALM`).
+
 ## Neuer Trick = Eintrag in `katalog.json`
 
 | Feld | Bedeutung |
@@ -56,4 +71,4 @@ Gemessen, nicht aus einer Liste: `Rider.spin_free` (←/→ dreht gerade), `Ride
 `INVERT_PICK`. Prozent = Anteil der Flugzeit, wie das Spiel ihn rechnet (`_air_phase`). Sie gelten für die Höhe dieser Aufnahme: höher
 gesprungen bleibt mehr Zeit. „Reicht noch für“ = Rest × `SPIN_RATE`, „Überschlag spätestens“ aus `FLIP_RATE` und `FLIP_LAND_TOL`.
 
-Dateien: `scripts/anim_recorder.gd` (Aufnahme, nur mit `--anim-record`), `aufnehmen.js`, `server.js`, `katalog.html`.
+Dateien: `scripts/anim_recorder.gd` (Aufnahme, nur mit `--anim-record`), `aufnehmen.js`, `server.js`, `katalog.html`, `haende.html`.

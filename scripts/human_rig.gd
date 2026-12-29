@@ -9,6 +9,7 @@ extends RefCounted
 var skeleton: Skeleton3D
 var _bones := {}
 var _rest_global := {}       # Knochenname -> Ruhepose im Skelettraum
+var _hands := {}             # Seite -> Hand-Vorlagen für dieses Skelett (HandPose.build)
 ## Schultern locker: Schlüsselbeine so weit nach unten (rad). Das Modell ist mit abgespreizten Armen gebaut, die Schultern sitzen
 ## dort zu hoch; mit den Armen am Körper oder am Griff sah der Fahrer dadurch steif aus. Nur Optik, die Hände bleiben am Ziel.
 static var SHOULDERS := 0.24
@@ -209,13 +210,10 @@ func arm(side: String, hand_target: Vector3, elbow_pole: Vector3) -> void:
 
 
 ## Hand umschließt eine Stange (Ristgriff): Arm per IK so, dass die Stange in der Handfläche
-## liegt, Handrücken nach oben/vorne, Daumen zur Mitte, Finger zur Faust um die Stange gebogen.
+## liegt, Handrücken nach oben/vorne, Daumen zur Mitte, Finger nach der Vorlage "griff" (HandPose).
 ## grip_point: Stelle auf der Stange, toward_center: Stangenrichtung zur anderen Hand (beides Skelettraum).
 const GRIP_ALONG := 0.10      # Stange so weit vom Handgelenk Richtung Fingerknöchel ...
-const GRIP_PALM := 0.026      # ... und so weit vor der Handfläche (≈ Stangenradius + Polster)
-const FINGER_CURL := [1.3, 1.45, 0.8]    # Beugung Grund-, Mittel-, Endgelenk (rad)
-const THUMB_CURL := [0.0, 0.3, 0.45]    # Daumen-Mittel-/Endglied zur Stange
-const THUMB_UNDER := 0.03              # Daumen so weit unter der Stangenmitte (Handflächenseite)
+const GRIP_PALM := 0.0395     # ... und so weit vor den Handknochen (2,5 cm Handfläche + Stangenradius 1,7 cm, etwas eingedrückt); gleich in tools/animation/haende.html
 
 ## straight 0..1: Hand in einer Linie mit dem Unterarm statt flach (Handgelenk nicht hochgeknickt).
 func grip(side: String, grip_point: Vector3, toward_center: Vector3, elbow_pole: Vector3, straight := 0.0) -> void:
@@ -243,25 +241,40 @@ func grip(side: String, grip_point: Vector3, toward_center: Vector3, elbow_pole:
 			palm = f_new.cross(bar).normalized() * s
 			arm(side, grip_point - f_new * GRIP_ALONG - palm * GRIP_PALM, elbow_pole)
 	set_end_basis(hand, _frame_rot(f_rest, a_rest, f_new, (bar - f_new * bar.dot(f_new)).normalized()) * rh.basis)
-	# Finger zur Faust: jedes Glied dreht seine Spitze Richtung Handfläche
-	var curl_axis := f_new.cross(palm).normalized()
-	for finger: String in ["index", "middle", "ring", "pinky"]:
+	hand_pose(side, "griff")
+
+
+## Fingerhaltung aus den Hand-Vorlagen (HandPose): "offen", "bereit", "griff". Nur die Finger, die Hand bleibt, wie sie ist.
+func hand_pose(side: String, pose: String) -> void:
+	var fingers: Dictionary = _hand(side)[pose]
+	for g: String in fingers:
 		for k in 3:
-			rotate_global("%s_0%d_%s" % [finger, k + 1, side], Quaternion(curl_axis, FINGER_CURL[k]))
-	# Daumen: unter der Stange entlang Richtung andere Hand, Spitze leicht um die Stange gebogen
-	var t1 := global_pose("thumb_01_" + side).origin
-	var t3 := global_pose("thumb_03_" + side).origin
-	var thumb_target := grip_point + palm * THUMB_UNDER + bar * 0.035
-	rotate_global("thumb_01_" + side, _arc(t3 - t1, thumb_target - t1))
-	for k in [1, 2]:
-		var tb := "thumb_0%d_%s" % [k + 1, side]
-		var g := global_pose(tb)
-		var tdir := g.basis.y.normalized()
-		var to_bar := grip_point - g.origin
-		to_bar -= bar * to_bar.dot(bar)
-		var ax := tdir.cross(to_bar)
-		if ax.length() > 0.001:
-			rotate_global(tb, Quaternion(ax.normalized(), THUMB_CURL[k]))
+			skeleton.set_bone_pose_rotation(_bones["%s_0%d_%s" % [g, k + 1, side]], fingers[g][k])
+
+
+## Dasselbe mitten in einer Bewegung: "greifen", "loslassen" bei x = 0..1.
+func hand_move(side: String, anim: String, x: float) -> void:
+	var poses := _hand(side)
+	for g: String in HandPose.FINGERS:
+		var st := HandPose.step(anim, g, x)
+		for k in 3:
+			var q: Quaternion = poses[st[0]][g][k]
+			skeleton.set_bone_pose_rotation(_bones["%s_0%d_%s" % [g, k + 1, side]], q.slerp(poses[st[1]][g][k], st[2]))
+
+
+## Hand auf kürzestem Weg so drehen, dass eine Stange mit der Richtung bar (Skelettraum) quer in ihr liegt; Arm bleibt.
+func turn_to_bar(side: String, bar: Vector3) -> void:
+	var hand := "hand_" + side
+	var across := global_pose("index_01_" + side).origin - global_pose("pinky_01_" + side).origin
+	var f := (global_pose("middle_01_" + side).origin - global_pose(hand).origin).normalized()
+	across = (across - f * across.dot(f)).normalized()
+	rotate_global(hand, _arc(across, bar.normalized() * (1.0 if across.dot(bar) >= 0.0 else -1.0)))
+
+
+func _hand(side: String) -> Dictionary:
+	if not _hands.has(side):
+		_hands[side] = HandPose.build(self, side)
+	return _hands[side]
 
 
 ## Hand ausrichten (nach arm()): Finger in Richtung fingers, Handfläche nach palm; curl = Finger gebeugt (rad je Glied).

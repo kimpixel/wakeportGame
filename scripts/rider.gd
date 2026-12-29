@@ -223,7 +223,7 @@ static var ONE_PULL := 1200.0       # N: ab hier greift die zweite Hand zu (lock
 static var ONE_ANGLE := 60.0        # Grad: ab hier auch (locker 12–20°, Kanten ab ca. 45°)
 const ONE_KEEP := 0.7               # erst unter diesem Anteil beider Schwellen lässt sie wieder los ...
 const ONE_DELAY := 0.6              # ... und erst nach so vielen s Ruhe
-const ONE_GRAB := 0.26              # s bis die zweite Hand am Griff ist
+const ONE_GRAB := 0.48              # s bis die zweite Hand am Griff und geschlossen ist
 const TOE_GRIP := Vector3(0.56, -0.13, 0.04)   # toeside gekantet: Griff ab Becken – zum vorderen Brettende, zur Zehenkante, hoch (m)
 const TWIST_RATE := 9.0           # rad/s: so schnell dreht der Oberkörper auf dem Wasser höchstens zum Seil
 const TOE_LEAN := 0.85             # rad: weiter lehnt man sich toeside nicht hinaus, egal wie stark das Seil zieht
@@ -241,7 +241,16 @@ static var HEEL_TORSO := 0.6       # Oberkörper lehnt nur diesen Anteil mit, er
 const TOE_ROUND := 225.0          # Grad (180 = Seil genau hinter dem Rücken): darüber wechselt der Griff zur anderen Hüfte
 const TOE_BAR_TILT := 0.7          # rad: so weit kippt die Stange dabei höchstens (vorderes Ende hoch)
 const TOE_ARM := 0.42              # m: so weit bleibt der Griff dabei mindestens von der vorderen Schulter weg
+const HAND_NEAR := 0.07            # m: so nah an der Stange beginnt die Hand zuzugreifen
+const HAND_TOUCH := 0.015          # m: Hand liegt auf der Stange, jetzt schließen
+const HAND_GAP := 0.045            # m: weiter weg = losgelassen ...
+const HAND_OFF := 0.04             # s: ... wenn es so lange anhält
 const ONE_WRIST_RATE := 14.0        # rad/s, so schnell dreht die freie Hand dabei höchstens
+const ONE_TOUCH := 0.21             # Anteil davon, in dem die Hand schon/noch auf der Stange liegt und die Finger schließen/öffnen
+const ONE_ABOVE := 0.36             # m: Weg zum Griff kommt von so weit oben (Handrücken-Seite) ...
+const ONE_INSIDE := 0.16            # m: ... und so weit von innen (Körperseite)
+const HANDLE_SPEED := 9.0           # m/s: schneller wandert der Griff auf dem Wasser nie um den Körper (sprang beim Drehen im Drift von vorne zur Seite)
+const ONE_HAND_SPEED := 6.5         # m/s: schneller bewegt sich die Hand dabei nie
 const ONE_LOOSE := 0.55             # s bis sie wieder locker hängt
 const HPASS_RATE := 16.0        # Handle Pass: so schnell (1/s) bewegt sich eine Hand zum Griff bzw. von ihm weg
 const TORSO_DEPTH := 0.15       # Rumpf als Ellipse um die Wirbelsäule: halbe Tiefe (Brust–Rücken) …
@@ -447,6 +456,14 @@ var _toe_wrist: Array[Quaternion] = [Quaternion.IDENTITY, Quaternion.IDENTITY]  
 var _twist_vis := 0.0             # Rumpfdrehung zum Seil, auf dem Wasser zeitlich begrenzt
 var _one_wrist := Quaternion.IDENTITY   # Handgelenk der freien Hand im letzten Bild
 var _one_turn := 0.0              # s, in denen es noch begrenzt dreht
+var _press_hold := "l"             # Hand, die im Press die Handle hält
+var _hand_x := Vector2.ONE         # Finger links/rechts: 0 offen … 1 um den Griff geschlossen
+var _hand_shut := Vector2.ONE      # wohin sie gerade gehen (0 öffnen, 1 schließen)
+var _hand_gap := Vector2.ZERO      # m, Abstand Handfläche–Stange im letzten Bild
+var _hand_off := Vector2.ZERO      # s, seit wann die Hand weg ist
+var _handle_was := Vector3.INF    # Griff im letzten Bild (Skelettraum), INF = noch keiner
+var _reach_at := Vector3.INF      # freie Hand unterwegs zum/vom Griff: Ort im letzten Bild (Skelettraum), INF = nicht unterwegs
+var _one_was := 0.0                # `_one` im letzten Bild
 var _one_calm := 0.0              # s, seit das Seil locker genug für eine Hand ist
 var _hpass_on := 0.0              # Handle Pass erlaubt (0 bei Raley, Inverts, Wasserstart)
 var _hpass_yaw := 0.0             # Körper-Gierwinkel im letzten Bild (Drehtempo für die Vorausschau)
@@ -2889,9 +2906,11 @@ func _process(delta: float) -> void:
 		# Press: Körper aus der Blender-Pose, die Handle in der vorderen Hand
 		var pw := smoothstep(0.1, 0.8, absf(_press_vis))
 		if pw > 0.001:
-			var hand := _apply_tailpress(pw, bar_axis, delta) if _press_vis < 0.0 and _press_bs_vis < 0.5 else _apply_press_pose(pw, delta)
+			var was := _held_points()
+			var hand := _apply_tailpress(pw, bar_axis, delta) if _press_vis < 0.0 and _press_bs_vis < 0.5 else _apply_press_pose(pw, bar_axis, delta)
 			if hand != Vector3.INF:
-				handle_pos = handle_pos.lerp(hand, pw)
+				var j := 0 if _press_hold == "l" else 1
+				handle_pos = _held_points()[j] + (handle_pos - was[j]) * (1.0 - pw)      # bleibt auch beim Überblenden in der Hand
 				_flex_boots()          # Beine stehen jetzt anders: Bindungsschäfte neu knicken
 		else:
 			_pose_t = 0.0
@@ -2916,6 +2935,7 @@ func _process(delta: float) -> void:
 			bar_axis = held[1]
 			_flex_boots()
 	if _rig:
+		_step_hands(delta, handle_pos, bar_axis)
 		_step_cloth(delta)             # erst nach den Armen: die Ärmel hängen daran
 	Util.place_beam(_handle, handle_pos - bar_axis * 0.2, handle_pos + bar_axis * 0.2)
 	if attached and _rig == null:     # Ersatzarme nur ohne Figur (place_beam macht sichtbar!)
@@ -3610,6 +3630,7 @@ func _pose_drift_press_arms(handle_pos: Vector3, bar_axis: Vector3) -> Vector3:
 	var drag := tail_hand if _dpress_board() < 0.0 else ("r" if tail_hand == "l" else "l")
 	var hold := "r" if drag == "l" else "l"
 	var before := _rig.snapshot()
+	var was := skel * _rig.held_point(hold)
 	var head := skel * _rig.global_pose("head").origin
 	var pelvis := skel * _rig.global_pose("pelvis").origin
 	var sh_hold := skel * _rig.global_pose("upperarm_" + hold).origin
@@ -3624,7 +3645,7 @@ func _pose_drift_press_arms(handle_pos: Vector3, bar_axis: Vector3) -> Vector3:
 	wet.y = water.visible_height_at(wet.x, wet.z) + 0.02
 	_rig.arm(drag, skel_inv * wet, skel_inv * (sh_drag - chest * 0.6 + Vector3.UP * 0.2))
 	_rig.blend_from(before, 1.0 - w)
-	return handle_pos.lerp(grip + to_c * 0.1, w)
+	return skel * _rig.held_point(hold) + (handle_pos - was).lerp(to_c * 0.1, w)      # bleibt auch beim Überblenden in der Hand
 
 
 ## Beine per IK in die Bindungen: Knie Richtung Brust/Zehen, leicht nach außen; Füße kippen mit
@@ -3698,7 +3719,7 @@ static func _load_pose(path: String) -> Array:
 ## Liefert die Hand, die die Handle hält (Welt), oder INF ohne Pose.
 var _pose_t := 0.0
 
-func _apply_press_pose(w: float, delta: float) -> Vector3:
+func _apply_press_pose(w: float, bar_axis: Vector3, delta: float) -> Vector3:
 	_press_local()                       # hält _press_lead (switch) aktuell
 	var sw := _press_lead < 0.0
 	var g := goofy != sw                 # rechter Fuß führt: Pose wie Goofy
@@ -3747,9 +3768,11 @@ func _apply_press_pose(w: float, delta: float) -> Vector3:
 	press_body = pelvis_world
 	_pose_legs(_board_xf, pelvis_world)
 	_rig.blend_from(before, 1.0 - w)
-	# Handle in der vorderen Hand der Pose
-	var hold := "hand_r" if mirror else "hand_l"
-	return skel.global_transform * skel.get_bone_global_pose(_rig.idx(hold)).origin
+	# Handle in der vorderen Hand der Pose: Hand zur Stange drehen, die Stange liegt in der Handfläche
+	var hold := "r" if mirror else "l"
+	_press_hold = hold
+	_rig.turn_to_bar(hold, skel.global_transform.basis.orthonormalized().inverse() * bar_axis)
+	return skel.global_transform * _rig.held_point(hold)
 
 
 ## 50-50-Tailpress nach der Bewegungstabelle TailpressPose (w 0..1 überblendet). Alles in Fahrtrichtung gerechnet, Goofy und switch
@@ -3805,6 +3828,7 @@ func _apply_tailpress(w: float, bar_axis: Vector3, delta: float) -> Vector3:
 	var sh := skel.global_transform * _rig.global_pose("upperarm_" + front).origin
 	var grip := sh + fwd * 0.42 + up * (0.17 + sway * 0.5) + chest * 0.14
 	var other := bar_axis if (bar_axis.dot(-fwd - chest) > 0.0) else -bar_axis
+	_press_hold = front
 	_rig.grip(front, skel_inv * grip, skel_inv.basis * other, skel_inv * (sh + fwd * 0.5 - up * 0.45 + chest * 0.15))
 	# hinterer Arm lang nach hinten
 	var rs := skel.global_transform * _rig.global_pose("upperarm_" + rear).origin
@@ -4236,6 +4260,45 @@ func _board_on_feet() -> void:
 	_board_pivot.global_transform = Transform3D(b, (front + back) * 0.5 - b * ank)
 
 
+## Wo die Hände links und rechts die Stange halten (Welt).
+func _held_points() -> Array[Vector3]:
+	var skel := _rig.skeleton.global_transform
+	return [skel * _rig.held_point("l"), skel * _rig.held_point("r")]
+
+
+## Finger beider Hände, für alle Haltungen und Tricks: immer aus den Hand-Vorlagen (HandPose), nie eigene Winkel. Liegt die Hand an der
+## Stange, ist sie geschlossen; kommt sie näher, greift sie zu; geht sie weg, lässt sie los. Am Seil bleibt die nähere Hand immer zu
+## (beim Überblenden zweier Haltungen rutscht sie kurz ein paar cm von der Stange, das ist kein Loslassen). Beim Wechsel zwischen ein- und
+## beidhändig laufen die Finger zusammen mit dem Arm (`_one`).
+func _step_hands(delta: float, handle_pos: Vector3, bar_axis: Vector3) -> void:
+	if _ragdoll.active:
+		return
+	var skel := _rig.skeleton.global_transform
+	var gap := Vector2.ZERO
+	for j in 2:
+		var palm := skel * _rig.held_point("l" if j == 0 else "r")
+		gap[j] = palm.distance_to(handle_pos + bar_axis * clampf((palm - handle_pos).dot(bar_axis), -0.2, 0.2))
+	var speed := (gap - _hand_gap) / maxf(delta, 0.0001)          # > 0: die Hand geht weg
+	_hand_gap = gap
+	for j in 2:
+		var side := "l" if j == 0 else "r"
+		_hand_off[j] = _hand_off[j] + delta if gap[j] > HAND_GAP else 0.0
+		if attached and j != _one_hand and _one > 0.0 and _one != _one_was:
+			_hand_shut[j] = 0.0 if _one > _one_was else 1.0
+		elif attached and gap[j] <= gap[1 - j] or gap[j] < 0.012 and speed[j] < 0.1 or gap[j] < HAND_NEAR and speed[j] < -0.1:
+			_hand_shut[j] = 1.0
+		elif _hand_off[j] > HAND_OFF:
+			_hand_shut[j] = 0.0
+		var anim := "greifen" if _hand_shut[j] > 0.5 else "loslassen"
+		var goal := _hand_shut[j]
+		if goal > 0.5 and gap[j] > HAND_TOUCH and not (attached and gap[j] <= gap[1 - j]):
+			goal = maxf(HandPose.contact(), _hand_x[j])      # unterwegs offen, geschlossen wird erst an der Stange
+		var x := move_toward(_hand_x[j], goal, delta / HandPose.duration(anim))
+		_hand_x[j] = x
+		_rig.hand_move(side, anim, x if _hand_shut[j] > 0.5 else 1.0 - x)
+	_one_was = _one
+
+
 ## Eine Hand oder beide am Griff? Entscheidet nur die Haltung, nichts an der Fahrt.
 func _step_one_hand(delta: float) -> void:
 	var rope_h := Vector3(rope_dir.x, 0.0, rope_dir.z)
@@ -4319,6 +4382,7 @@ func _pose_arms(handle_pos: Vector3, bar_axis: Vector3) -> Vector3:
 	# einhändig: Griff vor der Schulter der Führhand Richtung Seil, Arm leicht angewinkelt; mit mehr Zug wird er länger
 	var one := smoothstep(0.0, 1.0, _one) * _hpass_on
 	var one_free := 1 - _one_hand
+	var apart := smoothstep(ONE_TOUCH, 1.0, _one) * _hpass_on      # freie Hand: 0 liegt auf der Stange … 1 hängt
 	if one > 0.001:
 		var sh_one: Vector3 = [sh_l, sh_r][_one_hand]
 		var to_rope := Vector3(rope_dir.x, 0.0, rope_dir.z).normalized()
@@ -4336,7 +4400,7 @@ func _pose_arms(handle_pos: Vector3, bar_axis: Vector3) -> Vector3:
 		handle_pos = handle_pos.lerp(hip, _toe * _hpass_on)
 	# Handle Pass: eine gelöste Hand begrenzt den Griff nicht (stetig über die Reichweite)
 	var reach_lr := [reach + _hpass_free.x * 1.5, reach + _hpass_free.y * 1.5]
-	reach_lr[one_free] += one * 1.5
+	reach_lr[one_free] += apart * 1.5      # erst wenn die Hand weg ist, darf der Griff weiter hinaus
 	reach_lr[_one_hand] += one * 0.02
 	for i in 8:
 		var moved := false
@@ -4353,6 +4417,11 @@ func _pose_arms(handle_pos: Vector3, bar_axis: Vector3) -> Vector3:
 			moved = true
 		if not moved:
 			break
+	if mode == Mode.WATER and _hpass_on > 0.5 and _handle_was != Vector3.INF:
+		var slow := (skel * _handle_was).move_toward(handle_pos, HANDLE_SPEED * get_process_delta_time())
+		if slow.distance_to(handle_pos) > 0.001:
+			handle_pos = _torso_out(slow, pelvis, mid_sh, chest, side, 0.04)      # um den Rumpf herum, nicht hindurch
+	_handle_was = skel_inv * handle_pos if mode == Mode.WATER else Vector3.INF
 	var a := handle_pos - bar_axis * 0.1
 	var b := handle_pos + bar_axis * 0.1
 	# jede Hand an das Griffende, das näher an ihrer Schulter liegt (sonst überkreuzen die Arme); stetig: wird es
@@ -4394,7 +4463,9 @@ func _pose_arms(handle_pos: Vector3, bar_axis: Vector3) -> Vector3:
 	# Hände umschließen den Griff (Faust), Daumen zur Griffmitte. Hinter dem Rücken zeigt der Ellbogen
 	# nach außen hinten; eine gelöste Hand geht zur Seite raus (Balance), um den Rumpf herum
 	# einhändig: zuerst greift die Führhand, dann wird die Haltung der freien Hand gerechnet und mit ihrem Griff überblendet
-	var hang: Array = []
+	if apart <= 0.0 or one > 0.999:
+		_reach_at = Vector3.INF
+	var hang: Array = []               # hängende Hand: [Handgelenk, Ausrichtung, Ellbogen-Richtung] im Skelettraum
 	for j: int in [_one_hand, one_free]:
 		var sh: Vector3 = [sh_l, sh_r][j]
 		var out := (sh - mid_sh).normalized()
@@ -4403,11 +4474,12 @@ func _pose_arms(handle_pos: Vector3, bar_axis: Vector3) -> Vector3:
 			var sway := sin(Time.get_ticks_msec() * 0.0021) * 0.02
 			var low := _torso_out(sh + out * 0.24 + Vector3.DOWN * (0.42 + sway) + chest * 0.1, pelvis, mid_sh, chest, side, 0.06)
 			var fs := "l" if one_free == 0 else "r"
-			_rig.arm(fs, skel_inv * low, skel_inv * (sh + Vector3.DOWN * 0.4 - chest * 0.35 + out * 0.15))
+			var elbow := sh + Vector3.DOWN * 0.4 - chest * 0.35 + out * 0.15
+			_rig.arm(fs, skel_inv * low, skel_inv * elbow)
 			_rig.lay_hand(fs, skel_inv.basis * ((low - sh).normalized() + chest * 0.5), skel_inv.basis * (-out * 0.5 - chest * 0.8), 0.4)      # Handfläche nach hinten-innen
 			if one > 0.999:
 				break
-			hang = _rig.snapshot()
+			hang = [skel_inv * low, _rig.global_pose("hand_" + fs).basis.orthonormalized(), elbow]
 			_rig.blend_from(held, 1.0)
 		var pole := sh + Vector3.DOWN * lerpf(0.6, 0.25, _hpass_back) + out * lerpf(0.25, 0.5, _hpass_back) \
 			- chest * 0.3 * _hpass_back
@@ -4423,7 +4495,9 @@ func _pose_arms(handle_pos: Vector3, bar_axis: Vector3) -> Vector3:
 		pole = pole.lerp(sh + Vector3.DOWN * 0.8 - out * 0.05, maxf(one if j == _one_hand else 0.0, _toe))
 		at = _torso_out(at, pelvis, mid_sh, chest, side, 0.05)
 		_rig.grip("l" if j == 0 else "r", skel_inv * at, skel_inv.basis * dir, skel_inv * pole, _hpass_on)
-	_rig.blend_from(hang, one)
+		if j == one_free and not hang.is_empty() and apart > 0.0:
+			_reach_for_bar("l" if j == 0 else "r", hang, apart, skel_inv * pole, skel_inv * (hang[2] as Vector3),
+				func(p: Vector3) -> Vector3: return skel_inv * _torso_out(skel * p, pelvis, mid_sh, chest, side, 0.06), skel_inv.basis * chest)
 	# freie Hand dreht sich beim Zugreifen/Loslassen zügig, aber nie in einem Bild um (Ristgriff und hängende Hand liegen weit auseinander)
 	var hand := _rig.skeleton.find_bone("hand_l" if one_free == 0 else "hand_r")
 	var goal := _rig.skeleton.get_bone_pose_rotation(hand)
@@ -4435,9 +4509,10 @@ func _pose_arms(handle_pos: Vector3, bar_axis: Vector3) -> Vector3:
 		var twist := Quaternion(0.0, rel.y, 0.0, rel.w).normalized()
 		var roll := wrapf(2.0 * atan2(rel.y, rel.w), -PI, PI)
 		var mirror := 1.0 if one_free == 0 else -1.0
-		goal = rel * twist.inverse() * Quaternion(Vector3.UP, clampf(roll * mirror, 0.8, 1.9) * mirror) * rest
+		var natural := rel * twist.inverse() * Quaternion(Vector3.UP, clampf(roll * mirror, 0.8, 1.9) * mirror) * rest
+		goal = goal.slerp(natural, smoothstep(0.0, 0.35, apart))      # auf der Stange liegend dreht sich die Hand nicht
 		var left := _one_wrist.angle_to(goal)
-		goal = _one_wrist.slerp(goal, minf(1.0, ONE_WRIST_RATE * dt / maxf(left, 0.001)))
+		goal = _one_wrist.slerp(goal, minf(1.0, ONE_WRIST_RATE * 1.7 * dt / maxf(left, 0.001)))
 		_rig.skeleton.set_bone_pose_rotation(hand, goal)
 	_one_wrist = goal
 	# toeside gekantet (Seitenwechsel in der Wende): beide Handgelenke drehen zügig mit, springen aber nie in einem Bild um
@@ -4450,6 +4525,32 @@ func _pose_arms(handle_pos: Vector3, bar_axis: Vector3) -> Vector3:
 			_rig.skeleton.set_bone_pose_rotation(hb, q)
 		_toe_wrist[j] = q
 	return handle_pos
+
+
+## Freie Hand unterwegs zwischen Hängen (apart 1) und Griff (0; die Hand liegt gerade fertig am Griff): vor dem Körper hoch und von innen
+## oben auf die Stange, nie von unten hindurch. Loslassen läuft denselben Weg zurück. Alles im Skelettraum, free hält den Weg aus dem Rumpf.
+func _reach_for_bar(side: String, hang: Array, apart: float, pole: Vector3, pole_hang: Vector3, free: Callable, chest: Vector3) -> void:
+	var hand := "hand_" + side
+	var end := _rig.global_pose(hand)
+	var f := (_rig.global_pose("middle_01_" + side).origin - end.origin).normalized()
+	var a := _rig.global_pose("index_01_" + side).origin - _rig.global_pose("pinky_01_" + side).origin
+	var palm := f.cross(a - f * a.dot(f)).normalized() * (1.0 if side == "l" else -1.0)
+	var from: Vector3 = hang[0]
+	var above := end.origin - palm * ONE_ABOVE - f * ONE_INSIDE
+	var t := 1.0 - apart
+	var at := from.bezier_interpolate(from + chest.normalized() * 0.18, above, end.origin, t)
+	at = at.lerp(free.call(at), smoothstep(0.0, 0.3, apart))
+	# nicht zu dicht an der Schulter vorbei (Arm klappt sonst ein und schnellt wieder auf)
+	var sh := _rig.global_pose("upperarm_" + side).origin
+	var near := at.distance_to(sh)
+	at = sh + (at - sh) * (maxf(near, lerpf(near, 0.34, smoothstep(0.42, 0.3, near))) / maxf(near, 0.001))
+	if _reach_at != Vector3.INF:
+		at = _reach_at.move_toward(at, ONE_HAND_SPEED * get_process_delta_time())
+	_reach_at = at
+	_rig.arm(side, at, pole_hang.lerp(pole, smoothstep(0.0, 0.8, t)))
+	# Handfläche zeigt schon zur Stange, bevor die Hand dort ankommt
+	var turn := (hang[1] as Basis).get_rotation_quaternion().slerp(end.basis.get_rotation_quaternion(), smoothstep(0.0, 0.5, t))
+	_rig.set_end_basis(hand, Basis(turn))
 
 
 ## Punkt der Wirbelsäule (Becken -> Schultermitte) auf Höhe von p.
