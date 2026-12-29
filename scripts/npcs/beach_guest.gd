@@ -29,6 +29,12 @@ var me := Vector3.INF                # Spieler (Welt)
 var kick := 9.0                      # Schuss: s ab dem Treffer (vorher negativ = ausholen)
 var foot := 0.0                      # 0..1: Fußsohle auf dem Ball
 var watch := Vector3.INF             # Ding, dem der Blick folgt (Welt)
+var griff := Vector3.INF             # Türgriff (Welt), griff_w = Hand daran (ToiletTrip)
+var griff_w := 0.0
+var beschaeftigt := false            # kein Fistbump
+var move: SitMotion                  # setzt sich oder steht auf
+var _weit := 0.0                     # Anteil dieser Bewegung
+var _bereit := false
 var _fig: Node3D
 var _look: RiderLook
 var _s := 1.0                        # Maßstab des Modells
@@ -198,6 +204,8 @@ func _switch(act: String, ding: Variant) -> void:
 
 ## Hand für einen Fistbump (FistBump): die, in der nichts ist.
 func freie_hand() -> String:
+	if beschaeftigt:
+		return ""
 	if d.get("act", "") in ["handy", "lesen", "buddeln", "bauen", "schieben"]:
 		return ""
 	if d.get("act", "") in ["", "reden"]:
@@ -207,6 +215,88 @@ func freie_hand() -> String:
 
 func add_way(m: float) -> void:
 	_way += m
+
+
+# ---------------------------------------------------------------- Setzen und Aufstehen (ToiletTrip), Ablauf wie BeachActions
+
+## Sitzt gleich auf dem Platz s (aus BeachActions._seats).
+func sitzt(s: Dictionary) -> void:
+	for key: String in ["seat", "feet", "lean", "vor", "boden"]:
+		d[key] = s.get(key, 0.0)
+	d["pose"] = "stuhl"
+	_fig.position.y = 0.0                          # im Sitzen steckt die Sohle in der Fußhöhe
+	position = s["pos"]
+	rotation.y = s["yaw"]
+	speed = 0.0
+
+
+## Steht vor dem Platz s, Rücken dazu.
+func setzt_sich(s: Dictionary) -> void:
+	_from = rig.snapshot()                         # bleibt in der Welt stehen, auch wenn der Knoten jetzt zum Sitz springt
+	_mix = 1.0
+	var at := position
+	sitzt(s)
+	_start_move(Basis(Vector3.UP, rotation.y).inverse() * (at - position), false)
+
+
+func steht_auf() -> void:
+	_start_move(Vector3(0.0, 0.0, float(d["feet"]) - 0.02), true)
+
+
+## Eine Weile nicht gezeichnet: nicht mehr aus der alten Haltung (die an der alten Stelle steht) überblenden.
+func lange_her() -> void:
+	_mix = 1.0
+
+
+func _start_move(stand: Vector3, up: bool) -> void:
+	move = SitMotion.new()
+	move.stand = stand + Vector3(0.0, _sole, 0.0)
+	move.up = up
+	_weit = 0.0
+	_bereit = false
+
+
+## Ein Stück weiter; true = fertig.
+func bewegt(delta: float) -> bool:
+	_weit = minf(_weit + delta / move.time(), 1.0)
+	if _weit < 1.0:
+		return false
+	if move.up:                                    # der Knoten steht wieder unter den Füßen
+		_from = rig.snapshot()
+		_mix = 0.0
+		position += Basis(Vector3.UP, rotation.y) * (move.stand - Vector3(0.0, _sole, 0.0))
+		_fig.position.y = _sole
+		d["pose"] = "geht"
+	move = null
+	return true
+
+
+func _pose_move(breath: float) -> void:
+	_sit_chair(breath)
+	var seat := rig.snapshot()
+	if not _bereit:
+		_bereit = true
+		move.prepare(self)
+	rig.begin()
+	move.apply(_weit)
+	rig.blend_from(seat, move.blend_start(_weit) if move.up else move.blend_end(_weit))
+	if not move.up:
+		rig.blend_from(_from, move.blend_start(_weit))
+
+
+## Rechte Hand am Türgriff, beugt sich etwas hin; ist er zu weit weg, lässt sie los.
+func _greift() -> void:
+	var from := rig.snapshot()
+	var at := rig.to_skel(griff)
+	var sh := rig.global_pose("upperarm_r").origin
+	var far := sh.distance_to(at)
+	var flat := Vector3(at.x, 0.0, at.z).normalized()
+	rig.bend_spine(Quaternion(Vector3.UP.cross(flat).normalized(), clampf((far - _a * 0.95) * 1.3, 0.0, 0.45)))
+	sh = rig.global_pose("upperarm_r").origin
+	far = sh.distance_to(at)
+	rig.grasp("r", at, Vector3.UP, 0.022, flat, sh + Vector3(-0.35, -0.5, -0.15))
+	rig.look_at(at, 0.9)
+	rig.blend_from(from, 1.0 - smoothstep(0.0, 1.0, griff_w) * (1.0 - smoothstep(_a * 1.12, _a * 1.45, far)))
 
 
 ## Punkt im Raum des Knotens (m) -> Skelettraum.
@@ -242,6 +332,8 @@ func pose(delta: float) -> void:
 				_cycle = BeachWalk.gait_pose(rig, _cycle, _way / (_s * _u), run, clampf(maxf(speed, turn) / 0.7, 0.0, 1.0), _u)
 			_way = 0.0
 			_ball_leg()
+		"stuhl" when move != null:
+			_pose_move(breath)
 		"stuhl":
 			_sit_chair(breath)
 		"boden":
@@ -259,6 +351,8 @@ func pose(delta: float) -> void:
 			_orig = {}
 	_gaze_step(delta)                                # vor den Händen: Glas und Brot treffen sonst den Mund nicht
 	_act(d.get("act", ""), delta)
+	if griff_w > 0.0:
+		_greift()
 	if _mix < 1.0:
 		_mix = minf(_mix + delta * 1.4, 1.0)
 		rig.blend_from(_from, 1.0 - smoothstep(0.0, 1.0, _mix))

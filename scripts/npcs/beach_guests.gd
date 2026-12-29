@@ -85,13 +85,8 @@ static func ding(ding_name: String, col := Color.WHITE, col2 := Color(0.93, 0.92
 	return out
 
 
-## T1 -> hinter dem Strand entlang zu den Pipi-Boxen und wieder zurück
-const PIPI := [Vector2(30.2, 3.9), Vector2(25.2, 6.5), Vector2(23.8, 12.0), Vector2(22.6, 17.5), Vector2(22.4, 22.0), Vector2(21.8, 27.0), Vector2(20.8, 32.0), Vector2(19.2, 38.0), Vector2(17.5, 44.0),
-	Vector2(15.5, 49.0), Vector2(14.6, 50.5), Vector2(13.7, 51.9), Vector2(14.8, 50.4), Vector2(16.1, 49.0), Vector2(18.1, 44.0), Vector2(19.8, 38.0), Vector2(21.4, 32.0), Vector2(21.8, 27.0), Vector2(22.4, 22.0), Vector2(22.6, 17.5),
-	Vector2(24.4, 12.0), Vector2(25.8, 7.0)]
-
 ## Rad vor T1 -> Verkaufsfenster am Shop -> Rad
-const BIER := [Vector2(38.8, -6.5), Vector2(37.2, -3.0), Vector2(32.6, 3.4), Vector2(31.4, 11.2), Vector2(31.75, 14.6), Vector2(31.85, 16.0), Vector2(32.6, 17.1), Vector2(31.7, 15.4), Vector2(31.5, 14.3), Vector2(30.9, 11.0), Vector2(32.2, 3.4), Vector2(37.6, -3.2)]
+const BIER := [Vector2(38.8, -6.5), Vector2(37.2, -3.0), Vector2(32.6, 3.4), Vector2(31.4, 11.2), Vector2(32.1, 14.8), Vector2(32.4, 16.0), Vector2(32.6, 17.1), Vector2(32.4, 15.9), Vector2(32.1, 14.8), Vector2(30.9, 11.0), Vector2(32.2, 3.4), Vector2(37.6, -3.2)]
 
 const WEISS := Color(0.90, 0.89, 0.85)
 const SCHWARZ := Color(0.09, 0.09, 0.10)
@@ -159,7 +154,7 @@ func _list() -> Array:
 		# Boarder: Schwätzchen vor der Umkleide, einer geht von T1 zu den Pipi-Boxen und zurück, einer mit dem Brett zum T2-Steg und zurück, zwei machen Pause
 		{"who": "rider", "at": Vector2(25.6, 28.9), "face": Vector2(26.7, 28.4), "act": "reden", "helmet": 1, "outfit": {"vest": 3, "pants": 1}, "wann": "immer"},
 		{"who": "guest_f4", "at": Vector2(26.7, 28.4), "face": Vector2(25.6, 28.9), "act": "helm", "hdesign": 5, "vest": 7, "shirt": SCHWARZ, "shorts": BLAU, "wann": "immer"},
-		{"who": "rider", "way": PIPI, "speed": 1.25, "halt": {0: Vector2(30, 45), 11: Vector2(14, 22)}, "act": "", "outfit": {"top": 4, "vest": 6, "pants": 3}, "helmet": 4, "wann": "immer", "stufe": 1},
+		{"who": "rider", "runde": true, "way": ToiletTrip.hin(), "speed": 1.25, "halt": {}, "act": "", "outfit": {"top": 4, "vest": 6, "pants": 3}, "helmet": 4, "wann": "immer", "stufe": 1},
 		{"who": "rider", "way": [Vector2(24.5, 21.4), Vector2(23.2, 17.4), Vector2(23.0, 12.4), Vector2(19.2, 9.0), Vector2(14.6, 6.9), Vector2(9.6, 4.6), Vector2(9.0, 3.6), Vector2(14.9, 6.2), Vector2(19.9, 8.6), Vector2(23.4, 12.0), Vector2(23.2, 16.6)], "speed": 1.3, "every": 6, "pause": Vector2(5, 9),
 			"act": "brett", "board": 3, "helmet": 2, "outfit": {"top": 5, "pants": 0}, "wann": "immer"},
 		{"who": "guest_m4", "auf": ["holzstuhl", 14.6, 3.0, 0.33, 1], "act": "zuschauen", "vest": 5, "helmet": 6, "shirt": SCHWARZ, "shorts": BLAU, "wann": "immer"},
@@ -302,6 +297,10 @@ func _build_one(d: Dictionary) -> void:
 		g.add_to_group(ShopInside.FIGUR)
 	s["yaw"] = g.rotation.y
 	_all.append(s)
+	if d.has("runde"):
+		var trip := ToiletTrip.new(self, s)
+		if trip.start():
+			s["trip"] = trip
 	_show(g, d)
 
 
@@ -621,6 +620,55 @@ func _step_dog(s: Dictionary, delta: float, me: Vector3) -> void:
 
 # ---------------------------------------------------------------- Ablauf
 
+func _ready() -> void:
+	if "--strand-wege" in OS.get_cmdline_user_args():
+		_test_ways()
+
+
+## Test --strand-wege: liegt auf einem Laufweg ein Hindernis? (Gäste stoßen selbst an nichts an, sie liefen einfach hindurch.)
+func _test_ways() -> void:
+	await get_tree().create_timer(6.0).timeout
+	var cyl := CylinderShape3D.new()
+	cyl.radius = 0.25
+	cyl.height = 0.9
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = cyl
+	q.collision_mask = BeachWalk.LAYER
+	var own: Array[RID] = []
+	for s in _all:
+		own.append_array(_own_bodies(s["g"]))
+	q.exclude = own
+	var space := get_world_3d().direct_space_state
+	for s in _all:
+		if not s["d"].has("way"):
+			continue
+		var way: Array = (s["d"]["way"] as Array).duplicate()
+		if s.has("trip"):
+			way = [ToiletTrip.HUETTE[2]] + ToiletTrip.hin()      # in der Hütte misst das hier zu tief (Boden aus dem Gelände)
+		else:
+			way.append(way[0])
+		var bad := {}
+		for i in way.size() - 1:
+			var a: Vector2 = way[i]
+			var b: Vector2 = way[i + 1]
+			for k in ceili(a.distance_to(b) / 0.2):
+				var p := a.lerp(b, k * 0.2 / a.distance_to(b))
+				q.transform.origin = Vector3(p.x, _ground(p.x, p.y) + 0.8, p.y)
+				for hit in space.intersect_shape(q, 2):
+					bad["%s %s" % [_wer(hit["collider"]), p.snappedf(0.25)]] = true
+		print("LAUFWEG %s ab %s: %s" % [s["d"]["who"], way[0], "frei" if bad.is_empty() else "HINDERNIS " + ", ".join(bad.keys().slice(0, 14))])
+
+
+func _wer(n: Node) -> String:
+	if n is AnimatableBody3D:
+		for c in walk.get_children():
+			if c is BeachPeople:
+				for s: Dictionary in (c as BeachPeople)._all:
+					if s["fig"] == n or (s["fig"] as Node).is_ancestor_of(n) or n.is_ancestor_of(s["fig"]):
+						return "Figur " + str(s["d"]["id"])
+	return n.get_class()
+
+
 func _process(delta: float) -> void:
 	if walk == null or walk._body == null:
 		return
@@ -634,9 +682,13 @@ func _process(delta: float) -> void:
 	var n := _all.size()
 	for s in _all:                            # erst alle bewegen, immer in derselben Reihenfolge (sonst zittert, wer nebenher geht)
 		if not (s["g"] as Node3D).visible:
+			if s.has("trip"):
+				(s["trip"] as ToiletTrip).hidden()
 			continue
 		var g: BeachGuest = s["g"]
-		if FistBump.held(g) and g.d.get("pose", "steht") != "stuhl":
+		if s.has("trip") and not (FistBump.held(g) and (s["trip"] as ToiletTrip).unterwegs()):
+			(s["trip"] as ToiletTrip).step(delta, me)
+		elif FistBump.held(g) and g.d.get("pose", "steht") != "stuhl":
 			_turn_to(g, FistBump.yaw_to_me(g), delta)
 			s["zurueck"] = not s["d"].has("way")
 		elif s.get("zurueck", false):              # nach dem Fistbump wieder so stehen wie vorher
@@ -671,6 +723,8 @@ func _process(delta: float) -> void:
 		var slow := 1.0 if moves else 2.0
 		s["due"] = 0.0 if near else (0.022 if dist < 14.0 else (0.05 if dist < 25.0 else 0.11)) * slow
 		g.me = me
+		if s.has("trip") and float(s["last"]) > 0.6:
+			g.lange_her()
 		g.pose(minf(float(s["last"]), 0.25))
 		if g.has_meta("baby") and dist < 14.0:
 			(g.get_meta("baby") as BeachGuest).pose(minf(float(s["last"]), 0.25))
