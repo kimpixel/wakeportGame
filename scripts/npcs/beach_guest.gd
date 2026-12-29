@@ -32,6 +32,9 @@ var watch := Vector3.INF             # Ding, dem der Blick folgt (Welt)
 var griff := Vector3.INF             # Türgriff (Welt), griff_w = Hand daran (ToiletTrip)
 var griff_w := 0.0
 var beschaeftigt := false            # kein Fistbump
+var hocke := 0.0                     # 0..1: bückt sich und greift mit der rechten Hand nach hocke_ziel (Welt), GuestFlow
+var hocke_ziel := Vector3.ZERO
+var traegt := false                  # ein Kind auf dem linken Arm (GuestFlow)
 var move: SitMotion                  # setzt sich oder steht auf
 var _weit := 0.0                     # Anteil dieser Bewegung
 var _bereit := false
@@ -256,23 +259,62 @@ func _start_move(stand: Vector3, up: bool) -> void:
 	_bereit = false
 
 
-## Ein Stück weiter; true = fertig.
-func bewegt(delta: float) -> bool:
-	_weit = minf(_weit + delta / move.time(), 1.0)
-	if _weit < 1.0:
+## Steht von seinem Platz auf (GuestFlow), aus jeder Haltung: art = SitMotion.kind, stand = wo er danach steht (Raum des Knotens).
+func erhebt_sich(art: String, stand: Vector3) -> void:
+	_start_move(stand, true)
+	move.kind = art
+
+
+## Lässt sich an seinem Platz nieder (GuestFlow): der Knoten springt dorthin, die Haltung bleibt zunächst in der Welt stehen.
+## heim = Felder der Haltung am Platz (pose, seat, feet …), stand = wo er gerade steht (Raum des Platzes, aufrecht).
+func laesst_sich_nieder(art: String, platz: Transform3D, heim: Dictionary, stand: Vector3) -> void:
+	_from = rig.snapshot()
+	_mix = 1.0
+	d.merge(heim, true)
+	_fig.position.y = 0.0
+	transform = platz
+	speed = 0.0
+	_start_move(stand, false)
+	move.kind = art
+
+
+## Ein Stück weiter; true = fertig. dir -1 = dieselbe Bewegung zurück (abgebrochen): endet dort, wo sie begann.
+func bewegt(delta: float, dir := 1.0) -> bool:
+	_weit = clampf(_weit + dir * delta / move.time(), 0.0, 1.0)
+	if _weit < 1.0 if dir > 0.0 else _weit > 0.0:
 		return false
-	if move.up:                                    # der Knoten steht wieder unter den Füßen
+	if move.up == (dir > 0.0):                     # endet im Stand: der Knoten steht wieder unter den Füßen
 		_from = rig.snapshot()
 		_mix = 0.0
-		position += Basis(Vector3.UP, rotation.y) * (move.stand - Vector3(0.0, _sole, 0.0))
+		position += basis.orthonormalized() * (move.stand - Vector3(0.0, _sole, 0.0))
 		_fig.position.y = _sole
 		d["pose"] = "geht"
 	move = null
 	return true
 
 
+## Wie weit die Bewegung ist (0..1), -1 = keine.
+func weit() -> float:
+	return _weit if move != null else -1.0
+
+
+## Haltung am Platz, aus der er aufsteht bzw. in die er sich niederlässt.
+func _pose_home(breath: float) -> void:
+	match d.get("pose", "stuhl"):
+		"boden":
+			_sit_ground(breath)
+		"kniet":
+			_kneel(breath)
+		"ruecken":
+			_lie_back(breath)
+		"bauch":
+			_lie_front(breath)
+		_:
+			_sit_chair(breath)
+
+
 func _pose_move(breath: float) -> void:
-	_sit_chair(breath)
+	_pose_home(breath)
 	var seat := rig.snapshot()
 	if not _bereit:
 		_bereit = true
@@ -282,6 +324,39 @@ func _pose_move(breath: float) -> void:
 	rig.blend_from(seat, move.blend_start(_weit) if move.up else move.blend_end(_weit))
 	if not move.up:
 		rig.blend_from(_from, move.blend_start(_weit))
+
+
+## Aus dem Stand in die Hocke, Oberkörper vor, die rechte Hand greift nach hocke_ziel (etwas aufheben oder hinlegen).
+func _hocken() -> void:
+	var from := rig.snapshot()
+	var at := rig.to_skel(hocke_ziel)
+	var tief := clampf(at.y + 0.32, 0.42 * _u, 0.85 * _u)          # Beckenhöhe: je tiefer das Ziel, desto tiefer
+	var vor := 1.0 - (tief - 0.42 * _u) / (0.43 * _u)
+	rig.begin()
+	rig.set_pelvis(Vector3(0.0, tief, -0.14 * vor), Basis(Vector3.RIGHT, 0.20 + 0.25 * vor))
+	rig.bend_spine(Quaternion(Vector3.RIGHT, 0.30 + 0.50 * vor))
+	StandPose.relax_arms(rig)
+	for side: String in ["l", "r"]:
+		var sx := 1.0 if side == "l" else -1.0
+		rig.leg(side, Vector3(sx * 0.12, 0.085, 0.06 if side == "l" else -0.10), Vector3(sx * 0.30, 0.45, 1.0))
+		_flat_foot(side, sx * 0.16)
+	var sh := rig.global_pose("upperarm_r").origin
+	if sh.distance_to(at) > _a * 0.97:
+		at = sh + (at - sh).normalized() * _a * 0.97
+	rig.arm("r", at, sh + Vector3(-0.45, -0.25, -0.5))
+	rig.rest_hand("r", (at - sh).normalized(), Vector3.DOWN, 0.35)
+	rig.look_at(at, 1.0)
+	rig.blend_from(from, 1.0 - smoothstep(0.0, 1.0, hocke))
+
+
+## Kind sitzt auf der linken Hüfte: der linke Arm trägt es, die rechte Hand hält den Rücken.
+func _arm_kind() -> void:
+	var hip := rig.global_pose("pelvis").origin
+	var c := _chest()
+	rig.arm("l", hip + Vector3(0.22, 0.05, 0.20), rig.global_pose("upperarm_l").origin + c * Vector3(0.55, -0.5, -0.35))
+	rig.rest_hand("l", c * Vector3(-0.8, 0.1, 0.5), Vector3.UP, 0.35)
+	rig.arm("r", hip + Vector3(0.12, 0.30, 0.31), _elbow("r"))
+	rig.rest_hand("r", c * Vector3(1.0, 0.25, 0.1), c * Vector3(0.2, 0.0, -1.0), 0.3)
 
 
 ## Rechte Hand am Türgriff, beugt sich etwas hin; ist er zu weit weg, lässt sie los.
@@ -332,7 +407,7 @@ func pose(delta: float) -> void:
 				_cycle = BeachWalk.gait_pose(rig, _cycle, _way / (_s * _u), run, clampf(maxf(speed, turn) / 0.7, 0.0, 1.0), _u)
 			_way = 0.0
 			_ball_leg()
-		"stuhl" when move != null:
+		_ when move != null:
 			_pose_move(breath)
 		"stuhl":
 			_sit_chair(breath)
@@ -351,6 +426,10 @@ func pose(delta: float) -> void:
 			_orig = {}
 	_gaze_step(delta)                                # vor den Händen: Glas und Brot treffen sonst den Mund nicht
 	_act(d.get("act", ""), delta)
+	if traegt:
+		_arm_kind()
+	if hocke > 0.0:
+		_hocken()
 	if griff_w > 0.0:
 		_greift()
 	if _mix < 1.0:
