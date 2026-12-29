@@ -66,7 +66,7 @@ msgid "Ein Haubentaucher ist direkt unter dir durchgetaucht."
 msgstr "Un grèbe huppé a plongé juste sous toi."
 
 #: scripts/achievements.gd:19
-#: scripts/main.gd:435
+#: scripts/main.gd:450
 msgid "Schwanenliebe"
 msgstr "Amour de cygnes"
 
@@ -106,99 +106,99 @@ msgstr "Bombe"
 msgid "Aus der Luft ins Becken des 6-Stair Pools gestürzt. Platsch!"
 msgstr "Tombé des airs dans le bassin du 6-Stair Pool. Plouf !"
 
-#: scripts/beach_actions.gd:240
+#: scripts/beach_actions.gd:248
 msgid "Bestellen: %s"
 msgstr "Commander : %s"
 
-#: scripts/beach_actions.gd:242
+#: scripts/beach_actions.gd:250
 msgid "Bei Ava bestellen"
 msgstr "Commander à Ava"
 
-#: scripts/beach_actions.gd:243
+#: scripts/beach_actions.gd:251
 msgid "Aufstehen"
 msgstr "Se lever"
 
-#: scripts/beach_actions.gd:254
+#: scripts/beach_actions.gd:262
 msgid "Tür schließen"
 msgstr "Fermer la porte"
 
-#: scripts/beach_actions.gd:254
+#: scripts/beach_actions.gd:262
 msgid "Tür öffnen"
 msgstr "Ouvrir la porte"
 
-#: scripts/beach_actions.gd:258
+#: scripts/beach_actions.gd:266
 msgid "Dusche abstellen"
 msgstr "Couper la douche"
 
-#: scripts/beach_actions.gd:258
+#: scripts/beach_actions.gd:266
 msgid "Duschen"
 msgstr "Se doucher"
 
-#: scripts/beach_actions.gd:264
+#: scripts/beach_actions.gd:272
 msgid "Losfahren"
 msgstr "Partir rider"
 
-#: scripts/beach_actions.gd:267
+#: scripts/beach_actions.gd:275
 msgid "Brett zurückstellen"
 msgstr "Remettre la planche"
 
-#: scripts/beach_actions.gd:268
+#: scripts/beach_actions.gd:276
 msgid "Brett ablegen"
 msgstr "Poser la planche"
 
-#: scripts/beach_actions.gd:281
+#: scripts/beach_actions.gd:289
 msgid "Hinsetzen"
 msgstr "S’asseoir"
 
-#: scripts/beach_actions.gd:287
+#: scripts/beach_actions.gd:295
 msgid "Hund streicheln"
 msgstr "Caresser le chien"
 
-#: scripts/beach_actions.gd:291
+#: scripts/beach_actions.gd:299
 msgid "Hinlegen"
 msgstr "S’allonger"
 
-#: scripts/beach_actions.gd:295
+#: scripts/beach_actions.gd:303
 msgid "Umziehen"
 msgstr "Se changer"
 
-#: scripts/beach_actions.gd:307
+#: scripts/beach_actions.gd:315
 msgid "Helm zurücklegen"
 msgstr "Reposer le casque"
 
-#: scripts/beach_actions.gd:307
+#: scripts/beach_actions.gd:315
 msgid "Helm aufsetzen"
 msgstr "Mettre le casque"
 
-#: scripts/beach_actions.gd:309
+#: scripts/beach_actions.gd:317
 msgid "Weste zurücklegen"
 msgstr "Reposer le gilet"
 
-#: scripts/beach_actions.gd:309
+#: scripts/beach_actions.gd:317
 msgid "Weste anziehen"
 msgstr "Mettre le gilet"
 
-#: scripts/beach_actions.gd:322
+#: scripts/beach_actions.gd:330
 msgid "Brett nehmen"
 msgstr "Prendre la planche"
 
-#: scripts/beach_actions.gd:326
+#: scripts/beach_actions.gd:334
 msgid "An die Kante setzen"
 msgstr "S’asseoir au bord"
 
-#: scripts/beach_actions.gd:499
+#: scripts/beach_actions.gd:507
 msgid "Bestellt: %s. Ava kommt gleich."
 msgstr "Commandé : %s. Ava arrive tout de suite."
 
-#: scripts/beach_actions.gd:1006
+#: scripts/beach_actions.gd:1014
 msgid "Mit dem Brett zum Startsteg gehen und losfahren."
 msgstr "Va au ponton de départ avec la planche et lance-toi."
 
-#: scripts/beach_actions.gd:1054
+#: scripts/beach_actions.gd:1062
 msgid "Hier ist kein Platz für das Brett."
 msgstr "Pas de place pour la planche ici."
 
-#: scripts/beach_actions.gd:1211
+#: scripts/beach_actions.gd:1219
 msgid "Dreieck"
 msgstr "Triangle"
 
@@ -252,17 +252,39 @@ msgstr "Plage non chargée"
 msgid "Bitte prüfe deine Internetverbindung."
 msgstr "Vérifie ta connexion Internet."
 
-#: scripts/beach_walk.gd:633
+#: scripts/beach_walk.gd:679
 msgid "Pfeile: laufen     Finger ziehen: umsehen     AKTION: setzen, Tür, Brett     Menü oben links: zurück zur Startseite"
 msgstr "Flèches : marcher     Glisser le doigt : regarder     ACTION: s’asseoir, porte, planche     Menu en haut à gauche : retour à l’accueil"
 
-#: scripts/beach_walk.gd:635
-msgid "Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Alt: Aktion (setzen, bestellen, Brett …)     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite     K: Outfit würfeln     Z / 1 – 9: Szenario"
-msgstr "Flèches / WASD : marcher     Maj : courir     Espace : sauter     Alt : action (s’asseoir, commander, planche …)     Souris (clic) : regarder     R : retour au départ     Tab : accueil     K : tenue au hasard     Z / 1 – 9 : scénario"
+#: scripts/beach_walk.gd:681
+msgid "Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Alt: Aktion (setzen, bestellen, Brett …)     Maus (Klick): umsehen     R: zurück zum Startpunkt     Bild auf / ab: Startpunkt wechseln     Tab: Startseite     K: Outfit würfeln     Z / 1 – 9: Szenario"
+msgstr "Flèches / WASD : marcher     Maj : courir     Espace : sauter     Alt : action (s’asseoir, commander, planche …)     Souris (clic) : regarder     R : retour au point de départ     Page préc. / suiv. : changer de point de départ     Tab : accueil     K : tenue au hasard     Z / 1 – 9 : scénario"
 
-#: scripts/beach_walk.gd:799
+#: scripts/beach_walk.gd:846
 msgid "Weiter geht es hier noch nicht."
 msgstr "On ne peut pas encore aller plus loin."
+
+#: scripts/beach_walk.gd:39
+msgid "Blaues Tor"
+msgstr "Portail bleu"
+
+#: scripts/beach_walk.gd:40
+#: scripts/main.gd:138
+msgid "Terminal 1"
+msgstr "Terminal 1"
+
+#: scripts/beach_walk.gd:41
+#: scripts/main.gd:138
+msgid "Terminal 2"
+msgstr "Terminal 2"
+
+#: scripts/beach_walk.gd:42
+msgid "SUP-Steg"
+msgstr "Ponton SUP"
+
+#: scripts/beach_walk.gd:43
+msgid "Strand"
+msgstr "Plage"
 
 #: scripts/board_library.gd:16
 msgid "Zeitung"
@@ -284,41 +306,41 @@ msgstr "Topo"
 msgid "Dots"
 msgstr "Dots"
 
-#: scripts/cable_system.gd:356
+#: scripts/cable_system.gd:351
 msgid "Bereit"
 msgstr "Prêt"
 
-#: scripts/cable_system.gd:357
+#: scripts/cable_system.gd:352
 msgid "Anfahren"
 msgstr "Démarrage"
 
-#: scripts/cable_system.gd:358
+#: scripts/cable_system.gd:353
 msgid "Fahrt → Mast 2"
 msgstr "En route → Mât 2"
 
-#: scripts/cable_system.gd:358
+#: scripts/cable_system.gd:353
 msgid "Fahrt → Ufer"
 msgstr "En route → Rive"
 
-#: scripts/cable_system.gd:359
+#: scripts/cable_system.gd:354
 msgid "Bremst zur Wende"
 msgstr "Freine pour le virage"
 
-#: scripts/cable_system.gd:360
+#: scripts/cable_system.gd:355
 #: scripts/ui/setup_editor.gd:1798
 #: scripts/ui/setup_editor.gd:1799
 msgid "Wende"
 msgstr "Virage"
 
-#: scripts/cable_system.gd:361
+#: scripts/cable_system.gd:356
 msgid "Operator bringt die Handle"
 msgstr "L'opérateur apporte le palonnier"
 
-#: scripts/cable_system.gd:362
+#: scripts/cable_system.gd:357
 msgid "Wartet auf den Fahrer"
 msgstr "Attend le rider"
 
-#: scripts/cable_system.gd:363
+#: scripts/cable_system.gd:358
 msgid "Ende – zurück am Start"
 msgstr "Fin – retour au départ"
 
@@ -485,9 +507,9 @@ msgid "als %s"
 msgstr "en tant que %s"
 
 #: scripts/challenge.gd:919
-#: scripts/main.gd:1610
-#: scripts/main.gd:1615
-#: scripts/main.gd:1616
+#: scripts/main.gd:1627
+#: scripts/main.gd:1632
+#: scripts/main.gd:1633
 msgid "Rangliste: %s"
 msgstr "Classement : %s"
 
@@ -543,13 +565,13 @@ msgid "Bestwert %s"
 msgstr "Record %s"
 
 #: scripts/challenge.gd:111
-#: scripts/main.gd:1768
+#: scripts/main.gd:1785
 msgid "VERSUCH"
 msgstr "ESSAI"
 
 #: scripts/challenge.gd:129
 #: scripts/hud.gd:263
-#: scripts/main.gd:1768
+#: scripts/main.gd:1785
 msgid "ZEIT"
 msgstr "TEMPS"
 
@@ -787,89 +809,89 @@ msgstr "Nom : seulement lettres, chiffres, espaces, . _ -"
 msgid "Diesen Namen bitte nicht"
 msgstr "Choisis un autre nom, s'il te plaît"
 
-#: scripts/main.gd:343
+#: scripts/main.gd:357
 msgid "Abgesoffen!"
 msgstr "Coulé !"
 
-#: scripts/main.gd:432
+#: scripts/main.gd:447
 msgid "Was ein Frechdachs!"
 msgstr "Petit coquin !"
 
-#: scripts/main.gd:440
+#: scripts/main.gd:455
 msgid "Badegast nass gespritzt!"
 msgstr "Baigneur arrosé !"
 
-#: scripts/main.gd:444
+#: scripts/main.gd:459
 msgid "Zugvogel!"
 msgstr "Oiseau migrateur !"
 
-#: scripts/main.gd:459
+#: scripts/main.gd:474
 msgid "Hecht erwischt!"
 msgstr "Brochet percuté !"
 
-#: scripts/main.gd:465
+#: scripts/main.gd:480
 msgid "SUP nass gespritzt!"
 msgstr "SUP arrosé !"
 
-#: scripts/main.gd:468
+#: scripts/main.gd:483
 msgid "Igitt – Insekt verschluckt!"
 msgstr "Beurk – avalé un insecte !"
 
-#: scripts/main.gd:474
+#: scripts/main.gd:489
 msgid "Arschbombe!"
 msgstr "Bombe !"
 
-#: scripts/main.gd:477
+#: scripts/main.gd:492
 msgid "Steg-Landung!"
 msgstr "Atterrissage ponton !"
 
-#: scripts/main.gd:1200
+#: scripts/main.gd:1217
 msgid "Seil reißt ab: an"
 msgstr "Arrachement : on"
 
-#: scripts/main.gd:1200
+#: scripts/main.gd:1217
 msgid "Seil reißt ab: aus – keine Rangliste"
 msgstr "Arrachement : off – pas de classement"
 
-#: scripts/main.gd:1317
+#: scripts/main.gd:1334
 msgid "Setup: %s"
 msgstr "Setup : %s"
 
-#: scripts/main.gd:1549
+#: scripts/main.gd:1566
 msgid "Strafzeit −%d:%02d"
 msgstr "Pénalité −%d:%02d"
 
-#: scripts/main.gd:1563
+#: scripts/main.gd:1580
 msgid "Zeit um!  %d Punkte"
 msgstr "Temps écoulé !  %d points"
 
-#: scripts/main.gd:1572
-#: scripts/main.gd:1609
+#: scripts/main.gd:1589
+#: scripts/main.gd:1626
 msgid "Letzte Runde: %d Punkte"
 msgstr "Dernière manche : %d points"
 
-#: scripts/main.gd:1602
+#: scripts/main.gd:1619
 msgid "Rangliste …"
 msgstr "Classement …"
 
-#: scripts/main.gd:1608
+#: scripts/main.gd:1625
 msgid "Platz %d von %d"
 msgstr "Place %d sur %d"
 
-#: scripts/main.gd:1610
-#: scripts/main.gd:1613
+#: scripts/main.gd:1627
+#: scripts/main.gd:1630
 msgid "Dein Bestwert: %s"
 msgstr "Ton record : %s"
 
-#: scripts/main.gd:1611
+#: scripts/main.gd:1628
 msgid "PLATZ %d von %d"
 msgstr "PLACE %d SUR %d"
 
-#: scripts/main.gd:1766
+#: scripts/main.gd:1783
 msgid "FREI"
 msgstr "LIBRE"
 
-#: scripts/main.gd:1772
+#: scripts/main.gd:1789
 msgid ""
 "Fahrer %d km/h   ·   Anlage %s: %s (Tempo %d km/h)\n"
 "Wenden %d   ·   Kamera: %s%s"
@@ -877,58 +899,58 @@ msgstr ""
 "Rider %d km/h   ·   Téléski %s : %s (vitesse %d km/h)\n"
 "Virages %d   ·   Caméra : %s%s"
 
-#: scripts/main.gd:1802
+#: scripts/main.gd:1819
 msgid "STURZ  –  der Operator bringt dir die Handle"
 msgstr "CHUTE  –  l'opérateur t'apporte le palonnier"
 
-#: scripts/main.gd:1803
+#: scripts/main.gd:1820
 msgid "STURZ  –  die Handle liegt bereit"
 msgstr "CHUTE  –  le palonnier est prêt"
 
-#: scripts/main.gd:1805
+#: scripts/main.gd:1822
 msgid "ca. %d s"
 msgstr "env. %d s"
 
-#: scripts/main.gd:1807
+#: scripts/main.gd:1824
 msgid "SCHWIMMEN halten"
 msgstr "Maintenir NAGER"
 
-#: scripts/main.gd:1807
-#: scripts/main.gd:1811
+#: scripts/main.gd:1824
+#: scripts/main.gd:1828
 msgid "Zur Handle schwimmen"
 msgstr "Nager jusqu'au palonnier"
 
-#: scripts/main.gd:1808
+#: scripts/main.gd:1825
 #: scripts/ui/touch_pad.gd:252
 msgid "SKIP"
 msgstr "SKIP"
 
-#: scripts/main.gd:1808
-#: scripts/main.gd:1812
+#: scripts/main.gd:1825
+#: scripts/main.gd:1829
 msgid "Sofort weiterfahren"
 msgstr "Repartir tout de suite"
 
-#: scripts/main.gd:1808
-#: scripts/main.gd:1809
-#: scripts/main.gd:1812
-#: scripts/main.gd:1813
+#: scripts/main.gd:1825
+#: scripts/main.gd:1826
+#: scripts/main.gd:1829
+#: scripts/main.gd:1830
 msgid "keine Strafzeit"
 msgstr "pas de pénalité"
 
-#: scripts/main.gd:1809
-#: scripts/main.gd:1813
+#: scripts/main.gd:1826
+#: scripts/main.gd:1830
 msgid "Zurück zum Steg"
 msgstr "Retour au ponton"
 
-#: scripts/main.gd:1811
+#: scripts/main.gd:1828
 msgid "LEERTASTE halten"
 msgstr "Maintenir ESPACE"
 
-#: scripts/main.gd:1812
+#: scripts/main.gd:1829
 msgid "STRG"
 msgstr "CTRL"
 
-#: scripts/main.gd:1824
+#: scripts/main.gd:1841
 msgid ""
 "Neigungssensor nicht verfügbar –\n"
 "Bewegungssensoren im Browser erlauben"
@@ -936,43 +958,35 @@ msgstr ""
 "Capteur d'inclinaison indisponible –\n"
 "autorise les capteurs de mouvement dans le navigateur"
 
-#: scripts/main.gd:1829
+#: scripts/main.gd:1846
 msgid "SPRUNG-START  %d %%"
 msgstr "DÉPART PONTON  %d %%"
 
-#: scripts/main.gd:1912
+#: scripts/main.gd:1932
 msgid "Hitboxen an"
 msgstr "Hitboxes on"
 
-#: scripts/main.gd:1912
+#: scripts/main.gd:1932
 msgid "Hitboxen aus"
 msgstr "Hitboxes off"
 
-#: scripts/main.gd:1955
+#: scripts/main.gd:1975
 msgid "Wende um die Boje"
 msgstr "Virage autour de la bouée"
 
-#: scripts/main.gd:1955
+#: scripts/main.gd:1975
 msgid "Saubere Wende"
 msgstr "Virage propre"
 
-#: scripts/main.gd:2118
+#: scripts/main.gd:2131
 msgid "Ins Boot gefahren!"
 msgstr "Foncé dans le bateau !"
 
-#: scripts/main.gd:2119
+#: scripts/main.gd:2132
 msgid "Boot crash!"
 msgstr "Crash bateau !"
 
-#: scripts/main.gd:127
-msgid "Terminal 1"
-msgstr "Terminal 1"
-
-#: scripts/main.gd:127
-msgid "Terminal 2"
-msgstr "Terminal 2"
-
-#: scripts/main.gd:1768
+#: scripts/main.gd:1785
 msgid "MODUS"
 msgstr "MODE"
 
@@ -1025,68 +1039,68 @@ msgstr "Pin"
 msgid "Großer Busch"
 msgstr "Grand buisson"
 
-#: scripts/rider.gd:955
+#: scripts/rider.gd:1040
 msgid "Seil aus der Hand gerissen!"
 msgstr "Câble arraché des mains !"
 
-#: scripts/rider.gd:1566
+#: scripts/rider.gd:1651
 msgid "Quer abgefahren – Brett gerade stellen oder driften!"
 msgstr "Sorti en travers – redresse la planche ou drifte !"
 
-#: scripts/rider.gd:1601
+#: scripts/rider.gd:1686
 msgid "Treppe nur im Drift!"
 msgstr "Escalier seulement en drift !"
 
-#: scripts/rider.gd:1627
+#: scripts/rider.gd:1712
 msgid "Drift-Press zu quer gedriftet!"
 msgstr "Drift press – trop en travers !"
 
-#: scripts/rider.gd:1679
+#: scripts/rider.gd:1764
 msgid "Gegen den Steg!"
 msgstr "Contre le ponton !"
 
-#: scripts/rider.gd:1682
-#: scripts/rider.gd:2222
+#: scripts/rider.gd:1767
+#: scripts/rider.gd:2314
 msgid "Gegen %s gefahren!"
 msgstr "Contre %s !"
 
-#: scripts/rider.gd:1969
+#: scripts/rider.gd:2054
 msgid "das Hindernis"
 msgstr "l'obstacle"
 
-#: scripts/rider.gd:2401
+#: scripts/rider.gd:2493
 msgid "Verkantet gelandet!"
 msgstr "Atterri sur la carre !"
 
-#: scripts/rider.gd:2405
+#: scripts/rider.gd:2497
 msgid "Auf dem Ball gelandet!"
 msgstr "Atterri sur le ballon !"
 
-#: scripts/rider.gd:2408
+#: scripts/rider.gd:2500
 msgid "Zu harte Landung!"
 msgstr "Atterrissage trop dur !"
 
-#: scripts/rider.gd:2411
+#: scripts/rider.gd:2503
 msgid "Überschlag nicht geschafft!"
 msgstr "Rotation pas terminée !"
 
-#: scripts/rider.gd:2414
+#: scripts/rider.gd:2506
 msgid "Backroll nicht geschafft!"
 msgstr "Backroll pas terminé !"
 
-#: scripts/rider.gd:2578
+#: scripts/rider.gd:2672
 msgid "Ab ans Ufer!"
 msgstr "Direction la rive !"
 
-#: scripts/rider.gd:2581
+#: scripts/rider.gd:2675
 msgid "Gegen den Mast!"
 msgstr "Contre le mât !"
 
-#: scripts/rider.gd:3014
+#: scripts/rider.gd:3143
 msgid "%s – Drift-Winkel %d°  (erlaubt bis %d°)"
 msgstr "%s – angle de drift %d°  (autorisé jusqu'à %d°)"
 
-#: scripts/rider.gd:3016
+#: scripts/rider.gd:3145
 msgid "DRIFT – Kante gelöst, Brett rutscht quer (%.1f m/s)"
 msgstr "DRIFT – carre relâchée, la planche glisse en travers (%.1f m/s)"
 
