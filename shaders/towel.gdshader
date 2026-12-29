@@ -20,6 +20,15 @@ float vnoise(vec2 p) {
 
 float zwischen(float x, float a, float b, float w) { return smoothstep(a - w, a + w, x) * (1.0 - smoothstep(b - w, b + w, x)); }
 
+uniform vec4 schwung = vec4(0.0);   // Ausschütteln (GuestFlow._schuetteln): x = Ausschlag in m, y = Phase, z = Griffende (0 = bei v 0, 1 = am anderen Ende)
+
+void vertex() {
+	if (schwung.x > 0.0) {                        // Welle läuft vom Griff zum freien Ende, das am weitesten ausschlägt
+		float s = abs(UV.y / masse.y - schwung.z);
+		VERTEX.y += schwung.x * sin(s * 7.5 - schwung.y) * smoothstep(0.0, 0.3, s);
+	}
+}
+
 void fragment() {
 	vec2 rand = min(UV, masse - UV);              // Abstand zu den Kanten
 	float an = step(0.001, gewebe);

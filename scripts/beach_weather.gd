@@ -523,6 +523,8 @@ func top_at(x: float, z: float) -> float:
 func bolt(at: Vector3) -> void:
 	if walk.people:
 		walk.people.scare(at)
+	if walk.guests:
+		walk.guests.scare(at)
 
 
 ## Blitz ist hier an Land eingeschlagen (Storm): im Sand Fontäne und Krater, dazu die Druckwelle.

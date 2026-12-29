@@ -42,6 +42,7 @@ var t: Dictionary                    # Maße (TYP)
 var wer: GuestFlow                   # Besitzer
 var phase := PARKT
 var fort := false                    # mit dem Besitzer weggefahren
+var da := true                       # zu sehen (als bewegliches Rad oder, wenn alle ruhen, im festen Netz: BeachGuests._raeder_fest)
 var p := Vector2.ZERO                # Ort (x, z): Mitte zwischen den Rädern am Boden
 var y := 0.0
 var h := 0.0                         # Fahrtrichtung wie bei den Figuren: (sin h, cos h)
@@ -73,6 +74,10 @@ var _yp := INF                       # Boden unter ihm
 var _ys := 0.0
 var _grenze := 99.0
 var _eng := Vector2.ZERO
+var _geduld := 0.0                   # s: so lange wartet er schon vor seinem Platz auf das Nachbarrad
+var _ton: AudioStreamPlayer3D        # Rollen und Freilauf
+var _rollt := false                  # … läuft gerade (eigener Zustand: playing stimmt im Browser nicht)
+var _kling := 0.0                    # s bis zur nächsten Klingel
 
 
 ## Netze der Teile nach Name (MODELL__TEIL); leer, wenn die Datei fehlt.
@@ -123,6 +128,13 @@ func _init(guests: BeachGuests, it: Dictionary, mat: Material) -> void:
 	body.add_child(_col)
 	n.add_child(body)
 	_teil["body"] = body
+	_ton = AudioStreamPlayer3D.new()
+	_ton.stream = guests.ton_stream("fahrt", true)
+	_ton.bus = Sfx.BUS_FX
+	_ton.unit_size = 2.5
+	_ton.max_distance = 40.0
+	_ton.position = Vector3(0.0, 0.4, 0.0)
+	n.add_child(_ton)
 	guests.add_child(n)
 	parke()
 
@@ -149,13 +161,17 @@ func parke() -> void:
 	steer = deg_to_rad(t["lenker"])
 	stand = 1.0
 	_k = 0.0
+	_geduld = 0.0
 	_route = []
 	zeige(true)
 	_zeige()
 
 
 func zeige(on: bool) -> void:
-	n.visible = on
+	da = on
+	n.visible = on and not _b.raeder_fest
+	if not on:
+		_rolle(0.0)
 	_col.set_deferred("disabled", not on or phase != PARKT)
 
 
@@ -188,6 +204,7 @@ func kommt(at: Vector2) -> void:
 	_boden(1.0)
 	_yp = INF
 	wer._g.rad = self
+	_b.raeder_los()
 	zeige(true)
 	_figur(1.0)
 	_zeige()
@@ -206,6 +223,7 @@ func fass() -> void:
 	_stufe = ""
 	_yp = INF
 	wer._g.rad = self
+	_b.raeder_los()
 	_col.set_deferred("disabled", true)
 
 
@@ -235,13 +253,37 @@ func step(delta: float, me: Vector3, heim: bool, eile: int) -> String:
 	if out == "":
 		_figur(delta)
 	_zeige()
+	_kling -= delta
+	_rolle(absf(v) if phase != PARKT else 0.0)
 	if (war != phase or alt != _stufe or out != "") and _b.walk.game._quit_after > 0.0:      # Test: Log RAD
 		print("RAD t=%.1f %s %s %s %s bei %s" % [_b.walk.game._elapsed, model.substr(6), ["parkt", "fasst", "schiebt", "steigt", "faehrt"][phase], _stufe if phase == SCHIEBT else "", out, p.snappedf(0.1)])
 	return out
 
 
+## Rollgeräusch nach dem Tempo: Schleife an, solange es rollt.
+func _rolle(tempo: float) -> void:
+	var an := tempo > 0.6 and n.visible and _ton.stream != null
+	if an != _rollt:
+		_rollt = an
+		if an:
+			_ton.play(Sfx.loop_start(_ton.stream.get_length()))
+		else:
+			_ton.stop()
+	if an:
+		_ton.volume_db = lerpf(-22.0, -6.0, clampf(tempo / 5.0, 0.0, 1.0)) + GuestFlow.LAUT
+		_ton.pitch_scale = 0.75 + 0.07 * minf(tempo, 7.0)
+
+
+func _klingelt() -> void:
+	if _kling > 0.0:
+		return
+	_kling = 14.0
+	_b.ton("klingel", n.position + Vector3(0.0, 1.0, 0.0), -3.0)
+
+
 ## Anfassen: aufrichten, Lenker gerade, Ständer hoch. Zurück: abstellen.
 func _fassen(delta: float, heim: bool, eile: int) -> String:
+	var unten := stand > 0.5
 	_k = clampf(_k + (-1.0 if heim else 1.0) * delta * GuestFlow.FLINK[eile] / 1.5, 0.0, 1.0)
 	var s := smoothstep(0.0, 1.0, _k)
 	p = heim_p
@@ -252,6 +294,8 @@ func _fassen(delta: float, heim: bool, eile: int) -> String:
 	roll = lerpf(NEIGUNG, SCHIEB, s)
 	steer = deg_to_rad(t["lenker"]) * (1.0 - smoothstep(0.2, 0.9, _k))
 	stand = 1.0 - smoothstep(0.5, 0.85, _k)
+	if unten != (stand > 0.5):
+		_b.ton("staender", n.position + Vector3(0.0, 0.3, 0.0), -5.0)
 	wer._g.speed = 0.0
 	if _k >= 1.0:
 		phase = SCHIEBT
@@ -327,6 +371,12 @@ func _einparken(delta: float, f: float) -> String:
 		"":
 			if p.distance_to(heim_p) < 0.05 and absf(angle_difference(h, heim_h)) < 0.05:
 				_stufe = "rein"
+				return ""
+			if _geduld < 14.0 and _b.rad_vorrang(self):      # das Nachbarrad muss zuerst hinein: sonst stünde seins dem anderen im Weg
+				_geduld += delta
+				v = 0.0
+				wer._g.speed = move_toward(wer._g.speed, 0.0, delta * 4.0)
+				_boden(delta)
 				return ""
 			_q = heim_p - vor * 1.0                      # vorwärts hinein, wenn dahinter Platz ist, sonst rückwärts von vorn
 			if not _b.paths.frei(_q):
@@ -404,6 +454,8 @@ func _steigen(delta: float, heim: bool, eile: int) -> String:
 	_boden(delta)
 	if _k >= 1.0:
 		phase = FAEHRT
+		if faehrt and not heim and randf() < 0.35:       # los geht's
+			_klingelt()
 	elif _k <= 0.0:
 		phase = SCHIEBT
 		_stufe = ""
@@ -435,6 +487,8 @@ func _fahren(delta: float, me: Vector3, heim: bool, eile: int) -> String:
 		an = d <= 0.0
 		vmax = 0.0 if an else minf(vmax, sqrt(2.0 * 2.0 * d) + 0.6)
 	vmax = minf(vmax, _leute(me))
+	if vmax < v - 0.8 and v > 2.0 and not (heim and an):     # jemand im Weg
+		_klingelt()
 	_lenkt(delta, vmax, 2.8 if eile == 2 else 1.7, 3.5)
 	var omega := v * tan(steer) / (float(t["vorn"]) - float(t["hinten"]))
 	roll = lerpf(roll, atan(v * omega / 9.81), 1.0 - exp(-6.0 * delta))

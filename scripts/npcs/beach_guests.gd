@@ -41,8 +41,14 @@ var _test_t := 0.0
 var _test_n := 0
 var _turn := 0
 var paths: GuestPaths                # Wege für das Kommen und Gehen (GuestFlow), nach dem Aufstellen gebaut
-var _paths_in := 12                  # Bilder bis zum Aufbau des Rasters
-var _raster := ""                    # Test --strand-raster=DATEI
+var _paths_in := 12                  # Bilder bis zum Verteilen des Beiwerks und zum Aufbau des Rasters
+var _verteilt := false               # Beiwerk hat seine Besitzer (_assign)
+var _reagiert := false               # Stand von GuestFlow.REAGIEREN, nach dem aufgestellt ist (im F4-Panel umschaltbar: _schalte)
+var _test_an := -1.0                 # Test --gaeste-reagieren=AN[,AUS]: Schalter zu diesen Zeiten umlegen
+var _test_aus := -1.0
+var _raster := ""                    # Test --strand-raster=DATEI[,SEK]: Raster als Text; mit SEK erst dann, mit den Spuren aller, die bis dahin gelaufen sind
+var _raster_t := -1.0
+var _trail := {}                     # Zelle -> Zeichen (o = zu Fuß, B = Rad)
 var _daecher: Array[Vector2] = []    # vergebene Unterstände
 var _report_t := 0.0
 var _report_last := ""
@@ -54,11 +60,15 @@ var _rids := {}                      # Figur -> ihre Körper
 var _ms_n := 0
 var _bikes := -1                     # sind die E-Bikes zu sehen? (-1 = noch nicht gesetzt; nur ohne bewegliche Räder)
 var raeder: Array[GuestBike] = []    # E-Bikes zum Schieben und Fahren, je Zeile in ebike.json eines
+var raeder_fest := false             # alle Räder stehen geparkt: statt der beweglichen (40 Netze, 100 000 Dreiecke, ohne grobe Fern-Netze) zeigt BeachProps wieder das feste Netz
 var _lager := {}                     # Lager -> Abläufe der Leute, die zusammengehören (gehen und kommen gemeinsam)
 var _gemeinsam := {}                 # je Wetterwechsel: Lager -> gemeinsame Wartezeit
 var _ball_ding: Dictionary = {}      # der Ball als Ding des Jungen (GuestFlow)
 var _wege := 0                       # so viele Wege dürfen in diesem Bild noch gesucht werden
 var _boy: Dictionary = {}            # der Junge mit dem Ball
+var _spieler: Array[AudioStreamPlayer3D] = []      # Geräusche der Gäste (ton): fester Vorrat, reihum
+var _ton_i := 0
+var _ton_cache := {}
 
 
 ## Ding aus gaeste_dinge.glb, Weiß darin wird col.
@@ -210,13 +220,33 @@ static func _beim_rad(model: String) -> Dictionary:
 func setup(w: BeachWalk, q: int) -> void:
 	walk = w
 	quality = q
-	if not GuestBike.netze().is_empty():          # bewegliche Räder statt des festen Netzes (das zeigt BeachProps beim Fahren wieder)
-		var mat := _bike_mat()
-		for it: Dictionary in BeachProps.items("ebike"):
-			raeder.append(GuestBike.new(self, it, mat))
-			if w.game._quit_after > 0.0:
-				print("RAD %s steht bei %s" % [it["model"], raeder[-1].n.position.snappedf(0.01)])
-		BeachProps.show_bikes(w.game.beach, false)
+	for i in TOENE:
+		var p := AudioStreamPlayer3D.new()
+		p.bus = Sfx.BUS_FX
+		p.unit_size = 3.0
+		p.max_distance = 45.0
+		p.max_db = 0.0
+		add_child(p)
+		_spieler.append(p)
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--strand-raster="):
+			_raster = arg.substr(16).get_slice(",", 0)
+			_raster_t = arg.get_slice(",", 1).to_float() if "," in arg else -1.0
+		elif arg.begins_with("--tuch-halt="):
+			GuestFlow.test_tuch = arg.substr(12).to_float()
+		elif arg.begins_with("--rad-halt="):
+			GuestBike.test_halt = arg.substr(11).to_float()
+		elif arg == "--gaeste-reagieren":
+			GuestFlow.REAGIEREN = true
+		elif arg.begins_with("--gaeste-reagieren="):      # Test: erst ab AN s, ab AUS s wieder aus (wie im F4-Panel umgelegt)
+			GuestFlow.REAGIEREN = false
+			_test_an = arg.substr(19).get_slice(",", 0).to_float()
+			_test_aus = arg.get_slice(",", 1).to_float() if "," in arg else -1.0
+	_reagiert = GuestFlow.REAGIEREN
+	if _reagiert:
+		_raeder_bauen()
+	if w.game._quit_after > 0.0:
+		print("GÄSTE reagieren aufs Wetter: %s" % ("an" if _reagiert else "aus (F4 „Gäste“, --gaeste-reagieren)"))
 	var last: Dictionary = {}
 	for d: Dictionary in _list():
 		if d.has("folgt"):
@@ -238,11 +268,45 @@ func setup(w: BeachWalk, q: int) -> void:
 	weather.changed.connect(_season)
 	_season()
 	BeachProps.bikes_hold = true
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--strand-raster="):
-			_raster = arg.substr(16)
-		elif arg.begins_with("--rad-halt="):
-			GuestBike.test_halt = arg.substr(11).to_float()
+
+
+## Bewegliche E-Bikes statt des festen Netzes (nur mit GuestFlow.REAGIEREN; das feste zeigt BeachProps beim Fahren wieder). Wird der
+## Schalter erst später umgelegt, bekommen die Gäste, die schon dastehen, hier ihr Rad.
+func _raeder_bauen() -> void:
+	if not raeder.is_empty() or GuestBike.netze().is_empty():
+		return
+	var mat := _bike_mat()
+	for it: Dictionary in BeachProps.items("ebike"):
+		raeder.append(GuestBike.new(self, it, mat))
+		if walk.game._quit_after > 0.0:
+			print("RAD %s steht bei %s" % [it["model"], raeder[-1].n.position.snappedf(0.01)])
+	raeder_fest = false
+	BeachProps.show_bikes(walk.game.beach, false)
+	for s in _all:
+		if s.has("flow"):
+			_rad_von(s["flow"], s["d"])
+
+
+## Sein E-Bike ("rad" in _list()).
+func _rad_von(flow: GuestFlow, d: Dictionary) -> void:
+	for b in raeder:
+		if b.model == str(d.get("rad", "")) and b.wer == null:
+			flow.rad = b
+			b.wer = flow
+			if flow.ist == GuestFlow.FORT:
+				b.weg()
+
+
+## Schalter GuestFlow.REAGIEREN im laufenden Strand-Modus umgelegt. An: Räder und (ein paar Bilder später, bis die Kollision des festen
+## Netzes weg ist) das Wege-Raster entstehen. Aus: jeder ist sofort dort, wo ihn das Wetter haben will.
+func _schalte(on: bool) -> void:
+	_reagiert = on
+	if on and raeder.is_empty():
+		_raeder_bauen()
+		_paths_in = 3
+	if walk.game._quit_after > 0.0:
+		print("GÄSTE reagieren aufs Wetter: %s" % ("an" if on else "aus"))
+	_season()
 
 
 const WANN := {"immer": 1.0, "offen": 1.5, "mild": 2.0, "warm": 3.0}
@@ -346,13 +410,17 @@ func _season() -> void:
 		for gr: String in DA:
 			da.append("%s=%s" % [gr, _zustand({"gr": gr})])
 		print("GÄSTE Wetter %s: Stufe %.1f, Eile %d (Gewitter %.2f, Regen %.2f, Schnee %.2f, warm %.2f, Tageslicht %.2f) %s" % [w.scenario, _level, e, w.storm, w.rain_now, w.snow_now, w.warm, w.daylight, " ".join(da)])
+	var gleich := not _verteilt or not _reagiert     # beim Aufstellen und ohne GuestFlow.REAGIEREN wechselt alles sofort
 	for s in _all:
 		if s.has("flow"):
-			(s["flow"] as GuestFlow).ziel(_soll(s["d"]), e)
-		elif not s["d"].has("von") and paths == null:      # beim Aufstellen gleich; später nur, wenn niemand hinsieht (_step_flow)
+			if _reagiert:
+				(s["flow"] as GuestFlow).ziel(_soll(s["d"]), e)
+			else:
+				(s["flow"] as GuestFlow).sofort(_soll(s["d"]), e)
+		elif not s["d"].has("von") and gleich:        # sonst nur, wenn niemand hinsieht (_step_flow)
 			_show(s["g"], s["d"])
 	for s in _sets:
-		if not s.has("wer") and not s.has("traeger") and paths == null:      # was jemand trägt, kommt und geht mit ihm
+		if not s.has("wer") and not s.has("traeger") and gleich:      # was jemand trägt, kommt und geht mit ihm
 			_show(s["node"], s)
 
 
@@ -460,10 +528,7 @@ func _build_one(d: Dictionary) -> void:
 			_boy = s
 		var flow := GuestFlow.new(self, s)
 		s["flow"] = flow
-		for b in raeder:                              # sein E-Bike
-			if b.model == str(d.get("rad", "")) and b.wer == null:
-				flow.rad = b
-				b.wer = flow
+		_rad_von(flow, d)
 		if d.get("wann", "mild") in ["immer", "offen"] and not d.has("haus"):
 			flow.dach = _dach(Vector2(g.position.x, g.position.z))
 		if flow.gruppe != "":
@@ -945,8 +1010,17 @@ func _process(delta: float) -> void:
 		s["last"] = 0.0
 	_turn = (_turn + BUDGET) % maxi(n, 1)
 	_ms_all = maxf(_ms_all, (Time.get_ticks_usec() - t0) * 0.001)
-	if walk.game._quit_after > 0.0 and paths != null:
+	if walk.game._quit_after > 0.0 and _verteilt:
 		_report(delta)
+		if _raster_t > 0.0 and paths_ready():
+			for s in _all:
+				var f: GuestFlow = s.get("flow")
+				if f != null and (f.ist == GuestFlow.GEHT or f.ist == GuestFlow.RAD):
+					_trail[paths._cell(Vector2((s["g"] as Node3D).position.x, (s["g"] as Node3D).position.z))] = "B" if f.ist == GuestFlow.RAD else "o"
+			if walk.game._elapsed >= _raster_t:
+				_raster_t = -1.0
+				_write_raster()
+				_raster = ""
 	for s in _dogs:
 		_step_dog(s, delta, me)
 	if _ball != null:
@@ -956,14 +1030,80 @@ func _process(delta: float) -> void:
 			_ball_frei(delta)
 
 
+const TON := "res://assets/sounds/gaeste/"       # aus tools/sounds/build_gaeste.js: klingel, staender, fahrt, tuch, tuch_kurz, schirm, box, tasche
+const TOENE := 6                     # so viele gleichzeitig
+
+## Geräusch eines Gasts an dieser Stelle (Welt). Nur in Hörweite der Kamera; im Test Log TON.
+func ton(was: String, at: Vector3, db := 0.0, pitch := 1.0) -> void:
+	if walk.game._quit_after > 0.0:
+		print("TON %s bei %s" % [was, at.snappedf(0.1)])
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or cam.global_position.distance_to(at) > 45.0:
+		return
+	var st := ton_stream(was)
+	if st == null:
+		return
+	var p := _spieler[_ton_i]
+	_ton_i = (_ton_i + 1) % TOENE
+	p.stream = st
+	p.volume_db = db + GuestFlow.LAUT
+	p.pitch_scale = pitch * randf_range(0.94, 1.06)
+	p.global_position = at
+	p.play()
+
+
+func ton_stream(was: String, schleife := false) -> AudioStream:
+	var key := was + ("*" if schleife else "")
+	if not _ton_cache.has(key):
+		var st: AudioStream = null
+		if ResourceLoader.exists(TON + was + ".ogg"):
+			st = load(TON + was + ".ogg")
+			if schleife and st is AudioStreamOggVorbis:
+				st = st.duplicate()
+				(st as AudioStreamOggVorbis).loop = true
+		_ton_cache[key] = st
+	return _ton_cache[key]
+
+
+## Blitz an dieser Stelle (BeachWeather.bolt): wer zu sehen ist, zuckt je nach Abstand zusammen, etwas versetzt (der Donner braucht
+## seine Zeit). Wer unterwegs ist, bleibt dabei nicht stehen.
+func scare(at: Vector3) -> void:
+	if not _reagiert:
+		return
+	for s in _all:
+		var g: BeachGuest = s["g"]
+		if not g.visible:
+			continue
+		var dist := Vector2(at.x - g.position.x, at.z - g.position.z).length()
+		var k := 1.0 - smoothstep(BeachPeople.SCARE.x, BeachPeople.SCARE.y, dist)
+		if k < 0.05:
+			continue
+		if g.schreck_t > 1.0 or k > g.schreck_k:      # duckt er sich noch, zählt nur ein näherer
+			g.schreck_t = -randf_range(0.08, 0.25) - dist / 343.0
+			g.schreck_k = lerpf(0.45, 1.0, k)
+			s["due"] = 0.0
+
+
 ## Kommen und Gehen (GuestFlow): Wege-Raster nach dem Aufstellen bauen, Beiwerk und Räder nach ihren Besitzern, Protokoll im Test.
 func _step_flow(delta: float) -> void:
 	if not _queue.is_empty():
 		return
-	if paths == null:
+	if _paths_in > 0:
 		_paths_in -= 1
-		if _paths_in > 0:
-			return
+		return
+	if not _verteilt:
+		_verteilt = true
+		_assign()
+	if _test_an >= 0.0 and walk.game._elapsed >= _test_an:
+		_test_an = -1.0
+		GuestFlow.REAGIEREN = true
+	if _test_aus >= 0.0 and walk.game._elapsed >= _test_aus:
+		_test_aus = -1.0
+		GuestFlow.REAGIEREN = false
+	if GuestFlow.REAGIEREN != _reagiert:          # im F4-Panel umgelegt
+		_schalte(GuestFlow.REAGIEREN)
+		return
+	if _reagiert and paths == null:
 		var skip: Array[RID] = []                 # wer selbst läuft, ist kein Hindernis; Lager im Sand (Handtücher) bleiben eins
 		for s in _all:
 			if not s["d"].get("pose", "steht") in ["boden", "ruecken", "bauch", "kniet"]:
@@ -974,27 +1114,26 @@ func _step_flow(delta: float) -> void:
 			skip.append_array(_own_bodies(walk.people))
 		paths = GuestPaths.new(walk, skip)
 		paths.tueren = [[AvaService.VOR, AvaService.TUER]]        # Tür des Shops
-		_assign()
-	if not paths.ready:
+	if _reagiert and not paths.ready:
 		paths.build(900)
 		if paths.ready:
 			_paths_done()
 	if Engine.get_process_frames() % 4 != 0:      # Beiwerk und Räder: nicht in jedem Bild
 		return
-	for s in _sets:                               # Sandburg, Hund, SUP-Paddler: wechseln nur, wenn niemand hinsieht
+	for s in _sets:                               # Sandburg, Hund, SUP-Paddler: wechseln nur, wenn niemand hinsieht (ohne REAGIEREN sofort)
 		if s.has("traeger"):
 			continue
 		var n: Node3D = s["node"]
 		var on := _here(s)
-		var nah := false
+		var nah := not _reagiert
 		if s.has("wer"):                          # bleibt, bis sein Besitzer fort ist; ist wieder da, bevor der an seinem Platz ankommt
 			var w: GuestFlow = s["wer"]
 			on = w.ist != GuestFlow.FORT
-			nah = on and w.heim().distance_to(w._g.position) < 5.0
+			nah = nah or (on and w.heim().distance_to(w._g.position) < 5.0)
 		if n.visible != on and (nah or not sieht(n.global_position)):
 			_sichtbar(n, on)
 	for s in _all:                                # der Boarder auf der Runde zur Toilette (ohne eigenen Ablauf)
-		if s.has("trip") and (s["g"] as Node3D).visible != _here(s["d"]) and not sieht((s["g"] as Node3D).position):
+		if s.has("trip") and (s["g"] as Node3D).visible != _here(s["d"]) and (not _reagiert or not sieht((s["g"] as Node3D).position)):
 			_show(s["g"], s["d"])
 	var bikes := raeder_da(walk.game.weather)
 	if raeder.is_empty():                         # ohne bewegliche Räder (Datei fehlt): das feste Netz nach dem Wetter
@@ -1003,11 +1142,32 @@ func _step_flow(delta: float) -> void:
 			BeachProps.show_bikes(walk.game.beach, bikes)
 		return
 	var mat := _bike_mat()
+	var ruhen := true
 	for b in raeder:
-		if b.wer == null and b.n.visible != bikes:    # ohne Besitzer (den gibt es auf dieser Grafikstufe nicht): wechselt einfach
+		if b.wer == null and b.da != bikes:           # ohne Besitzer (den gibt es auf dieser Grafikstufe nicht): wechselt einfach
 			b.zeige(bikes)
 		if mat != null and (b._teil["rahmen"] as MeshInstance3D).material_override != mat:
 			b.material(mat)
+		ruhen = ruhen and b.da and b.phase == GuestBike.PARKT and not b.fort
+	if ruhen and not raeder_fest:                 # alle stehen wieder: sie sehen im festen Netz genau gleich aus
+		raeder_fest = true
+		BeachProps.show_bikes(walk.game.beach, true)
+		for col in get_tree().get_nodes_in_group(BeachProps.BIKES):       # anstoßen tut man an den beweglichen
+			(col as CollisionShape3D).set_deferred("disabled", true)
+		for b in raeder:
+			b.n.visible = false
+	elif not ruhen and raeder_fest:
+		raeder_los()
+
+
+## Ein Rad bewegt sich gleich oder fehlt: wieder die beweglichen Räder zeigen.
+func raeder_los() -> void:
+	if not raeder_fest:
+		return
+	raeder_fest = false
+	BeachProps.show_bikes(walk.game.beach, false)
+	for b in raeder:
+		b.n.visible = b.da
 
 
 ## Material der E-Bikes: das des festen Netzes (mit Relief, wenn es an ist).
@@ -1077,8 +1237,13 @@ func _paths_done() -> void:
 	for p in DAECHER:
 		if not paths.frei(p) or not paths.roofed(p):
 			push_warning("Unterstand %s: %s" % [p, "kein Dach" if paths.frei(p) else "nicht frei"])
-	if _raster != "":
-		var marks := {}
+	if _raster != "" and _raster_t < 0.0:
+		_write_raster()
+
+
+func _write_raster() -> void:
+	if true:
+		var marks := _trail.duplicate()
 		for s in _all:
 			marks[paths._cell(Vector2((s["g"] as Node3D).position.x, (s["g"] as Node3D).position.z))] = "G"
 		for p in DAECHER:
@@ -1717,3 +1882,15 @@ func rad_wartet(mein: GuestBike) -> Vector2:
 			var v := Vector2(sin(mein.heim_h), cos(mein.heim_h))
 			return paths.nahe(mein.heim_p - v * 1.5 + Vector2(-v.y, v.x) * 1.0)
 	return Vector2.INF
+
+
+## Muss ein anderes Rad vor meinem an seinen Platz? Steht meins erst da, käme dessen Besitzer nicht mehr daneben (er ginge hindurch).
+func rad_vorrang(mein: GuestBike) -> bool:
+	for b in raeder:
+		if b == mein or b.wer == null or b.wer.soll != "platz" or (b.phase == GuestBike.PARKT and not b.fort):
+			continue
+		if b.fort and b.wer._warte > 6.0:             # der kommt noch lange nicht
+			continue
+		if mein.heim_p.distance_to(b.griffplatz()) < 1.0:
+			return true
+	return false

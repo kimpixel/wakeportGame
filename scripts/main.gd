@@ -7,6 +7,12 @@ extends Node3D
 ##   --quit=SEK        nach SEK Sekunden Simulationszeit beenden
 ##   --next-at=SEK[,ID]  nächstes (wie Taste Z) bzw. dieses Szenario, zum Prüfen des Übergangs
 ##   --wetter-folge=SEK:ID;SEK:ID…  mehrere Szenario-Wechsel nacheinander (Strand: Gäste gehen und kommen, Log GÄSTE)
+##   --wetter-zufall=N,BIS[,PAUSE]  Zufallstest: ab 4 s bis BIS s alle 1,5..PAUSE s (Standard 12) ein zufälliges Szenario, auch mitten
+##                     in der Bewegung; am Ende Hochsommer. N = Startwert; Log WETTERFOLGE = dieselbe Folge für --wetter-folge
+##   --gaeste-reagieren[=AN[,AUS]]  Strand: Gäste gehen und kommen mit dem Wetter (GuestFlow.REAGIEREN, sonst aus: sie wechseln sofort).
+##                     Für alle Tests des Kommens und Gehens nötig (--wetter-folge, --wetter-zufall, --tuch-halt, --rad-halt,
+##                     --strand-raster). Mit AN erst ab dieser Sekunde, ab AUS wieder aus (wie im F4-Panel umgelegt)
+##   --tuch-halt=K     Strand: jeder schüttelt sein Handtuch aus und bleibt dabei bei K (0..1) stehen (Haltung ansehen)
 ##   --rad-halt=K      Strand: das grüne E-Bike bleibt beim Aufsteigen bei K (0..1) stehen (Haltung ansehen)
 ##   --zufall=N        fester Zufall: derselbe Lauf noch einmal (z. B. Bilder zu verschiedenen Zeiten desselben Ablaufs)
 ##   --shot=PFAD.png   Screenshot speichern (mit --shot-time=SEK) und beenden; Log „RENDER …“ = Draw Calls/Dreiecke des Bildes
@@ -2267,6 +2273,22 @@ func _parse_args() -> void:
 			_next_id = arg.get_slice(",", 1) if "," in arg else ""
 		elif arg.begins_with("--zufall="):
 			seed(arg.substr(9).to_int())
+		elif arg.begins_with("--wetter-zufall="):
+			var zz := arg.substr(16).split_floats(",")
+			var wuerfel := RandomNumberGenerator.new()
+			wuerfel.seed = int(zz[0])
+			var bis := zz[1] if zz.size() > 1 else 120.0
+			var pause := zz[2] if zz.size() > 2 else 12.0
+			var wann := 4.0
+			var zuletzt := ""
+			while wann < bis:
+				var id: String = BeachGuests.SZENEN[wuerfel.randi() % BeachGuests.SZENEN.size()]
+				if id != zuletzt:
+					_wetter_folge.append([snappedf(wann, 0.1), id])
+					zuletzt = id
+				wann += wuerfel.randf_range(1.5, pause)
+			_wetter_folge.append([bis, "hochsommer"])
+			print("WETTERFOLGE ", ";".join(_wetter_folge.map(func(e: Array) -> String: return "%s:%s" % [e[0], e[1]])))
 		elif arg.begins_with("--wetter-folge="):
 			for part in arg.substr(15).split(";", false):
 				_wetter_folge.append([part.get_slice(":", 0).to_float(), part.get_slice(":", 1)])

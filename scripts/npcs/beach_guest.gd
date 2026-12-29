@@ -35,10 +35,16 @@ var beschaeftigt := false            # kein Fistbump
 var hocke := 0.0                     # 0..1: bückt sich und greift mit der rechten Hand nach hocke_ziel (Welt), GuestFlow
 var hocke_ziel := Vector3.ZERO
 var hocke_hand := "r"                # mit dieser Hand
+var tuch_w := 0.0                    # 0..1: hält ein Handtuch mit beiden Händen an tuch_l / tuch_r (Welt) und schüttelt es aus (GuestFlow)
+var tuch_l := Vector3.ZERO
+var tuch_r := Vector3.ZERO
 var traegt := false                  # ein Kind auf dem linken Arm (GuestFlow)
 var rad: GuestBike                   # sein E-Bike, solange er es schiebt oder fährt: Hände an den Griffen, im Sattel (GuestBike.haltung)
 var last: Array[Dictionary] = []     # was er sonst trägt (GuestFlow): {node, art, heim_w = Platz in der Welt, w = 0 getragen … 1 am Platz}
 var move: SitMotion                  # setzt sich oder steht auf
+var schreck_t := 99.0                # Blitz: s seit dem Zusammenzucken (negativ = der Donner ist noch unterwegs)
+var schreck_k := 0.0                 # … und wie stark
+var _schreck := 0.0
 var _weit := 0.0                     # Anteil dieser Bewegung
 var _bereit := false
 var _fig: Node3D
@@ -353,6 +359,21 @@ func _hocken() -> void:
 	rig.blend_from(from, 1.0 - smoothstep(0.0, 1.0, hocke))
 
 
+## Beide Hände an der kurzen Kante des Handtuchs.
+func _haelt_tuch() -> void:
+	var from := rig.snapshot()
+	for side: String in ["l", "r"]:
+		var sx := 1.0 if side == "l" else -1.0
+		var at := rig.to_skel(tuch_l if side == "l" else tuch_r)
+		var sh := rig.global_pose("upperarm_" + side).origin
+		if sh.distance_to(at) > _a * 0.97:
+			at = sh + (at - sh).normalized() * _a * 0.97
+		rig.arm(side, at, sh + Vector3(sx * 0.45, -0.45, -0.25))
+		rig.rest_hand(side, (at - sh).normalized(), Vector3.DOWN, 0.75)
+	rig.look_at(rig.to_skel((tuch_l + tuch_r) * 0.5) + Vector3(0.0, -0.25, 0.5), 0.7)
+	rig.blend_from(from, 1.0 - smoothstep(0.0, 1.0, tuch_w))
+
+
 ## Nimmt ein Ding an sich. Es bleibt im Szenenbaum, wo es ist, und folgt nur mit seiner Lage (_halte, GuestFlow._tragen): Knoten bei
 ## brennenden Lampen umzuhängen, zu erzeugen oder zu löschen ließ das Spiel beim Beenden abstürzen (Engine: „indexing did not unpair …“).
 func nimmt(e: Dictionary) -> void:
@@ -426,6 +447,43 @@ func _halte() -> void:
 			xf = xf.interpolate_with(inv * (e["heim_w"] as Transform3D), w)
 		e["lokal"] = xf                                  # Lage am Skelett: damit folgt es auch in Bildern ohne neue Haltung
 		(e["node"] as Node3D).global_transform = rig.skeleton.global_transform * xf
+
+
+## Blitz in der Nähe (BeachGuests.scare): zuckt zusammen. Im Stehen in die Knie, sonst nur Rücken rund und Kopf eingezogen; wer die
+## Hände frei hat, hält sich die Ohren zu. Schnell hinein, langsam wieder hoch (wie die benannten Figuren, BeachPeople._duck).
+func _zuckt(delta: float, kind: String) -> void:
+	schreck_t += delta
+	var hold := 0.4 + 0.6 * schreck_k
+	var k := smoothstep(0.0, 0.14, schreck_t) * (1.0 - smoothstep(hold, hold + 0.8, schreck_t)) * schreck_k
+	_schreck = move_toward(_schreck, k, delta * (8.0 if k > _schreck else 3.0))      # nie springen, wenn der nächste kommt
+	k = _schreck
+	if k <= 0.0 or kind in ["ruecken", "bauch"]:
+		return
+	var steht := kind in ["steht", "geht"] and move == null and rad == null and hocke <= 0.0
+	var still := (1.0 - clampf(speed / 0.6, 0.0, 1.0)) if steht else 0.0
+	if still > 0.0:
+		var feet := {}
+		for side: String in ["l", "r"]:
+			feet[side] = rig.global_pose("foot_" + side)
+		var p := rig.global_pose("pelvis")
+		var low := _a * 0.55 * k * still
+		rig.set_global("pelvis", Transform3D(Basis(Vector3.RIGHT, 0.26 * k * still) * p.basis, p.origin + Vector3(0.0, -low, -low * 0.35)))
+		for side: String in ["l", "r"]:
+			var f: Transform3D = feet[side]
+			rig.leg(side, f.origin, f.origin + Vector3(0.12 if side == "l" else -0.12, 0.5, 1.0))
+			rig.set_end_basis("foot_" + side, f.basis)
+	rig.bend_spine(Quaternion(Vector3.RIGHT, (0.5 if steht else 0.3) * k))
+	if not last.is_empty() or traegt or rad != null or hocke > 0.0 or move != null or d.get("act", "") in GuestFlow.BLEIBT:
+		return
+	var from := rig.snapshot()
+	var g := rig.global_pose("head")
+	var turn_ := _head_basis()
+	for side: String in ["l", "r"]:
+		var sx := 1.0 if side == "l" else -1.0
+		var ear := g.origin + turn_ * Vector3(sx * 0.115, 0.015, 0.045) * _head_s
+		rig.arm(side, ear, ear + turn_ * Vector3(sx * 0.6, -0.35, 0.35))
+		rig.lay_hand(side, turn_ * Vector3(-sx * 0.1, 0.9, -0.42), turn_ * Vector3(-sx, 0.0, 0.0), 0.2)
+	rig.blend_from(from, 1.0 - smoothstep(0.1, 0.55, k))
 
 
 ## Kind sitzt auf der linken Hüfte: der linke Arm trägt es, die rechte Hand hält den Rücken.
@@ -511,10 +569,14 @@ func pose(delta: float) -> void:
 		_arm_kind()
 	if hocke > 0.0:
 		_hocken()
+	if tuch_w > 0.0:
+		_haelt_tuch()
 	if not last.is_empty():
 		_halte()
 	if griff_w > 0.0:
 		_greift()
+	if schreck_t < 4.0:
+		_zuckt(delta, kind)
 	if _mix < 1.0:
 		_mix = minf(_mix + delta * 1.4, 1.0)
 		rig.blend_from(_from, 1.0 - smoothstep(0.0, 1.0, _mix))

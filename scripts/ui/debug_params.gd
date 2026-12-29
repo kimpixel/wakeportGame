@@ -52,7 +52,7 @@ const GROUPS := [
 		["wetter", "VOL_PUFF", 0.0, 1.5], ["wetter", "VOL_PUFF_SIZE", 300.0, 5000.0], ["wetter", "VOL_WISP", 0.0, 1.0], ["wetter", "VOL_WISP_SIZE", 60.0, 1200.0],
 		["wetter", "VOL_SWIRL", 0.0, 800.0], ["wetter", "VOL_SUN", 0.0, 4.0], ["wetter", "VOL_AMBIENT", 0.0, 3.0], ["wetter", "VOL_RIM", 0.0, 4.0], ["wetter", "VOL_FAR", 1500.0, 30000.0], ["wetter", "VOL_WIND", 0.0, 30.0],
 		["wetter", "SHAFTS", 0.0, 4.0], ["wetter", "SHAFT_HAZE", 0.2, 4.0], ["wetter", "SHAFT_STEPS", 16.0, 300.0], ["wetter", "VOL_STEPS", 16.0, 400.0], ["wetter", "VOL_LIGHT_STEPS", 1.0, 24.0]]],
-	["Gäste", [["gaeste", "SCHNELL", 0.5, 3.0], ["gaeste", "ZOEGERN", 0.0, 3.0], ["gaeste", "KOMMEN", 0.0, 40.0]]],
+	["Gäste", [["gaeste", "REAGIEREN", "Gäste reagieren aufs Wetter (gehen, packen, Räder)"], ["gaeste", "SCHNELL", 0.5, 3.0], ["gaeste", "ZOEGERN", 0.0, 3.0], ["gaeste", "KOMMEN", 0.0, 40.0], ["gaeste", "LAUT", -20.0, 12.0], ["gaeste", "SCHUETTELN", 0.0, 1.0]]],
 	["Wasser", [["wasser", "WAVES", 0.0, 3.0], ["wasser", "MIRROR", 0.0, 1.0], ["wetter", "WIND_SCALE", 0.0, 4.0]]],
 	["Features", [["feature", "WET_DARK", 0.0, 1.0], ["feature", "WET_FRESNEL", 0.0, 1.0], ["feature", "WET_ROUGH", 0.0, 0.5],
 		["feature", "WET_COAT", 0.0, 1.0], ["feature", "REFLECT", 0.0, 2.0]]],

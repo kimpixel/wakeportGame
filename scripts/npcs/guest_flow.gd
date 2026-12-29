@@ -24,12 +24,19 @@ const ARTEN := {"stuhl": "stuhl", "boden": "boden", "kniet": "kniet", "ruecken":
 const STAND := {"stuhl": [Vector3(0.0, 0.0, 0.40), Vector3(0.52, 0.0, 0.20), Vector3(-0.52, 0.0, 0.20)], "bank": [Vector3(0.0, 0.0, -0.44)],
 	"liegt": [Vector3(0.0, 0.0, 0.42)], "boden": [Vector3(0.0, 0.0, 0.36)], "bauch": [Vector3(0.0, 0.0, -0.34)], "kniet": [Vector3(0.0, 0.0, 0.06)]}
 
+## Hauptschalter (Nutzervorgabe: Standard aus; F4 „Gäste“, Test --gaeste-reagieren). Aus: die Gäste wechseln wie früher sofort mit dem
+## Wetter (sofort()), kein Wege-Raster, keine beweglichen Räder, keine Geräusche, kein Zucken beim Blitz. An: alles wie oben beschrieben.
+static var REAGIEREN := false
 static var TEMPO: Array[float] = [1.25, 1.85, 3.7]                # m/s: gemütlich, zügig, Flucht
 static var WARTEN: Array[float] = [12.0, 4.5, 1.6]                # s: so lange dauert es höchstens, bis er reagiert
 static var KOMMEN := 14.0                            # s: über diese Zeit verteilt kommen sie wieder herein
 static var SCHNELL := 1.0                            # Gehtempo aller Gäste (Faktor)
 static var ZOEGERN := 1.0                            # wie lange sie brauchen, bis sie reagieren (Faktor)
 static var FLINK: Array[float] = [1.0, 1.25, 1.7]                 # so viel schneller steht er auf, wenn es eilt
+static var SCHUETTELN := 0.75                        # Anteil der Handtücher, die ohne Eile ausgeschüttelt werden
+static var test_tuch := -1.0                         # nur Test (--tuch-halt=K): jeder schüttelt aus und bleibt dabei bei K (0..1) stehen
+static var LAUT := 0.0                               # dB: Geräusche der Gäste (Packen, Räder; BeachGuests.ton)
+const TON := {"tuch": "tuch_kurz", "schirm": "schirm", "box": "box", "tasche": "tasche"}     # Ding -> Geräusch beim Aufheben und Hinlegen
 
 var ist := DAHEIM
 var soll := "platz"
@@ -43,6 +50,7 @@ var gruppe := ""                      # gehört zu diesem Lager: sie warten aufe
 var bereit := false                  # alles eingepackt, kann los
 var _bereit_ab := 0
 var _zusammen := 1.0                 # Tempo im Lager
+var _seite := 0.0                    # m: so weit neben dem Weg geht er (+ = links), damit nicht alle auf einer Linie laufen
 var _b: BeachGuests
 var _s: Dictionary
 var _g: BeachGuest
@@ -67,6 +75,8 @@ var _t := 0.0
 var _k := 0.0                        # Bücken 0..1
 var _hock: Dictionary = {}           # dieses Ding hebt er auf bzw. legt er hin
 var _getan := false
+var _laut := false                   # das Geräusch zu diesem Griff läuft schon
+var _schuett := false                # schüttelt dieses Handtuch aus, bevor er es zusammenlegt (nur ohne Eile)
 var _takt := randi() % 3              # verteilt die teuren Abfragen der Laufenden auf verschiedene Bilder
 var _weg := Vector2.ZERO             # Ausweichen vor den anderen (gemerkt)
 var _hoch := INF                     # Boden unter ihm (gemerkt)
@@ -95,6 +105,9 @@ func _init(guests: BeachGuests, s: Dictionary) -> void:
 	_lauf = ({"oma": 2.3, "opa": 2.4, "kleinkind": 1.9, "kind_f": 3.0, "kind_m": 3.0} as Dictionary).get(who, randf_range(3.4, 4.0))
 	if d.get("wagen", false):
 		_lauf = 2.4
+	_seite = randf_range(-1.7, 1.2)                  # eher rechts, wie auf jedem Weg
+	if gruppe != "":                                 # ein Lager geht nebeneinander
+		_seite = clampf(float(hash(gruppe) % 100) * 0.014 - 0.9 + randf_range(-0.75, 0.75), -1.7, 1.2)
 
 
 ## Gleich beim Aufstellen: so, wie es zum Wetter passt, ohne Ablauf.
@@ -106,6 +119,13 @@ func start(wie: String, e: int) -> void:
 	_route = []
 	_plan = false
 	_g.hocke = 0.0
+	_g.tuch_w = 0.0
+	_schuett = false
+	for ding: Dictionary in dinge:                   # mitten im Ausschütteln abgebrochen: das Tuch ist wieder glatt
+		if ding["art"] == "tuch":
+			var mat := (ding["flat"] as MeshInstance3D).material_override as ShaderMaterial
+			if mat:
+				mat.set_shader_parameter("schwung", Vector4.ZERO)
 	match wie:
 		"platz":
 			_b._sichtbar(_g, true)
@@ -125,6 +145,16 @@ func start(wie: String, e: int) -> void:
 			ist = SCHUTZ
 		_:
 			_fort()
+
+
+## Ohne Ablauf (REAGIEREN aus): er ist gleich dort, wo ihn das Wetter haben will. Auch mitten aus einer Bewegung (Schalter umgelegt).
+func sofort(wie: String, e: int) -> void:
+	if wie == "schutz" and dach == Vector2.INF:
+		wie = "weg"
+	if wie == soll and ist == ({"platz": DAHEIM, "schutz": SCHUTZ} as Dictionary).get(wie, FORT):
+		eile = e
+		return
+	start(wie, e)
 
 
 ## Ein Kind, das er auf den Arm nimmt, wenn er geht (BeachGuests): s = dessen Eintrag.
@@ -397,7 +427,7 @@ func _nach(p: Vector2, dann: String) -> void:
 		_plan = true
 		return
 	else:
-		_route = _b.paths.route(_pos(), p)
+		_route = _b.paths.route(_pos(), p, _seite if dann != "hock" else 0.0)
 	if _route.is_empty():                            # kein Weg: wie früher einfach wechseln
 		ohne_weg = true
 		print("GAST ohne Weg: %s von %s nach %s" % [_g.d["who"], _pos().snappedf(0.1), p.snappedf(0.1)])
@@ -427,6 +457,8 @@ func _gehen(delta: float, me: Vector3) -> void:
 			ist = HOCKT
 			_k = 0.0
 			_getan = false
+			_laut = false
+			_schuett = soll != "platz" and _hock["art"] == "tuch" and not _hock["hat"] and eile == 0 and not ist_kind() and (test_tuch >= 0.0 or randf() < SCHUETTELN)
 		"wart":                                      # das Nachbarrad muss erst weg
 			_k -= delta
 			if _k <= 0.0:
@@ -461,22 +493,87 @@ func _hocken(delta: float) -> void:
 	var at := _griff(_hock)
 	_b._turn_to(_g, atan2(at.x - _g.position.x, at.z - _g.position.z), delta)
 	var will: bool = _hock["hat"] == heim           # ist noch etwas zu tun?
-	_k = clampf(_k + (1.0 if will or _getan else -1.0) * delta * FLINK[eile] / float(DAUER.get(art, 1.6)), 0.0, 1.0)
-	_g.hocke = sin(PI * _k)
+	_k = clampf(_k + (1.0 if will or _getan else -1.0) * delta * FLINK[eile] / (4.4 if _schuett else float(DAUER.get(art, 1.6))), 0.0, 1.0)
+	if _schuett and test_tuch >= 0.0:
+		_k = minf(_k, test_tuch)
+	_g.hocke = sin(PI * (minf(_k / 0.4, 1.0) if _schuett else _k))      # Ausschütteln: bis 0,4 bücken und aufrichten, danach steht er
 	_g.hocke_ziel = at
 	_g.hocke_hand = "l" if art == "schirm" or (_g.haelt("box") and art != "box") else "r"
-	if will and not _getan and _k >= 0.5:
+	if will and not _getan and _k >= (0.8 if _schuett else 0.5):
 		_getan = true
 		if heim:
 			_leg(_hock)
 		else:
+			if _schuett:                                 # das Bündel entsteht in seinen Händen
+				_hock["von"] = (_g.tuch_l + _g.tuch_r) * 0.5
 			_nimm(_hock)
+			_hock.erase("von")
 		_kleines(heim)
-	_form(_hock)
+	if will and not _laut and TON.has(art) and _k >= (0.40 if _schuett else (0.12 if art == "schirm" and not heim else 0.45)):
+		_laut = true
+		_b.ton("tuch" if _schuett else TON[art], _g.position + Vector3(0.0, 1.0, 0.0) if _schuett else at, -4.0 if art == "tuch" and not _schuett else 0.0)
+	if _schuett:
+		_schuetteln()
+	else:
+		_form(_hock)
 	if _k >= 1.0 or _k <= 0.0:
 		_g.hocke = 0.0
+		_g.tuch_w = 0.0
+		_schuett = false
 		_ruhe(_hock)
 		_weiter()
+
+
+## Handtuch ausschütteln (statt es am Boden zusammenzuraffen): am Ende gefasst richtet er sich auf, hält es mit beiden Händen an der
+## kurzen Kante, schlägt es dreimal aus (Welle im Stoff: towel.gdshader, schwung), rafft es zusammen und legt es über die Schulter.
+## Alles aus _k gerechnet: wird vorher abgebrochen, läuft dieselbe Bewegung zurück, bis es wieder glatt am Boden liegt.
+func _schuetteln() -> void:
+	var ding := _hock
+	var flat: MeshInstance3D = ding["flat"]
+	var mat := flat.material_override as ShaderMaterial
+	if ding["hat"]:                                  # zusammengelegt: das Bündel wandert auf die Schulter, die Hände lassen los
+		ding["w"] = 1.0 - smoothstep(0.8, 1.0, _k)
+		_g.tuch_w = 1.0 - smoothstep(0.8, 0.92, _k)
+		if mat:
+			mat.set_shader_parameter("schwung", Vector4.ZERO)
+		return
+	ding["w"] = 0.0
+	var s := _g._s
+	var home: Transform3D = (flat.get_parent() as Node3D).global_transform * (ding["heim"] as Transform3D)
+	var unten: Vector3 = ding.get("g", home.origin)
+	var e := 1.0 if (home.affine_inverse() * unten).z >= 0.0 else -1.0      # an diesem Ende fasst er es
+	var half := float(ding.get("lang", 1.95)) * 0.5
+	var vor := Vector3(sin(_g.rotation.y), 0.0, cos(_g.rotation.y))
+	var quer := Vector3(vor.z, 0.0, -vor.x)          # links von ihm
+	var p := clampf((_k - 0.42) / 0.36, 0.0, 1.0)
+	var fenster := sin(PI * p)                       # schwillt an und klingt ab
+	var schlag := sin(p * 3.0 * TAU)
+	var hoch := smoothstep(0.20, 0.40, _k)
+	var oben := _g.position + vor * 0.42 * s + Vector3.UP * ((_g._u + 0.26) * s + _g._fig.position.y + 0.15 * schlag * fenster)
+	var hand := unten.lerp(oben, hoch)
+	_g.tuch_w = smoothstep(0.22, 0.38, _k)
+	_g.tuch_l = hand + quer * 0.27 * s
+	_g.tuch_r = hand - quer * 0.27 * s
+	if _k <= 0.2:
+		flat.transform = ding["heim"]
+		if mat:
+			mat.set_shader_parameter("schwung", Vector4.ZERO)
+		return
+	var eng := smoothstep(0.70, 0.80, _k)            # zum Schluss rafft er es zusammen
+	var kurz := lerpf(1.0, 0.7, hoch) * lerpf(1.0, 0.22, eng)
+	var lang := 2.0 * half * kurz
+	var winkel := asin(clampf((hand.y - unten.y) / lang, 0.0, 1.0))      # so steil hängt es, solange das freie Ende am Boden schleift
+	winkel = maxf(winkel - (0.60 + 0.25 * schlag) * fenster, 0.12 * hoch) # beim Ausschlagen fliegt es hoch
+	var flach := (-(home.basis.z.normalized()) * e).lerp(vor, hoch)
+	flach.y = 0.0
+	flach = flach.normalized()
+	var d := (flach * cos(winkel) + Vector3.DOWN * sin(winkel)).normalized()
+	var y := (Vector3.UP - d * Vector3.UP.dot(d)).normalized()
+	var z := -d * e
+	var x := y.cross(z)
+	flat.global_transform = Transform3D(Basis(x * lerpf(1.0, 0.45, eng), y, z * kurz), hand + d * half * kurz)
+	if mat:
+		mat.set_shader_parameter("schwung", Vector4(0.10 * fenster * (1.0 - eng), p * 3.0 * TAU + 1.2, 1.0 if e > 0.0 else 0.0, 0.0))
 
 
 ## Unterwegs zwischen Platz und Körper: Handtuch zusammenraffen bzw. ausrollen, Schirm zu- und aufklappen, alles andere wandert mit der Hand.
@@ -589,10 +686,10 @@ func _nimm(ding: Dictionary) -> void:
 				(ding["koerper"] as CollisionShape3D).set_deferred("disabled", true)
 		"tuch":
 			(ding.get("frei", ding["flat"]) as Node3D).visible = false
-			var g: Vector3 = ding.get("g", _welt(ding).origin)
+			var g: Vector3 = ding.get("von", (ding.get("g", _welt(ding).origin) as Vector3) + Vector3(0.0, 0.05, 0.0))
 			ding["node"] = ding["bund"]
 			(ding["bund"] as Node3D).visible = _g.visible
-			ding["heim_w"] = Transform3D(Basis(Vector3.UP, _g.rotation.y), g + Vector3(0.0, 0.05, 0.0))
+			ding["heim_w"] = Transform3D(Basis(Vector3.UP, _g.rotation.y), g)
 			(ding["bund"] as Node3D).global_transform = ding["heim_w"]
 			_g.nimmt(ding)
 		_:
@@ -702,6 +799,7 @@ func _fort() -> void:
 	_g.speed = 0.0
 	_g.move = null
 	_g.hocke = 0.0
+	_g.tuch_w = 0.0
 	_g.traegt = false
 	_g.rad = null
 	_g.basis = Basis(Vector3.UP, _g.rotation.y)

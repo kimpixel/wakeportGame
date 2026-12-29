@@ -39,14 +39,26 @@ var _test := false
 static var _hin: Array = []
 
 
+static var _spuren: Array = []
+static var _gelesen := false
+
+
+## Linien der Spuren im Sand aus dem Blender-Master ({art, p = [x, z, x, z, …]}); die Datei ist groß, darum nur einmal gelesen
+## (auch GuestPaths nimmt sie von hier).
+static func spuren() -> Array:
+	if not _gelesen:
+		_gelesen = true
+		var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(SPUR_DATEI))
+		if data is Dictionary:
+			_spuren = (data as Dictionary).get("lines", [])
+	return _spuren
+
+
 ## Laufweg T1 -> Toilette.
 static func hin() -> Array:
 	if not _hin.is_empty():
 		return _hin
-	var lines: Array = []
-	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(SPUR_DATEI))
-	if data is Dictionary:
-		lines = (data as Dictionary).get("lines", [])
+	var lines := spuren()
 	_hin = ZUR_SPUR.duplicate()
 	for a: Vector2 in SPUR:
 		var best := a
