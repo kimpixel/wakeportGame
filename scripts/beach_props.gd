@@ -47,7 +47,7 @@ const KINDS := {
 	"sitzbank": {"range": 40.0},        # links und rechts neben der Shoptür
 	"aussenbar": {},                    # Wimpel, Lichterketten und Pflanzen bewegt der Wind (_build_bar)
 }
-const GAME_MODELS := ["wakeboard", "helm", "weste", "leihweste", "shop_innen"]    # stellt Beach._boards_and_helmets hin (Leihwesten: Modell aus dem glb, pendeln einzeln), shop_innen: ShopInside, nur im Strand-Modus
+const GAME_MODELS := ["wakeboard", "helm", "weste", "leihweste", "shop_innen", "feier"]    # stellt Beach._boards_and_helmets hin (Leihwesten: Modell aus dem glb, pendeln einzeln), shop_innen: ShopInside, feier: BeachParty, beide nur im Strand-Modus
 const COARSE := 0.01               # near: beim Fahren immer das grobe Netz, das feine nur im Strand-Modus
 const TILT_MAX := 0.2              # höchstens so stark neigen (rad)
 const FAR := "fern"                # Meta: grobes Netz, keine Kollision im Strand-Modus

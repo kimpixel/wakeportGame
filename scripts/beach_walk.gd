@@ -96,6 +96,7 @@ var guests: BeachGuests
 var _doors: BeachDoors
 var _board_shapes := {}              # Leihbrett -> [Kollision, Lage im Brett]
 var people: BeachPeople
+var party: BeachParty                # Feier an der Außenbar
 var fx: BeachWeather                 # Laub im Wind, Blitzkrater
 var _ground := {}                    # Gelände-Kacheln der Kollision: Vector2i -> CollisionShape3D
 var _shove := Vector3.ZERO           # Druckwelle eines nahen Blitzes (m/s, klingt ab)
@@ -129,6 +130,9 @@ func enter(at := START) -> void:
 	_build_tracks()
 	wear_casual()
 	_build_figure()
+	party = BeachParty.new()
+	add_child(party)
+	party.setup(self)
 	_build_people()
 	shop = ShopInside.new()
 	add_child(shop)
@@ -181,6 +185,7 @@ func leave() -> void:
 	_board_shapes.clear()
 	fx = null
 	people = null
+	party = null
 	_ground.clear()
 	_shove = Vector3.ZERO
 	_scare = 0.0
