@@ -117,7 +117,7 @@ func step(delta: float, me: Vector3) -> void:
 			if not _ich:
 				_kunde_schaut(_t > 0.0)
 			_weg_t = _weg_t + delta if _ich and (not im_laden or fig.position.distance_to(me) > 2.6) else 0.0
-			if _weg_t > 2.0 or (not _ich and not (_kunde["g"] as Node3D).visible):      # niemand mehr da
+			if _weg_t > 2.0 or (not _ich and (not (_kunde["g"] as Node3D).visible or (_kunde["g"] as BeachGuest).beschaeftigt)):      # niemand mehr da
 				_t = minf(_t, 0.0)
 			if _t <= 0.0 and _zeig <= 0.0:
 				if _ich:
@@ -175,7 +175,7 @@ static func _yaw_haus(u: float, w: float) -> float:
 func _kundschaft() -> Dictionary:
 	if guests:
 		for e: Dictionary in guests._all:
-			if e["d"].get("kunde", false) and (e["g"] as Node3D).visible:
+			if e["d"].get("kunde", false) and (e["g"] as Node3D).visible and not (e["g"] as BeachGuest).beschaeftigt:
 				return e
 	return {}
 
