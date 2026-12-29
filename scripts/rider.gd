@@ -252,6 +252,14 @@ const ONE_INSIDE := 0.16            # m: ... und so weit von innen (Körperseite
 const HANDLE_SPEED := 9.0           # m/s: schneller wandert der Griff auf dem Wasser nie um den Körper (sprang beim Drehen im Drift von vorne zur Seite)
 const ONE_HAND_SPEED := 6.5         # m/s: schneller bewegt sich die Hand dabei nie
 const ONE_LOOSE := 0.55             # s bis sie wieder locker hängt
+const DRIFT_PASS_GAP := 0.09      # m: Drehen im Drift, so weit neben Hüfte und Rücken liegt der Griff (Hand passt dazwischen)
+const DRIFT_ARM_RATE := 24.0       # rad/s: schneller dreht dabei kein Armgelenk
+const DRIFT_CALM := 0.4           # s: so lange gilt das nach dem Drift noch
+const DRIFT_PASS_UP := 0.1         # m über dem Becken (im Kreuz)
+# Ablauf beim Drehen im Drift: kurz in die Knie, dann gerade und senkrecht, bei der Übergabe nur der Oberkörper vor, am Ende normal stehen
+static var DRIFT_DIP := 0.12       # m: so tief geht das Becken zum Schwungholen
+static var DRIFT_TALL := 0.04      # m: so viel höher als im normalen Stand streckt man sich danach
+static var DRIFT_BOW := 0.65       # rad: Oberkörper nach vorne, solange die Handle hinter dem Rücken ist
 const HPASS_RATE := 16.0        # Handle Pass: so schnell (1/s) bewegt sich eine Hand zum Griff bzw. von ihm weg
 const TORSO_DEPTH := 0.15       # Rumpf als Ellipse um die Wirbelsäule: halbe Tiefe (Brust–Rücken) …
 const TORSO_WIDTH := 0.2        # … und halbe Breite; Hände und Griff bleiben außerhalb
@@ -465,6 +473,18 @@ var _handle_was := Vector3.INF    # Griff im letzten Bild (Skelettraum), INF = n
 var _reach_at := Vector3.INF      # freie Hand unterwegs zum/vom Griff: Ort im letzten Bild (Skelettraum), INF = nicht unterwegs
 var _one_was := 0.0                # `_one` im letzten Bild
 var _one_calm := 0.0              # s, seit das Seil locker genug für eine Hand ist
+var _drift_vis := 0.0             # Drift-Haltung 0..1: Handle Pass eng hinter dem Rücken, Kopf waagrecht
+var _drift_turn := 0.0            # 0 rutscht nur … 1 dreht im Drift (zeitlich geglättet)
+var _drift_yaw := 0.0
+var _spin_ang := 0.0              # rad, seit Beginn der Drehung im Drift gedreht (Vorzeichen = Drehsinn)
+var _spin_rise := 0.0             # m, um die das Becken dabei tiefer (−) bzw. höher (+) ist
+var _spin_bow := 0.0              # rad, Oberkörper nach vorne
+var _pass_arm: Array[Quaternion] = []      # Arme im letzten Bild (Oberarm, Unterarm, Hand links, dann rechts)
+var _dpress_arm: Array[Quaternion] = []    # dasselbe nach dem Drift-Press
+var _pass_calm := 0.0             # s, in denen die Arme nach dem Drehen im Drift noch begrenzt nachlaufen
+var _pass_w := 0.0                # davon für Griff und Arme
+var _pass_psi := 0.0              # Seilrichtung zur Brust des Oberkörpers (rad, + = linke Körperseite, ±PI = genau hinten)
+var _pass_thumb := Vector3.UP     # dahin zeigt der Daumen der haltenden Hand: seitlich nach vorne, im Kreuz nach oben
 var _hpass_on := 0.0              # Handle Pass erlaubt (0 bei Raley, Inverts, Wasserstart)
 var _hpass_yaw := 0.0             # Körper-Gierwinkel im letzten Bild (Drehtempo für die Vorausschau)
 var _hpass_back := 0.0            # Handle hinter dem Rücken (0 vorne/seitlich … 1 Rückenmitte)
@@ -2698,6 +2718,9 @@ func _process(delta: float) -> void:
 			target_roll = atan2(pull.dot(right()), MASS * GRAVITY) * (1.1 + 0.5 * _edge_vis) * (1.0 - 0.6 * _release_vis) \
 				- _steer * clampf(speed / 8.0, 0.0, 1.0) * 0.35
 			target_pitch = atan2(pull.dot(forward()), MASS * GRAVITY) * 0.5
+			# Drehen im Drift: Körperachse senkrecht, sonst eiert man
+			target_roll *= 1.0 - _drift_turn
+			target_pitch *= 1.0 - _drift_turn
 			# Sprung aufladen: stufenlos vom geraden Stand bis tief in die Knie
 			target_crouch = minf(_load * 0.95 * (1.0 - _heel_push) + _edge_vis * 0.12, 1.0)
 			if speed < 2.5 and not _in_dock(pos.x, pos.z):
@@ -2900,9 +2923,17 @@ func _process(delta: float) -> void:
 	_arm_r.visible = attached and _rig == null
 	if _rig and attached and mode != Mode.CRASHED:
 		# Die Hände bestimmen, wo der Griff ist: nie weiter weg, als die Arme reichen
+		var pass_at := _drift_pass(handle_pos, bar_axis, to_anchor)
+		handle_pos = pass_at[0]
+		bar_axis = pass_at[1]
 		handle_pos = _pose_arms(handle_pos, bar_axis)
 		if absf(_dpress_vis) > 0.01:
 			handle_pos = _pose_drift_press_arms(handle_pos, bar_axis)
+		# beim Überblenden kippt das Handgelenk sonst in einem Bild auf den anderen Drehweg; die Handle bleibt in der haltenden Hand
+		var at_bar := _held_points()
+		var holds := 0 if at_bar[0].distance_to(handle_pos) < at_bar[1].distance_to(handle_pos) else 1
+		_dpress_arm = _swing_arms(_dpress_arm, absf(_dpress_vis) > 0.01 and mode == Mode.WATER, delta)
+		handle_pos += _held_points()[holds] - at_bar[holds]
 		# Press: Körper aus der Blender-Pose, die Handle in der vorderen Hand
 		var pw := smoothstep(0.1, 0.8, absf(_press_vis))
 		if pw > 0.001:
@@ -3539,7 +3570,17 @@ func _pose_stand() -> void:
 		var flat := _board_stand_xf(false)
 		var mid0 := (flat * Wakeboard.ankle_local(true) + flat * Wakeboard.ankle_local(false)) * 0.5
 		mid = mid0.lerp(mid, NOLLI_PELVIS)
-	var hip_h := 0.84 - 0.36 * _crouch            # tief in den Knien: Becken ~0,5 m über den Füßen
+	# Drift-Haltung; nach dem Drift erst wieder weg, wenn der Griff vor dem Körper ist
+	var passing := mode == Mode.WATER and attached and (drifting or _drift_vis > 0.0 and absf(_pass_psi) > 1.2 and _toe_on < 0.05)
+	_drift_vis = move_toward(_drift_vis, 1.0 if passing else 0.0, get_process_delta_time() * 6.0)
+	var pdt := maxf(get_process_delta_time(), 0.0001)
+	var yaw_v := global_basis.get_euler().y
+	var dyaw := wrapf(yaw_v - _drift_yaw, -PI, PI)
+	var spinning := smoothstep(1.0, 3.0, absf(dyaw) / pdt) * _drift_vis
+	_drift_yaw = yaw_v
+	_drift_turn = lerpf(_drift_turn, spinning, 1.0 - exp(-pdt * 8.0))
+	_step_spin_body(dyaw, spinning, pdt)
+	var hip_h := 0.84 - 0.36 * _crouch + _spin_rise            # tief in den Knien: Becken ~0,5 m über den Füßen
 	var lean_local := Vector3(-sin(_lean_roll) * lerpf(0.55, TOE_LEGS, _toe_on), hip_h * cos(_lean_roll) * cos(_lean_pitch), sin(_lean_pitch) * 0.4)
 	if _heel_push > 0.001:
 		# heelside gekantet geht man in die Knie; Sprung gedrückt (Raley): Beine drücken gegen das Brett, das Becken rückt nach
@@ -3566,10 +3607,15 @@ func _pose_stand() -> void:
 		if _toe_on > 0.001:                # nicht über den Rücken auf die andere Seite kippen
 			to_rope = _toe_angle(chest, rope_h) * signf(chest.signed_angle_to(rb * Vector3.FORWARD * _toe_end, Vector3.UP))
 		twist = clampf(to_rope, -1.4 - 0.35 * _toe, 1.4 + 0.35 * _toe) * lerpf(turn, 0.97, _toe) * (1.0 - _raley_ang / RALEY_MAX)   # Raley/Invert: Körper gerade gestreckt
+		# im Drift mit dem Rücken zum Seil steht der Oberkörper gerade über dem Brett (sonst schlägt er dort auf die andere Seite um)
+		twist *= 1.0 - _drift_vis * smoothstep(deg_to_rad(lerpf(80.0, 0.0, _drift_turn)), deg_to_rad(155.0), absf(to_rope))
 	# auf dem Wasser dreht der Rumpf zügig, aber nie in einem Bild auf die andere Seite
 	_twist_vis = move_toward(_twist_vis, twist, TWIST_RATE * get_process_delta_time()) if mode == Mode.WATER and not is_sliding() else twist
 	twist = _twist_vis
 	var spine_w := Basis(Vector3.UP, twist) * (rb * Basis.from_euler(Vector3(_lean_pitch * 0.4, 0.0, _lean_roll * 0.4 * upright - 1.4 * _tuck * _facing())) * rb.inverse())   # eingerollt: Brust zu den Knien
+	if _spin_bow > 0.001:
+		# Übergabe hinter dem Rücken: nur der Oberkörper kippt nach vorne
+		spine_w = Basis(Vector3.UP.cross(chest.rotated(Vector3.UP, twist)).normalized(), _spin_bow) * spine_w
 	# toeside gekantet dreht das Becken mit (um die Körperachse), die Wirbelsäule entsprechend weniger: Schultern bleiben, wo sie sind
 	var hip_turn := clampf(twist * 0.5, -deg_to_rad(TOE_HIP), deg_to_rad(TOE_HIP)) * _toe_on
 	var hip_w := Basis((lean_w * rb0 * Vector3.UP).normalized(), hip_turn)
@@ -3580,7 +3626,65 @@ func _pose_stand() -> void:
 	var look_dir := Vector3(vel.x, 0.0, vel.z)
 	if look_dir.length() < 1.0:
 		look_dir = rope_h if rope_h.length() > 0.1 else forward()
-	_rig.look_at(skel_inv * (pelvis_world + rb * Vector3.UP * 0.8 + look_dir.normalized() * 10.0))
+	var level := smoothstep(0.0, 1.0, _drift_vis)
+	if level < 1.0:
+		_rig.look_at(skel_inv * (pelvis_world + rb * Vector3.UP * 0.8 + look_dir.normalized() * 10.0))
+	if level > 0.0:
+		# im Drift: Kopf aufrecht, Blick waagrecht in Fahrtrichtung, soweit der Hals reicht; geht es hinter den Rücken, schaut er mit der Brust
+		var c := _torso_frame()[2] as Vector3
+		var off := c.signed_angle_to(look_dir.normalized(), Vector3.UP)
+		off = clampf(off, -1.15, 1.15) * (1.0 - smoothstep(deg_to_rad(100.0), deg_to_rad(170.0), absf(off)))
+		_rig.level_head(skel_b.inverse() * c.rotated(Vector3.UP, off), skel_b.inverse() * Vector3.UP, level)
+
+
+## Körper beim Drehen im Drift (nur Haltung): zum Schwungholen einmal in die Knie, dann gestreckt drehen; der Oberkörper kippt nach vorne,
+## solange die Handle hinter dem Rücken ist. Danach und beim Aufhören zurück in den normalen Stand.
+func _step_spin_body(dyaw: float, spinning: float, dt: float) -> void:
+	if spinning > 0.0:
+		_spin_ang = dyaw if _spin_ang * dyaw < 0.0 else _spin_ang + dyaw      # andere Richtung = neu Schwung holen
+	elif _drift_turn < 0.1:
+		_spin_ang = 0.0
+	var a := absf(_spin_ang)
+	var dip := smoothstep(0.0, deg_to_rad(30.0), a) * (1.0 - smoothstep(deg_to_rad(45.0), deg_to_rad(110.0), a))
+	var rise := lerpf(DRIFT_TALL * _drift_turn, -DRIFT_DIP, dip) * _drift_vis
+	_spin_rise = lerpf(_spin_rise, rise, 1.0 - exp(-dt * 14.0))
+	var bow := DRIFT_BOW * _drift_vis * smoothstep(deg_to_rad(80.0), deg_to_rad(150.0), absf(_pass_psi)) * (1.0 - smoothstep(0.0, 0.5, absf(_dpress_vis)))
+	_spin_bow = lerpf(_spin_bow, bow, 1.0 - exp(-dt * 20.0))
+
+
+## Oberkörper in der Welt: [Becken, Schultermitte, Brustrichtung waagrecht, zur linken Seite waagrecht].
+func _torso_frame() -> Array:
+	var skel := _rig.skeleton.global_transform
+	var l := skel * _rig.global_pose("upperarm_l").origin
+	var r := skel * _rig.global_pose("upperarm_r").origin
+	var side := Vector3(l.x - r.x, 0.0, l.z - r.z).normalized()
+	return [skel * _rig.global_pose("pelvis").origin, (l + r) * 0.5, side.cross(Vector3.UP).normalized(), side]
+
+
+## Drehen im Drift: die Handle bleibt immer auf der Seilseite des Oberkörpers. Vor dem Körper wie sonst, dann eng um die Hüfte und hinter
+## den Rücken; dort steht die Stange aufrecht (Daumen oben, Handrücken am Kreuz) und wechselt die Hand. Gibt [Griff, Stangenrichtung] zurück.
+func _drift_pass(handle_pos: Vector3, bar_axis: Vector3, to_anchor: Vector3) -> Array:
+	var t := _torso_frame()
+	var pelvis: Vector3 = t[0]
+	var chest: Vector3 = t[2]
+	var side: Vector3 = t[3]
+	var rope := Vector3(to_anchor.x, 0.0, to_anchor.z).normalized()
+	_pass_psi = atan2(rope.dot(side), rope.dot(chest))
+	_pass_w = smoothstep(0.0, 1.0, _drift_vis) * _hpass_on * (1.0 - smoothstep(0.0, 0.5, absf(_dpress_vis)))
+	if _pass_w <= 0.0:
+		return [handle_pos, bar_axis]
+	var ang := absf(_pass_psi)
+	var behind := smoothstep(PI * 0.5, PI * 0.95, ang)
+	_hpass_back = lerpf(_hpass_back, behind, _pass_w)
+	# Griff auf dem Umriss des Rumpfs in Seilrichtung
+	var out := 1.0 / sqrt(pow(cos(_pass_psi) / TORSO_DEPTH, 2.0) + pow(sin(_pass_psi) / TORSO_WIDTH, 2.0)) + DRIFT_PASS_GAP
+	var at := _spine_at(pelvis + Vector3.UP * DRIFT_PASS_UP, pelvis, t[1]) + rope * out
+	var w := _pass_w * smoothstep(deg_to_rad(50.0), deg_to_rad(105.0), ang)
+	# Daumen quer zum Seil: seitlich nach vorne, hinten nach oben
+	var thumb := chest * (1.0 - behind) + Vector3.UP * behind
+	_pass_thumb = (thumb - to_anchor * thumb.dot(to_anchor)).normalized()
+	# Vorzeichen der Stange bleibt (rechtes Ende rechts), sonst tauschen die Hände vorne die Enden
+	return [handle_pos.lerp(at, w), bar_axis.lerp(_pass_thumb if bar_axis.dot(_pass_thumb) >= 0.0 else -_pass_thumb, w).normalized()]
 
 
 ## Drift-Press (nach Fotoserie): Becken tief über dem gedrückten Ende, das Bein dort tief gebeugt,
@@ -4451,6 +4555,17 @@ func _pose_arms(handle_pos: Vector3, bar_axis: Vector3) -> Vector3:
 		balance = _bump_amt * sin(PI * minf((1.0 - _bump / maxf(BUMP_WOBBLE, 0.01)) * 1.4, 1.0))
 		var bj := 1 if _bump_side > 0.0 else 0
 		want[bj] = maxf(want[bj], balance)
+	# Drehen im Drift: gehalten wird mit der Hand auf der Seilseite; die andere lässt vorne los, geht um den Körper und übernimmt im Kreuz
+	var behind_w := 0.0
+	if _pass_w > 0.0:
+		var soon := _pass_psi - clampf(turn, -0.6, 0.6)
+		behind_w = _pass_w * smoothstep(deg_to_rad(50.0), deg_to_rad(105.0), absf(_pass_psi))
+		for j in 2:
+			var own := wrapf(soon if j == 0 else -soon, -PI, PI)         # > 0: Seil auf der eigenen Seite
+			var off := smoothstep(deg_to_rad(40.0), deg_to_rad(80.0), -own) * (1.0 - smoothstep(deg_to_rad(125.0), deg_to_rad(165.0), -own))
+			want[j] = lerpf(want[j], off, _pass_w)
+			var up := smoothstep(deg_to_rad(120.0), deg_to_rad(175.0), absf(_pass_psi)) if j == 0 else 0.0      # im Kreuz links über rechts
+			ends[j] = (ends[j] as Vector3).lerp(handle_pos + _pass_thumb * lerpf(-0.05, 0.05, up), behind_w)
 	want[_one_hand] *= 1.0 - one
 	want *= 1.0 - _toe_on                         # toeside gekantet gibt es keine Übergabe hinter dem Rücken, auch nicht einhändig
 	if want.x > 0.5 and want.y > 0.5:             # nie beide los: die näher am Griff hält
@@ -4484,7 +4599,17 @@ func _pose_arms(handle_pos: Vector3, bar_axis: Vector3) -> Vector3:
 		var pole := sh + Vector3.DOWN * lerpf(0.6, 0.25, _hpass_back) + out * lerpf(0.25, 0.5, _hpass_back) \
 			- chest * 0.3 * _hpass_back
 		var at: Vector3 = ends[j]
-		var dir := handle_pos - at
+		var dir := (handle_pos - at).normalized() * 0.1
+		if behind_w > 0.0:
+			# haltende Hand: Daumen wie _pass_thumb; auf der fremden Seite (sie lässt gerade los) bleibt der Daumen zur Griffmitte
+			var own := _pass_psi if j == 0 else -_pass_psi
+			var thumb := _pass_thumb * (-0.1 if own < 0.0 and own > -deg_to_rad(105.0) else 0.1)
+			dir = thumb if dir.dot(thumb) < 0.0 else dir.lerp(thumb, behind_w)
+		if _pass_w > 0.0:
+			# Handle neben der Hüfte: Ellbogen der haltenden Hand nach oben hinten, sonst klappt er vor den Bauch
+			var own := _pass_psi if j == 0 else -_pass_psi
+			var wing := _pass_w * smoothstep(deg_to_rad(15.0), deg_to_rad(50.0), own) * (1.0 - smoothstep(deg_to_rad(125.0), deg_to_rad(180.0), own))
+			pole = pole.lerp(sh - chest * 0.6 + Vector3.UP * 0.1 + out * 0.2, wing)
 		var f: float = _hpass_free[j]
 		if f > 0.001:
 			var away := sh + out * lerpf(0.45, 0.6, balance) + Vector3.DOWN * lerpf(0.4, 0.05, balance) + chest * 0.15
@@ -4515,6 +4640,19 @@ func _pose_arms(handle_pos: Vector3, bar_axis: Vector3) -> Vector3:
 		goal = _one_wrist.slerp(goal, minf(1.0, ONE_WRIST_RATE * 1.7 * dt / maxf(left, 0.001)))
 		_rig.skeleton.set_bone_pose_rotation(hand, goal)
 	_one_wrist = goal
+	# Drehen im Drift: Arme schwingen, springen nie; die gelöste Hand ruhiger als die haltende
+	_pass_calm = DRIFT_CALM if _pass_w > 0.01 else maxf(_pass_calm - dt, 0.0)
+	var calm := _pass_calm > 0.0 and mode == Mode.WATER
+	_pass_arm = _swing_arms(_pass_arm, calm, dt)
+	if calm:                           # die Handle bleibt in der Hand, die sie hält, auch wenn der Arm nachläuft
+		var shift := Vector3.ZERO
+		var sum := 0.0
+		for held: Vector3 in _held_points():
+			var gap := held - (handle_pos + bar_axis * clampf((held - handle_pos).dot(bar_axis), -0.12, 0.12))
+			var near := 1.0 / (gap.length_squared() * gap.length_squared() + 0.000001)
+			shift += gap * near
+			sum += near
+		handle_pos += shift / sum * smoothstep(0.0, 0.1, _pass_calm)
 	# toeside gekantet (Seitenwechsel in der Wende): beide Handgelenke drehen zügig mit, springen aber nie in einem Bild um
 	for j in 2:
 		var hb := _rig.skeleton.find_bone("hand_l" if j == 0 else "hand_r")
@@ -4524,7 +4662,24 @@ func _pose_arms(handle_pos: Vector3, bar_axis: Vector3) -> Vector3:
 			q = _toe_wrist[j].slerp(q, minf(1.0, ONE_WRIST_RATE * dt / maxf(gap_q, 0.001)))
 			_rig.skeleton.set_bone_pose_rotation(hb, q)
 		_toe_wrist[j] = q
+		_pass_arm[j * 3 + 2] = q            # beide Begrenzungen gehen vom gezeigten Bild aus
 	return handle_pos
+
+
+## Arme höchstens mit DRIFT_ARM_RATE weiterdrehen (gelöste Hand ruhiger), ausgehend von der Haltung im letzten Bild (was); on aus = nur merken.
+func _swing_arms(was: Array[Quaternion], on: bool, dt: float) -> Array[Quaternion]:
+	var arms: Array[Quaternion] = []
+	for j in 2:
+		for part: String in ["upperarm_", "lowerarm_", "hand_"]:
+			var bone := _rig.skeleton.find_bone(part + ("l" if j == 0 else "r"))
+			var q := _rig.skeleton.get_bone_pose_rotation(bone)
+			if on and was.size() == 6:
+				var before := was[arms.size()]
+				var most := lerpf(DRIFT_ARM_RATE, DRIFT_ARM_RATE * 0.6, _hpass_free[j]) * dt
+				q = before.slerp(q, minf(1.0, most / maxf(before.angle_to(q), 0.001)))
+				_rig.skeleton.set_bone_pose_rotation(bone, q)
+			arms.append(q)
+	return arms
 
 
 ## Freie Hand unterwegs zwischen Hängen (apart 1) und Griff (0; die Hand liegt gerade fertig am Griff): vor dem Körper hoch und von innen

@@ -220,6 +220,11 @@ func _grip(bar: Transform3D) -> Array:
 	var box := rider._handle.get_aabb()
 	var axis := bar.basis[box.get_longest_axis_index()] * box.get_longest_axis_size() * 0.5
 	var mid := bar * box.get_center()
+	# gleiche Enden wie im letzten Bild: die Stange ist symmetrisch, die Ansicht blendet sonst quer durch ihre Mitte
+	if not _frames.is_empty():
+		var was: Array = _frames[-1][5]
+		if axis.dot(Vector3(was[3] - was[0], was[4] - was[1], was[5] - was[2])) < 0.0:
+			axis = -axis
 	return _vec(mid - axis) + _vec(mid + axis)
 
 

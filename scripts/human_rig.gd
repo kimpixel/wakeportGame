@@ -149,6 +149,15 @@ func look_at(target: Vector3, max_angle := 1.1) -> void:
 		rotate_global(b, q)
 
 
+## Kopf aufrecht: Gesicht nach fwd, Scheitel nach up (Skelettraum, fwd quer zu up); der Hals geht den halben Weg mit. w = Anteil.
+func level_head(fwd: Vector3, up: Vector3, w: float) -> void:
+	var turn := _frame_rot(Vector3.UP, Vector3.BACK, up, fwd)
+	for b: String in ["neck_01", "head"]:
+		var now := global_pose(b).basis.get_rotation_quaternion()
+		var want := (turn * rest_global(b).basis).orthonormalized().get_rotation_quaternion()
+		set_end_basis(b, Basis(now.slerp(want, w * (0.5 if b == "neck_01" else 1.0))))
+
+
 ## Zwei-Knochen-IK: upper -> lower -> end, Endpunkt auf target, Gelenk (Knie/Ellbogen)
 ## zeigt Richtung pole. rest_joint_dir: wohin das Gelenk in der Ruhepose zeigt (Skelettraum,
 ## Figur schaut nach +Z): Ellbogen nach hinten (-Z), Knie nach vorne (+Z).

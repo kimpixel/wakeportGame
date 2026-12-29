@@ -414,6 +414,11 @@ Tricks/Optik:
   folgt aus der Lage (Griffende hinter der Brust auf der fremden Körperseite), vorausschauend nach Drehtempo, zeitlich geglättet
   (`HPASS_RATE`); Griff und Hände bleiben außerhalb des Rumpfes (`_torso_out`, `TORSO_DEPTH`/`TORSO_WIDTH`). Switch/Goofy
   spiegeln sich von selbst. Nicht bei Raley, Inverts, Wasserstart.
+  **Drehen im Drift** (Drift 360, Nutzervorgabe; `Rider._drift_pass`, `_torso_frame`): die Handle wird **hinter dem Rücken** übergeben und läuft außen auf dem
+  Rumpf-Umriss, gerechnet vom Oberkörper (nicht vom Brett); im Kreuz steht die Stange aufrecht. **Kopf bleibt waagrecht**
+  (`HumanRig.level_head`), nie über oben nach hinten. Kein Armgelenk dreht schneller als `DRIFT_ARM_RATE` (`_swing_arms`), die Handle bleibt in der haltenden Hand.
+  **Ablauf des Körpers** (Nutzervorgabe, `_step_spin_body`): zum Schwungholen einmal leicht in die Knie (`DRIFT_DIP`), dann senkrecht und gestreckt drehen (`DRIFT_TALL`),
+  bei der Übergabe hinter dem Rücken kippt **nur der Oberkörper** nach vorne (`DRIFT_BOW`, ca. 27°), neben der Hüfte zeigt der Ellbogen der haltenden Hand **nach oben hinten** (`wing` in `_pose_arms`), am Ende aufrecht in den normalen Stand. Nur Optik, F4 „Drift“.
 - Nach Sturz/Absaufen/Neustart wird Raley/Überschlag/Press sofort zurückgesetzt.
 - Features haben **Kollisionskörper** aus ihrer Form (`FeaturePart._build_collider`, Ebene `LAYER_COLLIDE`):
   **massive konvexe Säulen** aus `height_local()` bis 1,5 m unter Wasser (`COLLIDE_BOTTOM`; früher hohles Dreiecksnetz –
