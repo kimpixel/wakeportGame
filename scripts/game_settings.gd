@@ -21,7 +21,7 @@ const TOPS := 6
 ## Kleidung der eigenen Figur (Brett und Bindung gehören nicht dazu)
 const WEAR := ["helmet", "vest", "pants", "top"]
 ## Nikolaus-Kostüm (Nummern hinter den wählbaren: man kann es weder auswählen noch würfeln)
-const NIKOLAUS := {"helmet": 1, "vest": -1, "pants": PANTS, "top": TOPS}
+const NIKOLAUS := {"helmet": Helmet.SANTA_HAT, "vest": -1, "pants": PANTS, "top": TOPS}
 ## Seilzug-Grenze: ab so viel Zug wird einem die Handle aus der Hand gerissen
 ## Wählbar nur noch 1 = An und 3 = Aus (für die Rangliste gleiche Bedingungen); 0 locker und 2 streng aus
 ## früheren Versionen werden beim Laden zu An.

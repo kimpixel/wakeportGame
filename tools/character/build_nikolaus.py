@@ -26,7 +26,7 @@ JACKE = dict(hem=-0.085, sleeve=1.0, wrist=True, neck=0.012, tilt=0.35, chest=0.
 GURT_Z = 1.112                      # m, Mitte des Gürtels
 GURT_H = 0.024                      # halbe Höhe
 TAILLE = 0.012                      # so weit zieht der Gürtel die Jacke ein
-LAGEN = 7                           # Pelz: so viele Lagen übereinander ...
+LAGEN = 6                           # Pelz: so viele Lagen übereinander ...
 FLOR = 0.011                        # ... auf dieser Länge (m)
 KACHEL = 0.05                       # m, Pelzbild wiederholt sich
 BART = 0.115                        # m Länge unter dem Kinn
@@ -138,9 +138,9 @@ class Part:
     def __init__(self):
         self.v, self.f, self.uv, self.lay, self.m, self.rigid = [], [], [], [], [], {}
 
-    def grid(self, rows, uv, lay, mat, closed_u):
-        """rows[i][k]; Flächen zwischen Nachbarn, außen = Rechtssystem (i, k)."""
-        b, n, w = len(self.v), len(rows), len(rows[0])
+    def grid(self, rows, uv, lay, mat, closed_u, core):
+        """rows[i][k]; Flächen zwischen Nachbarn, Vorderseite zeigt weg von core(i) (Mitte der Reihe)."""
+        b, n, w, f0 = len(self.v), len(rows), len(rows[0]), len(self.f)
         for i, r in enumerate(rows):
             for k, p in enumerate(r):
                 self.v.append(p)
@@ -151,6 +151,13 @@ class Part:
                 k2 = (k + 1) % w
                 self.f.append((b + i * w + k, b + (i + 1) * w + k, b + (i + 1) * w + k2, b + i * w + k2))
                 self.m.append(mat)
+        out = 0.0
+        for j, q in enumerate(self.f[f0:]):
+            a, c, d = self.v[q[0]], self.v[q[1]], self.v[q[2]]
+            i = j // (w if closed_u else w - 1)
+            out += (c - a).cross(d - a).dot((a + d) * 0.5 - (core(i) + core(min(i + 1, n - 1))) * 0.5)
+        if out < 0:
+            self.f[f0:] = [q[::-1] for q in self.f[f0:]]
 
 
 def resample(pts, step, closed):
@@ -201,7 +208,7 @@ def fur_band(part, mid, out, closed, half, thick, shift=0.0, segs=9, pinch=None,
                 d = o * (math.cos(a) * (thick * lump + grow) * k_) + up * (math.sin(a) * (half + grow * 0.8))
                 row.append(mid[q] + d - Vector((0, 0, 1)) * grow * 0.25)
             rows.append(row)
-        part.grid(rows, lambda i, k: (shift + i * ku, k / (segs - 1) * kv), lay, 1, False)
+        part.grid(rows, lambda i, k: (shift + i * ku, k / (segs - 1) * kv), lay, 1, False, lambda i: mid[i % n] - out[i % n] * 0.01)
 
 
 def boundary_loops(me, half_n):
@@ -307,7 +314,7 @@ def belt(part, cover):
             o = -o
         front = math.exp(-(p.x / 0.05) ** 2) if p.y < 0 else 0.0
         rows.append([p + o * (d + 0.004 * front) + Vector((0, 0, z)) for z, d in prof])
-    part.grid(rows, lambda i, k: (i / n, k / (len(prof) - 1)), 0.0, 2, False)
+    part.grid(rows, lambda i, k: (i / n, k / (len(prof) - 1)), 0.0, 2, False, lambda i: c)
     # Schnalle: gebogener, abgerundeter Rahmen, Steg und Dorn
     y0 = min(p.y for p in ring if abs(p.x) < 0.02) - 0.0125
     bend = lambda x: 0.9 * x * x / 0.16
@@ -322,7 +329,7 @@ def belt(part, cover):
             s = t.cross(Vector((0, -1, 0))).normalized()
             rows.append([path[q] + s * math.cos(w) * r + Vector((0, -1, 0)) * math.sin(w) * r * flat for w in (2 * math.pi * k / 8 for k in range(8))])
         b0 = len(part.v)
-        part.grid(rows, lambda i, k: (i / m, k / 8), 0.0, 3, True)
+        part.grid(rows, lambda i, k: (i / m, k / 8), 0.0, 3, True, lambda i: path[i % m])
         for j in range(b0, len(part.v)):
             part.rigid[j] = Vector((0, y0, GURT_Z))
     W, H, R = 0.041, 0.034, 0.011
@@ -512,8 +519,7 @@ def hat(co, inb, arm, face, mats):
     acc = [0.0]
     for a, b in zip(rows, rows[1:]):
         acc.append(acc[-1] + (b[0] - a[0]).length)
-    part.grid([[r[k % C] for k in range(C + 1)] for r in rows], lambda i, k: (abs(k / C * 2 - 1) * 0.28, acc[i]), 0.0, 0, False)
-    part.f = [f[::-1] for f in part.f]
+    part.grid([[r[k % C] for k in range(C + 1)] for r in rows], lambda i, k: (abs(k / C * 2 - 1) * 0.28, acc[i]), 0.0, 0, False, lambda i: sum(rows[i], Vector()) / C)
     shell_n = len(part.v)
     # Pelzband um den Kopf und Bommel
     ring = [Vector((math.sin(a) * r, cy - math.cos(a) * r, low(a) + 0.019)) for a, r in zip((2 * math.pi * k / C for k in range(C)), base)]
@@ -525,7 +531,7 @@ def hat(co, inb, arm, face, mats):
         r = 0.023 + (FLOR + 0.004) * l / LAGEN
         rows = [[pom + Vector((math.sin(b) * math.cos(a), math.sin(b) * math.sin(a), math.cos(b))) * r * (1 + 0.05 * math.sin(3 * a + 2 * b)) for b in (math.pi * j / 10 for j in range(11))]
                 for a in (2 * math.pi * k / 18 for k in range(19))]
-        part.grid(rows, lambda i, k: (i / 18 * 3, k / 10 * 1.5), l / (LAGEN + 1) if l else -0.02, 1, False)
+        part.grid(rows, lambda i, k: (i / 18 * 3, k / 10 * 1.5), l / (LAGEN + 1) if l else -0.02, 1, False, lambda i: pom)
     # Skelett: ein fester Knochen, dann GLIEDER entlang der Mittellinie
     ad = bpy.data.armatures.new("muetze")
     ao = bpy.data.objects.new("muetze_rig", ad)
@@ -583,7 +589,7 @@ def costume(body):
     # Hose: wie die lange Hose, am Knöchel etwas enger, damit der Pelz am Schuh sitzt
     waist, knee, ankle, crotch = bone("pelvis").z + 0.075, bone("calf_l").z - 0.02, bone("foot_l").z + 0.075, bone("thigh_l").z - 0.12
     bc._make_cloth(body, skin, "trousers_long", lambda c: min(waist - c.z, c.z - ankle),
-                   lambda c: bc.SHORTS_GAP + 0.024 * ramp(c.z, crotch, knee) + 0.030 * ramp(c.z, knee, ankle + 0.05), bc.SHORTS_GAP, 8,
+                   lambda c: bc.SHORTS_GAP + 0.024 * ramp(c.z, crotch, knee) + 0.056 * ramp(c.z, knee + 0.02, ankle + 0.16), bc.SHORTS_GAP, 8,   # weit genug für den Schaft der Bindung
                    [cloth], bc.SHORTS_THICK, lambda c: ramp(c.z, waist - 0.04, ankle) ** 1.3)
     hose = bpy.data.objects["trousers_long"]
     bc._lock_to_pelvis(hose, lambda c: bc.PANTS_LOCK * ramp(c.z, bc.PANTS_LOCK_Z[0], bc.PANTS_LOCK_Z[1]))
@@ -608,6 +614,11 @@ def costume(body):
             v.co += r * (-TAILLE * math.exp(-((v.co.z - GURT_Z) / 0.036) ** 4) + 0.008 * ramp(v.co.z, GURT_Z - 0.03, bone("pelvis").z - 0.08))
     jacke.data.update()
     bc._bake_ao(co, polys, ["trousers_long", "top_nikolaus"])
+    fl = jacke.data.uv_layers["flutter"].data      # der Gürtel hält fest: lose ist nur der Schoß darunter
+    for l in jacke.data.loops:
+        c = jacke.data.vertices[l.vertex_index].co
+        if abs(c.x) < 0.24:
+            fl[l.index].uv = (ramp(c.z, GURT_Z - GURT_H, bone("pelvis").z - 0.07), fl[l.index].uv[1])
     # Besatz und Gürtel, mit den Gewichten der Stelle darunter
     cover = Cover(jacke)
     part = Part()
@@ -762,5 +773,11 @@ if __name__ == "__main__":
         bpy.ops.file.pack_all()
         bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(target))
     else:
+        im = next(i for i in bpy.data.images if i.name.startswith("nikolaus_pelz"))       # Pelz zeichnet im Spiel ein eigener Shader
+        im.filepath_raw = os.path.abspath(target.replace(".glb", "_pelz.png"))
+        im.save()
+        for nt in (bpy.data.materials["nikolaus_pelz"].node_tree, bpy.data.materials["nikolaus_stoff"].node_tree):
+            for lk in [k for k in nt.links if k.to_node.type == "BSDF_PRINCIPLED"]:
+                nt.links.remove(lk)
         export(target, (rig_, jacke_, hose_, bart_))
         export(target.replace(".glb", "_muetze.glb"), (muetze_, muetze_.children[0]))

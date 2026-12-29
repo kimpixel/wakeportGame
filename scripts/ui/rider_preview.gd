@@ -24,7 +24,7 @@ var _rig: HumanRig
 var _board: Wakeboard
 var _board_id := -1
 var _boots_id := -1
-var _helmet: Helmet
+var _helmet: Node3D
 var _helmet_att: BoneAttachment3D
 var _helmet_id := -1
 var _look := RiderLook.new()
@@ -117,7 +117,7 @@ func refresh() -> void:
 			_rig.skeleton.add_child(_helmet_att)
 		if _helmet:
 			_helmet.queue_free()
-		_helmet = Helmet.new(helmet)
+		_helmet = Helmet.worn(helmet)
 		_helmet.transform = Transform3D(_rig.rest_global("head").basis.orthonormalized().inverse(), Vector3.ZERO)
 		_helmet_att.add_child(_helmet)
 	_look.vest = maxi(wear["vest"], 0)

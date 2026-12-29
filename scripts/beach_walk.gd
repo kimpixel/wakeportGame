@@ -528,7 +528,7 @@ func _build_figure() -> void:
 	var att := BoneAttachment3D.new()
 	att.bone_name = "head"
 	_rig.skeleton.add_child(att)
-	var helmet := Helmet.new(worn["helmet"])
+	var helmet := Helmet.worn(worn["helmet"])
 	helmet.transform = Transform3D(_rig.rest_global("head").basis.orthonormalized().inverse(), Vector3.ZERO)
 	att.add_child(helmet)
 

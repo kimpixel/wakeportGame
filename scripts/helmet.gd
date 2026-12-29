@@ -31,6 +31,12 @@ const DESIGNS := [
 enum Strap { WORN, LOOSE, HANGING }
 
 var design := 0
+const SANTA_HAT := 100         # kein Design: Zipfelmütze des Nikolaus-Kostüms (SantaHat)
+
+
+## Kopfbedeckung der eigenen Figur: Helm oder die Mütze zum Kostüm.
+static func worn(id: int) -> Node3D:
+	return SantaHat.new() if id == SANTA_HAT else Helmet.new(id)
 
 
 ## Helm am Strand nach Modellname aus dem Blender-Master: "helm_3" abgelegt, "helm_3_haengend" aufgehängt.
