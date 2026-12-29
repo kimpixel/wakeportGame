@@ -479,7 +479,7 @@ func _ready() -> void:
 	rider.landed_on_dock.connect(func() -> void:
 		hud.show_trick(tr("Steg-Landung!"))
 		_unlock_achievement("steg"))
-	settings.no_save = not OS.get_cmdline_user_args().is_empty()
+	settings.no_save = not OS.get_cmdline_user_args().is_empty() or TestRun.active()
 	if not _test_log:
 		settings.load_file(mobile.active)     # Tests laufen immer mit Standardwerten
 		if _lang_web != "-" and settings.values["lang"] != _lang_web:   # Browser: Sprache aus dem localStorage gilt
@@ -490,7 +490,7 @@ func _ready() -> void:
 	# eigene Musik des Spielers (an/aus kommt mit den Einstellungen)
 	music = Music.new()
 	music.enabled = false
-	music.no_save = not OS.get_cmdline_user_args().is_empty()   # Tests: keine eigenen Titel, nichts kopieren
+	music.no_save = settings.no_save   # Tests: keine eigenen Titel, nichts kopieren
 	add_child(music)
 	if not _music_args.is_empty():
 		music.add_paths(_music_args)
@@ -2243,7 +2243,7 @@ func _background_window() -> void:
 
 
 func _parse_args() -> void:
-	Achievements.no_save = not OS.get_cmdline_user_args().is_empty()   # Tests speichern keine Erfolge
+	Achievements.no_save = not OS.get_cmdline_user_args().is_empty() or TestRun.active()   # Tests speichern keine Erfolge
 	for arg in OS.get_cmdline_user_args():
 		if arg == "--autotest":
 			_test_log = true
