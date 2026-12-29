@@ -508,9 +508,11 @@ func _do(a: Dictionary) -> void:
 		"fahren":
 			_ride.call_deferred(a["dock"])
 		"helm", "weste":
-			_put_on(a["kind"], a["teil"])
+			if not _walk.game.costume_locked():
+				_put_on(a["kind"], a["teil"])
 		"umziehen":
-			_change()
+			if not _walk.game.costume_locked():
+				_change()
 		"dusche":
 			var s: Dictionary = a["dusche"]
 			s["t"] = 0.0 if float(s["t"]) > 0.0 else SHOWER_TIME

@@ -93,7 +93,7 @@ func _ready() -> void:
 	refresh()
 
 
-## Aussehen nach den Einstellungen (Brett, Helm, Weste, Hose, Oberteil).
+## Aussehen nach den Einstellungen (Brett, Helm, Weste, Hose, Oberteil), im Nikolaus-Szenario mit Kostüm.
 func refresh() -> void:
 	if _rig == null or settings == null:
 		return
@@ -107,7 +107,8 @@ func refresh() -> void:
 		_board = BoardLibrary.make(board, boots)
 		_board.transform = Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3.ZERO)   # linker Fuß vorne
 		_vp.add_child(_board)
-	var helmet := int(settings.get_v("helmet"))
+	var wear := settings.outfit()
+	var helmet: int = wear["helmet"]
 	if helmet != _helmet_id:
 		_helmet_id = helmet
 		if _helmet_att == null:
@@ -119,9 +120,9 @@ func refresh() -> void:
 		_helmet = Helmet.new(helmet)
 		_helmet.transform = Transform3D(_rig.rest_global("head").basis.orthonormalized().inverse(), Vector3.ZERO)
 		_helmet_att.add_child(_helmet)
-	_look.vest = clampi(int(settings.get_v("vest")), 0, RiderLook.VEST_DESIGNS.size() - 1)
-	_look.pants = clampi(int(settings.get_v("pants")), 0, GameSettings.PANTS - 1)
-	_look.top = clampi(int(settings.get_v("top")), 0, GameSettings.TOPS - 1)
+	_look.vest = maxi(wear["vest"], 0)
+	_look.pants = wear["pants"]
+	_look.top = wear["top"]
 	_look.hide_feet = true
 	_look.sim_rig = _rig
 	_look.dress(_human)

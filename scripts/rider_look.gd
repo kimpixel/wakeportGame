@@ -8,6 +8,7 @@ extends RefCounted
 const SHORTS_COLORS := [Color(0.15, 0.35, 0.7), Color(0.06, 0.06, 0.07)]   # Boardshorts blau / schwarz
 const TROUSERS_COLOR := Color(0.2, 0.2, 0.22)     # lange Hose dunkelgrau
 const NEOPRENE_COLOR := Color(0.04, 0.04, 0.045)
+const COSTUME_RED := Color(0.52, 0.025, 0.03)      # Nikolaus-Kostüm
 ## Oberteile über der Weste (Einstellung „top“, 0 = nur Weste): Meshes top_* (siehe
 ## tools/character/build_character.py SHIRTS) und Farbe
 ## under_vest: wird UNTER der Weste getragen (Weste bleibt sichtbar); top_shirt = Funktionsshirt ohne Weste;
@@ -20,7 +21,9 @@ const TOPS := [{}, {"meshes": ["top_tee"], "color": Color(0.075, 0.075, 0.08), "
 	{"meshes": ["top_hoodie", "top_hood_off"], "long": true, "color": Color(0.42, 0.43, 0.45), "folds": 1.6, "seam": 0.05, "rib": true,
 		"logo_chest": 2, "logo_color": Color(0.95, 0.6, 0.25), "patch_color": Color(0.12, 0.12, 0.13)},
 	{"meshes": ["top_longsleeve"], "color": Color(0.86, 0.86, 0.85), "under_vest": true, "long": true, "folds": 1.0},
-	{"meshes": ["top_shirt"], "color": Color(0.07, 0.07, 0.075), "folds": 1.0, "roughness": 0.72, "specular": 0.35}]
+	{"meshes": ["top_shirt"], "color": Color(0.07, 0.07, 0.075), "folds": 1.0, "roughness": 0.72, "specular": 0.35},
+	# ab hier nicht wählbar (GameSettings.TOPS): Kostüme
+	{"meshes": ["top_hoodie", "top_hood_off"], "long": true, "color": COSTUME_RED, "folds": 1.6, "seam": 0.05, "rib": true}]
 const CLOTH_SHADER := preload("res://shaders/cloth.gdshader")
 const VEST_SHADER := preload("res://shaders/vest.gdshader")
 const G := 9.81
@@ -397,8 +400,8 @@ func _dress_mesh(mi: MeshInstance3D) -> void:
 	elif "legs_lower" in lname:
 		mi.visible = pants < 2
 	elif "trousers_long" in lname:
-		mi.visible = pants == 2
-		cloth = {"albedo": TROUSERS_COLOR, "legs": true, "folds": 1.3}
+		mi.visible = pants == 2 or pants == GameSettings.PANTS      # dahinter: Nikolaus-Hose
+		cloth = {"albedo": TROUSERS_COLOR if pants == 2 else COSTUME_RED, "legs": true, "folds": 1.3}
 	elif "neoprene" in lname:
 		mi.visible = pants == 3
 		cloth = {"albedo": NEOPRENE_COLOR, "legs": true, "flutter": 0.0, "roughness": 0.45, "specular": 0.55, "folds": 0.35}

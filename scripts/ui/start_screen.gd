@@ -807,6 +807,9 @@ func _page_rider(page: VBoxContainer) -> void:
 	var preview := RiderPreview.new()
 	preview.settings = settings
 	settings.changed.connect(func(_k: String) -> void: preview.refresh())
+	settings.costume_changed.connect(func() -> void:
+		preview.refresh()
+		sync_settings())
 	var p := VBoxContainer.new()
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	p.add_theme_constant_override("separation", 10)
@@ -830,6 +833,11 @@ func _page_rider(page: VBoxContainer) -> void:
 		boards.append(tr(BoardLibrary.design(i)["name"]))
 	_opt_row(p, tr("BRETT"), boards, "board")
 	_opt_row(p, tr("STANCE   (Regular: links vorne)"), [tr("Regular"), tr("Goofy")], "goofy", [false, true])
+	var locked := _small(tr("Nikolaus-Session: Das Kostüm bleibt an. Beim nächsten Szenario trägst du wieder deine Kleidung."))
+	locked.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	locked.add_theme_color_override("font_color", Hud.ACCENT)
+	p.add_child(locked)
+	_syncers.append(func() -> void: locked.visible = settings.costume)
 	var helmets: Array = []
 	for d: Dictionary in Helmet.DESIGNS:
 		helmets.append([d["left"], d["right"]])
@@ -1017,7 +1025,9 @@ func _opt_row(p: VBoxContainer, title: String, labels: Array, key: String, value
 		var cur: Variant = settings.get_v(key)
 		for i in labels.size():
 			if _same(cur, values[i] if i < values.size() else i):
-				sel.select(i))
+				sel.select(i)
+		if key in GameSettings.WEAR:                # im Kostüm gesperrt, zeigt weiter die eigene Kleidung
+			sel.disabled = settings.costume)
 
 
 ## Grafikstufe (Reiter Technik und Wasser): Niedrig/Mittel/Hoch setzen auch die Wasser-Effekte;
