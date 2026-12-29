@@ -148,7 +148,7 @@ const BIKES := "Ebikes"
 ## E-Bikes hängen am Wetter wie ihre Besitzer: bei Regen, Gewitter, Schnee, nachts und in der Early Bird Session sind keine da, auch keine Kollision.
 static func season(beach: Node3D, weather: Weather) -> void:
 	if not bikes_hold:
-		show_bikes(beach, BeachGuests.level(weather) >= BeachGuests.WANN["mild"])
+		show_bikes(beach, BeachGuests.raeder_da(weather))
 
 
 static var bikes_hold := false       # Strand-Modus: die Räder bleiben, bis ihre Besitzer gegangen sind (BeachGuests)

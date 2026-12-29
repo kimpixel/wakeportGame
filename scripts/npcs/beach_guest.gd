@@ -36,6 +36,7 @@ var hocke := 0.0                     # 0..1: bückt sich und greift mit der rech
 var hocke_ziel := Vector3.ZERO
 var hocke_hand := "r"                # mit dieser Hand
 var traegt := false                  # ein Kind auf dem linken Arm (GuestFlow)
+var rad: GuestBike                   # sein E-Bike, solange er es schiebt oder fährt: Hände an den Griffen, im Sattel (GuestBike.haltung)
 var last: Array[Dictionary] = []     # was er sonst trägt (GuestFlow): {node, art, heim_w = Platz in der Welt, w = 0 getragen … 1 am Platz}
 var move: SitMotion                  # setzt sich oder steht auf
 var _weit := 0.0                     # Anteil dieser Bewegung
@@ -409,9 +410,17 @@ func _halte() -> void:
 				var from := rig.snapshot()
 				rig.grip("l", at, d, rig.global_pose("upperarm_l").origin + c * Vector3(0.5, -0.2, -0.6))
 				rig.blend_from(from, w)
+			"ball":                                          # unter dem rechten Arm
+				var at := hip + c * Vector3(-0.25, 0.12, 0.05)
+				var gb := Basis.IDENTITY.scaled(Vector3.ONE * float(e.get("gross", 1.0)) / _s)
+				xf = Transform3D(gb, at - gb * Vector3(0.0, 0.15, 0.0))
+				var from := rig.snapshot()
+				rig.arm("r", at + c * Vector3(-0.10, -0.06, 0.07), rig.global_pose("upperarm_r").origin + c * Vector3(-0.5, -0.3, -0.5))
+				rig.rest_hand("r", c * Vector3(0.6, -0.5, 0.6), c * Vector3(1.0, 0.0, 0.0), 0.5)
+				rig.blend_from(from, w)
 			_:                                               # Eimer
 				xf = Transform3D(Basis.IDENTITY, rig.global_pose("hand_r").origin + Vector3(0.02, -0.31, 0.03))
-		if _s < 0.95:
+		if _s < 0.95 and e["art"] != "ball":
 			xf.basis = xf.basis.scaled(Vector3.ONE / _s)
 		if w > 0.0:
 			xf = xf.interpolate_with(inv * (e["heim_w"] as Transform3D), w)
@@ -496,6 +505,8 @@ func pose(delta: float) -> void:
 			_orig = {}
 	_gaze_step(delta)                                # vor den Händen: Glas und Brot treffen sonst den Mund nicht
 	_act(d.get("act", ""), delta)
+	if rad != null:
+		rad.haltung(self)
 	if traegt:
 		_arm_kind()
 	if hocke > 0.0:

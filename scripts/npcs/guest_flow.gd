@@ -8,15 +8,15 @@ extends RefCounted
 ## der Zustand besteht aus Tatsachen (ist, wo er steht, was er trägt), und _weiter() plant daraus den nächsten Schritt. Ändert sich das
 ## Soll, gilt das an jeder Stelle: wer geht, dreht um; wer gerade aufsteht, setzt sich wieder; wer fort ist, kommt vom Tor herein.
 ## Nur die kleinen Bewegungen (Aufstehen, Hinsetzen, Bücken) laufen bei einem Abbruch dieselbe Bahn zurück.
-## dinge = was er mitnimmt und wieder hinlegt (bisher: das Baby auf dem Arm).
+## dinge = was er mitnimmt und wieder hinlegt. Wer mit dem E-Bike da ist (rad), geht zu seinem Rad und fährt (GuestBike, ist = RAD).
 ## Test: --wetter-folge=S:ID;S:ID…, Log GÄSTE (BeachGuests._report).
 
-enum {DAHEIM, AUF, NIEDER, GEHT, HOCKT, FORT, SCHUTZ}
-const NAMEN := ["daheim", "auf", "nieder", "geht", "hockt", "fort", "schutz"]
+enum {DAHEIM, AUF, NIEDER, GEHT, HOCKT, FORT, SCHUTZ, RAD}
+const NAMEN := ["daheim", "auf", "nieder", "geht", "hockt", "fort", "schutz", "rad"]
 const BLEIBT := ["brett", "helm", "schieben"]        # das behält er auch im Gehen in der Hand
 const AUSGANG := Vector2(92.0, -32.0)                # hinter dem blauen Tor
 const SICHT := Vector2(63.0, -24.5)                  # am Zugang hinter der Biegung: sieht ihn dort niemand, ist er weg bzw. kommt er von hier
-const PRIO := {"klein": 0, "eimer": 0, "tasche": 1, "tuch": 2, "kind": 3, "schirm": 5, "box": 6}       # Reihenfolge beim Einpacken (Handtuch unter dem Baby: 4)
+const PRIO := {"klein": 0, "eimer": 0, "ball": 0, "tasche": 1, "tuch": 2, "kind": 3, "schirm": 5, "box": 6}       # Reihenfolge beim Einpacken (Handtuch unter dem Baby: 4)
 const SLOTS := {"box": "hand_r", "schirm": "hand_l", "tasche": "schulter", "tuch": "tuch", "eimer": "hand"}
 const DAUER := {"schirm": 2.3, "tuch": 2.2}          # s für einen Griff (sonst 1,6)
 const ARTEN := {"stuhl": "stuhl", "boden": "boden", "kniet": "kniet", "ruecken": "liegt", "bauch": "bauch"}      # Haltung -> SitMotion.kind
@@ -38,6 +38,11 @@ var dinge: Array[Dictionary] = []    # was er mitnimmt, in der Reihenfolge des E
 var plaetze := {}                    # belegte Trageplätze: hand_r (Kühlbox), hand_l (Schirm), schulter (Tasche), tuch (Anzahl), hand (Kind: Eimer)
 var dach := Vector2.INF              # sein Unterstand im Gewitter (Boarder)
 var ohne_weg := false                # kein Weg gefunden: er wechselt wie früher einfach
+var rad: GuestBike                   # sein E-Bike (BeachGuests): damit kommt und fährt er
+var gruppe := ""                      # gehört zu diesem Lager: sie warten aufeinander und bleiben unterwegs zusammen
+var bereit := false                  # alles eingepackt, kann los
+var _bereit_ab := 0
+var _zusammen := 1.0                 # Tempo im Lager
 var _b: BeachGuests
 var _s: Dictionary
 var _g: BeachGuest
@@ -77,6 +82,7 @@ func _init(guests: BeachGuests, s: Dictionary) -> void:
 	_pose = d.get("pose", "steht")
 	_act = d.get("act", "")
 	_ding = d.get("ding", null)
+	gruppe = d.get("lager", "")
 	_art = ARTEN.get(_pose, "")
 	if _art == "stuhl" and d.has("auf") and d["auf"][0] == "picknicktisch":
 		_art = "bank"
@@ -109,6 +115,8 @@ func start(wie: String, e: int) -> void:
 				_ruhe(ding)
 				if ding["art"] == "kind":
 					_b._sichtbar((ding["s"] as Dictionary)["g"], true)
+			if rad != null:
+				rad.parke()
 			_daheim()
 			_warte = 0.0
 		"schutz" when dach != Vector2.INF:
@@ -181,20 +189,27 @@ func _einreihen(ding: Dictionary) -> void:
 
 ## Das Wetter will ihn woanders haben.
 func ziel(wie: String, e: int) -> void:
+	if e > eile and ist == DAHEIM and soll != "platz":       # es wird ernst (das Gewitter ist da): nicht mehr trödeln
+		_warte = minf(_warte, randf_range(0.2, WARTEN[e]) * ZOEGERN)
 	eile = e
 	if wie == "schutz" and dach == Vector2.INF:
 		wie = "weg"
 	if wie == soll:
 		return
 	soll = wie
+	bereit = false
 	if ohne_weg:
 		start(wie, e)
 		return
 	match ist:
 		DAHEIM:
 			_warte = randf_range(0.2, WARTEN[e]) * ZOEGERN
+			if gruppe != "":
+				_warte = _b.gemeinsam(gruppe, _warte) + randf() * 1.5
 		FORT:
 			_warte = randf_range(0.0, KOMMEN * (0.4 if e > 0 else 1.0))
+			if gruppe != "":
+				_warte = _b.gemeinsam(gruppe, _warte) + randf() * 1.2
 		SCHUTZ:
 			_warte = randf_range(0.4, 3.5)
 		GEHT:
@@ -231,6 +246,17 @@ func step(delta: float, me: Vector3) -> void:
 			_warte -= delta
 			if soll != "weg" and _warte <= 0.0 and _b.paths_ready():
 				_kommt()
+		RAD:
+			match rad.step(delta, me, soll == "platz", eile):
+				"fort":
+					_fort()
+				"frei":                                  # abgestellt: zu Fuß an seinen Platz
+					_g.rad = null
+					_weiter()
+				"kein_weg":
+					ohne_weg = true
+					print("GAST ohne Weg (Rad): %s bei %s" % [_g.d["who"], _pos().snappedf(0.1)])
+					start(soll, eile)
 		SCHUTZ:
 			_g.speed = move_toward(_g.speed, 0.0, delta * 5.0)
 			if FistBump.held(_g):
@@ -285,6 +311,8 @@ func _auf_nieder(delta: float, auf: bool) -> void:
 func _daheim() -> void:
 	ist = DAHEIM
 	_warte = randf_range(0.2, WARTEN[eile])
+	bereit = false
+	_g.rad = null
 	_g.move = null
 	_g.speed = 0.0
 	_g.turn = 0.0
@@ -312,10 +340,16 @@ func _weiter() -> void:
 	if not _b.paths_ready():
 		_plan = true
 		return
+	if rad != null and rad.phase != GuestBike.PARKT and not rad.fort:      # hat sein Rad in der Hand: damit weiter
+		ist = RAD
+		return
 	var heim := soll == "platz"
 	if _stand == Vector3.INF:
 		_stand = _find_stand()
 	var ding := _naechstes(heim)                     # erst die Sachen: aufheben bzw. hinlegen
+	if not heim and ding.get("art", "") == "ball" and _b.ball_rollt():      # erst wenn der Ball liegt
+		_plan = true
+		return
 	if not ding.is_empty():
 		_hock = ding
 		_nach(_bei(ding, heim), "hock")
@@ -336,7 +370,19 @@ func _weiter() -> void:
 			_nach(Vector2(_stand.x, _stand.z), "nieder")
 	elif soll == "schutz":
 		_nach(dach, "schutz")
+	elif rad != null and not rad.fort:               # erst zu seinem Rad (steht das Nachbarrad noch im Weg: daneben warten)
+		var w := _b.rad_wartet(rad)
+		if w == Vector2.INF:
+			_nach(rad.griffplatz(), "rad")
+		else:
+			_nach(w, "wart")
 	else:
+		if not bereit:
+			bereit = true
+			_bereit_ab = Time.get_ticks_msec()
+		if gruppe != "" and not _b.alle_bereit(self) and Time.get_ticks_msec() - _bereit_ab < int(([18.0, 10.0, 4.0] as Array)[eile] * 1000.0):
+			_plan = true                             # wartet auf die anderen aus seinem Lager
+			return
 		_nach(AUSGANG, "fort")
 
 
@@ -346,6 +392,10 @@ func _nach(p: Vector2, dann: String) -> void:
 	_i = 0
 	if _pos().distance_to(p) < 1.6:                  # die paar Schritte im eigenen Lager gerade hin
 		_route.assign([_pos(), p])
+	elif not _b.weg_frei():                          # in diesem Bild suchen schon genug andere: im nächsten
+		_route.assign([_pos()])
+		_plan = true
+		return
 	else:
 		_route = _b.paths.route(_pos(), p)
 	if _route.is_empty():                            # kein Weg: wie früher einfach wechseln
@@ -358,6 +408,9 @@ func _gehen(delta: float, me: Vector3) -> void:
 	if _plan:
 		_weiter()
 		if ist != GEHT or _plan:
+			if ist == GEHT:                          # wartet (auf einen Weg, den Ball, die anderen)
+				_g.speed = move_toward(_g.speed, 0.0, delta * 5.0)
+				_g.turn = 0.0
 			return
 	if _dann == "fort" and _g.position.x > SICHT.x and not _b.sieht(_g.position):
 		_fort()
@@ -374,6 +427,17 @@ func _gehen(delta: float, me: Vector3) -> void:
 			ist = HOCKT
 			_k = 0.0
 			_getan = false
+		"wart":                                      # das Nachbarrad muss erst weg
+			_k -= delta
+			if _k <= 0.0:
+				_k = 0.4
+				_weiter()
+		"rad":                                       # steht neben dem Lenker: gleiche Richtung wie das Rad, dann zugreifen
+			_b._turn_to(_g, rad.heim_h, delta)
+			if absf(angle_difference(_g.rotation.y, rad.heim_h)) > 0.1 or _g.speed > 0.05:
+				return
+			ist = RAD
+			rad.fass()
 		"nieder":
 			var yaw := _yaw
 			if _g.d.has("way"):
@@ -440,6 +504,8 @@ func _ruhe(ding: Dictionary) -> void:
 
 ## Lage eines Dings an seinem Platz (Welt)
 func _welt(ding: Dictionary) -> Transform3D:
+	if ding["art"] == "ball" and not ding["hat"] and soll != "platz":       # liegt, wo er gerade hingerollt ist
+		return (ding["node"] as Node3D).global_transform
 	return (ding["eltern"] as Node3D).global_transform * (ding["heim"] as Transform3D)
 
 
@@ -459,6 +525,8 @@ func _griff(ding: Dictionary) -> Vector3:
 			return w * Vector3(0.0, 0.44, 0.0)
 		"eimer":
 			return w * Vector3(0.0, 0.24, 0.0)
+		"ball":
+			return w.origin + Vector3(0.0, 0.12, 0.0)
 	return w.origin + Vector3(0.0, 0.05, 0.0)
 
 
@@ -531,6 +599,8 @@ func _nimm(ding: Dictionary) -> void:
 			ding["heim_w"] = _welt(ding)
 			_g.nimmt(ding)
 			(ding["node"] as Node3D).visible = _g.visible
+			if ding["art"] == "ball":                    # zurück legt er ihn an seinen Platz
+				ding["heim"] = ding["ruhe"]
 			if ding["art"] == "schirm":
 				_schirm_zu(ding, 1.0)
 				(ding["koerper"] as CollisionShape3D).set_deferred("disabled", true)
@@ -557,6 +627,8 @@ func _leg(ding: Dictionary) -> void:
 			(ding["node"] as Node3D).visible = true
 			if ding["art"] == "schirm":
 				(ding["koerper"] as CollisionShape3D).set_deferred("disabled", false)
+			elif ding["art"] == "ball":
+				_b.ball_liegt()
 
 
 ## Handtuch zum Griffpunkt hin zusammenschieben (s = 1 liegt glatt, kleiner = gerafft und dicker).
@@ -631,6 +703,10 @@ func _fort() -> void:
 	_g.move = null
 	_g.hocke = 0.0
 	_g.traegt = false
+	_g.rad = null
+	_g.basis = Basis(Vector3.UP, _g.rotation.y)
+	if rad != null:
+		rad.weg()
 	_b._sichtbar(_g, false)
 	for ding: Dictionary in dinge:
 		if ding.get("lass", false) and not ding["hat"]:             # liegen geblieben (der Spieler lag darauf): jetzt ist es auch weg
@@ -657,6 +733,10 @@ func _kommt() -> void:
 			ding.erase("lass")
 	if not _g.d.get("act", "") in BLEIBT:
 		_g._switch("", null)
+	if rad != null and rad.fort:                     # kommt im Sattel herein
+		rad.kommt(at)
+		ist = RAD
+		return
 	_weiter()
 
 
@@ -684,7 +764,7 @@ static func _zum_see(p: Vector2) -> float:
 
 
 func _v() -> float:
-	return minf(TEMPO[eile] * _tempo, _lauf) * SCHNELL
+	return minf(TEMPO[eile] * _tempo, _lauf) * SCHNELL * _zusammen
 
 
 ## Ein Stück den Weg entlang, um den Spieler und andere herum; true = angekommen.
@@ -713,6 +793,8 @@ func _walk(delta: float, me: Vector3) -> bool:
 		var side := signf(you.cross(dir))
 		push += dir.rotated((1.0 if side == 0.0 else side) * PI * 0.5) * (1.1 - you.length()) * 2.2 - you.normalized() * 0.4
 	_takt += 1
+	if gruppe != "" and _takt % 15 == 0:
+		_zusammen = _b.tempo_im_lager(self) if _dann in ["fort", "nieder"] else 1.0
 	if _takt % 3 == 0:                               # die anderen nur in jedem dritten Bild: 40 Gäste gegen 40 Gäste kostet sonst Millisekunden
 		_weg = Vector2.ZERO
 		for o: Dictionary in _b._all:
@@ -790,10 +872,14 @@ func dinge_daneben() -> float:
 	var off := 0.0
 	if ist != DAHEIM:
 		return off
+	if rad != null:
+		off = 96.0 if rad.phase != GuestBike.PARKT else rad.daneben()
 	for ding: Dictionary in dinge:
 		if ding["hat"]:
 			return 99.0
 		match ding["art"]:
+			"ball":                                      # rollt wieder
+				pass
 			"kind":
 				off = maxf(off, ((ding["s"] as Dictionary)["g"] as Node3D).position.distance_to((ding["heim"] as Transform3D).origin))
 			"tuch":

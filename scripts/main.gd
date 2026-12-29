@@ -7,6 +7,8 @@ extends Node3D
 ##   --quit=SEK        nach SEK Sekunden Simulationszeit beenden
 ##   --next-at=SEK[,ID]  nächstes (wie Taste Z) bzw. dieses Szenario, zum Prüfen des Übergangs
 ##   --wetter-folge=SEK:ID;SEK:ID…  mehrere Szenario-Wechsel nacheinander (Strand: Gäste gehen und kommen, Log GÄSTE)
+##   --rad-halt=K      Strand: das grüne E-Bike bleibt beim Aufsteigen bei K (0..1) stehen (Haltung ansehen)
+##   --zufall=N        fester Zufall: derselbe Lauf noch einmal (z. B. Bilder zu verschiedenen Zeiten desselben Ablaufs)
 ##   --shot=PFAD.png   Screenshot speichern (mit --shot-time=SEK) und beenden; Log „RENDER …“ = Draw Calls/Dreiecke des Bildes
 ##   --export-glb=PFAD Spielwelt als glTF für Blender exportieren und beenden (SceneExport, Features mit --setup=ID bzw.
 ##                     --export-setups=all|none; weiter mit tools/import_reference.py)
@@ -2263,6 +2265,8 @@ func _parse_args() -> void:
 		elif arg.begins_with("--next-at="):
 			_next_at = arg.substr(10).get_slice(",", 0).to_float()
 			_next_id = arg.get_slice(",", 1) if "," in arg else ""
+		elif arg.begins_with("--zufall="):
+			seed(arg.substr(9).to_int())
 		elif arg.begins_with("--wetter-folge="):
 			for part in arg.substr(15).split(";", false):
 				_wetter_folge.append([part.get_slice(":", 0).to_float(), part.get_slice(":", 1)])
