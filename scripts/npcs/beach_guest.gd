@@ -34,7 +34,9 @@ var griff_w := 0.0
 var beschaeftigt := false            # kein Fistbump
 var hocke := 0.0                     # 0..1: bückt sich und greift mit der rechten Hand nach hocke_ziel (Welt), GuestFlow
 var hocke_ziel := Vector3.ZERO
+var hocke_hand := "r"                # mit dieser Hand
 var traegt := false                  # ein Kind auf dem linken Arm (GuestFlow)
+var last: Array[Dictionary] = []     # was er sonst trägt (GuestFlow): {node, art, heim_w = Platz in der Welt, w = 0 getragen … 1 am Platz}
 var move: SitMotion                  # setzt sich oder steht auf
 var _weit := 0.0                     # Anteil dieser Bewegung
 var _bereit := false
@@ -340,13 +342,81 @@ func _hocken() -> void:
 		var sx := 1.0 if side == "l" else -1.0
 		rig.leg(side, Vector3(sx * 0.12, 0.085, 0.06 if side == "l" else -0.10), Vector3(sx * 0.30, 0.45, 1.0))
 		_flat_foot(side, sx * 0.16)
-	var sh := rig.global_pose("upperarm_r").origin
+	var hx := 1.0 if hocke_hand == "l" else -1.0
+	var sh := rig.global_pose("upperarm_" + hocke_hand).origin
 	if sh.distance_to(at) > _a * 0.97:
 		at = sh + (at - sh).normalized() * _a * 0.97
-	rig.arm("r", at, sh + Vector3(-0.45, -0.25, -0.5))
-	rig.rest_hand("r", (at - sh).normalized(), Vector3.DOWN, 0.35)
+	rig.arm(hocke_hand, at, sh + Vector3(hx * 0.45, -0.25, -0.5))
+	rig.rest_hand(hocke_hand, (at - sh).normalized(), Vector3.DOWN, 0.35)
 	rig.look_at(at, 1.0)
 	rig.blend_from(from, 1.0 - smoothstep(0.0, 1.0, hocke))
+
+
+## Nimmt ein Ding an sich. Es bleibt im Szenenbaum, wo es ist, und folgt nur mit seiner Lage (_halte, GuestFlow._tragen): Knoten bei
+## brennenden Lampen umzuhängen, zu erzeugen oder zu löschen ließ das Spiel beim Beenden abstürzen (Engine: „indexing did not unpair …“).
+func nimmt(e: Dictionary) -> void:
+	e["lokal"] = rig.skeleton.global_transform.affine_inverse() * (e["node"] as Node3D).global_transform      # bis zur nächsten Haltung: so, wie es gerade liegt
+	last.append(e)
+
+
+## Gibt es wieder her: es liegt wieder an seinem Platz (heim); das Bündel eines Handtuchs blendet GuestFlow aus.
+func gibt(e: Dictionary) -> void:
+	for i in last.size():
+		if is_same(last[i], e):
+			last.remove_at(i)
+			break
+	if e["art"] != "tuch":
+		(e["node"] as Node3D).transform = e["heim"]
+
+
+func haelt(art: String) -> bool:
+	for e in last:
+		if e["art"] == art:
+			return true
+	return false
+
+
+## Was er trägt, an seinen Platz am Körper: Handtuch über der Schulter, Tasche am Riemen, Kühlbox in der rechten und Schirm in der
+## linken Hand, Eimer (Kinder) in der Hand. Beim Aufheben und Hinlegen wandert es zwischen Platz und Körper (w).
+func _halte() -> void:
+	var c := _chest()
+	var inv := rig.skeleton.global_transform.affine_inverse()
+	var hip := rig.global_pose("pelvis").origin
+	var tuecher := 0
+	for e: Dictionary in last:
+		var w := smoothstep(0.0, 1.0, float(e.get("w", 0.0)))
+		var xf := Transform3D.IDENTITY
+		match e["art"]:
+			"tuch":
+				var sx := -1.0 if traegt else 1.0            # mit Kind auf dem linken Arm: rechte Schulter
+				var sh := rig.global_pose("upperarm_l" if sx > 0.0 else "upperarm_r").origin
+				xf = Transform3D(c * Basis(Vector3.UP, sx * 0.10), sh + c * Vector3(-sx * 0.045, 0.075 + 0.035 * tuecher, 0.0))
+				tuecher += 1
+			"tasche":
+				var sh := rig.global_pose("upperarm_r").origin
+				xf = Transform3D(c * Basis(Vector3.UP, PI * 0.5), sh + c * Vector3(-0.16, -0.50, -0.05))
+			"box":
+				var at := hip + c * Vector3(-0.38, -0.15, 0.04)      # Griff
+				xf = Transform3D(c * Basis(Vector3.UP, PI * 0.5) * Basis(Vector3.BACK, 0.06 * sin(_cycle * TAU)), at - Vector3(0.0, 0.40, 0.0))
+				var from := rig.snapshot()
+				rig.grip("r", at, c * Vector3(0.0, 0.0, 1.0), rig.global_pose("upperarm_r").origin + c * Vector3(-0.5, -0.2, -0.6))
+				rig.blend_from(from, w)
+			"schirm":
+				var at := hip + c * Vector3(0.34, -0.10, 0.06)
+				var d := (c * Vector3(0.0, 0.20, -1.0)).normalized()     # Tuch nach hinten oben, Spitze nach vorn unten
+				var x := (c * Vector3.RIGHT).normalized()
+				xf = Transform3D(Basis(x, d, x.cross(d)), at - d * 1.15)
+				var from := rig.snapshot()
+				rig.grip("l", at, d, rig.global_pose("upperarm_l").origin + c * Vector3(0.5, -0.2, -0.6))
+				rig.blend_from(from, w)
+			_:                                               # Eimer
+				xf = Transform3D(Basis.IDENTITY, rig.global_pose("hand_r").origin + Vector3(0.02, -0.31, 0.03))
+		if _s < 0.95:
+			xf.basis = xf.basis.scaled(Vector3.ONE / _s)
+		if w > 0.0:
+			xf = xf.interpolate_with(inv * (e["heim_w"] as Transform3D), w)
+		e["lokal"] = xf                                  # Lage am Skelett: damit folgt es auch in Bildern ohne neue Haltung
+		(e["node"] as Node3D).global_transform = rig.skeleton.global_transform * xf
 
 
 ## Kind sitzt auf der linken Hüfte: der linke Arm trägt es, die rechte Hand hält den Rücken.
@@ -430,6 +500,8 @@ func pose(delta: float) -> void:
 		_arm_kind()
 	if hocke > 0.0:
 		_hocken()
+	if not last.is_empty():
+		_halte()
 	if griff_w > 0.0:
 		_greift()
 	if _mix < 1.0:

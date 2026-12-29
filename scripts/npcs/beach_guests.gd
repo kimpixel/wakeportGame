@@ -9,6 +9,7 @@ extends Node3D
 ##    (GuestFlow, Wege über GuestPaths); Boarder stellen sich im Gewitter unter (DAECHER). Beim Betreten des Strands steht alles gleich richtig.
 ##    Beiwerk (Schirm, Kühlbox, Handtuch …) gehört dem nächsten Gast (_assign) und ist da, solange der an seinem Platz ist.
 ##  * stufe = ab dieser Grafikstufe dabei (0 Niedrig … 2 Hoch)
+##  * lager = wer zusammengehört (Familie, Freundinnen, Kumpels): sie teilen sich ihr Beiwerk beim Einpacken (_assign)
 ## Freihalten: Wege von Schnelli und Ava (BeachPeople.PEOPLE), ca. x 15–22 zwischen z 10 und 30.
 
 const DINGE := "res://assets/characters/gaeste_dinge.glb"
@@ -125,27 +126,27 @@ func _list() -> Array:
 	var see := LAKE
 	return [
 		# Familie im Sand: Mama mit Baby unter dem Schirm, Papa liest, zwei Kinder bauen eine Burg
-		{"who": "guest_f4", "at": Vector2(9.0, 14.1), "face": Vector2(6.9, 11.3), "pose": "boden", "beine": "lang", "stuetz": true, "tuch": [TUERKIS, WEISS],
+		{"who": "guest_f4", "lager": "familie", "at": Vector2(9.0, 14.1), "face": Vector2(6.9, 11.3), "pose": "boden", "beine": "lang", "stuetz": true, "tuch": [TUERKIS, WEISS],
 			"shirt": WEISS, "muster": 1, "mfarbe": BLAU, "shorts": JEANS, "hat": "sonnenhut", "shades": true, "look": Vector3(7.0, 3.2, 11.0), "wann": "warm"},
-		{"who": "baby", "at": Vector2(9.95, 12.95), "face": Vector2(7.8, 10.9), "pose": "boden", "beine": "lang", "act": "nuckeln", "shirt": GELB, "shorts": WEISS, "hat": "sonnenhut",
+		{"who": "baby", "lager": "familie", "at": Vector2(9.95, 12.95), "face": Vector2(7.8, 10.9), "pose": "boden", "beine": "lang", "act": "nuckeln", "shirt": GELB, "shorts": WEISS, "hat": "sonnenhut",
 			"hcol": WEISS, "wann": "warm", "tuch": [ROSA, WEISS, 0.72, 0.95], "getragen": true},
-		{"who": "guest_m4", "at": Vector2(11.2, 12.3), "face": Vector2(8.9, 9.2), "pose": "bauch", "act": "lesen", "tuch": [BLAU, Color(0.75, 0.80, 0.84)], "shirt": GRUEN,
+		{"who": "guest_m4", "lager": "familie", "at": Vector2(11.2, 12.3), "face": Vector2(8.9, 9.2), "pose": "bauch", "act": "lesen", "tuch": [BLAU, Color(0.75, 0.80, 0.84)], "shirt": GRUEN,
 			"shorts": SAND, "hat": "kappe_klassisch", "logo": 1, "hcol": BLAU, "wann": "warm", "stufe": 1},
-		{"who": "kind_f", "at": Vector2(6.25, 11.35), "face": Vector2(7.0, 10.9), "pose": "kniet", "act": "bauen", "shirt": ROSA, "muster": 4, "shorts": TUERKIS, "wann": "warm", "look": Vector3(7.6, 3.0, 10.2)},
-		{"who": "kleinkind", "at": Vector2(7.55, 10.35), "face": Vector2(7.0, 10.9), "pose": "kniet", "act": "buddeln", "shirt": ORANGE, "shorts": BLAU, "hat": "sonnenhut", "hcol": WEISS, "wann": "warm"},
+		{"who": "kind_f", "lager": "familie", "at": Vector2(6.25, 11.35), "face": Vector2(7.0, 10.9), "pose": "kniet", "act": "bauen", "shirt": ROSA, "muster": 4, "shorts": TUERKIS, "wann": "warm", "look": Vector3(7.6, 3.0, 10.2)},
+		{"who": "kleinkind", "lager": "familie", "at": Vector2(7.55, 10.35), "face": Vector2(7.0, 10.9), "pose": "kniet", "act": "buddeln", "shirt": ORANGE, "shorts": BLAU, "hat": "sonnenhut", "hcol": WEISS, "wann": "warm"},
 		# zweite Familie steht mit dem Kinderwagen abseits am Rand, oberhalb des Holzschuppens an der Seil-Absperrung (laufen nicht herum); ihr Junge schießt den Ball den Hang hoch (face = bergauf) und wartet, bis er zurückrollt
 		{"who": "guest_f2", "at": Vector2(-0.9, 14.6), "face": Vector2(-3.6, 13.6), "wagen": true, "act": "schieben", "shirt": GELB, "shorts": WEISS, "shades": true, "wann": "mild"},
 		{"who": "guest_m", "at": Vector2(-0.9, 13.5), "face": Vector2(-3.4, 14.1), "act": "reden", "shirt": WEISS, "muster": 2, "mfarbe": ROT, "shorts": SCHWARZ, "hat": "kappe_klassisch", "logo": 0, "hcol": SCHWARZ, "wann": "mild"},
 		{"who": "kind_m", "ball": true, "at": Vector2(5.6, 16.8), "face": Vector2(9.6, 16.9), "pose": "geht", "shirt": BLAU, "muster": 1, "shorts": ROT, "wann": "mild"},
 		# zwei Freundinnen auf Handtüchern
-		{"who": "guest_f", "at": Vector2(12.4, 16.6), "face": Vector2(10.2, 13.4), "pose": "bauch", "act": "handy", "tuch": [ROSA, WEISS], "shirt": FLIEDER, "shorts": WEISS, "shades": true, "wann": "warm"},
-		{"who": "guest_f3", "at": Vector2(13.4, 15.9), "face": Vector2(11.4, 13.0), "pose": "ruecken", "act": "lesen", "tuch": [GELB, WEISS], "shirt": SCHWARZ, "muster": 4, "shorts": ROT, "shades": true, "wann": "warm"},
+		{"who": "guest_f", "lager": "freundinnen", "at": Vector2(12.4, 16.6), "face": Vector2(10.2, 13.4), "pose": "bauch", "act": "handy", "tuch": [ROSA, WEISS], "shirt": FLIEDER, "shorts": WEISS, "shades": true, "wann": "warm"},
+		{"who": "guest_f3", "lager": "freundinnen", "at": Vector2(13.4, 15.9), "face": Vector2(11.4, 13.0), "pose": "ruecken", "act": "lesen", "tuch": [GELB, WEISS], "shirt": SCHWARZ, "muster": 4, "shorts": ROT, "shades": true, "wann": "warm"},
 		# drei Typen mit Hund, Kühlbox in der Mitte
-		{"who": "guest_m2", "at": Vector2(5.5, 7.6), "face": Vector2(6.3, 6.4), "pose": "boden", "beine": "schneider", "act": "trinken_reden", "ding": "dose", "tuch": [GRAU, SCHWARZ], "shirt": ROT, "shorts": SCHWARZ,
+		{"who": "guest_m2", "lager": "kumpels", "at": Vector2(5.5, 7.6), "face": Vector2(6.3, 6.4), "pose": "boden", "beine": "schneider", "act": "trinken_reden", "ding": "dose", "tuch": [GRAU, SCHWARZ], "shirt": ROT, "shorts": SCHWARZ,
 			"hat": "kappe_klassisch", "logo": 2, "hcol": WEISS, "look": Vector3(7.0, 2.9, 5.6), "wann": "warm"},
-		{"who": "guest_m3", "at": Vector2(7.9, 6.9), "face": Vector2(6.3, 6.3), "pose": "boden", "beine": "knie", "act": "trinken", "ding": "flasche", "tuch": [ORANGE, WEISS], "shirt": SCHWARZ, "muster": 2, "mfarbe": GRAU,
+		{"who": "guest_m3", "lager": "kumpels", "at": Vector2(7.9, 6.9), "face": Vector2(6.3, 6.3), "pose": "boden", "beine": "knie", "act": "trinken", "ding": "flasche", "tuch": [ORANGE, WEISS], "shirt": SCHWARZ, "muster": 2, "mfarbe": GRAU,
 			"shorts": SAND, "shades": true, "look": Vector3(5.6, 2.9, 7.4), "wann": "warm"},
-		{"who": "guest_m", "at": Vector2(6.6, 4.9), "face": Vector2(6.3, 6.4), "pose": "boden", "beine": "halb", "act": "essen", "ding": "brot", "tuch": [GRUEN, WEISS], "shirt": TUERKIS, "muster": 3, "mfarbe": WEISS,
+		{"who": "guest_m", "lager": "kumpels", "at": Vector2(6.6, 4.9), "face": Vector2(6.3, 6.4), "pose": "boden", "beine": "halb", "act": "essen", "ding": "brot", "tuch": [GRUEN, WEISS], "shirt": TUERKIS, "muster": 3, "mfarbe": WEISS,
 			"shorts": BLAU, "look": Vector3(6.4, 2.9, 7.0), "wann": "warm", "stufe": 1},
 		# Picknicktische
 		{"who": "oma", "auf": ["picknicktisch", 23.1, 1.2, -0.38, 1], "act": "trinken", "ding": "becher", "shirt": FLIEDER, "shorts": SAND, "hat": "sonnenhut", "takt": 16.0, "wann": "mild"},
@@ -230,6 +231,8 @@ func setup(w: BeachWalk, q: int) -> void:
 
 
 const WANN := {"immer": 1.0, "offen": 1.5, "mild": 2.0, "warm": 3.0}
+## Beiwerk -> wie es getragen wird (GuestFlow.nimmt_ding); ohne Eintrag bleibt es einfach da, solange sein Besitzer am Platz ist
+const ART := {"kuehlbox": "box", "tasche": "tasche", "eimer": "eimer", "schuhe": "klein", "flasche": "klein", "dose": "klein", "pommes": "klein", "sandburg": "burg"}
 ## Unterstände der Boarder im Gewitter (Spiel-x/z), jeder nimmt den nächsten freien: sie drängen sich unter das Vordach an der Umkleide
 const DAECHER: Array[Vector2] = [Vector2(27.2, 28.6), Vector2(28.0, 28.95), Vector2(28.8, 28.6), Vector2(27.6, 29.5), Vector2(28.5, 29.6)]
 
@@ -270,7 +273,7 @@ func _season() -> void:
 		elif not s["d"].has("von"):
 			_show(s["g"], s["d"])
 	for s in _sets:
-		if not s.has("wer"):
+		if not s.has("wer") and not s.has("traeger"):      # was jemand trägt, kommt und geht mit ihm
 			_show(s["node"], s)
 
 
@@ -383,8 +386,10 @@ func _build_one(d: Dictionary) -> void:
 		if d.get("wann", "mild") in ["immer", "offen"] and not d.has("haus"):
 			flow.dach = _dach(Vector2(g.position.x, g.position.z))
 		flow.start(_soll(d), hurry(walk.game.weather))
-	if tuch:
-		tuch.visible = (s.get("flow", s.get("wer")) as GuestFlow).lager() if s.has("flow") or s.has("wer") else g.visible
+	if tuch and (s.has("flow") or s.has("wer")):      # sein Handtuch nimmt er mit (das unter dem Baby die Mutter, nach dem Baby)
+		var a: Array = d["tuch"]
+		(s.get("flow", s.get("wer")) as GuestFlow).nimmt_ding({"art": "tuch", "flat": tuch, "eltern": self, "heim": tuch.transform,
+			"lang": float(a[3]) if a.size() > 3 else 1.95, "nach_kind": d.has("von")})
 
 
 ## Ablauf des Gasts mit diesen Daten.
@@ -605,7 +610,7 @@ func _thing(ding_name: String, x: float, z: float, yaw := 0.0, col := Color.WHIT
 	n.position = Vector3(x, _ground(x, z) + lift, z)
 	n.rotation.y = yaw
 	add_child(n)
-	_sets.append({"node": n, "wann": wann})
+	_sets.append({"node": n, "wann": wann, "art": ART.get(ding_name, "")})
 	return n
 
 
@@ -619,7 +624,7 @@ func _free_towel(x: float, z: float, col: Array) -> void:
 	tuch.transform = Transform3D.IDENTITY         # liegt genau auf dem Knoten
 	n.add_child(tuch)
 	towels.append(n)
-	_sets.append({"node": n, "wann": "warm"})
+	_sets.append({"node": n, "wann": "warm", "art": "tuch", "mehr": {"flat": tuch, "frei": n, "eltern": n, "heim": Transform3D.IDENTITY, "lang": 1.95}})
 
 
 func _umbrella(x: float, z: float, lean: Vector2, col: Color, wann := "warm") -> void:
@@ -642,7 +647,7 @@ func _umbrella(x: float, z: float, lean: Vector2, col: Color, wann := "warm") ->
 	body.add_child(c)
 	n.add_child(body)
 	add_child(n)
-	_sets.append({"node": n, "wann": wann})
+	_sets.append({"node": n, "wann": wann, "art": "schirm", "mehr": {"tuch": t, "koerper": c}})
 
 
 func _build_things() -> void:
@@ -685,7 +690,7 @@ func _on_table(kind: String, x: float, z: float, things: Array) -> void:
 			n.transform = xf * Transform3D(Basis(Vector3.UP, float(t[1]) * 9.0) * (Basis(Vector3.RIGHT, PI * 0.5) if flat else Basis.IDENTITY),
 				Vector3(t[1], (0.75 if kind != "glastisch" else 0.722) + (0.006 if flat else float(t[3])), t[2]))
 			add_child(n)
-			_sets.append({"node": n, "wann": "mild"})
+			_sets.append({"node": n, "wann": "mild", "art": ART.get(t[0], "")})
 		return
 
 
@@ -704,7 +709,7 @@ func _dog(x: float, z: float, yaw: float) -> void:
 	tail.position = Vector3(0.0, 0.055, -0.27)
 	n.add_child(tail)
 	_solid(n, {"who": "kleinkind", "pose": "boden"})
-	_sets.append({"node": n, "wann": "warm"})
+	_sets.append({"node": n, "wann": "warm", "art": "hund"})
 	_dogs.append({"n": n, "head": head, "tail": tail, "yaw": 0.0, "pitch": 0.0})
 
 
@@ -884,15 +889,17 @@ func _step_flow(delta: float) -> void:
 	if Engine.get_process_frames() % 4 != 0:      # Beiwerk und Räder: nicht in jedem Bild
 		return
 	for s in _sets:
-		if s.has("wer"):
-			_sichtbar(s["node"], (s["wer"] as GuestFlow).lager())
+		if not s.has("wer"):
+			continue
+		var on := (s["wer"] as GuestFlow).lager()
+		if s.get("art", "") == "burg":            # die Sandburg bleibt stehen, bis die Kinder fort sind und niemand hinsieht
+			on = (s["wer"] as GuestFlow).ist != GuestFlow.FORT or ((s["node"] as Node3D).visible and sieht((s["node"] as Node3D).position))
+		_sichtbar(s["node"], on)
 	var bikes := _level >= float(WANN["mild"])
 	for s in _all:
 		var wer: GuestFlow = s.get("flow", s.get("wer"))
 		if wer == null:
 			continue
-		if s.has("tuch") and (s["tuch"] as Node3D).visible != wer.lager():
-			(s["tuch"] as Node3D).visible = wer.lager()
 		if s["d"].get("rad", false):              # die Räder bleiben, bis ihre Besitzer fort sind
 			bikes = bikes or wer.ist != GuestFlow.FORT
 	if int(bikes) != _bikes:
@@ -906,14 +913,44 @@ func _assign() -> void:
 		var n: Node3D = s["node"]
 		if n is SupPaddler:
 			continue
-		var far := 7.0
+		var near: Array = []                      # [Abstand, Ablauf], der nächste zuerst
 		for g in _all:
 			if not g.has("flow") or g["d"].has("way") or g["d"].get("wann", "mild") != s["wann"]:
 				continue
 			var e := Vector2((g["g"] as Node3D).position.x - n.global_position.x, (g["g"] as Node3D).position.z - n.global_position.z).length()
-			if e < far:
-				far = e
-				s["wer"] = g["flow"]
+			if e < 7.0:
+				near.append([e, g["flow"], g["d"].get("lager", "")])
+		near.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+		if near.is_empty():
+			continue
+		var lager: String = near[0][2]                # nur die Leute aus dem eigenen Lager; ohne Lager (Tische, Stühle): wer dicht dabei sitzt
+		near = near.filter(func(e: Array) -> bool: return e[2] == lager and (lager != "" or e[0] < 3.0))
+		if near.is_empty():
+			continue
+		var art: String = s.get("art", "")
+		var wer: GuestFlow = null
+		if GuestFlow.PRIO.has(art):               # wird getragen: der Nächste, der dafür einen Platz frei hat
+			for runde in 2:
+				for e: Array in near:
+					if wer == null and (e[1] as GuestFlow).frei_fuer(art, runde):
+						wer = e[1]
+			if wer == null:                           # alle Hände voll: ein Erwachsener steckt es einfach ein
+				for e: Array in near:
+					if wer == null and not (e[1] as GuestFlow).ist_kind():
+						wer = e[1]
+						art = "klein"
+		if wer == null:                               # Hund, Sandburg: da, solange der Besitzer an seinem Platz ist
+			s["wer"] = near[0][1]
+			continue
+		if art == "eimer" and not wer.ist_kind():
+			art = "klein"
+		_sichtbar(n, true)                            # bisher nach dem Wetter ein- oder ausgeblendet: ab jetzt kommt und geht es mit seinem Träger
+		var ding := {"art": art, "node": n, "eltern": self, "heim": n.transform}
+		ding.merge(s.get("mehr", {}), true)
+		wer.nimmt_ding(ding)
+		s["traeger"] = wer
+		if walk.game._quit_after > 0.0:
+			print("DING %s (%s) trägt %s" % [s.get("art", ""), art, wer._g.d["who"]])
 
 
 func _paths_done() -> void:
@@ -954,6 +991,9 @@ func _report(delta: float) -> void:
 		if f.daneben() > off:
 			off = f.daneben()
 			wer = str(s["d"]["who"])
+		if f.dinge_daneben() > off:
+			off = f.dinge_daneben()
+			wer = "Ding von " + str(s["d"]["who"])
 	var text := str(count) + ("" if busy else " RUHIG, größte Abweichung vom Platz %.3f m %s" % [off, wer])
 	if text != _report_last:
 		_report_last = text

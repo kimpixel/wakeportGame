@@ -16,6 +16,9 @@ const NAMEN := ["daheim", "auf", "nieder", "geht", "hockt", "fort", "schutz"]
 const BLEIBT := ["brett", "helm", "schieben"]        # das behält er auch im Gehen in der Hand
 const AUSGANG := Vector2(92.0, -32.0)                # hinter dem blauen Tor
 const SICHT := Vector2(63.0, -24.5)                  # am Zugang hinter der Biegung: sieht ihn dort niemand, ist er weg bzw. kommt er von hier
+const PRIO := {"klein": 0, "eimer": 0, "tasche": 1, "tuch": 2, "kind": 3, "schirm": 5, "box": 6}       # Reihenfolge beim Einpacken (Handtuch unter dem Baby: 4)
+const SLOTS := {"box": "hand_r", "schirm": "hand_l", "tasche": "schulter", "tuch": "tuch", "eimer": "hand"}
+const DAUER := {"schirm": 2.3, "tuch": 2.2}          # s für einen Griff (sonst 1,6)
 const ARTEN := {"stuhl": "stuhl", "boden": "boden", "kniet": "kniet", "ruecken": "liegt", "bauch": "bauch"}      # Haltung -> SitMotion.kind
 ## Wo er nach dem Aufstehen steht (Raum des Platzes), der Reihe nach probiert
 const STAND := {"stuhl": [Vector3(0.0, 0.0, 0.40), Vector3(0.52, 0.0, 0.20), Vector3(-0.52, 0.0, 0.20)], "bank": [Vector3(0.0, 0.0, -0.44)],
@@ -31,7 +34,8 @@ static var FLINK: Array[float] = [1.0, 1.25, 1.7]                 # so viel schn
 var ist := DAHEIM
 var soll := "platz"
 var eile := 0
-var dinge: Array[Dictionary] = []    # {art, s (Gast) / node, heim: Transform3D, hat}
+var dinge: Array[Dictionary] = []    # was er mitnimmt, in der Reihenfolge des Einpackens: {art, node, eltern, heim, hat, w, …} (nimmt_ding, nimmt_kind)
+var plaetze := {}                    # belegte Trageplätze: hand_r (Kühlbox), hand_l (Schirm), schulter (Tasche), tuch (Anzahl), hand (Kind: Eimer)
 var dach := Vector2.INF              # sein Unterstand im Gewitter (Boarder)
 var ohne_weg := false                # kein Weg gefunden: er wechselt wie früher einfach
 var _b: BeachGuests
@@ -61,6 +65,7 @@ var _getan := false
 var _takt := randi() % 3              # verteilt die teuren Abfragen der Laufenden auf verschiedene Bilder
 var _weg := Vector2.ZERO             # Ausweichen vor den anderen (gemerkt)
 var _hoch := INF                     # Boden unter ihm (gemerkt)
+var _me := Vector3.INF               # Spieler
 
 
 func _init(guests: BeachGuests, s: Dictionary) -> void:
@@ -99,8 +104,11 @@ func start(wie: String, e: int) -> void:
 		"platz":
 			_b._sichtbar(_g, true)
 			for ding: Dictionary in dinge:
-				ding["hat"] = false
-				_ablegen(ding)
+				if ding["hat"]:
+					_leg(ding)
+				_ruhe(ding)
+				if ding["art"] == "kind":
+					_b._sichtbar((ding["s"] as Dictionary)["g"], true)
 			_daheim()
 			_warte = 0.0
 		"schutz" when dach != Vector2.INF:
@@ -118,9 +126,57 @@ func nimmt_kind(s: Dictionary) -> void:
 	for key: String in ["pose", "seat", "lean", "feet", "boden"]:
 		if k.d.has(key):
 			pose[key] = k.d[key]
-	dinge.append({"art": "kind", "s": s, "heim": k.transform, "pose": pose, "hat": ist == FORT})
+	_einreihen({"art": "kind", "s": s, "eltern": _b, "heim": k.transform, "pose": pose, "hat": ist == FORT, "w": 0.0})
 	if ist == FORT:
 		_b._sichtbar(k, false)
+
+
+## Ein Ding, das er mitnimmt und wieder hinlegt (BeachGuests._assign). art: tuch (flat = das Netz, lang = Länge, frei = Knoten eines freien
+## Handtuchs), schirm (tuch = Bespannung, koerper = Kollision), box (Kühlbox), tasche, eimer (Kinder), klein (verschwindet in Hand oder Tasche).
+## eltern/heim = Knoten und Lage, an die es zurückkommt.
+func nimmt_ding(ding: Dictionary) -> void:
+	ding["hat"] = false
+	ding["w"] = 0.0
+	if ding["art"] == "tuch":                        # das gefaltete Tuch gibt es von Anfang an, nur ausgeblendet
+		ding["bund"] = _buendel(ding)
+	var slot: String = SLOTS.get(ding["art"], "")
+	if slot != "":
+		plaetze[slot] = int(plaetze.get(slot, 0)) + 1
+	_einreihen(ding)
+	if ist == FORT:
+		_nimm(ding)
+
+
+## Hat er für so ein Ding noch einen Platz frei? runde 0: wer ein Kind trägt, nimmt nur Tasche und Handtücher; 1: jeder mit freiem Platz.
+func frei_fuer(art: String, runde: int) -> bool:
+	if BeachGuest.REAL.has(_g.d["who"]):             # Kinder tragen nur den Eimer
+		return art == "eimer" and not plaetze.has("hand") and _g.d["who"] != "kleinkind"
+	var slot: String = SLOTS.get(art, "")
+	if art == "eimer" or slot == "":
+		return art != "eimer" or runde > 0
+	if runde == 0 and _hat_kind() and art in ["box", "schirm"]:
+		return false
+	return int(plaetze.get(slot, 0)) < (3 if art == "tuch" else 1)
+
+
+## Ein Kind? (trägt höchstens den Eimer)
+func ist_kind() -> bool:
+	return BeachGuest.REAL.has(_g.d["who"])
+
+
+func _hat_kind() -> bool:
+	for ding: Dictionary in dinge:
+		if ding["art"] == "kind":
+			return true
+	return false
+
+
+func _einreihen(ding: Dictionary) -> void:
+	ding["prio"] = int(PRIO[ding["art"]]) + (2 if ding.get("nach_kind", false) else 0)
+	var i := 0
+	while i < dinge.size() and int(dinge[i]["prio"]) <= int(ding["prio"]):
+		i += 1
+	dinge.insert(i, ding)
 
 
 ## Das Wetter will ihn woanders haben.
@@ -156,6 +212,7 @@ func aktiv() -> bool:
 
 
 func step(delta: float, me: Vector3) -> void:
+	_me = me
 	_g.beschaeftigt = ist != DAHEIM and ist != SCHUTZ
 	match ist:
 		DAHEIM:
@@ -232,6 +289,8 @@ func _daheim() -> void:
 	_g.speed = 0.0
 	_g.turn = 0.0
 	_g.beschaeftigt = false
+	for ding: Dictionary in dinge:
+		ding.erase("lass")
 	var d := _g.d
 	if d.has("way"):                                 # läuft seine Runde ab dem nächsten Punkt weiter
 		d["pose"] = "geht"
@@ -254,13 +313,13 @@ func _weiter() -> void:
 		_plan = true
 		return
 	var heim := soll == "platz"
-	for ding: Dictionary in dinge:                   # erst die Sachen: aufheben bzw. hinlegen
-		if ding["hat"] == heim:
-			var at: Vector3 = (ding["heim"] as Transform3D).origin
-			var by := Vector2(at.x, at.z) + (Vector2(_g.position.x - at.x, _g.position.z - at.z).normalized() if not heim else Vector2(sin(_yaw), cos(_yaw))) * 0.55
-			_hock = ding
-			_nach(by, "hock")
-			return
+	if _stand == Vector3.INF:
+		_stand = _find_stand()
+	var ding := _naechstes(heim)                     # erst die Sachen: aufheben bzw. hinlegen
+	if not ding.is_empty():
+		_hock = ding
+		_nach(_bei(ding, heim), "hock")
+		return
 	if heim:
 		var d := _g.d
 		if d.has("way"):
@@ -333,21 +392,205 @@ func _gehen(delta: float, me: Vector3) -> void:
 ## Bückt sich zu einem Ding: unten wechselt es die Hand bzw. den Platz. Vorher abgebrochen, richtet er sich einfach wieder auf.
 func _hocken(delta: float) -> void:
 	var heim := soll == "platz"
+	var art: String = _hock["art"]
 	_g.speed = move_toward(_g.speed, 0.0, delta * 6.0)
-	var at: Vector3 = (_hock["heim"] as Transform3D).origin
+	var at := _griff(_hock)
 	_b._turn_to(_g, atan2(at.x - _g.position.x, at.z - _g.position.z), delta)
 	var will: bool = _hock["hat"] == heim           # ist noch etwas zu tun?
-	_k = clampf(_k + (1.0 if will or _getan else -1.0) * delta * FLINK[eile] / 1.7, 0.0, 1.0)
+	_k = clampf(_k + (1.0 if will or _getan else -1.0) * delta * FLINK[eile] / float(DAUER.get(art, 1.6)), 0.0, 1.0)
 	_g.hocke = sin(PI * _k)
-	_g.hocke_ziel = at + Vector3(0.0, 0.25, 0.0)
+	_g.hocke_ziel = at
+	_g.hocke_hand = "l" if art == "schirm" or (_g.haelt("box") and art != "box") else "r"
 	if will and not _getan and _k >= 0.5:
 		_getan = true
-		_hock["hat"] = not heim
 		if heim:
-			_ablegen(_hock)
+			_leg(_hock)
+		else:
+			_nimm(_hock)
+		_kleines(heim)
+	_form(_hock)
 	if _k >= 1.0 or _k <= 0.0:
 		_g.hocke = 0.0
+		_ruhe(_hock)
 		_weiter()
+
+
+## Unterwegs zwischen Platz und Körper: Handtuch zusammenraffen bzw. ausrollen, Schirm zu- und aufklappen, alles andere wandert mit der Hand.
+func _form(ding: Dictionary) -> void:
+	var hat: bool = ding["hat"]
+	ding["w"] = _g.hocke if hat else 0.0
+	match ding["art"]:
+		"tuch" when not hat:
+			_raffen(ding, lerpf(1.0, 0.2, smoothstep(0.05, 0.5, _k)) if not _getan else lerpf(0.2, 1.0, smoothstep(0.5, 0.95, _k)))
+		"schirm":
+			_schirm_zu(ding, 1.0 if hat else (smoothstep(0.08, 0.45, _k) if not _getan else 1.0 - smoothstep(0.55, 0.95, _k)))
+
+
+## Fertig: getragen bzw. genau an seinem Platz.
+func _ruhe(ding: Dictionary) -> void:
+	ding["w"] = 0.0
+	if ding["hat"]:
+		return
+	match ding["art"]:
+		"tuch":
+			_raffen(ding, 1.0)
+		"schirm":
+			_schirm_zu(ding, 0.0)
+
+
+## Lage eines Dings an seinem Platz (Welt)
+func _welt(ding: Dictionary) -> Transform3D:
+	return (ding["eltern"] as Node3D).global_transform * (ding["heim"] as Transform3D)
+
+
+## Danach greift die Hand (Welt).
+func _griff(ding: Dictionary) -> Vector3:
+	var w := _welt(ding)
+	match ding["art"]:
+		"kind":
+			return w.origin + Vector3(0.0, 0.25, 0.0)
+		"tuch":
+			return (ding.get("g", w.origin) as Vector3) + Vector3(0.0, 0.04, 0.0)
+		"schirm":
+			return w * Vector3(0.0, 1.15, 0.0)
+		"box":
+			return w * Vector3(0.0, 0.40, 0.0)
+		"tasche":
+			return w * Vector3(0.0, 0.44, 0.0)
+		"eimer":
+			return w * Vector3(0.0, 0.24, 0.0)
+	return w.origin + Vector3(0.0, 0.05, 0.0)
+
+
+## Hier steht er, wenn er es aufhebt oder hinlegt. Handtuch: vor dem näheren Ende (dort greift er es, g). Liegt es auf einem Tisch,
+## greift er von seinem Platz hinüber.
+func _bei(ding: Dictionary, heim: bool) -> Vector2:
+	var w := _welt(ding)
+	var o := Vector2(w.origin.x, w.origin.z)
+	var ref := Vector2(_stand.x, _stand.z) if heim else _pos()      # zurück legt er alles von seinem Platz aus hin
+	if ding["art"] == "tuch":
+		var half := float(ding.get("lang", 1.95)) * 0.5
+		var a := w * Vector3(0.0, 0.0, half)
+		var b := w * Vector3(0.0, 0.0, -half)
+		var end := a if Vector2(a.x, a.z).distance_to(ref) < Vector2(b.x, b.z).distance_to(ref) else b
+		ding["g"] = end
+		return Vector2(end.x, end.z) + (Vector2(end.x, end.z) - o).normalized() * 0.36
+	var dir := ref - o
+	dir = dir.normalized() if dir.length() > 0.05 else Vector2(sin(_yaw), cos(_yaw))
+	var by := o + dir * (0.45 if ding["art"] == "schirm" else 0.55)
+	if not _b.paths.frei(by):
+		by = ref if ref.distance_to(o) < 1.7 else _b.paths.nahe(by)
+	return by
+
+
+## Was als Nächstes dran ist: beim Gehen der Reihe nach einpacken, beim Kommen in umgekehrter Reihenfolge hinlegen.
+func _naechstes(heim: bool) -> Dictionary:
+	if heim:
+		for i in range(dinge.size() - 1, -1, -1):
+			if dinge[i]["hat"]:
+				return dinge[i]
+		return {}
+	for ding: Dictionary in dinge:
+		if ding["hat"] or ding.get("lass", false):
+			continue
+		if ding["art"] == "tuch" and _me != Vector3.INF and _welt(ding).origin.distance_to(_me) < 1.1:
+			ding["lass"] = true                          # der Spieler liegt darauf: es bleibt liegen
+			continue
+		return ding
+	return {}
+
+
+## Mit einem Griff auch die Kleinigkeiten in der Nähe (Flasche, Dose, Schuhe): sie verschwinden in Hand oder Tasche bzw. stehen wieder da.
+func _kleines(heim: bool) -> void:
+	for ding: Dictionary in dinge:
+		if ding["art"] == "klein" and ding["hat"] == heim and not ding.get("lass", false) and Vector2(_welt(ding).origin.x, _welt(ding).origin.z).distance_to(_pos()) < 1.8:
+			if heim:
+				_leg(ding)
+			else:
+				_nimm(ding)
+
+
+func _nimm(ding: Dictionary) -> void:
+	ding["hat"] = true
+	match ding["art"]:
+		"kind":
+			pass
+		"klein":
+			(ding["node"] as Node3D).visible = false
+			if ding.has("koerper"):
+				(ding["koerper"] as CollisionShape3D).set_deferred("disabled", true)
+		"tuch":
+			(ding.get("frei", ding["flat"]) as Node3D).visible = false
+			var g: Vector3 = ding.get("g", _welt(ding).origin)
+			ding["node"] = ding["bund"]
+			(ding["bund"] as Node3D).visible = _g.visible
+			ding["heim_w"] = Transform3D(Basis(Vector3.UP, _g.rotation.y), g + Vector3(0.0, 0.05, 0.0))
+			(ding["bund"] as Node3D).global_transform = ding["heim_w"]
+			_g.nimmt(ding)
+		_:
+			ding["heim_w"] = _welt(ding)
+			_g.nimmt(ding)
+			(ding["node"] as Node3D).visible = _g.visible
+			if ding["art"] == "schirm":
+				_schirm_zu(ding, 1.0)
+				(ding["koerper"] as CollisionShape3D).set_deferred("disabled", true)
+
+
+func _leg(ding: Dictionary) -> void:
+	ding["hat"] = false
+	ding["w"] = 0.0
+	match ding["art"]:
+		"kind":
+			_ablegen(ding)
+		"klein":
+			(ding["node"] as Node3D).visible = true
+			if ding.has("koerper"):
+				(ding["koerper"] as CollisionShape3D).set_deferred("disabled", false)
+		"tuch":
+			_g.gibt(ding)
+			(ding["bund"] as Node3D).visible = false
+			ding.erase("node")
+			(ding.get("frei", ding["flat"]) as Node3D).visible = true
+			_raffen(ding, 0.2 if ist == HOCKT else 1.0)
+		_:
+			_g.gibt(ding)
+			(ding["node"] as Node3D).visible = true
+			if ding["art"] == "schirm":
+				(ding["koerper"] as CollisionShape3D).set_deferred("disabled", false)
+
+
+## Handtuch zum Griffpunkt hin zusammenschieben (s = 1 liegt glatt, kleiner = gerafft und dicker).
+func _raffen(ding: Dictionary, s: float) -> void:
+	var flat: Node3D = ding["flat"]
+	var home: Transform3D = ding["heim"]
+	if s >= 0.999:
+		flat.transform = home
+		return
+	var g: Vector3 = home.affine_inverse() * ((flat.get_parent() as Node3D).global_transform.affine_inverse() * (ding.get("g", _welt(ding).origin) as Vector3))
+	var b := Basis.from_scale(Vector3(s, lerpf(0.35, 1.0, s), s))      # das Netz folgt dem Boden: zusammengeschoben flacher und etwas angehoben, sonst steckt es im Sand
+	flat.transform = home * Transform3D(b, Vector3(g.x, 0.0, g.z) - b * Vector3(g.x, 0.0, g.z) + Vector3(0.0, 0.09 * (1.0 - s), 0.0))
+
+
+## Gefaltetes Handtuch, das über der Schulter hängt: zwei Lagen aus seinem Stoff.
+func _buendel(ding: Dictionary) -> Node3D:
+	var n := Node3D.new()
+	for sz: float in [1.0, -1.0]:
+		var mi := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = Vector3(0.21, 0.03, 0.30)
+		mi.mesh = box
+		mi.material_override = (ding["flat"] as MeshInstance3D).material_override
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.transform = Transform3D(Basis(Vector3.RIGHT, sz * 1.12), Vector3(0.0, -0.135, sz * 0.078))      # hängt vorn und hinten über die Schulter herab
+		n.add_child(mi)
+	n.visible = false
+	_b.add_child(n)
+	return n
+
+
+## Sonnenschirm zu- und aufklappen (zu 0..1): die Bespannung legt sich an den Stock.
+func _schirm_zu(ding: Dictionary, zu: float) -> void:
+	(ding["tuch"] as Node3D).scale = Vector3(lerpf(1.0, 0.09, zu), lerpf(1.0, 1.9, zu), lerpf(1.0, 0.09, zu))
 
 
 func _ablegen(ding: Dictionary) -> void:
@@ -360,6 +603,11 @@ func _ablegen(ding: Dictionary) -> void:
 
 ## Was er trägt, geht mit.
 func _tragen() -> void:
+	if not _g.last.is_empty() and _g.visible:
+		var skel := _g.rig.skeleton.global_transform
+		for e: Dictionary in _g.last:
+			if e.has("lokal"):
+				(e["node"] as Node3D).global_transform = skel * (e["lokal"] as Transform3D)
 	var arm := false
 	for ding: Dictionary in dinge:
 		if ding["art"] != "kind":
@@ -385,9 +633,14 @@ func _fort() -> void:
 	_g.traegt = false
 	_b._sichtbar(_g, false)
 	for ding: Dictionary in dinge:
-		ding["hat"] = true
+		if ding.get("lass", false) and not ding["hat"]:             # liegen geblieben (der Spieler lag darauf): jetzt ist es auch weg
+			(ding.get("frei", ding["flat"]) as Node3D).visible = false
+		elif not ding["hat"]:
+			_nimm(ding)
 		if ding["art"] == "kind":
 			_b._sichtbar((ding["s"] as Dictionary)["g"], false)
+	for e: Dictionary in _g.last:                    # was er trägt, hängt nicht an ihm: mit ausblenden
+		(e["node"] as Node3D).visible = false
 
 
 ## Kommt wieder: dort, wo ihn niemand auftauchen sieht.
@@ -398,6 +651,10 @@ func _kommt() -> void:
 	_steht_bei(at + Vector2(randf_range(-0.6, 0.6), randf_range(-0.6, 0.6)))
 	_g.rotation.y = atan2(-1.0, 0.3)
 	_g.lange_her()
+	for ding: Dictionary in dinge:
+		if ding.get("lass", false) and not ding["hat"]:
+			(ding.get("frei", ding["flat"]) as Node3D).visible = true
+			ding.erase("lass")
 	if not _g.d.get("act", "") in BLEIBT:
 		_g._switch("", null)
 	_weiter()
@@ -414,6 +671,8 @@ func _steht_bei(p: Vector2) -> void:
 	for ding: Dictionary in dinge:
 		if ding["art"] == "kind":
 			_b._sichtbar((ding["s"] as Dictionary)["g"], true)
+	for e: Dictionary in _g.last:
+		(e["node"] as Node3D).visible = true
 
 
 func _pos() -> Vector2:
@@ -524,6 +783,30 @@ func _find_stand() -> Vector3:
 		if space.intersect_shape(q, 1).is_empty():
 			return w
 	return first
+
+
+## Test: liegt alles wieder genau an seinem Platz, wenn er daheim ist? Größte Abweichung in m (99 = noch in der Hand).
+func dinge_daneben() -> float:
+	var off := 0.0
+	if ist != DAHEIM:
+		return off
+	for ding: Dictionary in dinge:
+		if ding["hat"]:
+			return 99.0
+		match ding["art"]:
+			"kind":
+				off = maxf(off, ((ding["s"] as Dictionary)["g"] as Node3D).position.distance_to((ding["heim"] as Transform3D).origin))
+			"tuch":
+				var flat: Node3D = ding["flat"]
+				off = maxf(off, flat.transform.origin.distance_to((ding["heim"] as Transform3D).origin) + absf(flat.scale.x - 1.0))
+				if not (ding.get("frei", flat) as Node3D).visible:
+					return 98.0
+			_:
+				var n: Node3D = ding["node"]
+				if n.get_parent() != ding["eltern"] or not n.visible:
+					return 97.0
+				off = maxf(off, n.transform.origin.distance_to((ding["heim"] as Transform3D).origin))
+	return off
 
 
 ## Sein Platz (Welt)

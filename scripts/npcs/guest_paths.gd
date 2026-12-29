@@ -122,6 +122,12 @@ func _near(p: Vector2, weit := 8) -> Vector2i:
 	return best
 
 
+## Nächste erreichbare Stelle bei p (p selbst, wenn es keine gibt).
+func nahe(p: Vector2) -> Vector2:
+	var c := _near(p)
+	return p if c.x < 0 else FROM + Vector2(c) * CELL
+
+
 ## Ist die gerade Strecke frei?
 func clear(a: Vector2, b: Vector2) -> bool:
 	var n := maxi(1, ceili(a.distance_to(b) / 0.25))
