@@ -6,7 +6,6 @@ extends Node3D
 ##   --autotest        Autopilot + Autostart + Telemetrie im Log
 ##   --quit=SEK        nach SEK Sekunden Simulationszeit beenden
 ##   --next-at=SEK[,ID]  nächstes (wie Taste Z) bzw. dieses Szenario, zum Prüfen des Übergangs
-##   --wetter-folge=SEK:ID;SEK:ID…  mehrere Szenario-Wechsel nacheinander (Strand: Gäste gehen und kommen, Log GÄSTE)
 ##   --shot=PFAD.png   Screenshot speichern (mit --shot-time=SEK) und beenden; Log „RENDER …“ = Draw Calls/Dreiecke des Bildes
 ##   --export-glb=PFAD Spielwelt als glTF für Blender exportieren und beenden (SceneExport, Features mit --setup=ID bzw.
 ##                     --export-setups=all|none; weiter mit tools/import_reference.py)
@@ -203,7 +202,6 @@ var _ragdoll_speed := 9.0
 var _ragdoll_t := -1.0         # Test: Zeit seit dem Wurf (Log), -1 = aus
 var _pause_at := -1.0           # Test: zu dieser Zeit pausieren (und Screenshot)
 var _next_id := ""
-var _wetter_folge: Array = []    # Test: [[SEK, ID], …]
 var _next_at := NAN              # Test: Szenario-Wechsel (wie Z)
 var _settings_at := -1.0        # Test: zu dieser Zeit die Einstellungen im Spiel öffnen
 var _debug_page := ""
@@ -1849,9 +1847,6 @@ func _process(_delta: float) -> void:
 			_pick_scenario(_next_id)
 		else:
 			_next_scenario()
-	while not _wetter_folge.is_empty() and _elapsed >= float(_wetter_folge[0][0]):
-		print("WETTER t=%.1f %s" % [_elapsed, _wetter_folge[0][1]])
-		_pick_scenario(_wetter_folge.pop_front()[1])
 	if _shot_path != "" and not _shot_taken and _elapsed >= _shot_time:
 		_take_shot()
 
@@ -2263,9 +2258,6 @@ func _parse_args() -> void:
 		elif arg.begins_with("--next-at="):
 			_next_at = arg.substr(10).get_slice(",", 0).to_float()
 			_next_id = arg.get_slice(",", 1) if "," in arg else ""
-		elif arg.begins_with("--wetter-folge="):
-			for part in arg.substr(15).split(";", false):
-				_wetter_folge.append([part.get_slice(":", 0).to_float(), part.get_slice(":", 1)])
 		elif arg.begins_with("--shot-time="):
 			_shot_time = arg.substr(12).to_float()
 		elif arg.begins_with("--hold="):

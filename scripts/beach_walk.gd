@@ -166,8 +166,6 @@ func leave() -> void:
 		_set_near_light(false)
 		acts.restore()
 		_doors.restore()
-		BeachProps.bikes_hold = false                # die E-Bikes hängen wieder nur am Wetter
-		BeachProps.season(game.beach, game.weather)
 	active = false
 	for n in get_children():
 		n.queue_free()

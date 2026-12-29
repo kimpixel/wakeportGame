@@ -114,7 +114,7 @@ func _leute(z: Dictionary) -> Array[BeachGuest]:
 	for p: Vector2 in z.get("gaeste", []):
 		for e: Dictionary in guests._all:
 			var g: BeachGuest = e["g"]
-			if g.visible and not g in out and not e["d"].has("way") and not g.beschaeftigt and Vector2(g.position.x, g.position.z).distance_to(p) < 0.8:
+			if g.visible and not g in out and not e["d"].has("way") and Vector2(g.position.x, g.position.z).distance_to(p) < 0.8:
 				out.append(g)
 				break
 	return out
