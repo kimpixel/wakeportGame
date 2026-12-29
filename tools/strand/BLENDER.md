@@ -170,11 +170,13 @@ Danach `--import`. Zu sehen nur im Strand-Modus am Desktop (`BeachProps.set_reli
 
 ## Größe im Browser
 
-`index.pck` darf höchstens 100 MB haben (GitHub), `web.yml` warnt ab 85 MB; Stand Dezember 2026: ca. 84 MB. Godot packt neue Bilder
+`index.pck` darf höchstens 100 MB haben (GitHub), `web.yml` warnt ab 85 MB; Stand Dezember 2026: ca. 68 MB. Godot packt neue Bilder
 verlustfrei, ein JPG wird dabei mehrfach so groß. Nach dem ersten `--import` deshalb in der `.import`-Datei jedes neuen Farbbilds
-`compress/mode=1` und `compress/lossy_quality=0.9` setzen, erneut importieren und die `.import`-Datei mit committen (Relief-Bilder sind
+`compress/mode=1` und `compress/lossy_quality=0.9` setzen (auch Hautbilder: Fahrer 2,7 statt 13,8 MB, kein Unterschied zu sehen), erneut importieren und die `.import`-Datei mit committen (Relief-Bilder sind
 nicht im Browser-Paket). Bei sehr feinen Netzen, die `BeachProps` zusammenfasst, dazu `meshes/generate_lods=false` und
 `meshes/create_shadow_meshes=false` (`zaun.glb`: 5,5 statt 2,5 MB). Messen: `--headless --export-pack Web PFAD/index.pck`.
+`strand.pck` (nur Strand-Modus) hat dieselbe Grenze, Stand ca. 78 MB. Feine Netze, die man nur zu Fuß sieht (es gibt ein `MODELL_fern` und
+`near` = `COARSE`), kommen dorthin: Art in `NAH` (`tools/glb_teilen.py`) und `NEAR_FILES` (`BeachProps`) eintragen.
 
 ## Testen
 

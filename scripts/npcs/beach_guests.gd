@@ -267,10 +267,9 @@ func setup(w: BeachWalk, q: int) -> void:
 	var weather: Weather = w.game.weather
 	weather.changed.connect(_season)
 	_season()
-	BeachProps.bikes_hold = true
 
 
-## Bewegliche E-Bikes statt des festen Netzes (nur mit GuestFlow.REAGIEREN; das feste zeigt BeachProps beim Fahren wieder). Wird der
+## Bewegliche E-Bikes statt des festen Netzes (nur mit GuestFlow.REAGIEREN; sonst steht das feste da). Wird der
 ## Schalter erst später umgelegt, bekommen die Gäste, die schon dastehen, hier ihr Rad.
 func _raeder_bauen() -> void:
 	if not raeder.is_empty() or GuestBike.netze().is_empty():
@@ -352,7 +351,7 @@ static func gruppe(d: Dictionary) -> String:
 	return wann
 
 
-## Stehen die E-Bikes da? (beim Fahren alle zusammen: BeachProps.season)
+## Stehen die E-Bikes da? (beim Fahren nie)
 static func raeder_da(w: Weather) -> bool:
 	var i := SZENEN.find(w.scenario)
 	return (DA["rad"] as String)[i] == "x" if i >= 0 else level(w) >= float(WANN["mild"])
@@ -376,7 +375,7 @@ const ART := {"kuehlbox": "box", "tasche": "tasche", "eimer": "eimer", "schuhe":
 const DAECHER: Array[Vector2] = [Vector2(27.2, 28.6), Vector2(28.0, 28.95), Vector2(28.8, 28.6), Vector2(27.6, 29.5), Vector2(28.5, 29.6)]
 
 
-## Wie viel ist bei diesem Wetter los? 0 niemand, sonst alle bis zu dieser Stufe aus WANN (auch die E-Bikes, BeachProps.season).
+## Wie viel ist bei diesem Wetter los? 0 niemand, sonst alle bis zu dieser Stufe aus WANN (auch die E-Bikes).
 static func level(w: Weather) -> float:
 	if w.storm >= 0.5 or w.snow_now >= 0.1 or w.daylight <= 0.25:
 		return 0.0

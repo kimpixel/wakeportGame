@@ -121,6 +121,7 @@ func enter(at := START) -> void:
 	leave()
 	active = true
 	add_to_group("strand_modus")
+	BeachProps.build_near(game.beach)        # vor der Kollision: feine Pfosten, E-Bikes
 	ShopInside.hide_from_collision(game.beach)
 	_doors = BeachDoors.new()                # vor der Kollision: die Türen kommen aus dem Netz der Boxen heraus
 	add_child(_doors)
@@ -161,6 +162,7 @@ func enter(at := START) -> void:
 	fx = BeachWeather.new()
 	add_child(fx)
 	fx.setup(self, clampi(mini(q, 1) if game.mobile.active else q, 0, 2))
+	BeachProps.show_bikes(game.beach, BeachGuests.raeder_da(game.weather))    # sofort, nicht erst wenn alle Gäste aufgestellt sind
 	_set_near_light(true)
 
 
@@ -170,8 +172,7 @@ func leave() -> void:
 		_set_near_light(false)
 		acts.restore()
 		_doors.restore()
-		BeachProps.bikes_hold = false                # die E-Bikes hängen wieder nur am Wetter
-		BeachProps.season(game.beach, game.weather)
+		BeachProps.show_bikes(game.beach, false)     # E-Bikes gibt es nur hier
 	active = false
 	for n in get_children():
 		n.queue_free()

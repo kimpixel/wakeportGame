@@ -43,12 +43,14 @@ const KINDS := {
 	"schirm_schwarz": {"range": 50.0},  # gilt für das Gestell; Tuch bewegt der Wind (_build_parasol)
 	"stehtisch": {"range": 40.0},
 	"tonnentisch": {"range": 50.0},
-	"ebike": {"near": COARSE, "range": 45.0},     # E-Bikes am Radständer und vor T1 (build_ebike.py)
+	"ebike": {"near": COARSE, "range": 45.0},     # E-Bikes am Radständer und vor T1 (build_ebike.py), nur im Strand-Modus (WALK_ONLY)
 	"sitzbank": {"range": 40.0},        # links und rechts neben der Shoptür
 	"aussenbar": {},                    # Wimpel, Lichterketten und Pflanzen bewegt der Wind (_build_bar)
 }
 const GAME_MODELS := ["wakeboard", "helm", "weste", "leihweste", "shop_innen", "feier"]    # stellt Beach._boards_and_helmets hin (Leihwesten: Modell aus dem glb, pendeln einzeln), shop_innen: ShopInside, feier: BeachParty, beide nur im Strand-Modus
 const COARSE := 0.01               # near: beim Fahren immer das grobe Netz, das feine nur im Strand-Modus
+const NEAR_FILES := ["zaun"]       # feine Netze in ART_nah.glb: erst beim Betreten des Strands gebaut (build_near), im Browser im Strand-Paket (tools/glb_teilen.py)
+const WALK_ONLY := ["ebike", "zugang"]       # gibt es nur im Strand-Modus (Nutzervorgabe), auch erst dort geladen und gebaut
 const TILT_MAX := 0.2              # höchstens so stark neigen (rad)
 const FAR := "fern"                # Meta: grobes Netz, keine Kollision im Strand-Modus
 const NO_COLLIDE := "ohne_kollision"
@@ -69,91 +71,168 @@ static func build(parent: Node3D) -> void:
 	trunks.clear()
 	var flags := not _exporting()          # für Blender bleiben die Fahnen feste Netze
 	for kind in _kinds():
-		var opt: Dictionary = KINDS.get(kind, {"range": 130.0})
-		var meshes := load_meshes(kind)
-		var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(DIR + kind + ".json"))
-		if meshes.is_empty() or not data is Dictionary:
-			push_error("Strand-Objekt fehlt: " + kind)
+		if not kind in WALK_ONLY:
+			_build_kind(parent, kind, flags)
+	if not flags:                          # Blender-Referenz: alles auf einmal
+		build_near(parent)
+
+
+static func _build_kind(parent: Node3D, kind: String, flags: bool) -> void:
+	var opt: Dictionary = KINDS.get(kind, {"range": 130.0})
+	var meshes := load_meshes(kind)
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(DIR + kind + ".json"))
+	if meshes.is_empty() or not data is Dictionary:
+		push_error("Strand-Objekt fehlt: " + kind)
+		return
+	if kind == "sup" and flags:
+		_build_sups(parent, data["items"], meshes)
+		return
+	if kind == "bojenleine" and flags:
+		_build_buoys(parent, data["items"], meshes)
+		return
+	var near := {}                     # Material -> SurfaceTool
+	var far := {}
+	var way := {}                      # Lampen am Zugang: nur im Strand-Modus
+	for it: Dictionary in data["items"]:
+		var model: String = it["model"]
+		if model == "mast_rolle":
+			continue                   # dreht sich: baut CableSystem
+		var rough: Mesh = meshes.get(model + "_fern", meshes.get(model))
+		if rough == null:
+			push_error("Strand-Modell fehlt: " + model)
 			continue
-		if kind == "sup" and flags:
-			_build_sups(parent, data["items"], meshes)
+		var xf := place(it, opt.get("tilt", false))
+		if model == "grillhuette" and flags:
+			_add(near, _build_garlands(parent, meshes[model], xf), xf)
 			continue
-		if kind == "bojenleine" and flags:
-			_build_buoys(parent, data["items"], meshes)
+		if _base(model) in ["aussenbar", "pipiboxen", "gelaendetor", "tor_blau", "werbung_sandbox", "werbung_liquid", "dusche"] and flags:
+			_add(near, _build_bar(parent, meshes[model], xf, model), xf)
 			continue
-		var near := {}                     # Material -> SurfaceTool
-		var far := {}
-		for it: Dictionary in data["items"]:
-			var model: String = it["model"]
-			if model == "mast_rolle":
-				continue                   # dreht sich: baut CableSystem
-			if not meshes.has(model):
-				push_error("Strand-Modell fehlt: " + model)
-				continue
-			var xf := place(it, opt.get("tilt", false))
-			if model == "grillhuette" and flags:
-				_add(near, _build_garlands(parent, meshes[model], xf), xf)
-				continue
-			if _base(model) in ["aussenbar", "pipiboxen", "gelaendetor", "tor_blau", "werbung_sandbox", "werbung_liquid", "dusche"] and flags:
-				_add(near, _build_bar(parent, meshes[model], xf, model), xf)
-				continue
-			if model == "partyzelt" and flags:
-				_add(near, _build_tarp(parent, meshes[model], xf), xf)
-				continue
-			if _base(model) in ["sonnenschirm", "schirm_schwarz"] and flags:
-				_add(near, _build_parasol(parent, meshes[model], xf), xf)
-				continue
+		if model == "partyzelt" and flags:
+			_add(near, _build_tarp(parent, meshes[model], xf), xf)
+			continue
+		if _base(model) in ["sonnenschirm", "schirm_schwarz"] and flags:
+			_add(near, _build_parasol(parent, meshes[model], xf), xf)
+			continue
+		if kind == "lampe" and flags and at_way(it):
+			_add(way, meshes[model], xf)
+			continue
+		if not kind in NEAR_FILES:
 			_add(near, meshes[model], xf, flags and kind == "fahne")
-			_add(far, meshes.get(model + "_fern", meshes[model]), xf)
-			if kind == "palme":
-				trunks.append(xf.origin)
-		var switch_at: float = opt.get("near", 0.0)
-		var sway := kind == "palme" and flags
-		var rows: Array = data["items"]
-		if sway:                           # die Palmen am Zugang stehen 60 m weiter: eigenes Netz, beim Fahren unsichtbar
-			var at_way := func(it: Dictionary) -> bool: return BeachWalk.WAY.has_point(Vector2(it["x"], it["z"]))
-			for mi in _build_palms(parent, rows.filter(at_way), meshes, ""):
-				mi.name = "Strand_palme_zugang"
-				mi.visibility_range_end = WAY_RANGE
-				mi.set_meta(NO_COLLIDE, true)
-			rows = rows.filter(func(it: Dictionary) -> bool: return not at_way.call(it))
-		var into := parent
-		if kind == "ebike":                # eigener Knoten: nur da, wenn auch die Badegäste da sind (season)
-			into = Node3D.new()
-			into.name = BIKES
-			parent.add_child(into)
-		for mi in _build_palms(parent, rows, meshes, "") if sway else _commit(into, near, kind):
-			if kind == "ebike":
-				mi.set_meta(NO_COLLIDE, true)
-			mi.visibility_range_end = switch_at if switch_at > 0.0 else float(opt.get("range", 0.0))
-			if kind == "palme":
-				mi.set_meta(NO_COLLIDE, true)
-			if kind == "zaun" and flags:
+		_add(far, rough, xf)
+		if kind == "palme":
+			trunks.append(xf.origin)
+	var switch_at: float = opt.get("near", 0.0)
+	var sway := kind == "palme" and flags
+	var rows: Array = data["items"]
+	if sway:                           # die Palmen am Zugang stehen 60 m weiter: eigenes Netz, nur im Strand-Modus
+		for mi in _build_palms(walk_node(parent), rows.filter(at_way), meshes, ""):
+			mi.name = "Strand_palme_zugang"
+			mi.visibility_range_end = WAY_RANGE
+			mi.set_meta(NO_COLLIDE, true)
+		rows = rows.filter(func(it: Dictionary) -> bool: return not at_way(it))
+	for mi in _build_palms(parent, rows, meshes, "") if sway else _commit(parent, near, kind):
+		mi.visibility_range_end = switch_at if switch_at > 0.0 else float(opt.get("range", 0.0))
+		if kind == "palme":
+			mi.set_meta(NO_COLLIDE, true)
+	if kind == "fahne" and flags:
+		_build_flags(parent, data["items"], meshes)
+	if switch_at > 0.0:
+		for mi in _build_palms(parent, rows, meshes, "_fern") if sway else _commit(parent, far, kind + "_fern"):
+			mi.visibility_range_begin = switch_at
+			mi.visibility_range_end = float(opt.get("range", 0.0))
+			mi.set_meta(FAR, true)
+			if kind == "zaun" and (mi.material_override as Material).resource_name == ROPE_MAT:
+				mi.set_meta(COLLIDE, true)       # gegen die feinen Seile (161000 Dreiecke) rechnet die Kollision nicht
+	if not way.is_empty():
+		_commit(walk_node(parent), way, kind + "_zugang")
+
+
+## Steht am Zugang (Weg vom blauen Tor)? Den gibt es nur im Strand-Modus.
+static func at_way(it: Dictionary) -> bool:
+	return BeachWalk.WAY.has_point(Vector2(it["x"], it["z"]))
+
+
+## Knoten für alles, was es nur im Strand-Modus gibt (sichtbar schaltet set_walk).
+const WALK_NODE := "NurZuFuss"
+
+static func walk_node(beach: Node3D) -> Node3D:
+	if beach.has_node(WALK_NODE):
+		return beach.get_node(WALK_NODE)
+	var n := Node3D.new()
+	n.name = WALK_NODE
+	n.visible = _exporting()
+	beach.add_child(n)
+	return n
+
+
+const NEAR_BUILT := "nah_gebaut"
+
+## Was es nur zu Fuß gibt: feine Seile und Pfosten aus zaun_nah.glb, der Zugang und die E-Bikes. Beim Betreten des Strands gebaut, danach bleibt es
+## (beim Fahren unsichtbar). Die Seile nehmen die Materialien vom groben Netz (gleicher Name), so gelten Relief und Farben für beide.
+static func build_near(beach: Node3D) -> void:
+	if beach.has_meta(NEAR_BUILT):
+		return
+	beach.set_meta(NEAR_BUILT, true)
+	for kind: String in NEAR_FILES:
+		var fine := load_meshes(kind + "_nah")
+		if fine.is_empty():
+			push_error("Strand-Objekt fehlt: " + kind + "_nah")
+			continue
+		var coarse := load_meshes(kind)
+		var mats := {}
+		for m: Mesh in coarse.values():
+			for s in m.get_surface_count():
+				mats[m.surface_get_material(s).resource_name] = m.surface_get_material(s)
+		var groups := {}
+		for it: Dictionary in items(kind):
+			var mesh: Mesh = fine.get(it["model"], coarse.get(it["model"]))
+			if mesh == null:
+				continue
+			for s in mesh.get_surface_count():
+				mesh.surface_set_material(s, mats[mesh.surface_get_material(s).resource_name])
+			_add(groups, mesh, place(it, KINDS[kind].get("tilt", false)))
+		for mi in _commit(beach, groups, kind):
+			mi.visibility_range_end = KINDS[kind]["near"]
+			if not _exporting():
 				_build_ropes(mi)
-		if kind == "fahne" and flags:
-			_build_flags(parent, data["items"], meshes)
-		if switch_at > 0.0:
-			for mi in _build_palms(parent, rows, meshes, "_fern") if sway else _commit(into, far, kind + "_fern"):
-				mi.visibility_range_begin = switch_at
-				mi.visibility_range_end = float(opt.get("range", 0.0))
-				mi.set_meta(FAR, true)
-				if kind == "ebike" or kind == "zaun" and (mi.material_override as Material).resource_name == ROPE_MAT:
-					mi.set_meta(COLLIDE, true)       # gegen die feinen Seile (161000 Dreiecke) und Räder rechnet die Kollision nicht
+	_build_kind(walk_node(beach), "zugang", not _exporting())
+	_build_bikes(beach)
+
+
+## E-Bikes: eigener Knoten, wer wann da ist, regelt BeachGuests (show_bikes). Zu sehen ist das feine Netz, gegen das grobe rechnet
+## die Kollision.
+static func _build_bikes(beach: Node3D) -> void:
+	var into := Node3D.new()
+	into.name = BIKES
+	into.visible = _exporting()
+	beach.add_child(into)
+	var meshes := load_meshes("ebike")
+	var near := {}
+	var far := {}
+	for it: Dictionary in items("ebike"):
+		if not meshes.has(it["model"]):
+			push_error("Strand-Modell fehlt: " + it["model"])
+			continue
+		_add(near, meshes[it["model"]], place(it))
+		_add(far, meshes.get(it["model"] + "_fern_001", meshes[it["model"]]), place(it))     # so heißt es im glb (Blender: …_fern.001)
+	for mi in _commit(into, near, "ebike"):
+		mi.set_meta(NO_COLLIDE, true)
+		mi.visibility_range_end = COARSE
+	for mi in _commit(into, far, "ebike_fern"):
+		mi.visibility_range_begin = COARSE
+		mi.set_meta(FAR, true)
+		mi.set_meta(COLLIDE, true)
 
 
 ## Zeilen (Modell, x, z, rot …) einer Art, z. B. für Hindernisse auf dem Wasser.
 const BIKES := "Ebikes"
 
 
-## E-Bikes hängen am Wetter wie ihre Besitzer: bei Regen, Gewitter, Schnee, nachts und in der Early Bird Session sind keine da, auch keine Kollision.
-static func season(beach: Node3D, weather: Weather) -> void:
-	if not bikes_hold:
-		show_bikes(beach, BeachGuests.raeder_da(weather))
-
-
-static var bikes_hold := false       # Strand-Modus: die Räder bleiben, bis ihre Besitzer gegangen sind (BeachGuests)
-
+## E-Bikes samt Kollision zeigen. Nur im Strand-Modus (BeachGuests: bei Regen, Gewitter, Schnee, nachts und Early Bird keine), beim Fahren nie.
 static func show_bikes(beach: Node3D, on: bool) -> void:
+	if not beach.has_node(BIKES):
+		return
 	(beach.get_node(BIKES) as Node3D).visible = on
 	for col in beach.get_tree().get_nodes_in_group(BIKES):
 		(col as CollisionShape3D).set_deferred("disabled", not on)
@@ -857,6 +936,8 @@ static func _commit(parent: Node3D, groups: Dictionary, label: String) -> Array[
 		mi.name = "Strand_" + label
 		mi.mesh = (groups[mat] as SurfaceTool).commit()
 		mi.material_override = mat
+		if not label.begins_with("lampe") and mat.resource_name != ROPE_MAT:
+			mi.layers |= BeachLamps.CASTER       # Schatten im Lampenlicht, auch für später Gebautes (vor dem Einhängen: siehe ShopInside.set_layers)
 		parent.add_child(mi)
 		out.append(mi)
 	return out
@@ -870,6 +951,7 @@ static var _ride := {}             # Netz -> [ab, bis]: Sichtweiten beim Fahren
 ## Zu Fuß ist man mitten drin: alle Strand-Objekte immer sichtbar und fein, nur Bretter und Helme (viele Zeichenaufrufe) mit Grenze.
 ## Beim Fahren gelten wieder die engen Werte aus KINDS, BAR_RANGE, WAY_RANGE und Beach.BOARD_RANGE/BOOT_RANGE.
 static func set_walk(beach: Node, on: bool) -> void:
+	walk_node(beach).visible = on
 	for mi: Variant in _ride:
 		if is_instance_valid(mi):
 			mi.visibility_range_begin = _ride[mi][0]
@@ -888,7 +970,7 @@ static func set_walk(beach: Node, on: bool) -> void:
 		if mi.has_meta(FAR):
 			mi.visible = false
 		else:
-			mi.visibility_range_end = 0.0 if mi.get_parent() == beach or mi.get_parent().name == BIKES else mi.visibility_range_end * WALK_DECO
+			mi.visibility_range_end = 0.0 if mi.get_parent() == beach or mi.get_parent().name in [BIKES, WALK_NODE] else mi.visibility_range_end * WALK_DECO
 	print("SICHTWEITE Strand: %d Netze" % _ride.size())
 
 

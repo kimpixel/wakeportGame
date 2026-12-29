@@ -437,7 +437,6 @@ func _ready() -> void:
 		wildlife.apply_season(weather)
 		bathers.apply_season(weather)
 		storm.apply_season(weather)
-		BeachProps.season(beach, weather)
 	weather.changed.connect(season)
 	var lampen := BeachLamps.new()
 	beach.add_child(lampen)
