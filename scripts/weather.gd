@@ -47,7 +47,7 @@ const SCENARIOS := [
 		"rain": 0.0, "cloud": 0.08, "haze": 0.02, "front": 1.0, "sun": 0.45, "wet": 0.15, "rainbow": 1.0, "wind": 0.6},
 	# Abend bis Nacht
 	{"id": "afterhour", "name": "After Hour Raley Session", "day": 230, "hour": 19.75, "preset": "sonnig"},
-	{"id": "baumschatten", "name": "Sonne hinter den Bäumen", "day": 265, "hour": 18.9, "preset": "sonnig", "wind": 3.1},
+	{"id": "baumschatten", "name": "Sonne hinter den Bäumen", "day": 239, "hour": 19.25, "preset": "sonnig", "wind": 3.1},
 	{"id": "blauestunde", "name": "Blaue Stunde", "day": 172, "hour": 21.9, "preset": "sonnig", "wind": 0.5},
 	{"id": "nacht", "name": "Night Session", "day": 222, "hour": 22.75, "preset": "sonnig", "wind": 1.2},
 	# Herbst und Winter
