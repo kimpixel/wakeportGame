@@ -929,13 +929,13 @@ func apply() -> void:
 	_drop_mat.set_shader_parameter("tint", Color(0.75 * lum, 0.8 * lum, 0.88 * lum, lerpf(0.45, 0.3, storm_l)))
 	_light_sheets(0.0)
 	_flake_mat.set_shader_parameter("tint", Color(0.95 * lum, 0.96 * lum, lum, 0.9))
-	SpraySheet.set_light(lum)
+	SpraySheet.set_light(lum, sun.global_transform.basis.z if sun and sun.is_inside_tree() else Vector3(0.3, 0.8, 0.3))
 	reflect = lerpf(0.12, 1.0, dusk) * (1.0 - 0.3 * cloud)
 	if is_inside_tree():
 		for pr in get_tree().get_nodes_in_group("feature_probe"):
 			if (pr as ReflectionProbe).reflection_mask != 0:    # noch in der Aufnahme: blendet selbst ein
-				(pr as ReflectionProbe).intensity = FeaturePart.REFLECT * reflect
-	Spray.set_light(lum)
+				FeatureSet.dim_probe(pr, FeaturePart.REFLECT * reflect)
+	Spray.set_light(lum, sun.light_color if sun else Color(1.0, 0.95, 0.85))
 	if not _step_only:
 		changed.emit()
 

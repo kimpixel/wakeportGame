@@ -5,7 +5,7 @@
 //   node tools/animation/aufnehmen.js --stand=vorher sbend   als benannter Stand daneben ablegen (Vergleich vorher/nachher)
 const fs = require('fs'), path = require('path'), os = require('os'), { spawn } = require('child_process');
 const HERE = __dirname, ROOT = path.resolve(HERE, '../..'), OUT = path.join(HERE, 'aufnahmen');
-const EXE = 'Godot_v4.7.2-stable_win64_console.exe';
+const EXE = 'Godot_v4.8-stable_win64_console.exe';
 // Godot liegt nur im Haupt-Checkout; ein Worktree steckt darunter (.claude/worktrees/NAME)
 function godot() {
   for (let d = ROOT; ; d = path.dirname(d)) {

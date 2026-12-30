@@ -45,6 +45,14 @@ uniform bool fx_clear = true;   // Durchsicht im Flachen (nur water_depth)
 uniform sampler2D detail_a : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform sampler2D detail_b : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform sampler2D foam_noise : filter_linear_mipmap, repeat_enable;
+// Spurkarte hinter den Brettern (scripts/wake_trail.gd, nur Optik): von oben gezeichnet, läuft mit dem Fahrer mit
+uniform bool trail_on = false;
+uniform sampler2D trail_foam : filter_linear, repeat_disable;    // r Schaum, g Luft im Wasser
+uniform sampler2D trail_shape : filter_linear, repeat_disable;   // r Höhe (m), g Glätte, b Unruhe
+uniform sampler2D foam_cells : filter_linear_mipmap, repeat_enable;   // hell auf den Zellgrenzen: Schaum reißt zum Netz auf
+uniform vec4 trail_rect = vec4(0.0, 0.0, 1.0, 0.06);            // Ecke x, z; 1 / Kantenlänge; m je Bildpunkt
+uniform vec4 trail_look = vec4(1.0, 1.0, 0.55, 1.0);            // Schaum, Netz, Luft im Wasser, Relief
+uniform vec2 trail_calm = vec2(0.9, 0.8);                       // Glätten, Unruhe
 uniform vec3 sun_dir = vec3(0.3, 0.8, 0.3);      // zur Sonne (Welt)
 uniform vec3 sun_color : source_color = vec3(1.0, 0.97, 0.92);
 uniform float sun_energy = 1.0;
@@ -133,9 +141,14 @@ vec2 wind_slope(vec2 p, float t, float px, out float crest) {
 	return g * sea * grp;
 }
 
-float surface(vec2 p, float t, out float foam) {
+// wk (nur mit Spurkarte) = Summe der Kreiswellen der Fahrer und Einschläge. Sie zeichnen sich dann nicht in der Neigung
+// ab (sonst sieht man hinter dem Brett Sprossen quer zur Spur; Wellenzug und Einschlag-Welle stehen fein aufgelöst in
+// der Spurkarte) und lassen kein Licht durch die Kämme scheinen (sonst leuchtet hinter jedem Fahrer ein Keil).
+// Die Höhe bleibt: sie ist die der Physik.
+float surface(vec2 p, float t, out float foam, out float wk) {
 	float h = ambient(p, t) * swell;
 	foam = 0.0;
+	wk = 0.0;
 	if (!use_wake) {
 		return h;
 	}
@@ -152,9 +165,13 @@ float surface(vec2 p, float t, out float foam) {
 		float decay = (1.0 - exp(-age * 3.0)) * exp(-age * WAKE_DECAY) / sqrt(1.0 + 0.35 * front);
 		float ring = w.w * WAKE_AMP * env * decay * cos(d * WAKE_K);
 		h += ring;
-		// Schaumspur hinter dem Brett + Schaum auf den Wellenkämmen
-		foam += w.w * 0.22 * exp(-age * 1.4) * exp(-r * r / (0.2 + age * 0.7));
-		foam += max(ring - 0.06, 0.0) * 2.5;
+		// ohne Spurkarte: Schaumspur hinter dem Brett + Schaum auf den Wellenkämmen
+		if (!trail_on) {
+			foam += w.w * 0.22 * exp(-age * 1.4) * exp(-r * r / (0.2 + age * 0.7));
+			foam += max(ring - 0.06, 0.0) * 2.5;
+		} else {
+			wk += ring;
+		}
 	}
 	for (int i = 0; i < BOAT_COUNT; i++) {
 		vec4 w = boat_points[i];
@@ -200,10 +217,13 @@ void vertex() {
 	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float foam;
 	float unused;
+	float y0;
+	float yx;
+	float yz;
 	const float EPS = 0.3;
-	float h = surface(wp.xz, sim_time, foam);
-	float hx = surface(wp.xz + vec2(EPS, 0.0), sim_time, unused);
-	float hz = surface(wp.xz + vec2(0.0, EPS), sim_time, unused);
+	float h = surface(wp.xz, sim_time, foam, y0);
+	float hx = surface(wp.xz + vec2(EPS, 0.0), sim_time, unused, yx) - yx + y0;
+	float hz = surface(wp.xz + vec2(0.0, EPS), sim_time, unused, yz) - yz + y0;
 	VERTEX.y += h;
 	if (hole_half > 0.0 && abs(wp.x - hole_center.x) < hole_half && abs(wp.z - hole_center.y) < hole_half) {
 		VERTEX.y -= 1.5;
@@ -216,7 +236,7 @@ void vertex() {
 	}
 	v_world_pos = wp + vec3(0.0, h, 0.0);
 	v_foam = foam;
-	v_height = h;
+	v_height = h - y0;
 }
 
 // Normal-Map (Tangentenraum, Wasser liegt flach: x -> Welt x, y -> Welt z) als Welt-Verschiebung
@@ -304,8 +324,29 @@ void fragment() {
 	float dist = length(v_world_pos - CAMERA_POSITION_WORLD);
 	float crest_w = 0.0;
 	float lee = 0.0;              // Wellenflanke zum Betrachter: dort sieht man ins dunkle Wasser statt in den Himmel
+	// Spurkarte: Schaum und Luft im Wasser, aufgeworfene Wellen (Neigung), Glätte und Unruhe hinter den Brettern
+	vec2 tr_foam = vec2(0.0);
+	vec2 tr_grad = vec2(0.0);
+	float tr_calm = 0.0;
+	float tr_turb = 0.0;
+	if (trail_on) {
+		vec2 tuv = (p - trail_rect.xy) * trail_rect.z;
+		vec2 te = smoothstep(vec2(0.0), vec2(0.04), tuv) * smoothstep(vec2(0.0), vec2(0.04), 1.0 - tuv);
+		float tin = te.x * te.y;
+		if (tin > 0.0) {
+			tr_foam = texture(trail_foam, tuv).rg * tin;
+			vec3 ts = texture(trail_shape, tuv).rgb * tin;
+			tr_calm = clamp(ts.g, 0.0, 1.0) * trail_calm.x;
+			tr_turb = clamp(ts.b, 0.0, 1.5) * trail_calm.y;
+			float du = trail_rect.w * trail_rect.z * 1.5;
+			float hx = texture(trail_shape, tuv + vec2(du, 0.0)).r - texture(trail_shape, tuv - vec2(du, 0.0)).r;
+			float hz = texture(trail_shape, tuv + vec2(0.0, du)).r - texture(trail_shape, tuv - vec2(0.0, du)).r;
+			tr_grad = vec2(hx, hz) / (trail_rect.w * 3.0) * tin * trail_look.w * (1.0 - smoothstep(70.0, 180.0, dist));
+			n = normalize(n / max(n.y, 0.2) - vec3(tr_grad.x, 0.0, tr_grad.y));
+		}
+	}
 	if (sea > 0.0) {
-		vec2 gw = wind_slope(p, t, max(length(dFdx(p)), length(dFdy(p))), crest_w);
+		vec2 gw = wind_slope(p, t, max(length(dFdx(p)), length(dFdy(p))), crest_w) * (1.0 - 0.45 * tr_calm);
 		n = normalize(n / max(n.y, 0.2) - vec3(gw.x, 0.0, gw.y));
 		vec2 view = normalize(CAMERA_POSITION_WORLD.xz - p);
 		lee = clamp(-dot(gw, view) * 6.5, -1.0, 1.0) * smoothstep(0.0, 0.08, sea);
@@ -317,6 +358,8 @@ void fragment() {
 		float field = texture(foam_noise, pw * 0.006).r * 0.65 + texture(foam_noise, pw.yx * 0.017).r * 0.35;
 		rip *= mix(1.0, 0.12 + 1.7 * smoothstep(0.42, 0.62, field), patchy);
 	}
+	// in der Spur ist das Wasser erst aufgewühlt, danach lange glatt (der Streifen, den man über den See sieht)
+	rip = rip * (1.0 - tr_calm) + tr_turb;
 	if (fx_detail) {
 		// zwei Strukturen gleiten gegeneinander; in der Ferne schwächer (sonst flimmert es)
 		vec2 da = detail_offset(detail_a, p * 0.11 + vec2(t * 0.021, t * 0.013));
@@ -415,6 +458,25 @@ void fragment() {
 		foam += smoothstep(0.42, 0.8, crest_w + (tear - 0.5) * 0.9) * whitecaps * (1.0 - smoothstep(60.0, 220.0, dist) * 0.6);
 	}
 	foam = clamp(foam, 0.0, 0.85);
+	float foam_shade = 1.0;
+	if (tr_foam.x > 0.003) {
+		// Schaum der Spur: frisch geschlossen weiß, mit dem Alter reißt er entlang der Zellgrenzen zu einem Netz auf
+		// und endet als einzelne Flocken
+		float dens = tr_foam.x * trail_look.x;
+		vec2 slide = vec2(t * 0.012, -t * 0.009);
+		float lace = texture(foam_cells, p * 0.75 + slide).r * 0.62 + texture(foam_cells, p * 1.9 - slide).r * 0.38;
+		float grain = texture(foam_noise, p * 2.4 + slide * 3.0).r;
+		float pat = mix(grain, lace * 0.78 + grain * 0.22, trail_look.y);
+		float cut = 1.0 - clamp(dens, 0.0, 1.0);
+		float tf = smoothstep(cut * 0.92, cut * 0.92 + 0.26, pat) * smoothstep(0.0, 0.1, dens);
+		tf = max(tf, smoothstep(0.85, 1.5, dens));
+		// von weitem ist das Netz kleiner als ein Bildpunkt: dort zählt, wie viel Fläche der Schaum bedeckt
+		float far = smoothstep(0.05, 0.22, max(length(dFdx(p)), length(dFdy(p))));
+		tf = min(mix(tf, clamp(dens * 1.15, 0.0, 1.0), far), 0.95);
+		// auch dichter Schaum ist nicht einfach weiß: Blasen und Mulden, dazwischen bläulicher Schatten
+		foam_shade = mix(1.0, mix(0.7, 1.0, smoothstep(0.2, 0.75, pat)), tf * (1.0 - far));
+		foam = max(foam, tf);
+	}
 
 	// Grundfarbe: von oben tief/türkis
 	// Grundfarbe: von oben tiefer, flach geschaut nicht heller als die Mitte (Foto: bis hinten farbig)
@@ -431,6 +493,19 @@ void fragment() {
 		col = mix(mix(shallow_c, deep_c, 0.55), refl, clamp(fres * 1.0, 0.0, 0.3));
 		spec = 0.5;            // Glanz am Horizont nicht erhöhen: Himmelsspiegelung macht sonst alles milchig
 		rough = 0.03;
+	}
+	if (tr_foam.y > 0.003) {
+		// Luft im Wasser: unter und nach dem Schaum ist es hell und milchig, am stärksten von oben gesehen
+		float air = clamp(tr_foam.y, 0.0, 1.0) * trail_look.z;
+		col = mix(col, shallow_c * 1.7 + vec3(0.05, 0.09, 0.085), air * (0.45 + 0.55 * facing));
+		emit += shallow_c * air * sun_energy * 0.12;
+	}
+	if (trail_on) {
+		// aufgeworfene Wellen der Spur: die Flanke zum Betrachter zeigt das dunkle Wasser, die abgewandte den Himmel
+		float tl = clamp(-dot(tr_grad, normalize(CAMERA_POSITION_WORLD.xz - p)) * 5.5, -1.0, 1.0);
+		col = mix(col, deep_c * 0.55, max(tl, 0.0) * 0.85);
+		col = mix(col, shallow_c * 1.1 + sky_color * 0.08, max(-tl, 0.0) * 0.45);
+		spec *= 1.0 - 0.7 * max(tl, 0.0);
 	}
 	if (sea > 0.0) {
 		// Ackerfurchen: Flanken zum Betrachter dunkel, abgewandte hell vom Himmel
@@ -499,7 +574,7 @@ void fragment() {
 	float graze = smoothstep(0.55, 0.98, 1.0 - facing);
 	spec *= mix(1.0, 0.18, graze);
 	rough = mix(rough, mix(0.18, 0.05, still), graze);
-	ALBEDO = mix(col, foam_color, foam) + vec3(0.10, 0.12, 0.13) * drop;
+	ALBEDO = mix(col, foam_color * mix(vec3(0.62, 0.72, 0.8), vec3(1.0), foam_shade), foam) + vec3(0.10, 0.12, 0.13) * drop;
 	ROUGHNESS = mix(rough, 0.7, foam);
 	SPECULAR = mix(spec, 0.3, foam);
 	METALLIC = 0.0;

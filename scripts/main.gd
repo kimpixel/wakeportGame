@@ -62,6 +62,9 @@ extends Node3D
 ##   --debug-params[=BEREICH]  Debug-Overlay (Parameter-Regler, im Spiel F4) gleich offen, z. B. =Strand-Licht
 ##   --anim-record=KATALOG.json,ID,ZIEL.json  Trick für den Animations-Katalog aufnehmen und beenden (AnimRecorder, tools/animation/ANLEITUNG.md)
 ##   --hitbox          Fangzonen der Slider zeigen (im Spiel: F3)
+##   --zeit            Bildzeiten messen (ohne --fixed-fps starten): alle 2 s Log „ZEIT t=… Bild X ms (Y FPS)“
+##   --tropfen=N       Menge der Tropfen (Spray.DROPS), zum Messen
+##   --spur=aus|karte  Spur auf dem Wasser (WakeTrail): ohne Spurkarte (alte Schaumspur, zum Vergleich) bzw. Karte unten links einblenden
 ##   --set=NAME=WERT   Test: Einstellung setzen (ohne zu speichern), z. B. --set=goofy=true
 ##   --music=DATEI[,…] Test: Musik aus diesen Dateien (nichts kopiert; eigene Titel werden im Test nie gespielt)
 ##   --ohne-relief     Strand-Modus ohne Relief auf Holz und Beton (Vergleich); --view=… gilt mit --strand auch dort
@@ -219,6 +222,9 @@ var _debug_page := ""
 var _anim_record := ""          # Test: Trick für den Animations-Katalog aufnehmen (--anim-record)
 var _debug_params_arg := false  # Test: Debug-Overlay gleich offen (--debug-params)
 var _hitbox_arg := false        # Test: Fangzonen der Slider zeigen
+var _zeit := false              # Test --zeit: Bildzeiten ins Log (ZEIT …)
+var _zeit_t := 0                # µs: Beginn des Messfensters
+var _zeit_n := 0
 var _set_args: Array[String] = []   # Test: --set=NAME=WERT
 var _music_args := PackedStringArray()   # Test: --music=DATEI[,DATEI]
 var _hold: Array = []           # Test: [Aktion, von, bis] (--hold)
@@ -1461,6 +1467,23 @@ func _check_buoy(r: Rider) -> void:
 	_on_steg[id] = on
 
 
+## Test --zeit: mittlere Bildzeit über 2 s echte Zeit (ohne --fixed-fps starten; Testläufe haben kein VSync). Zum
+## Vergleichen denselben Lauf mit und ohne das Gemessene nacheinander starten, nie zwei zugleich; die Werte schwanken
+## von Lauf zu Lauf um ca. 0,5 ms.
+func _step_zeit() -> void:
+	var now := Time.get_ticks_usec()
+	if _zeit_t == 0:
+		_zeit_t = now
+		return
+	_zeit_n += 1
+	if now - _zeit_t < 2000000:
+		return
+	var ms := (now - _zeit_t) / 1000.0 / _zeit_n
+	print("ZEIT t=%.0f Bild %.2f ms (%d FPS)" % [_elapsed, ms, roundi(1000.0 / ms)])
+	_zeit_t = now
+	_zeit_n = 0
+
+
 func _physics_process(delta: float) -> void:
 	water.step(delta)
 	if not walk.active:
@@ -1791,6 +1814,8 @@ func _fake_touch(pressed: bool) -> void:
 
 
 func _process(_delta: float) -> void:
+	if _zeit:
+		_step_zeit()
 	Analytics.tick(_delta)
 	if _closeup != Vector3.INF:
 		cam.set_process(false)
@@ -2353,6 +2378,14 @@ func _parse_args() -> void:
 			_debug_page = arg.substr(15)
 		elif arg.begins_with("--anim-record="):
 			_anim_record = arg.substr(14)
+		elif arg == "--zeit":
+			_zeit = true
+		elif arg.begins_with("--tropfen="):
+			Spray.DROPS = arg.substr(10).to_float()
+		elif arg.begins_with("--spur"):
+			# --spur=aus: ohne Spurkarte (Vergleich mit der alten Schaumspur); --spur=karte: Karte unten links einblenden
+			WakeTrail.ON = not arg.ends_with("=aus")
+			WakeTrail.SHOW = arg.ends_with("=karte")
 		elif arg == "--hitbox":
 			_hitbox_arg = true
 		elif arg.begins_with("--set="):
