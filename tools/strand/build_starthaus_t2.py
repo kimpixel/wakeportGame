@@ -27,7 +27,7 @@ PLACE = {"x": 2.10, "z": -3.40, "rot": -4.24}       # Dachmitte aus Sat 1 / Foto
 DECK = 1.34
 DW = 5.41                                           # Deckbreite an der Seekante
 RA0, RA1, RD0, RD1 = 0.67, 6.98, 1.04, 6.02         # Dach
-CA0, CA1, CD0, CD1 = 1.36, 6.20, 2.21, 5.62         # Raum (Außenkanten)
+CA0, CA1, CD0, CD1 = 1.36, 6.20, 2.21, 5.30         # Raum (Außenkanten); CD1 aus dem Kameraschwenk (siehe Eingang), Flucht der Mauer am Eingang
 SILL = 2.27                                         # Oberkante Brüstung
 LINTEL = 3.53                                       # Unterkante der Bretter unterm Dach
 MID = 3.87                                          # Mittelpfosten der Seite zu T1, dahinter der Eingang vom Strand
@@ -221,14 +221,14 @@ def deck(m):
     for i in range(n):
         a0, a1 = DW * i / n, DW * (i + 1) / n
         inside = a0 > CA0 - .1
-        m.box(a0 + .004, a1 - .004, -.03, CD1 + .05 if inside else 6.0, DECK - .03, DECK, "deck", "aADh")
+        m.box(a0 + .004, a1 - .004, -.03, CD1 if inside else 6.0, DECK - .03, DECK, "deck", "aADh")
     # Podest an der Treppe: Vorderkante schräg (45°), dahinter bis zum Raum und in den Raum hinein
     P1, P3 = (5.33, .76), (6.35, 2.00)
     for i in range(7):
         a0, a1 = DW + i * .134, DW + (i + 1) * .134
         f = lambda a: P1[1] + (a - P1[0]) * (P3[1] - P1[1]) / (P3[0] - P1[0])
         k = m.next()
-        m.face([(a0, f(a0), DECK), (a1 - .006, f(a1), DECK), (a1 - .006, CD1 + .05, DECK), (a0, CD1 + .05, DECK)], (0, 0, 1), "deck", (0, 1, 0), k)
+        m.face([(a0, f(a0), DECK), (a1 - .006, f(a1), DECK), (a1 - .006, CD1, DECK), (a0, CD1, DECK)], (0, 0, 1), "deck", (0, 1, 0), k)
     m.beam((5.38, .80, DECK - .12), (6.36, 1.99, DECK - .12), .22, .04, "grau", (.77, -.64, 0))
     # Steg außen an der Wand bis zur Querwand am Eingang
     for i in range(4):
@@ -238,7 +238,9 @@ def deck(m):
     m.box(6.82, 6.86, 2.04, 3.55, DECK - .22, DECK - .03, "grau", "dDah")
     m.box(6.20, 6.35, CD0, 3.55, DECK - .03, DECK, "deck", "ahdD")
     # dunkler Boden darunter, damit man durch die Fugen nichts sieht
-    m.face([(0, 0, DECK - .035), (DW, 0, DECK - .035), (DW, 6.0, DECK - .035), (0, 6.0, DECK - .035)], (0, 0, 1), "Schwarz")
+    rand = DW * 9 / n                                  # nur neben dem Raum reicht das Deck bis 6,0; hinter der Rückwand liegt Sand
+    m.face([(0, 0, DECK - .035), (DW, 0, DECK - .035), (DW, CD1, DECK - .035), (0, CD1, DECK - .035)], (0, 0, 1), "Schwarz")
+    m.face([(0, CD1, DECK - .035), (rand, CD1, DECK - .035), (rand, 6.0, DECK - .035), (0, 6.0, DECK - .035)], (0, 0, 1), "Schwarz")
     m.face([(0, 0, DECK - .24), (DW, 0, DECK - .24), (DW, CD1, DECK - .24), (0, CD1, DECK - .24)], (0, 0, -1), "Schwarz")
     # Seekante: breite Riffelbretter bis kurz über das Wasser
     m.boards((0, 0), (DW, 0), (0, -1), .50, DECK - .035, 5, "grau", .035, "dunkel")
@@ -385,7 +387,7 @@ def walls(m):
     ledge((CA0, CD0 - .10), (CA0, 4.29), (-1, 0))
     for d0, d1 in ((CD0 + .1, 4.24), (4.34, CD1 - .1)):
         m.foil((CA0 + e, d0, SILL), (CA0 + e, d1, SILL), (CA0 + e, d1, LINTEL), (CA0 + e, d0, LINTEL), out=(-1, 0, 0))
-    m.beam((CA0 + .08, 4.38, LINTEL - .05), (CA0 + .08, 5.45, SILL + .05), .08, .04, "hell", (1, 0, 0), "e")
+    m.beam((CA0 + .08, 4.38, LINTEL - .05), (CA0 + .08, CD1 - .17, SILL + .05), .08, .04, "hell", (1, 0, 0), "e")
     # Landseite: Brüstung reicht bis in den Sand, oben heller Balken, vier Folienfelder
     m.boards((CA0, CD1), (CA1, CD1), (0, 1), .95, 2.10, 7, "grau")
     m.boards((CA0, CD1), (CA1, CD1), (0, 1), 2.10, SILL, 1, "hell")
@@ -464,10 +466,10 @@ def inside(m):
     leaf(m, (CA1 - .10, BACK_POST), (-1, 0), .98, (0, -1))            # Strandtür, nach innen offen (Stellung geschätzt)
     # Sitzbänke außen (zum See bis an den Tisch, dazu an der Wand zum Badebereich) und innen; alle auf Streben, vorne offen
     bank(m, (CA0 + .02, 2.18), (4.62, 2.18), (0, -1), 5)
-    bank(m, (1.33, 2.26), (1.33, 5.58), (-1, 0), 5)
+    bank(m, (1.33, 2.26), (1.33, CD1 - .04), (-1, 0), 5)
     bank(m, (1.46, 2.25), (4.50, 2.25), (0, 1), 4)
-    bank(m, (1.40, 2.78), (1.40, 5.05), (1, 0), 3)
-    bank(m, (1.46, 5.58), (4.80, 5.58), (0, -1), 5)
+    bank(m, (1.40, 2.78), (1.40, CD1 - .57), (1, 0), 3)
+    bank(m, (1.46, CD1 - .04), (4.80, CD1 - .04), (0, -1), 5)
     m.box(.86, 1.34, 1.66, 2.21, 1.70, 1.785, "grau")                # kleiner Tisch an der Ecke
     for a in (.92, 1.28):
         m.post(a, 1.74, DECK, 1.70, "grau", .07, "hH")
@@ -477,18 +479,21 @@ def inside(m):
     for i, c in enumerate(("W_lila", "W_gruen", "Gelb", "W_blau", "Tuch", "Gelb", "Schwarz", "W_blau", "W_gruen")):
         weste(m, CA1 - .33, CD0 + .24 + i * .165, 3.05, c)
     # Schaltkasten
-    m.box(5.05, 5.45, 5.38, 5.50, 2.62, 3.12, "Schwarz", "D")
+    m.box(5.05, 5.45, CD1 - .24, CD1 - .12, 2.62, 3.12, "Schwarz", "D")
     m.box(4.47, 4.67, 2.00, 2.18, 3.22, 3.50, "Schwarz")             # Lautsprecher
-    # Schild „T2“ an der Strandseite
+    # Schild „T2“ an der Strandseite, auf beiden Seiten beschriftet (Nutzer)
     a0, d = 6.27, BACK_POST - .06
     m.box(a0, a0 + .46, d, d + .03, 2.32, 3.36, "Schwarz")
-    r = lambda x0, x1, h0, h1: m.face([(a0 + x0, d - .004, h0), (a0 + x1, d - .004, h0), (a0 + x1, d - .004, h1), (a0 + x0, d - .004, h1)], (0, -1, 0), "Weiss")
-    # Schrift schaut zum See: beim Blick zum Land zeigt +a nach links
-    L = lambda x0, x1, h0, h1: r(.46 - x1, .46 - x0, h0, h1)
-    L(.05, .25, 3.23, 3.28), L(.125, .175, 3.02, 3.23)
-    for b in ((.29, .41, 3.11, 3.145), (.375, .41, 3.045, 3.11), (.29, .41, 3.01, 3.045), (.29, .325, 2.945, 3.01), (.29, .41, 2.91, 2.945)):
-        L(*b)
-    L(.09, .25, 2.68, 2.84), L(.09, .25, 2.42, 2.58)
+    for o in (-1, 1):                                  # -1 = zum See: beim Blick zum Land zeigt +a nach links; 1 = zum Strand: +a nach rechts
+        y = d - .004 if o < 0 else d + .034
+
+        def L(x0, x1, h0, h1):
+            x0, x1 = (a0 + .46 - x1, a0 + .46 - x0) if o < 0 else (a0 + x0, a0 + x1)
+            m.face([(x0, y, h0), (x1, y, h0), (x1, y, h1), (x0, y, h1)], (0, o, 0), "Weiss")
+        L(.05, .25, 3.23, 3.28), L(.125, .175, 3.02, 3.23)
+        for b in ((.29, .41, 3.11, 3.145), (.375, .41, 3.045, 3.11), (.29, .41, 3.01, 3.045), (.29, .325, 2.945, 3.01), (.29, .41, 2.91, 2.945)):
+            L(*b)
+        L(.09, .25, 2.68, 2.84), L(.09, .25, 2.42, 2.58)
 
 
 # ---------------------------------------------------------------- Dach
@@ -530,11 +535,15 @@ def roofing(m):
 
 # Eingang vom Strand: liegt vertieft im Sand, zwei Stufen hinunter (d = Laufrichtung). Aus sechs Fotos des Nutzers (Dezember 2026);
 # Kamera eines Fotos über Mast, Pfosten und Dach zurückgerechnet, Maße auf ca. 10 cm.
+# Verlauf der Mauern aus einem Kameraschwenk (Google Maps, Oktober 2023), Kamera über Mast, Ankerblock und Dach zurückgerechnet
+# (ca. 0,3 m): die Mauer führt die Rückwand der Hütte ohne Versatz weiter (Außenseite = CD1, Nutzer), knickt zum Sand ab und ist wie die
+# Mauer gegenüber viel länger als auf den Fotos zu ahnen. Im Video knapp 3 m, hier 2,4 m.
 EIN_A0, EIN_A1 = 7.10, 8.28                         # Treppe zwischen den Wangen
 EIN_D0, EIN_D1 = 3.90, 5.00                         # Boden vor der Tür
 WANGE = .34                                         # Breite der Abdeckung (zwei Dielen und Fuge)
 WANGE_H = 1.97                                      # Oberkante
-STUFEN = ((5.25, 5.66, DECK + .20), (5.64, 6.20, DECK + .40))      # d0, d1, Oberkante
+STUFEN = ((6.16, 6.57, DECK + .20), (6.55, 7.70, DECK + .40))      # d0, d1, Oberkante; die oberste schließt mit beiden Mauern ab (Nutzer)
+LINKS_D1 = RECHTS_D1 = STUFEN[-1][1]                 # Ende der Mauern im Sand
 
 
 def wange(m, a0, a1, d0, d1, laengs, n, sicht, stein=""):
@@ -548,8 +557,10 @@ def wange(m, a0, a1, d0, d1, laengs, n, sicht, stein=""):
         x0, x1 = lo[q] + b * i + .003, lo[q] + b * (i + 1) - .003
         if laengs == "a":
             m.box(a0, a1, x0, x1, o, WANGE_H, "deck" if i % 2 else "grau", along=0)
-        else:
-            m.box(x0, x1, d0, d1, o, WANGE_H, "deck" if i % 2 else "grau", along=1)
+        else:                                        # lange Mauern: Dielen gestoßen, Stöße versetzt
+            stoss = [d0, d1] if d1 - d0 < 3 else [d0, d0 + (d1 - d0) * (.42 if i % 2 else .58), d1]
+            for s0, s1 in zip(stoss, stoss[1:]):
+                m.box(x0, x1, s0 + (.002 if s0 > d0 else 0), s1 - (.002 if s1 < d1 else 0), o, WANGE_H, "deck" if i % 2 else "grau", along=1)
     A0, A1, D0, D1 = a0 + u, a1 - u, d0 + u, d1 - u
     seiten = {"a": ((A0, D0), (A0, D1), (-1, 0)), "A": ((A1, D0), (A1, D1), (1, 0)), "d": ((A0, D0), (A1, D0), (0, -1)), "D": ((A0, D1), (A1, D1), (0, 1))}
     for s in sicht:
@@ -581,10 +592,12 @@ def eingang(m):
     # Boden vor der Tür: Dielen zum See wie das Deck
     a0, n = 6.35, 15
     b = (EIN_A1 + .02 - a0) / n
-    for i in range(n):
-        m.box(a0 + b * i + .004, a0 + b * (i + 1) - .004, EIN_D0 - .03, STUFEN[0][0] + .02, DECK - .03, DECK, "deck", "aAdDh")
+    for i in range(n):                               # hinter der Verbindung zur Hütte (links von der Treppe) liegt Sand
+        ende = STUFEN[0][0] + .02 if a0 + b * (i + 1) > EIN_A0 else EIN_D1 + .03
+        m.box(a0 + b * i + .004, a0 + b * (i + 1) - .004, EIN_D0 - .03, ende, DECK - .03, DECK, "deck", "aAdDh")
     m.box(6.20, 6.35, EIN_D0 - .03, 5.03, DECK - .03, DECK, "deck", "ahdD")
-    m.face([(6.2, EIN_D0 - .03, DECK - .035), (EIN_A1 + .02, EIN_D0 - .03, DECK - .035), (EIN_A1 + .02, 5.3, DECK - .035), (6.2, 5.3, DECK - .035)], (0, 0, 1), "Schwarz")
+    for x, d0, d1 in ((6.2, EIN_D0 - .03, EIN_D1 + .03), (EIN_A0 - .02, EIN_D1 + .03, STUFEN[0][0] + .02)):
+        m.face([(x, d0, DECK - .035), (EIN_A1 + .02, d0, DECK - .035), (EIN_A1 + .02, d1, DECK - .035), (x, d1, DECK - .035)], (0, 0, 1), "Schwarz")
     # zwei Stufen, Dielen quer
     unten = DECK - .03
     for d0, d1, h in STUFEN:
@@ -598,10 +611,10 @@ def eingang(m):
     d1, h = STUFEN[-1][1], STUFEN[-1][2]             # vorne im Sand
     m.box(EIN_A0, EIN_A1, d1 - .03, d1 - .003, h - .20, h - .03, "grau", "aAdhH")
     # rechte Wange (Sandseite, mit Steinen), linke Wange, Verbindungen zur Hütte
-    wange(m, EIN_A1, EIN_A1 + WANGE, 2.95, 6.00, "d", 2, "aD", "Ad")
-    wange(m, EIN_A0 - WANGE, EIN_A0, EIN_D1, 6.05, "d", 2, "aADd")
+    wange(m, EIN_A1, EIN_A1 + WANGE, 2.95, RECHTS_D1, "d", 2, "aD", "Ad")
+    wange(m, EIN_A0 - WANGE, EIN_A0, EIN_D1, LINKS_D1, "d", 2, "aADd")
     wange(m, 6.24, EIN_A1, EIN_D0 - .40, EIN_D0, "a", 3, "dD")
-    wange(m, 6.24, EIN_A0 - WANGE, EIN_D1, EIN_D1 + .30, "a", 2, "dD")
+    wange(m, CA1 - .03, EIN_A0 - WANGE, EIN_D1, CD1 + .03, "a", 2, "dD")    # bündig mit der Rückwand
     # Eckpfosten am seeseitigen Ende der rechten Wange
     m.box(EIN_A1 + WANGE - .10, EIN_A1 + WANGE + .005, 2.945, 3.055, .95, WANGE_H - .036, "hell", "hH")
 
