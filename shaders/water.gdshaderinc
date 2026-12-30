@@ -103,8 +103,16 @@ const int SEA_COUNT = 6;
 const int SEA_GEO = 3;
 const vec4 SEA[SEA_COUNT] = {vec4(0.1, 8.5, 0.36, 0.0), vec4(0.9, 5.7, 0.36, 1.7), vec4(-0.55, 4.1, 0.28, 4.1),
 	vec4(1.15, 2.7, 0.16, 2.6), vec4(-0.25, 1.9, 0.11, 5.3), vec4(0.6, 1.25, 0.07, 0.9)};
+// Dieselben Wellen fertig ausgerechnet (cos, sin des Winkels, k = TAU / Länge, Frequenz = sqrt(9.81 k)): spart Winkel und Wurzeln je Bildpunkt
+const vec4 SEA_RUN[SEA_COUNT] = {vec4(0.9950042, 0.0998334, 0.7391983, 2.6928674), vec4(0.62161, 0.7833269, 1.1023132, 3.2884179),
+	vec4(0.8525245, -0.5226872, 1.5324842, 3.8773277), vec4(0.4084874, 0.9127639, 2.3271057, 4.7779605),
+	vec4(0.9689124, -0.247404, 3.3069396, 5.695707), vec4(0.8253356, 0.5646425, 5.0265482, 7.0221392)};
 const float SEA_NEAR = 58.0;     // m um die Mitte des feinen Gitters: dahinter nur noch Neigung, keine Höhe
 const float SEA_FAR = 76.0;
+
+vec2 sea_dir(vec2 c) {           // Windrichtung (Länge 1) um den Winkel mit cos, sin = c gedreht
+	return vec2(storm_wind.x * c.x - storm_wind.y * c.y, storm_wind.y * c.x + storm_wind.x * c.y);
+}
 
 float sea_group(vec2 p, float t) {
 	return 0.72 + 0.28 * sin(p.x * 0.047 - p.y * 0.071 + t * 0.21) * sin(p.x * 0.083 + p.y * 0.039 - t * 0.13);
@@ -114,31 +122,69 @@ float wind_wave(vec2 p, float t) {
 	float h = 0.0;
 	for (int i = 0; i < SEA_GEO; i++) {
 		vec4 s = SEA[i];
-		float a = atan(storm_wind.y, storm_wind.x) + s.x;
-		float k = TAU / s.y;
-		h += s.z * (exp(sin(k * dot(p, vec2(cos(a), sin(a))) - sqrt(9.81 * k) * t + s.w)) - 1.2661) * 0.69;
+		vec4 r = SEA_RUN[i];
+		h += s.z * (exp(sin(r.z * dot(p, sea_dir(r.xy)) - r.w * t + s.w)) - 1.2661) * 0.69;
 	}
 	return h * sea * sea_group(p, t) * (1.0 - smoothstep(SEA_NEAR, SEA_FAR, distance(p, hole_center)));
 }
 
-// Neigung der Windwellen, je Bildpunkt: scharf auch auf dem groben Gitter. Zu kurze Wellen laufen in der Ferne weich aus.
-vec2 wind_slope(vec2 p, float t, float px, out float crest) {
+// Wenige gerade Wellen ergeben von weit oben (Startseite) ein sichtbares Raster. Ab SEA_WILD m von der Kamera übernimmt darum ein
+// Wellenbild aus vielen hundert Wellen (tools/wasser/build_wellen.js), in drei Größen gedreht übereinander, jede Lage läuft so
+// schnell wie ihre Wellen. Nur Neigung (Optik): Höhe, Figur und Bojen richten sich weiter nach SEA.
+uniform sampler2D sea_waves : filter_linear_mipmap, repeat_enable;
+const vec2 SEA_WILD = vec2(16.0, 45.0);
+const int FAR_COUNT = 3;
+// Drehung gegen den Wind (cos, sin), 1 / Kachel (m), Tempo (m/s); Anteil an der Neigung, am Schaum (hängt an den kurzen Wellen)
+const vec4 SEA_LAYERS[FAR_COUNT] = {vec4(0.946042, 0.324043, 0.0104, 3.4), vec4(0.913089, -0.40776, 0.0192, 2.4), vec4(0.98, 0.198997, 0.0476, 1.5)};
+const vec2 SEA_SHARE[FAR_COUNT] = {vec2(0.68, 0.16), vec2(0.6, 0.35), vec2(0.42, 0.42)};
+
+vec2 sea_far(vec2 p, float t, out float crest) {
 	vec2 g = vec2(0.0);
 	crest = 0.0;
-	for (int i = 0; i < SEA_COUNT; i++) {
-		vec4 s = SEA[i];
-		float a = atan(storm_wind.y, storm_wind.x) + s.x;
-		float k = TAU / s.y;
-		vec2 d = vec2(cos(a), sin(a));
-		float ph = k * dot(p, d) - sqrt(9.81 * k) * t + s.w;
-		float e = exp(sin(ph));
-		float w = s.z * (1.0 - smoothstep(0.15, 0.45, px / s.y));
-		g += d * (w * k * 0.69 * e * cos(ph));
-		crest += w * (e - 1.2661) * 0.69;
+	// Böen: raue und ruhigere Bahnen ziehen langsam über den See
+	vec2 pw = p - storm_wind * t * 0.9;
+	float gust = mix(0.65, 1.35, smoothstep(0.3, 0.7, texture(foam_noise, pw * 0.0055).r));
+	for (int i = 0; i < FAR_COUNT; i++) {
+		vec4 l = SEA_LAYERS[i];
+		vec2 d = sea_dir(l.xy);
+		vec2 q = vec2(dot(p, d) - l.w * t, dot(p, vec2(-d.y, d.x)));
+		vec3 s = (texture(sea_waves, q * l.z + float(i) * 0.37).rgb - 0.5) * 8.0;
+		g += (d * s.x + vec2(-d.y, d.x) * s.y) * SEA_SHARE[i].x;
+		crest += s.z * SEA_SHARE[i].y;
 	}
-	float grp = sea_group(p, t);
-	crest *= grp;
-	return g * sea * grp;
+	crest *= 0.5 * gust;
+	return g * 0.55 * gust * sea;
+}
+
+// Neigung der Windwellen, je Bildpunkt: scharf auch auf dem groben Gitter. Zu kurze Wellen laufen in der Ferne weich aus.
+vec2 wind_slope(vec2 p, float t, float px, float dist, out float crest) {
+	vec2 g = vec2(0.0);
+	crest = 0.0;
+	float wild = smoothstep(SEA_WILD.x, SEA_WILD.y, dist);
+	if (wild < 1.0) {
+		for (int i = 0; i < SEA_COUNT; i++) {
+			vec4 s = SEA[i];
+			float w = s.z * (1.0 - smoothstep(0.15, 0.45, px / s.y));
+			if (w <= 0.0) {
+				continue;
+			}
+			vec4 r = SEA_RUN[i];
+			vec2 d = sea_dir(r.xy);
+			float ph = r.z * dot(p, d) - r.w * t + s.w;
+			float e = exp(sin(ph));
+			g += d * (w * r.z * 0.69 * e * cos(ph));
+			crest += w * (e - 1.2661) * 0.69;
+		}
+		float grp = sea_group(p, t);
+		crest *= grp;
+		g *= sea * grp;
+	}
+	if (wild > 0.0) {
+		float far_crest;
+		g = mix(g, sea_far(p, t, far_crest), wild);
+		crest = mix(crest, far_crest, wild);
+	}
+	return g;
 }
 
 // wk (nur mit Spurkarte) = Summe der Kreiswellen der Fahrer und Einschläge. Sie zeichnen sich dann nicht in der Neigung
@@ -372,7 +418,7 @@ void fragment() {
 		}
 	}
 	if (sea > 0.0) {
-		vec2 gw = wind_slope(p, t, max(length(dFdx(p)), length(dFdy(p))), crest_w) * (1.0 - 0.45 * tr_calm);
+		vec2 gw = wind_slope(p, t, max(length(dFdx(p)), length(dFdy(p))), dist, crest_w) * (1.0 - 0.45 * tr_calm);
 		n = normalize(n / max(n.y, 0.2) - vec3(gw.x, 0.0, gw.y));
 		vec2 view = normalize(CAMERA_POSITION_WORLD.xz - p);
 		lee = clamp(-dot(gw, view) * 6.5, -1.0, 1.0) * smoothstep(0.0, 0.08, sea);

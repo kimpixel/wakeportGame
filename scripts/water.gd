@@ -174,6 +174,7 @@ func _make_material(compat: bool) -> ShaderMaterial:
 	m.set_shader_parameter("detail_a", _tex_a)
 	m.set_shader_parameter("detail_b", _tex_b)
 	m.set_shader_parameter("foam_noise", _tex_foam)
+	m.set_shader_parameter("sea_waves", preload("res://assets/water/wellen.png"))
 	return m
 
 
