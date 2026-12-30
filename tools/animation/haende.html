@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>Hand-Vorlagen</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}
+:root{--bg:#0f1619;--pan:#172125;--lin:#2a393f;--tx:#e6edee;--mu:#9fb0b5;--ac:#7ee08a;--ho:#ffb454}
+body{margin:0;height:100vh;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,Segoe UI,sans-serif;display:grid;grid-template:minmax(0,1fr) auto/200px minmax(0,1fr) 330px;overflow:hidden}
+nav,aside{background:var(--pan);overflow:auto;padding:12px;grid-row:1/3}nav{border-right:1px solid var(--lin)}aside{border-left:1px solid var(--lin);grid-column:3}
+h1{font-size:16px;margin:0 0 10px}h2{font-size:13px;color:var(--mu);margin:16px 0 4px;font-weight:600}a{color:var(--ac)}
+nav button{display:block;width:100%;text-align:left;background:none;border:0;border-radius:5px;color:var(--tx);font:inherit;padding:5px 8px;cursor:pointer}
+nav button:hover{background:#223137}nav button.on{background:var(--ac);color:#0b1210;font-weight:600}
+main{position:relative;min-width:0;min-height:0}#c{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#msg{position:absolute;left:12px;top:10px;padding:3px 9px;background:#0f1619cc;border-radius:4px;font-weight:600;pointer-events:none}
+footer{grid-column:2;padding:10px 12px;border-top:1px solid var(--lin);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+footer button,aside button{background:#22313a;color:var(--tx);border:1px solid #3a4c54;border-radius:5px;padding:5px 10px;font:inherit;cursor:pointer}
+footer button.on,#save.neu{background:var(--ac);color:#0b1210;border-color:var(--ac)}
+#zeit{flex:1 1 180px}label{display:grid;grid-template-columns:112px 1fr 42px;gap:8px;align-items:center}label output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--ac)}.hin{color:var(--mu)}:focus-visible{outline:2px solid #fff;outline-offset:1px}
+@media(max-width:900px){body{grid-template:auto minmax(0,1fr) auto auto/1fr;}nav,aside,footer,main{grid-column:1;grid-row:auto}aside{max-height:34vh}nav{display:flex;flex-wrap:wrap}nav h1,nav h2{display:none}nav button{width:auto}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head><body>
+<nav><h1>Hand-Vorlagen</h1><h2>Posen</h2><div id="posen"></div><h2>Animationen</h2><div id="anims"></div><h2>Zum Vergleich</h2><div id="alt"></div><p><a href="/">Animations-Katalog</a></p></nav>
+<main><canvas id="c"></canvas><div id="msg">Lädt …</div></main>
+<aside id="regler"></aside>
+<footer><button id="play">Abspielen</button><input id="zeit" type="range" min="0" max="1" step="0.001" value="0" aria-label="Zeit in der Animation">
+<button data-cam="innen">Handfläche</button><button data-cam="ruecken">Handrücken</button><button data-cam="daumen">Daumenseite</button><button data-cam="klein">Kleinfingerseite</button><button data-cam="spitzen">Fingerspitzen</button>
+<button id="seite">Rechte Hand</button><button id="stange">Griffstange</button><button id="knochen">Knochen</button></footer>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const $=i=>document.getElementById(i),V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),Q=()=>new THREE.Quaternion(),el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+const FINGER=['index','middle','ring','pinky'],ALLE=[...FINGER,'thumb'],GRAD=Math.PI/180;
+/* ---------- Rechnen: genau wie scripts/hand_pose.gd ---------- */
+// Drehung, die (Richtung d0, Achse h0) auf (d1, h1) abbildet
+function rahmen(d0,h0,d1,h1){const m=(d,h)=>{h=h.clone().addScaledVector(d,-h.dot(d)).normalize();return new THREE.Matrix4().makeBasis(d,h,d.clone().cross(h))};return Q().setFromRotationMatrix(m(d1,h1).multiply(m(d0,h0).invert()))}
+const um=(a,w)=>Q().setFromAxisAngle(a,w),bogen=(a,b)=>Q().setFromUnitVectors(a,b);
+// Ruhehaltung einer Hand: Fingerrichtung f, zur Daumenseite a, Handfläche p; je Fingerglied Richtung und Drehung
+function ruhe(bones,s){const pos=n=>bones[n+'_'+s].getWorldPosition(V()),rot=n=>bones[n+'_'+s].getWorldQuaternion(Q()),h=pos('hand');
+ const f=pos('middle_01').sub(h).normalize(),a=pos('index_01').sub(pos('pinky_01'));a.addScaledVector(f,-a.dot(f)).normalize();const p=f.clone().cross(a).multiplyScalar(s==='l'?1:-1),R={h,f,a,p,hand:rot('hand'),g:{}};
+ for(const g of ALLE){const q=[1,2,3].map(k=>rot(`${g}_0${k}`)),d=q.map(x=>V(0,1,0).applyQuaternion(x));let x=(g==='thumb'?d[1]:d[0]).clone().cross(d[2]).normalize();R.g[g]={q,d,x}}
+ return R}
+// Winkel einer Pose -> lokale Drehungen der 15 Fingerknochen. Finger: [Grund, Mittel, End, Spreizen zur Daumenseite]; 0 = gerade nach vorne.
+// Daumen: [Abspreizen, vor die Handfläche, Drehen, Mittel, End]; Mittel und End zusätzlich zur Ruhehaltung
+function drehungen(R,P,s){const o={},hand=R.hand.clone().invert(),m=s==='l'?1:-1;
+ for(const g of ALLE){const w=P[g].map(v=>v*GRAD),r=R.g[g],G=[];
+  if(g!=='thumb'){const d0=R.f.clone().multiplyScalar(Math.cos(w[3])).addScaledVector(R.a,Math.sin(w[3])),ax=d0.clone().cross(R.p).normalize();let t=0;for(let k=0;k<3;k++){t+=w[k];const d=d0.clone().multiplyScalar(Math.cos(t)).addScaledVector(R.p,Math.sin(t));G.push(rahmen(r.d[k],r.x,d,ax).multiply(r.q[k]))}}
+  else{const d=R.f.clone().multiplyScalar(Math.cos(w[0])).addScaledVector(R.a,Math.sin(w[0])).multiplyScalar(Math.cos(w[1])).addScaledVector(R.p,Math.sin(w[1]));
+   let q=um(d,w[2]*m).multiply(bogen(r.d[0],d));G.push(q.clone().multiply(r.q[0]));for(const k of[1,2]){q=um(r.x.clone().applyQuaternion(q),w[2+k]).multiply(q);G.push(q.clone().multiply(r.q[k]))}}
+  G.forEach((q,k)=>o[`${g}_0${k+1}`]=(k?G[k-1].clone().invert():hand.clone()).multiply(q))}
+ return o}
+const weich=x=>x*x*(3-2*x);
+// Animation bei x 0..1: jeder Finger läuft um seinen Versatz später los
+function ablauf(A,x,r,s){const o={},Z=Object.fromEntries(A.ablauf.map(k=>[k[1],drehungen(r,D.posen[k[1]],s)]));for(const g of ALLE){const v=Math.max(...Object.values(A.versatz)),y=Math.min(1,Math.max(0,(x-A.versatz[g])/(1-v)));let i=0;while(i<A.ablauf.length-2&&y>=A.ablauf[i+1][0])i++;const[t0,a]=A.ablauf[i],[t1,b]=A.ablauf[i+1],k=weich(Math.min(1,Math.max(0,(y-t0)/(t1-t0))));for(const j of[1,2,3])o[`${g}_0${j}`]=Z[a][`${g}_0${j}`].clone().slerp(Z[b][`${g}_0${j}`],k)}return o}
+/* ---------- Szene ---------- */
+const R=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,preserveDrawingBuffer:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
+const S=new THREE.Scene();S.background=new THREE.Color(0xa3c1ca);S.add(new THREE.HemisphereLight(0xe6f4ff,0x59696e,1.7));const L=new THREE.DirectionalLight(0xfff1dc,2.4);S.add(L,L.target);
+const cam=new THREE.PerspectiveCamera(24,1,.01,20);let D,bones={},RU={},ALT={},BODY,wahl='offen',alt=null,s='l',x=0,play=false,stange=null,kn=false,dirty=false,az=0,elv=0,dist=.62,HK=[];
+const bar=new THREE.Mesh(new THREE.CylinderGeometry(.017,.017,.36,32),new THREE.MeshStandardMaterial({color:0x15181a,roughness:.8}));S.add(bar);
+const CAM={innen:[0,0],ruecken:[Math.PI,0],daumen:[Math.PI/2,0],klein:[-Math.PI/2,0],spitzen:[0,1.45]};
+const istAnim=()=>!alt&&wahl in D.animationen,amGriff=()=>alt?true:istAnim()||wahl!=='offen';
+function bild(){if(!D)return;const r=RU[s],c=$('c'),w=c.clientWidth,h=c.clientHeight;R.setSize(w,h,false);
+ const o=alt?ALT[s]:istAnim()?ablauf(D.animationen[wahl],x,r,s):drehungen(r,D.posen[wahl],s);for(const k in o)bones[k+'_'+s].quaternion.copy(o[k]);
+ const m=s==='l'?1:-1;bar.visible=stange===null?amGriff():stange;bar.position.copy(r.h).addScaledVector(r.f,GRIFF[0]).addScaledVector(r.p,GRIFF[1]);if(!alt&&istAnim()){const A=D.animationen[wahl],w=weich(Math.min(1,Math.max(0,A.kontakt?1-x/A.kontakt:(x-.3)/.7)));bar.position.addScaledVector(r.p,.2*w).addScaledVector(r.f,.1*w)}bar.quaternion.setFromUnitVectors(V(0,1,0),r.a);
+ const ziel=r.h.clone().addScaledVector(r.f,.095),k=V().addScaledVector(r.p,Math.cos(az)*Math.cos(elv)).addScaledVector(r.a,Math.sin(az)*Math.cos(elv)).addScaledVector(r.f,Math.sin(elv));
+ cam.aspect=w/h;cam.updateProjectionMatrix();cam.position.copy(ziel).addScaledVector(k,dist*Math.max(1,1/cam.aspect));cam.up.copy(elv>1.2?r.p.clone().negate():r.f);cam.lookAt(ziel);
+ L.position.copy(cam.position).addScaledVector(r.f,.5).addScaledVector(V().crossVectors(k,cam.up),-.4);L.target.position.copy(ziel);
+ HK.forEach(z=>z.visible=kn&&z.s===s);if(kn)S.updateMatrixWorld(true);BODY.forEach(b=>{b.material.transparent=kn;b.material.depthWrite=!kn;b.material.opacity=kn?.55:1});
+ R.render(S,cam);$('msg').textContent=(alt?'Bisher im Spiel':(istAnim()?D.animationen:D.posen)[wahl].name)+(s==='l'?' – links':' – rechts')}
+const GRIFF=[.10,.0395];            // Lage der Stange: vom Handgelenk zu den Fingern, vor der Handfläche (HumanRig.GRIP_ALONG / GRIP_PALM)
+/* ---------- Bedienung ---------- */
+const TX=['Grundgelenk','Mittelgelenk','Endgelenk','Spreizen'],TD=['Abspreizen','Vor die Handfläche','Drehen','Mittelgelenk','Endgelenk'],GR=[[-20,100],[-5,115],[-10,85],[-25,25]],GD=[[-20,90],[-20,100],[-90,90],[-40,80],[-40,90]];
+function regler(){const A=$('regler');A.replaceChildren();
+ if(alt){A.append(el('h1',{textContent:'Bisher im Spiel'}),el('p',{textContent:'So hat das Spiel die Hand am Griff bisher gerechnet. Nur zum Vergleich.'}));return}
+ if(istAnim()){const a=D.animationen[wahl];A.append(el('h1',{textContent:a.name}),el('p',{className:'hin',textContent:'Ablauf: '+a.ablauf.map(k=>D.posen[k[1]].name).join(' → ')+'. Die Posen dazu stellst du links ein.'}),el('h2',{textContent:'Dauer (s)'}),schieber('Dauer',a.dauer,.1,1.5,.01,v=>a.dauer=v),el('h2',{textContent:'Finger beginnt später (Anteil)'}));
+  for(const g of ALLE)A.append(schieber(D.finger[g],a.versatz[g],0,.5,.01,v=>a.versatz[g]=v))}
+ else{const p=D.posen[wahl];A.append(el('h1',{textContent:p.name}),el('p',{className:'hin',textContent:'Winkel in Grad, 0 = Finger gerade.'}));
+  for(const g of ALLE){A.append(el('h2',{textContent:D.finger[g]}));(g==='thumb'?TD:TX).forEach((n,i)=>{const[a,b]=(g==='thumb'?GD:GR)[i];A.append(schieber(n,p[g][i],a,b,1,v=>p[g][i]=v))})}}
+ const sp=el('button',{id:'save',textContent:'Speichern',className:dirty?'neu':''}),zu=el('button',{textContent:'Zurück zum gespeicherten Stand'});
+ sp.onclick=async()=>{const r=await fetch('/haende.json',{method:'POST',headers:{'x-katalog':'1'},body:JSON.stringify(D)});dirty=!r.ok;sp.textContent=r.ok?'Gespeichert':'Speichern hat nicht geklappt';sp.className=r.ok?'':'neu'};
+ zu.onclick=async()=>{D=await hol();dirty=false;regler();bild()};A.append(el('h2',{textContent:'Vorlage'}),sp,' ',zu)}
+function schieber(n,v,a,b,st,f){const z=w=>String(w).replace('.',','),o=el('output',{textContent:z(v)}),i=el('input',{type:'range',min:a,max:b,step:st,value:v});i.oninput=()=>{f(+i.value);o.textContent=z(+i.value);dirty=true;const s=$('save');if(s){s.className='neu';s.textContent='Speichern'}bild()};return el('label',{},n,i,o)}
+function menue(){for(const[id,q]of[['posen',D.posen],['anims',D.animationen]])$(id).replaceChildren(...Object.entries(q).map(([k,p])=>{const b=el('button',{textContent:p.name,className:!alt&&wahl===k?'on':''});b.onclick=()=>waehle(k);return b}));
+ const b=el('button',{textContent:'Bisher im Spiel',className:alt?'on':''});b.onclick=()=>waehle(wahl,true);$('alt').replaceChildren(b)}
+function waehle(k,a=false){wahl=k;alt=a;x=0;play=istAnim();$('zeit').disabled=!istAnim();$('play').disabled=!istAnim();$('play').textContent=play?'Pause':'Abspielen';menue();regler();bild()}
+function setCam(n){[az,elv]=CAM[n];document.querySelectorAll('[data-cam]').forEach(b=>b.classList.toggle('on',b.dataset.cam===n));bild()}
+document.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>setCam(b.dataset.cam));
+$('play').onclick=()=>{play=!play;$('play').textContent=play?'Pause':'Abspielen'};$('zeit').oninput=()=>{play=false;$('play').textContent='Abspielen';x=+$('zeit').value;bild()};
+$('seite').onclick=()=>{s=s==='l'?'r':'l';$('seite').classList.toggle('on',s==='r');bild()};$('stange').onclick=()=>{stange=!(stange===null?amGriff():stange);bild()};$('knochen').onclick=()=>{kn=!kn;$('knochen').classList.toggle('on',kn);bild()};
+let zieh=null;const C=$('c');C.onpointerdown=e=>{zieh=[e.clientX,e.clientY];C.setPointerCapture(e.pointerId)};C.onpointermove=e=>{if(!zieh)return;az+=(e.clientX-zieh[0])*.008*(s==='l'?1:-1);elv=Math.min(1.5,Math.max(-1.2,elv+(e.clientY-zieh[1])*.006));zieh=[e.clientX,e.clientY];bild()};C.onpointerup=()=>zieh=null;
+C.addEventListener('wheel',e=>{e.preventDefault();dist=Math.min(2,Math.max(.25,dist*(1+e.deltaY*.001)));bild()},{passive:false});addEventListener('resize',bild);
+const hol=async()=>(await fetch('/haende.json')).json();
+try{const[g,d]=await Promise.all([new GLTFLoader().loadAsync('/modelle/rider.glb'),hol()]);D=d;BODY=[];
+ g.scene.traverse(o=>{if(o.isBone)bones[o.name]=o;if(o.isMesh){let n=o;while(n.parent&&!/^(rider\.?[a-z]|legs|board|vest|top|neo|trous)/.test(n.name))n=n.parent;o.visible=/^riderbody/.test(n.name.replace(/\./g,''));o.frustumCulled=false;if(o.visible){o.material=o.material.clone();o.material.side=THREE.FrontSide;BODY.push(o)}}});
+ S.add(g.scene);g.scene.updateMatrixWorld(true);for(const t of['l','r'])RU[t]=ruhe(bones,t);
+ for(const t of['l','r'])for(const n of ALLE)for(const k of[1,2,3]){const b=bones[`${n}_0${k}_${t}`],len=k<3?bones[`${n}_0${k+1}_${t}`].position.length():.023,m=new THREE.Mesh(new THREE.CylinderGeometry(.0012,.003,len,6),new THREE.MeshBasicMaterial({color:[0xff3030,0xffd000,0x20e060][k-1],depthTest:false}));m.position.y=len/2;m.renderOrder=9;m.s=t;b.add(m);HK.push(m)}
+ try{const a=await(await fetch('/aufnahmen/kanten_heel@vorher.json')).json(),z=a.bilder.reduce((p,q)=>Math.abs(q[0]-2.9)<Math.abs(p[0]-2.9)?q:p);for(const t of['l','r']){ALT[t]={};for(const n of ALLE)for(const k of[1,2,3]){const i=a.knochen.indexOf(`${n}_0${k}_${t}`);ALT[t][`${n}_0${k}`]=Q().fromArray(z[3],i*4)}}}catch{$('alt').style.display='none'}
+ waehle('offen');setCam('innen')}
+catch(e){$('msg').textContent='Konnte nicht laden: '+e.message;throw e}
+window.dbg={RU,bones,drehungen,D:()=>D,
+ // Bogen zum Prüfen: dbg.bogen([['griff','innen','l'],['alt','daumen','r'],['greifen','daumen','l',.5]],4)
+ bogen:(liste,sp=4,kno=false)=>{document.getElementById('bogen')?.remove();if(!liste)return;const W=innerWidth,H=innerHeight,o=el('canvas',{id:'bogen',width:W,height:H});o.style.cssText='position:fixed;inset:0;z-index:99;background:#000';const g=o.getContext('2d'),q=$('c'),zl=Math.ceil(liste.length/sp),w=W/sp,h=H/zl;g.fillStyle='#ff0';g.font='bold 16px sans-serif';kn=kno;
+  liste.forEach(([k,c,t='l',z=0],i)=>{waehle(k==='alt'?'griff':k,k==='alt');play=false;x=z;s=t;setCam(c);const v=Math.min(q.width/w,q.height/h),X=i%sp*w,Y=Math.floor(i/sp)*h;g.drawImage(q,(q.width-w*v)/2,(q.height-h*v)/2,w*v,h*v,X,Y,w-3,h-3);g.fillText([k,c,t,z].join(' '),X+8,Y+20)});document.body.append(o)}};
+let last=performance.now();(function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;if(play&&istAnim()){const a=D.animationen[wahl];x+=dt/a.dauer*.4;if(x>1.6)x=0;$('zeit').value=Math.min(1,x);const y=x;x=Math.min(1,x);bild();x=y}requestAnimationFrame(loop)})(last);
+</script></body></html>

@@ -111,11 +111,7 @@ func setup(model: String) -> bool:
 	_look.top = outfit.get("top", 0)
 	_look.pants = outfit.get("pants", 0)
 	_look.vest = outfit.get("vest", 0)
-	var shoes := kind in ["operator", "pilot"]
-	_look.hide_feet = shoes
 	_look.dress(_fig)
-	if shoes:
-		_fig.position.y = Shoes.wear(_fig, skel, model.get_file().get_basename(), "sneaker", Color(0.15, 0.17, 0.20), Color(0.82, 0.82, 0.80))
 	_dress_beard()
 	match kind:
 		"operator":
@@ -419,7 +415,7 @@ func _fist_up() -> void:
 	var from := _rig.snapshot()
 	var sh := _rig.global_pose("upperarm_l").origin
 	var pump := 0.07 * sin(_t * 11.0)
-	_rig.grip("l", sh + Vector3(0.1, 0.44 + pump, 0.12), Vector3(-1, 0, 0), sh + Vector3(0.7, 0.1, -0.1))
+	_rig.fist("l", sh + Vector3(0.1, 0.44 + pump, 0.12), Vector3(0.0, 1.0, 0.1), Vector3(-0.6, 0.0, 0.8), sh + Vector3(0.7, 0.1, -0.1))
 	_rig.blend_from(from, 1.0 - _cheer_w())
 
 
@@ -487,7 +483,7 @@ func _sit_upper(acts: Array) -> void:
 		if cheer > 0.0:
 			var snap := _rig.snapshot()
 			var sh := _rig.global_pose("upperarm_" + side).origin
-			_rig.grip(side, sh + Vector3(sx * 0.14, 0.43 + 0.06 * sin(_t * 11.0 + sx), 0.14), Vector3(-sx, 0, 0), sh + Vector3(sx * 0.7, 0.1, -0.1))
+			_rig.fist(side, sh + Vector3(sx * 0.14, 0.43 + 0.06 * sin(_t * 11.0 + sx), 0.14), Vector3(0.0, 1.0, 0.1), Vector3(-sx * 0.6, 0.0, 0.8), sh + Vector3(sx * 0.7, 0.1, -0.1))
 			_rig.blend_from(snap, 1.0 - cheer)
 
 

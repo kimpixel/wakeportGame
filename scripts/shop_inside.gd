@@ -370,7 +370,19 @@ func _process(delta: float) -> void:
 			else:
 				_inside.erase(f.get_instance_id())
 			for v: GeometryInstance3D in f.find_children("*", "GeometryInstance3D", true, false):
-				v.layers = v.layers | VISUAL | MOVING if on else v.layers & ~(VISUAL | MOVING)
+				set_layers(v, v.layers | VISUAL | MOVING if on else v.layers & ~(VISUAL | MOVING))
+
+
+## Ebenen eines Netzes zur Laufzeit ändern. Godot 4.7 (Forward+) löst ein Netz dabei nicht von den Lichtern, die es gerade erfassen
+## (behoben erst in 4.8, godotengine/godot#122064): passt die neue Ebene nicht mehr zur Maske eines Lichts, bleibt es dort für immer
+## eingetragen, und das Spiel stürzt beim Beenden ab („BUG, indexing did not unpair geometries from light“). Kurz aus- und wieder
+## einblenden löst es vorher sauber. Jede Ebenen-Änderung an einem sichtbaren Netz geht darum hierüber.
+static func set_layers(v: VisualInstance3D, layers: int) -> void:
+	if v.layers == layers:
+		return
+	RenderingServer.instance_set_visible(v.get_instance(), false)
+	v.layers = layers
+	RenderingServer.instance_set_visible(v.get_instance(), v.is_visible_in_tree())
 
 
 func _in_rooms(p: Vector3, margin: float) -> bool:

@@ -4,8 +4,12 @@ extends Node3D
 ## Kinderwagen, Freundinnen, drei Kumpels mit Hund, Leute an den Picknicktischen, auf Holzstühlen und auf der Terrasse, Boarder in
 ## Ausrüstung. Figuren: BeachGuest. Lage in Spielkoordinaten (x, z).
 ##  * Sitzplätze folgen den Möbeln aus dem Blender-Master (_seat sucht das nächste Möbel), nichts davon steht hier als Höhe
-##  * wann = wärmster Bedarf: "warm" nur an Sommertagen, "mild" auch im Frühling/Herbst, "immer" (Boarder) nur nicht bei Schnee/Gewitter
+##  * wann = wärmster Bedarf: "warm" nur an Sommertagen, "mild" auch im Frühling/Herbst, "immer" (Boarder) nur nicht bei Schnee und nachts
+##  * Wechselt das Wetter, verschwindet niemand: jeder Gast steht auf, geht (Gewitter: rennt) zum blauen Tor am Zugang und kommt von dort zurück
+##    (GuestFlow, Wege über GuestPaths); Boarder stellen sich im Gewitter unter (DAECHER). Beim Betreten des Strands steht alles gleich richtig.
+##    Beiwerk (Schirm, Kühlbox, Handtuch …) gehört dem nächsten Gast (_assign) und ist da, solange der an seinem Platz ist.
 ##  * stufe = ab dieser Grafikstufe dabei (0 Niedrig … 2 Hoch)
+##  * lager = wer zusammengehört (Familie, Freundinnen, Kumpels): sie teilen sich ihr Beiwerk beim Einpacken (_assign)
 ## Freihalten: Wege von Schnelli und Ava (BeachPeople.PEOPLE), ca. x 15–22 zwischen z 10 und 30.
 
 const DINGE := "res://assets/characters/gaeste_dinge.glb"
@@ -36,6 +40,35 @@ var _boy_shape := CylinderShape3D.new()
 var _test_t := 0.0
 var _test_n := 0
 var _turn := 0
+var paths: GuestPaths                # Wege für das Kommen und Gehen (GuestFlow), nach dem Aufstellen gebaut
+var _paths_in := 12                  # Bilder bis zum Verteilen des Beiwerks und zum Aufbau des Rasters
+var _verteilt := false               # Beiwerk hat seine Besitzer (_assign)
+var _reagiert := false               # Stand von GuestFlow.REAGIEREN, nach dem aufgestellt ist (im F4-Panel umschaltbar: _schalte)
+var _test_an := -1.0                 # Test --gaeste-reagieren=AN[,AUS]: Schalter zu diesen Zeiten umlegen
+var _test_aus := -1.0
+var _raster := ""                    # Test --strand-raster=DATEI[,SEK]: Raster als Text; mit SEK erst dann, mit den Spuren aller, die bis dahin gelaufen sind
+var _raster_t := -1.0
+var _trail := {}                     # Zelle -> Zeichen (o = zu Fuß, B = Rad)
+var _daecher: Array[Vector2] = []    # vergebene Unterstände
+var _report_t := 0.0
+var _report_last := ""
+var _ms_flow := 0.0                  # Test: längstes Bild seit der letzten Meldung, nur Bewegen (ms)
+var _ms_all := 0.0                   # … und mit den Haltungen
+var _ms_sum := 0.0
+var _shapes := {}                    # Knoten -> seine Kollisionsformen
+var _rids := {}                      # Figur -> ihre Körper
+var _ms_n := 0
+var _bikes := -1                     # sind die E-Bikes zu sehen? (-1 = noch nicht gesetzt; nur ohne bewegliche Räder)
+var raeder: Array[GuestBike] = []    # E-Bikes zum Schieben und Fahren, je Zeile in ebike.json eines
+var raeder_fest := false             # alle Räder stehen geparkt: statt der beweglichen (40 Netze, 100 000 Dreiecke, ohne grobe Fern-Netze) zeigt BeachProps wieder das feste Netz
+var _lager := {}                     # Lager -> Abläufe der Leute, die zusammengehören (gehen und kommen gemeinsam)
+var _gemeinsam := {}                 # je Wetterwechsel: Lager -> gemeinsame Wartezeit
+var _ball_ding: Dictionary = {}      # der Ball als Ding des Jungen (GuestFlow)
+var _wege := 0                       # so viele Wege dürfen in diesem Bild noch gesucht werden
+var _boy: Dictionary = {}            # der Junge mit dem Ball
+var _spieler: Array[AudioStreamPlayer3D] = []      # Geräusche der Gäste (ton): fester Vorrat, reihum
+var _ton_i := 0
+var _ton_cache := {}
 
 
 ## Ding aus gaeste_dinge.glb, Weiß darin wird col.
@@ -108,27 +141,27 @@ func _list() -> Array:
 	var see := LAKE
 	return [
 		# Familie im Sand: Mama mit Baby unter dem Schirm, Papa liest, zwei Kinder bauen eine Burg
-		{"who": "guest_f4", "at": Vector2(9.0, 14.1), "face": Vector2(6.9, 11.3), "pose": "boden", "beine": "lang", "stuetz": true, "tuch": [TUERKIS, WEISS],
+		{"who": "guest_f4", "lager": "familie", "at": Vector2(9.0, 14.1), "face": Vector2(6.9, 11.3), "pose": "boden", "beine": "lang", "stuetz": true, "tuch": [TUERKIS, WEISS],
 			"shirt": WEISS, "muster": 1, "mfarbe": BLAU, "shorts": JEANS, "hat": "sonnenhut", "shades": true, "look": Vector3(7.0, 3.2, 11.0), "wann": "warm"},
-		{"who": "baby", "at": Vector2(9.95, 12.95), "face": Vector2(7.8, 10.9), "pose": "boden", "beine": "lang", "act": "nuckeln", "shirt": GELB, "shorts": WEISS, "hat": "sonnenhut",
-			"hcol": WEISS, "wann": "warm", "tuch": [ROSA, WEISS, 0.72, 0.95]},
-		{"who": "guest_m4", "at": Vector2(11.2, 12.3), "face": Vector2(8.9, 9.2), "pose": "bauch", "act": "lesen", "tuch": [BLAU, Color(0.75, 0.80, 0.84)], "shirt": GRUEN,
+		{"who": "baby", "lager": "familie", "at": Vector2(9.95, 12.95), "face": Vector2(7.8, 10.9), "pose": "boden", "beine": "lang", "act": "nuckeln", "shirt": GELB, "shorts": WEISS, "hat": "sonnenhut",
+			"hcol": WEISS, "wann": "warm", "tuch": [ROSA, WEISS, 0.72, 0.95], "getragen": true},
+		{"who": "guest_m4", "lager": "familie", "at": Vector2(11.2, 12.3), "face": Vector2(8.9, 9.2), "pose": "bauch", "act": "lesen", "tuch": [BLAU, Color(0.75, 0.80, 0.84)], "shirt": GRUEN,
 			"shorts": SAND, "hat": "kappe_klassisch", "logo": 1, "hcol": BLAU, "wann": "warm", "stufe": 1},
-		{"who": "kind_f", "at": Vector2(6.25, 11.35), "face": Vector2(7.0, 10.9), "pose": "kniet", "act": "bauen", "shirt": ROSA, "muster": 4, "shorts": TUERKIS, "wann": "warm", "look": Vector3(7.6, 3.0, 10.2)},
-		{"who": "kleinkind", "at": Vector2(7.55, 10.35), "face": Vector2(7.0, 10.9), "pose": "kniet", "act": "buddeln", "shirt": ORANGE, "shorts": BLAU, "hat": "sonnenhut", "hcol": WEISS, "wann": "warm"},
+		{"who": "kind_f", "lager": "familie", "at": Vector2(6.25, 11.35), "face": Vector2(7.0, 10.9), "pose": "kniet", "act": "bauen", "shirt": ROSA, "muster": 4, "shorts": TUERKIS, "wann": "warm", "look": Vector3(7.6, 3.0, 10.2)},
+		{"who": "kleinkind", "lager": "familie", "at": Vector2(7.55, 10.35), "face": Vector2(7.0, 10.9), "pose": "kniet", "act": "buddeln", "shirt": ORANGE, "shorts": BLAU, "hat": "sonnenhut", "hcol": WEISS, "wann": "warm"},
 		# zweite Familie steht mit dem Kinderwagen abseits am Rand, oberhalb des Holzschuppens an der Seil-Absperrung (laufen nicht herum); ihr Junge schießt den Ball den Hang hoch (face = bergauf) und wartet, bis er zurückrollt
-		{"who": "guest_f2", "at": Vector2(-0.9, 14.6), "face": Vector2(-3.6, 13.6), "wagen": true, "act": "schieben", "shirt": GELB, "shorts": WEISS, "shades": true, "wann": "mild"},
-		{"who": "guest_m", "at": Vector2(-0.9, 13.5), "face": Vector2(-3.4, 14.1), "act": "reden", "shirt": WEISS, "muster": 2, "mfarbe": ROT, "shorts": SCHWARZ, "hat": "kappe_klassisch", "logo": 0, "hcol": SCHWARZ, "wann": "mild"},
-		{"who": "kind_m", "ball": true, "at": Vector2(5.6, 16.8), "face": Vector2(9.6, 16.9), "pose": "geht", "shirt": BLAU, "muster": 1, "shorts": ROT, "wann": "mild"},
+		{"who": "guest_f2", "lager": "wagen", "at": Vector2(-0.9, 14.6), "face": Vector2(-3.6, 13.6), "wagen": true, "act": "schieben", "shirt": GELB, "shorts": WEISS, "shades": true, "wann": "mild"},
+		{"who": "guest_m", "lager": "wagen", "at": Vector2(-0.9, 13.5), "face": Vector2(-3.4, 14.1), "act": "reden", "shirt": WEISS, "muster": 2, "mfarbe": ROT, "shorts": SCHWARZ, "hat": "kappe_klassisch", "logo": 0, "hcol": SCHWARZ, "wann": "mild"},
+		{"who": "kind_m", "lager": "wagen", "ball": true, "at": Vector2(5.6, 16.8), "face": Vector2(9.6, 16.9), "pose": "geht", "shirt": BLAU, "muster": 1, "shorts": ROT, "wann": "mild"},
 		# zwei Freundinnen auf Handtüchern
-		{"who": "guest_f", "at": Vector2(12.4, 16.6), "face": Vector2(10.2, 13.4), "pose": "bauch", "act": "handy", "tuch": [ROSA, WEISS], "shirt": FLIEDER, "shorts": WEISS, "shades": true, "wann": "warm"},
-		{"who": "guest_f3", "at": Vector2(13.4, 15.9), "face": Vector2(11.4, 13.0), "pose": "ruecken", "act": "lesen", "tuch": [GELB, WEISS], "shirt": SCHWARZ, "muster": 4, "shorts": ROT, "shades": true, "wann": "warm"},
+		{"who": "guest_f", "lager": "freundinnen", "at": Vector2(12.4, 16.6), "face": Vector2(10.2, 13.4), "pose": "bauch", "act": "handy", "tuch": [ROSA, WEISS], "shirt": FLIEDER, "shorts": WEISS, "shades": true, "wann": "warm"},
+		{"who": "guest_f3", "lager": "freundinnen", "at": Vector2(13.4, 15.9), "face": Vector2(11.4, 13.0), "pose": "ruecken", "act": "lesen", "tuch": [GELB, WEISS], "shirt": SCHWARZ, "muster": 4, "shorts": ROT, "shades": true, "wann": "warm"},
 		# drei Typen mit Hund, Kühlbox in der Mitte
-		{"who": "guest_m2", "at": Vector2(5.5, 7.6), "face": Vector2(6.3, 6.4), "pose": "boden", "beine": "schneider", "act": "trinken_reden", "ding": "dose", "tuch": [GRAU, SCHWARZ], "shirt": ROT, "shorts": SCHWARZ,
+		{"who": "guest_m2", "lager": "kumpels", "at": Vector2(5.5, 7.6), "face": Vector2(6.3, 6.4), "pose": "boden", "beine": "schneider", "act": "trinken_reden", "ding": "dose", "tuch": [GRAU, SCHWARZ], "shirt": ROT, "shorts": SCHWARZ,
 			"hat": "kappe_klassisch", "logo": 2, "hcol": WEISS, "look": Vector3(7.0, 2.9, 5.6), "wann": "warm"},
-		{"who": "guest_m3", "at": Vector2(7.9, 6.9), "face": Vector2(6.3, 6.3), "pose": "boden", "beine": "knie", "act": "trinken", "ding": "flasche", "tuch": [ORANGE, WEISS], "shirt": SCHWARZ, "muster": 2, "mfarbe": GRAU,
+		{"who": "guest_m3", "lager": "kumpels", "at": Vector2(7.9, 6.9), "face": Vector2(6.3, 6.3), "pose": "boden", "beine": "knie", "act": "trinken", "ding": "flasche", "tuch": [ORANGE, WEISS], "shirt": SCHWARZ, "muster": 2, "mfarbe": GRAU,
 			"shorts": SAND, "shades": true, "look": Vector3(5.6, 2.9, 7.4), "wann": "warm"},
-		{"who": "guest_m", "at": Vector2(6.6, 4.9), "face": Vector2(6.3, 6.4), "pose": "boden", "beine": "halb", "act": "essen", "ding": "brot", "tuch": [GRUEN, WEISS], "shirt": TUERKIS, "muster": 3, "mfarbe": WEISS,
+		{"who": "guest_m", "lager": "kumpels", "at": Vector2(6.6, 4.9), "face": Vector2(6.3, 6.4), "pose": "boden", "beine": "halb", "act": "essen", "ding": "brot", "tuch": [GRUEN, WEISS], "shirt": TUERKIS, "muster": 3, "mfarbe": WEISS,
 			"shorts": BLAU, "look": Vector3(6.4, 2.9, 7.0), "wann": "warm", "stufe": 1},
 		# Picknicktische
 		{"who": "oma", "auf": ["picknicktisch", 23.1, 1.2, -0.38, 1], "act": "trinken", "ding": "becher", "shirt": FLIEDER, "shorts": SAND, "hat": "sonnenhut", "takt": 16.0, "wann": "mild"},
@@ -142,13 +175,14 @@ func _list() -> Array:
 		# Holzstühle und Bänke: zuschauen, lesen, tippen
 		{"who": "opa", "auf": ["holzstuhl", 13.7, 24.1, 0.33, 1], "act": "zuschauen", "shirt": TUERKIS, "shorts": GRAU, "hat": "sonnenhut", "hcol": SAND, "wann": "mild", "stufe": 1},
 		{"who": "oma", "auf": ["holzstuhl", 13.7, 24.1, -0.33, 1], "act": "lesen", "buch": BLAU, "vorn": 0.13, "shirt": ROT, "muster": 4, "shorts": SCHWARZ, "wann": "mild", "stufe": 1},
-		{"who": "guest_f3", "auf": ["holzstuhl", 21.6, 20.1, 0.0, 1], "act": "lesen", "shirt": WEISS, "shorts": JEANS, "hat": "sonnenhut", "hcol": WEISS, "wann": "mild"},
+		{"who": "guest_f3", "auf": ["holzstuhl", 21.6, 20.1, 0.0, 1], "act": "lesen", "shirt": WEISS, "shorts": JEANS, "hat": "sonnenhut", "hcol": WEISS, "wann": "mild", "rad": "ebike_berg_blau"},
 		{"who": "guest_m3", "auf": ["holzstuhl", 20.7, 23.3, 0.0, 1], "act": "handy", "shirt": GELB, "shorts": SCHWARZ, "wann": "mild", "stufe": 1},
 		{"who": "guest_f", "auf": ["holzstuhl", 18.5, 25.7, 0.33, 1], "act": "trinken_reden", "ding": "becher", "shirt": TUERKIS, "shorts": WEISS, "shades": true, "hat": "sonnenhut", "hcol": WEISS, "wann": "mild", "stufe": 2},
 		{"who": "guest_m2", "auf": ["holzstuhl", 18.5, 25.7, -0.33, 1], "act": "zuschauen", "shirt": WEISS, "muster": 1, "mfarbe": SCHWARZ, "shorts": GRUEN, "shades": true, "hat": "kappe_klassisch", "logo": 4, "hcol": GRUEN, "wann": "mild", "stufe": 2},
 		# Terrasse vor dem Shop
-		{"who": "guest_f2", "auf": ["plastikstuhl", 27.42, 15.24, 0.0, 1], "act": "trinken", "ding": "becher", "shirt": ROSA, "shorts": SCHWARZ, "wann": "mild", "ueber": true},
-		{"who": "guest_f4", "auf": ["plastikstuhl", 28.7, 15.53, 0.0, 1], "act": "reden", "shirt": BLAU, "muster": 4, "shorts": WEISS, "shades": true, "wann": "mild"},
+		# (die beiden sind mit den Stadträdern da, die am Radständer stehen: "rad" = Modell aus ebike.json, damit fahren sie weg und kommen wieder)
+		{"who": "guest_f2", "auf": ["plastikstuhl", 27.42, 15.24, 0.0, 1], "act": "trinken", "ding": "becher", "shirt": ROSA, "shorts": SCHWARZ, "wann": "mild", "ueber": true, "rad": "ebike_stadt_blau"},
+		{"who": "guest_f4", "auf": ["plastikstuhl", 28.7, 15.53, 0.0, 1], "act": "reden", "shirt": BLAU, "muster": 4, "shorts": WEISS, "shades": true, "wann": "mild", "rad": "ebike_stadt_weiss"},
 		{"who": "guest_m", "auf": ["plastikstuhl", 27.93, 18.46, 0.0, 1], "act": "handy", "shirt": GRAU, "shorts": BLAU, "wann": "mild", "stufe": 1},
 		{"who": "guest_m4", "auf": ["plastikstuhl", 26.67, 18.16, 0.0, 1], "act": "essen", "ding": "eis", "takt": 6.0, "shirt": SCHWARZ, "shorts": SAND, "hat": "kappe_klassisch", "logo": 6, "hcol": ROT, "wann": "mild", "stufe": 2},
 		# Boarder: Schwätzchen vor der Umkleide, einer geht von T1 zu den Pipi-Boxen und zurück, einer mit dem Brett zum T2-Steg und zurück, zwei machen Pause
@@ -162,12 +196,12 @@ func _list() -> Array:
 		# Kundschaft im Shop bei den Brettern: Romy berät sie (RomyService)
 		{"who": "guest_f3", "haus": Vector2(1.70, 2.76), "hface": Vector2(0.4, 2.45), "act": "", "kunde": true, "shirt": GRUEN, "muster": 1, "shorts": SAND, "wann": "offen"},
 		# zwei schauen am Ufer zu
-		{"who": "guest_f3", "at": Vector2(0.6, 6.0), "face": Vector2(-3.5, -14.0), "act": "zeigen", "shirt": ORANGE, "shorts": JEANS, "look": see, "wann": "mild"},
-		{"who": "guest_m3", "at": Vector2(1.6, 5.5), "face": Vector2(-3.0, -14.0), "act": "trinken", "ding": "dose", "shirt": WEISS, "shorts": GRAU, "hat": "kappe_klassisch", "logo": 5, "hcol": SCHWARZ, "look": see, "wann": "mild", "stufe": 1},
+		{"who": "guest_f3", "gr": "ufer", "at": Vector2(0.6, 6.0), "face": Vector2(-3.5, -14.0), "act": "zeigen", "shirt": ORANGE, "shorts": JEANS, "look": see, "wann": "mild"},
+		{"who": "guest_m3", "gr": "ufer", "at": Vector2(1.6, 5.5), "face": Vector2(-3.0, -14.0), "act": "trinken", "ding": "dose", "shirt": WEISS, "shorts": GRAU, "hat": "kappe_klassisch", "logo": 5, "hcol": SCHWARZ, "look": see, "wann": "mild", "stufe": 1},
 		# Zwei mit dem E-Bike da, abgestiegen, schauen T1 zu: die eine hält ihr Rad, der andere holt sich am Verkaufsfenster ein Bier und trinkt es am Rad
-		{"who": "guest_f", "act": "rad", "shirt": Color(0.07, 0.11, 0.22), "muster": 2, "mfarbe": Color(0.60, 0.76, 0.86), "shorts": Color(0.06, 0.08, 0.14), "shades": true, "look": see, "wann": "mild"}.merged(_beim_rad("ebike_berg_gruen")),
-		{"who": "guest_m3", "way": BIER, "speed": 1.25, "halt": {0: Vector2(50, 80), 6: Vector2(9, 14)}, "blick": {0: Vector2(26.0, -14.0), 6: Vector2(32.9, 18.4)}, "tut": {6: ["trinken", "bier"]},
-			"act": "", "shirt": SCHWARZ, "muster": 2, "mfarbe": ROT, "shorts": SCHWARZ, "shades": true, "wann": "mild"},
+		{"who": "guest_f", "gr": "rad", "act": "rad", "shirt": Color(0.07, 0.11, 0.22), "muster": 2, "mfarbe": Color(0.60, 0.76, 0.86), "shorts": Color(0.06, 0.08, 0.14), "shades": true, "look": see, "wann": "mild", "rad": "ebike_berg_gruen"}.merged(_beim_rad("ebike_berg_gruen")),
+		{"who": "guest_m3", "gr": "rad", "way": BIER, "speed": 1.25, "halt": {0: Vector2(50, 80), 6: Vector2(9, 14)}, "blick": {0: Vector2(26.0, -14.0), 6: Vector2(32.9, 18.4)}, "tut": {6: ["trinken", "bier"]},
+			"act": "", "shirt": SCHWARZ, "muster": 2, "mfarbe": ROT, "shorts": SCHWARZ, "shades": true, "wann": "mild", "rad": "ebike_berg_rot"},
 	]
 
 
@@ -186,10 +220,39 @@ static func _beim_rad(model: String) -> Dictionary:
 func setup(w: BeachWalk, q: int) -> void:
 	walk = w
 	quality = q
+	for i in TOENE:
+		var p := AudioStreamPlayer3D.new()
+		p.bus = Sfx.BUS_FX
+		p.unit_size = 3.0
+		p.max_distance = 45.0
+		p.max_db = 0.0
+		add_child(p)
+		_spieler.append(p)
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--strand-raster="):
+			_raster = arg.substr(16).get_slice(",", 0)
+			_raster_t = arg.get_slice(",", 1).to_float() if "," in arg else -1.0
+		elif arg.begins_with("--tuch-halt="):
+			GuestFlow.test_tuch = arg.substr(12).to_float()
+		elif arg.begins_with("--rad-halt="):
+			GuestBike.test_halt = arg.substr(11).to_float()
+		elif arg == "--gaeste-reagieren":
+			GuestFlow.REAGIEREN = true
+		elif arg.begins_with("--gaeste-reagieren="):      # Test: erst ab AN s, ab AUS s wieder aus (wie im F4-Panel umgelegt)
+			GuestFlow.REAGIEREN = false
+			_test_an = arg.substr(19).get_slice(",", 0).to_float()
+			_test_aus = arg.get_slice(",", 1).to_float() if "," in arg else -1.0
+	_reagiert = GuestFlow.REAGIEREN
+	if _reagiert:
+		_raeder_bauen()
+	if w.game._quit_after > 0.0:
+		print("GÄSTE reagieren aufs Wetter: %s" % ("an" if _reagiert else "aus (F4 „Gäste“, --gaeste-reagieren)"))
 	var last: Dictionary = {}
-	for d: Dictionary in _list():
+	for d: Dictionary in _list() + BeachParty.gaeste():
 		if d.has("folgt"):
 			d["folgt"] = last
+		if d.has("getragen"):                     # das Baby nimmt die Mutter (Eintrag davor) auf den Arm, wenn sie geht
+			d["von"] = last
 		last = d
 		if int(d.get("stufe", 0)) <= quality:
 			_queue.append(d)
@@ -198,7 +261,7 @@ func setup(w: BeachWalk, q: int) -> void:
 		var p := SupPaddler.new()
 		add_child(p)
 		if p.setup(i):
-			_sets.append({"node": p, "wann": "mild"})
+			_sets.append({"node": p, "wann": "mild", "gr": "sup"})
 		else:
 			p.queue_free()
 	var weather: Weather = w.game.weather
@@ -206,10 +269,113 @@ func setup(w: BeachWalk, q: int) -> void:
 	_season()
 
 
+## Bewegliche E-Bikes statt des festen Netzes (nur mit GuestFlow.REAGIEREN; sonst steht das feste da). Wird der
+## Schalter erst später umgelegt, bekommen die Gäste, die schon dastehen, hier ihr Rad.
+func _raeder_bauen() -> void:
+	if not raeder.is_empty() or GuestBike.netze().is_empty():
+		return
+	var mat := _bike_mat()
+	for it: Dictionary in BeachProps.items("ebike"):
+		raeder.append(GuestBike.new(self, it, mat))
+		if walk.game._quit_after > 0.0:
+			print("RAD %s steht bei %s" % [it["model"], raeder[-1].n.position.snappedf(0.01)])
+	raeder_fest = false
+	BeachProps.show_bikes(walk.game.beach, false)
+	for s in _all:
+		if s.has("flow"):
+			_rad_von(s["flow"], s["d"])
+
+
+## Sein E-Bike ("rad" in _list()).
+func _rad_von(flow: GuestFlow, d: Dictionary) -> void:
+	for b in raeder:
+		if b.model == str(d.get("rad", "")) and b.wer == null:
+			flow.rad = b
+			b.wer = flow
+			if flow.ist == GuestFlow.FORT:
+				b.weg()
+
+
+## Schalter GuestFlow.REAGIEREN im laufenden Strand-Modus umgelegt. An: Räder und (ein paar Bilder später, bis die Kollision des festen
+## Netzes weg ist) das Wege-Raster entstehen. Aus: jeder ist sofort dort, wo ihn das Wetter haben will.
+func _schalte(on: bool) -> void:
+	_reagiert = on
+	if on and raeder.is_empty():
+		_raeder_bauen()
+		_paths_in = 3
+	if walk.game._quit_after > 0.0:
+		print("GÄSTE reagieren aufs Wetter: %s" % ("an" if on else "aus"))
+	_season()
+
+
 const WANN := {"immer": 1.0, "offen": 1.5, "mild": 2.0, "warm": 3.0}
 
+## Wer bei welchem Szenario da ist (Matrix des Nutzers vom 29.12.2026): je Gruppe ein Zeichen je Szenario in der Reihenfolge von SZENEN.
+## x = da, - = geht nach Hause, d = stellt sich unter (nur wer einen Unterstand hat: DAECHER). Gruppe eines Gasts: gruppe().
+## Wetter von Hand (Weather.scenario == "") und unbekannte Szenarien: wie früher nach der Stufe (level, WANN).
+## Neues Szenario: hier und in jeder Zeile eine Spalte anhängen.
+const SZENEN := ["earlybird", "hochsommer", "kondens", "gewitter", "regen", "strahlen", "regenbogen", "afterhour", "baumschatten", "blauestunde", "nacht", "oktober", "nikolaus"]
+const DA := {
+	#             Early Bird | Hochsommer | Kondensstreifen | Gewitter | Regen | Himmel reißt auf | Nach dem Schauer | After Hour | Hinter den Bäumen | Blaue Stunde | Nacht | Oktober | Nikolaus
+	"familie":     "-xx--x-------",      # Familie im Sand (Lager familie)
+	"freundinnen": "-xx--x-------",
+	"kumpels":     "-xx--x--x--x-",      # mit Hund
+	"handtuch":    "-xx--x-------",      # freie Handtücher
+	"wagen":       "-xx--x-------",      # Familie mit Kinderwagen, Junge mit Ball
+	"tisch":       "-xx--xx-xx-x-",      # Picknicktische
+	"holzstuhl":   "-xx--x---x-x-",
+	"terrasse":    "-xx--xxxxx-x-",
+	"ufer":        "-xx--xxxxx-x-",      # zwei Zuschauer am Ufer
+	"rad":         "-xx--xxxx--x-",      # E-Bike-Paar an T1 (und Räder ohne Besitzer, beim Fahren alle)
+	"sup":         "-xx-xxxxx--x-",      # SUP-Paddler am Steg
+	"feier":       "xxxxxxxxxxxxx",      # Feier an der Außenbar (BeachParty): immer (Nutzervorgabe)
+	# ohne eigene Zeile: nach "wann"
+	"warm":        "-xx--xxxx----",
+	"mild":        "-xx--xxxxx-x-",
+	"offen":       "-xxxxxxxxx-x-",      # Kundin im Shop
+	"immer":       "xxxdxxxxxx-x-",      # Boarder
+}
 
-## Wie viel ist bei diesem Wetter los? 0 niemand, sonst alle bis zu dieser Stufe aus WANN (auch die E-Bikes, BeachProps.season).
+
+## Zeile der Matrix für diesen Gast bzw. dieses Beiwerk: "gr", sonst Lager, sonst Möbel, sonst "wann". Boarder und Kundin immer nach "wann".
+static func gruppe(d: Dictionary) -> String:
+	var wann: String = d.get("wann", "mild")
+	if d.has("gr"):
+		return d["gr"]
+	if wann in ["immer", "offen"]:
+		return wann
+	if d.has("lager"):
+		return d["lager"]
+	if d.has("auf"):
+		return ({"picknicktisch": "tisch", "holzstuhl": "holzstuhl", "plastikstuhl": "terrasse"} as Dictionary).get(d["auf"][0], wann)
+	return wann
+
+
+## Stehen die E-Bikes da? (beim Fahren nie)
+static func raeder_da(w: Weather) -> bool:
+	var i := SZENEN.find(w.scenario)
+	return (DA["rad"] as String)[i] == "x" if i >= 0 else level(w) >= float(WANN["mild"])
+
+
+## x = da, - = fort, d = unter einem Dach
+func _zustand(d: Dictionary) -> String:
+	var w: Weather = walk.game.weather
+	var i := SZENEN.find(w.scenario)
+	if i >= 0:
+		return (DA[gruppe(d)] as String)[i]
+	if d.get("gr", "") == "feier":
+		return "x"
+	var wann: String = d.get("wann", "mild")
+	if w.storm >= 0.5:
+		return "x" if d.has("haus") else ("d" if wann in ["immer", "offen"] else "-")
+	return "x" if _level >= float(WANN[wann]) else "-"
+## Beiwerk -> wie es getragen wird (GuestFlow.nimmt_ding); ohne Eintrag bleibt es einfach da, solange sein Besitzer am Platz ist
+const ART := {"kuehlbox": "box", "tasche": "tasche", "eimer": "eimer", "schuhe": "klein", "flasche": "klein", "dose": "klein", "pommes": "klein", "sandburg": "burg"}
+## Unterstände der Boarder im Gewitter (Spiel-x/z), jeder nimmt den nächsten freien: sie drängen sich unter das Vordach an der Umkleide
+const DAECHER: Array[Vector2] = [Vector2(27.2, 28.6), Vector2(28.0, 28.95), Vector2(28.8, 28.6), Vector2(27.6, 29.5), Vector2(28.5, 29.6)]
+
+
+## Wie viel ist bei diesem Wetter los? 0 niemand, sonst alle bis zu dieser Stufe aus WANN (auch die E-Bikes).
 static func level(w: Weather) -> float:
 	if w.storm >= 0.5 or w.snow_now >= 0.1 or w.daylight <= 0.25:
 		return 0.0
@@ -220,24 +386,72 @@ static func level(w: Weather) -> float:
 	return 2.0 if w.warm < 0.72 or w.daylight < 0.4 else 3.0
 
 
-## Wer ist bei diesem Wetter da?
+## Wie eilig haben es die Leute bei diesem Wetter? 0 gemütlich, 1 zügig (Regen, Schnee), 2 Flucht (Gewitter)
+static func hurry(w: Weather) -> int:
+	return 2 if w.storm >= 0.5 else (1 if w.rain_now >= 0.2 or w.snow_now >= 0.1 else 0)
+
+
+## Wo soll dieser Gast bei diesem Wetter sein? platz / weg / schutz (Boarder im Gewitter: unter einem Dach)
+func _soll(d: Dictionary) -> String:
+	match _zustand(d):
+		"x":
+			return "platz"
+		"d":
+			return "schutz"
+	return "weg"
+
+
+## Wer ist bei diesem Wetter da? Die Gäste gehen und kommen selbst (GuestFlow), Beiwerk ohne Besitzer wechselt einfach.
 func _season() -> void:
 	_level = level(walk.game.weather)
+	_gemeinsam.clear()
+	var e := hurry(walk.game.weather)
+	if walk.game._quit_after > 0.0:
+		var w: Weather = walk.game.weather
+		var da: Array = []
+		for gr: String in DA:
+			da.append("%s=%s" % [gr, _zustand({"gr": gr})])
+		print("GÄSTE Wetter %s: Stufe %.1f, Eile %d (Gewitter %.2f, Regen %.2f, Schnee %.2f, warm %.2f, Tageslicht %.2f) %s" % [w.scenario, _level, e, w.storm, w.rain_now, w.snow_now, w.warm, w.daylight, " ".join(da)])
+	var gleich := not _verteilt or not _reagiert     # beim Aufstellen und ohne GuestFlow.REAGIEREN wechselt alles sofort
 	for s in _all:
-		_show(s["g"], s["d"])
+		if s.has("flow"):
+			if _reagiert:
+				(s["flow"] as GuestFlow).ziel(_soll(s["d"]), e)
+			else:
+				(s["flow"] as GuestFlow).sofort(_soll(s["d"]), e)
+		elif not s["d"].has("von") and (gleich or s["d"].get("gr", "") == "feier"):        # sonst nur, wenn niemand hinsieht (_step_flow)
+			_show(s["g"], s["d"])
 	for s in _sets:
-		_show(s["node"], s)
+		if not s.has("wer") and not s.has("traeger") and gleich:      # was jemand trägt, kommt und geht mit ihm
+			_show(s["node"], s)
 
 
 func _here(d: Dictionary) -> bool:
-	return _level >= float(WANN[d.get("wann", "mild")])
+	return _zustand(d) != "-"                         # (der Boarder auf der Runde bleibt auch im Gewitter: "d")
 
 
 func _show(n: Node3D, d: Dictionary) -> void:
-	var on := _here(d)
+	_sichtbar(n, _here(d))
+
+
+func _sichtbar(n: Node3D, on: bool) -> void:
+	if n.visible == on:
+		return
 	n.visible = on
-	for c in n.find_children("*", "CollisionShape3D", true, false):
-		(c as CollisionShape3D).set_deferred("disabled", not on)
+	if not _shapes.has(n):                            # einmal suchen: die Figuren haben Hunderte Knoten
+		_shapes[n] = n.find_children("*", "CollisionShape3D", true, false)
+	for c: CollisionShape3D in _shapes[n]:
+		c.set_deferred("disabled", not on)
+
+
+func paths_ready() -> bool:
+	return paths != null and paths.ready
+
+
+## Sieht die Kamera diese Stelle (bis 90 m)?
+func sieht(p: Vector3) -> bool:
+	var cam := get_viewport().get_camera_3d()
+	return cam != null and cam.global_position.distance_to(p) < 90.0 and (cam.is_position_in_frustum(p) or cam.is_position_in_frustum(p + Vector3.UP * 1.5))
 
 
 # ---------------------------------------------------------------- Aufbau
@@ -262,7 +476,13 @@ func _build_one(d: Dictionary) -> void:
 	else:
 		var p := Vector2.ZERO
 		var f := Vector2.ONE
-		if d.has("haus"):
+		if d.has("bar"):                              # hinter dem Tresen der Außenbar (BeachParty)
+			var bar := BeachProps.place(BeachProps.items("aussenbar")[0])
+			var platz := bar * (d["bar"] as Vector3)
+			var vor := platz + bar.basis.z
+			p = Vector2(platz.x, platz.z)
+			f = Vector2(vor.x, vor.z)
+		elif d.has("haus"):
 			p = BeachWalk.house(d["haus"].x, d["haus"].y)
 			f = BeachWalk.house(d["hface"].x, d["hface"].y)
 		elif d.has("way"):
@@ -278,10 +498,14 @@ func _build_one(d: Dictionary) -> void:
 			f = d["face"]
 		pos = Vector3(p.x, _ground(p.x, p.y), p.y)
 		yaw = atan2(f.x - p.x, f.y - p.y)
+		if d.has("bar"):
+			pos.y = (BeachProps.place(BeachProps.items("aussenbar")[0]) * (d["bar"] as Vector3)).y
 	g.position = pos
 	g.rotation.y = yaw
-	if d.has("tuch"):
-		_towel(g, d["tuch"])
+	var tuch: MeshInstance3D = null
+	if d.has("tuch"):                               # eigener Knoten neben der Figur: es bleibt liegen, wenn sie aufsteht und geht
+		tuch = _towel(g, d["tuch"])
+		add_child(tuch)
 		g.position.y += 0.012
 	if not g.setup(d):
 		g.queue_free()
@@ -296,12 +520,68 @@ func _build_one(d: Dictionary) -> void:
 	if d.get("kunde", false):
 		g.add_to_group(ShopInside.FIGUR)
 	s["yaw"] = g.rotation.y
+	if tuch:
+		s["tuch"] = tuch
 	_all.append(s)
+	_own_bodies(g)                                   # einmal suchen, solange ohnehin aufgebaut wird
+	_shapes[g] = g.find_children("*", "CollisionShape3D", true, false)
 	if d.has("runde"):
 		var trip := ToiletTrip.new(self, s)
 		if trip.start():
 			s["trip"] = trip
-	_show(g, d)
+		_show(g, d)
+	elif d.get("gr", "") == "feier":                 # kommen und gehen mit der ganzen Feier, ohne eigenen Ablauf
+		_show(g, d)
+	elif d.has("von") and _flow_of(d["von"]) != null:      # Baby: gehört zur Mutter
+		s["wer"] = _flow_of(d["von"])
+		(s["wer"] as GuestFlow).nimmt_kind(s)
+	else:
+		if d.has("ball"):
+			_boy = s
+		var flow := GuestFlow.new(self, s)
+		s["flow"] = flow
+		_rad_von(flow, d)
+		if d.get("wann", "mild") in ["immer", "offen"] and not d.has("haus"):
+			flow.dach = _dach(Vector2(g.position.x, g.position.z))
+		if flow.gruppe != "":
+			if not _lager.has(flow.gruppe):
+				_lager[flow.gruppe] = []
+			(_lager[flow.gruppe] as Array).append(flow)
+		flow.start(_soll(d), hurry(walk.game.weather))
+		if d.has("ball"):
+			_make_ball(s)
+	if tuch and (s.has("flow") or s.has("wer")):      # sein Handtuch nimmt er mit (das unter dem Baby die Mutter, nach dem Baby)
+		var a: Array = d["tuch"]
+		(s.get("flow", s.get("wer")) as GuestFlow).nimmt_ding({"art": "tuch", "flat": tuch, "eltern": self, "heim": tuch.transform,
+			"lang": float(a[3]) if a.size() > 3 else 1.95, "nach_kind": d.has("von")})
+
+
+## Ablauf des Gasts mit diesen Daten.
+func _flow_of(d: Dictionary) -> GuestFlow:
+	for s in _all:
+		if is_same(s["d"], d):
+			return s.get("flow")
+	return null
+
+
+## Gehört dieser Platz einem Gast, der gerade da oder unterwegs ist? (BeachActions: dort setzt man sich nicht hin)
+func vergeben(pos: Vector3) -> bool:
+	for s in _all:
+		var f: GuestFlow = s.get("flow")
+		if f != null and f.ist != GuestFlow.FORT and f.ist != GuestFlow.SCHUTZ and f.heim().distance_to(pos) < 0.42:
+			return true
+	return false
+
+
+## Nächster freier Unterstand für einen Boarder (jeder hat seinen eigenen).
+func _dach(at: Vector2) -> Vector2:
+	var best := Vector2.INF
+	for p: Vector2 in DAECHER:
+		if not p in _daecher and (best == Vector2.INF or p.distance_to(at) < best.distance_to(at)):
+			best = p
+	if best != Vector2.INF:
+		_daecher.append(best)
+	return best
 
 
 func _tilt_to_ground(n: Node3D, yaw: float) -> void:
@@ -320,7 +600,8 @@ func _seat(d: Dictionary) -> Transform3D:
 	var best := {}
 	var best_d := INF
 	for it: Dictionary in BeachProps.items(a[0]):
-		if a[0] == "plastikstuhl" and not str(it["model"]).begins_with("plastikstuhl") or it["model"] == "Holztisch":
+		if a[0] == "plastikstuhl" and not str(it["model"]).begins_with("plastikstuhl") or it["model"] == "Holztisch" \
+				or a[0] == "feier" and not str(it["model"]).begins_with("festbank"):
 			continue
 		var e := Vector2(float(it["x"]) - float(a[1]), float(it["z"]) - float(a[2])).length()
 		if e < best_d:
@@ -336,6 +617,10 @@ func _seat(d: Dictionary) -> Transform3D:
 			d["seat"] = 0.44
 			d["feet"] = 0.36
 			d["lean"] = -0.12
+		"feier":
+			d["seat"] = 0.49
+			d["feet"] = 0.40
+			d["lean"] = -0.10
 		"sitzbank":
 			local.z = 0.02
 			d["seat"] = 0.44
@@ -353,7 +638,16 @@ func _seat(d: Dictionary) -> Transform3D:
 	var p := xf * local
 	var dir := (xf.basis * Vector3(0.0, 0.0, -1.0)) * side
 	dir = Vector3(dir.x, 0.0, dir.z).normalized()
+	var tafel := {}
+	if a[0] == "feier":                              # Bank an der langen Seite: Blick zum nächsten Tisch
+		for it: Dictionary in BeachProps.items("feier"):
+			if str(it["model"]).begins_with("festtisch") and Vector2(float(it["x"]) - p.x, float(it["z"]) - p.z).length() < (INF if tafel.is_empty() else Vector2(float(tafel["x"]) - p.x, float(tafel["z"]) - p.z).length()):
+				tafel = it
+		if Vector3(float(tafel["x"]) - p.x, 0.0, float(tafel["z"]) - p.z).dot(dir) < 0.0:
+			dir = -dir
 	match a[0]:
+		"feier":
+			d["platte"] = _table(BeachProps.place(tafel, true), 0.765, Vector2(1.10, 0.35), p, dir)
 		"picknicktisch":
 			d["platte"] = _table(xf, 0.75, Vector2(0.975, 0.45), p, dir)
 		"plastikstuhl":
@@ -405,7 +699,7 @@ func _solid(g: Node3D, d: Dictionary) -> void:
 
 
 ## Handtuch: folgt dem Boden, gut 1 cm dick, mit Falten (unter der Figur flacher). a = [Farbe, Streifen, Breite, Länge]
-func _towel(g: Node3D, a: Array) -> void:
+func _towel(g: Node3D, a: Array) -> MeshInstance3D:
 	var size := Vector2(float(a[2]) if a.size() > 2 else 0.95, float(a[3]) if a.size() > 3 else 1.95)
 	var xf := Transform3D(Basis(Vector3.UP, g.rotation.y), g.position)
 	var sd := g.position.x * 3.7 + g.position.z * 1.9
@@ -462,9 +756,8 @@ func _towel(g: Node3D, a: Array) -> void:
 	mi.mesh = st.commit()
 	mi.material_override = Fabric.towel(a[0], a[1], size)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.top_level = true                       # bleibt gerade, auch wenn die Figur mit dem Hang kippt
-	g.add_child(mi)
-	mi.global_transform = xf
+	mi.transform = xf                         # eigener Knoten in der Welt (der Aufrufer hängt ihn ein): kein top_level, das ließ das Spiel beim Beenden abstürzen,
+	return mi                                 # sobald so ein Netz bei brennenden Lampen ausgeblendet wurde (Engine: „indexing did not unpair geometries from light“)
 
 
 func _pram(g: Node3D) -> void:
@@ -495,7 +788,7 @@ func _thing(ding_name: String, x: float, z: float, yaw := 0.0, col := Color.WHIT
 	n.position = Vector3(x, _ground(x, z) + lift, z)
 	n.rotation.y = yaw
 	add_child(n)
-	_sets.append({"node": n, "wann": wann})
+	_sets.append({"node": n, "wann": wann, "art": ART.get(ding_name, "")})
 	return n
 
 
@@ -505,9 +798,11 @@ func _free_towel(x: float, z: float, col: Array) -> void:
 	n.position = Vector3(x, _ground(x, z) + 0.012, z)
 	n.rotation.y = atan2(LAKE.x - x, LAKE.z - z)
 	add_child(n)
-	_towel(n, col)
+	var tuch := _towel(n, col)
+	tuch.transform = Transform3D.IDENTITY         # liegt genau auf dem Knoten
+	n.add_child(tuch)
 	towels.append(n)
-	_sets.append({"node": n, "wann": "warm"})
+	_sets.append({"node": n, "wann": "warm", "gr": "handtuch", "art": "tuch", "mehr": {"flat": tuch, "frei": n, "eltern": n, "heim": Transform3D.IDENTITY, "lang": 1.95}})
 
 
 func _umbrella(x: float, z: float, lean: Vector2, col: Color, wann := "warm") -> void:
@@ -530,7 +825,7 @@ func _umbrella(x: float, z: float, lean: Vector2, col: Color, wann := "warm") ->
 	body.add_child(c)
 	n.add_child(body)
 	add_child(n)
-	_sets.append({"node": n, "wann": wann})
+	_sets.append({"node": n, "wann": wann, "art": "schirm", "mehr": {"tuch": t, "koerper": c}})
 
 
 func _build_things() -> void:
@@ -573,7 +868,7 @@ func _on_table(kind: String, x: float, z: float, things: Array) -> void:
 			n.transform = xf * Transform3D(Basis(Vector3.UP, float(t[1]) * 9.0) * (Basis(Vector3.RIGHT, PI * 0.5) if flat else Basis.IDENTITY),
 				Vector3(t[1], (0.75 if kind != "glastisch" else 0.722) + (0.006 if flat else float(t[3])), t[2]))
 			add_child(n)
-			_sets.append({"node": n, "wann": "mild"})
+			_sets.append({"node": n, "wann": "mild", "art": ART.get(t[0], "")})
 		return
 
 
@@ -592,7 +887,7 @@ func _dog(x: float, z: float, yaw: float) -> void:
 	tail.position = Vector3(0.0, 0.055, -0.27)
 	n.add_child(tail)
 	_solid(n, {"who": "kleinkind", "pose": "boden"})
-	_sets.append({"node": n, "wann": "warm"})
+	_sets.append({"node": n, "wann": "warm", "art": "hund"})
 	_dogs.append({"n": n, "head": head, "tail": tail, "yaw": 0.0, "pitch": 0.0})
 
 
@@ -639,6 +934,16 @@ func _test_ways() -> void:
 		own.append_array(_own_bodies(s["g"]))
 	q.exclude = own
 	var space := get_world_3d().direct_space_state
+	for s in _all:                                # steht ein Gast der Feier in etwas drin?
+		if s["d"].get("gr", "") == "feier" and not s["d"].has("auf") and (s["g"] as Node3D).visible:
+			var at: Vector3 = (s["g"] as Node3D).position
+			q.transform.origin = at + Vector3.UP * 0.8
+			var hits := space.intersect_shape(q, 3).map(func(h: Dictionary) -> String: return _wer(h["collider"]))
+			var nah := INF
+			for o in _all:
+				if o != s and (o["g"] as Node3D).visible:
+					nah = minf(nah, (o["g"] as Node3D).position.distance_to(at))
+			print("PLATZ %s bei %s: %s, nächster Gast %.2f m" % [s["d"]["who"], at.snappedf(0.01), "frei" if hits.is_empty() else "HINDERNIS " + ", ".join(hits), nah])
 	for s in _all:
 		if not s["d"].has("way"):
 			continue
@@ -680,7 +985,14 @@ func _process(delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	var left := BUDGET
 	var n := _all.size()
+	var t0 := Time.get_ticks_usec()
+	_wege = WEGE
+	_step_flow(delta)
 	for s in _all:                            # erst alle bewegen, immer in derselben Reihenfolge (sonst zittert, wer nebenher geht)
+		var flow: GuestFlow = s.get("flow")
+		if flow != null and flow.aktiv():         # geht, kommt oder steht unter: eigener Ablauf
+			flow.step(delta, me)
+			continue
 		if not (s["g"] as Node3D).visible:
 			if s.has("trip"):
 				(s["trip"] as ToiletTrip).hidden()
@@ -701,6 +1013,9 @@ func _process(delta: float) -> void:
 			_follow(s, delta)
 		elif s["d"].has("ball"):
 			_play(s, delta)
+	_ms_flow = maxf(_ms_flow, (Time.get_ticks_usec() - t0) * 0.001)
+	_ms_sum += (Time.get_ticks_usec() - t0) * 0.001
+	_ms_n += 1
 	for k in n:
 		var s: Dictionary = _all[(k + _turn) % n]
 		var g: BeachGuest = s["g"]
@@ -714,7 +1029,7 @@ func _process(delta: float) -> void:
 		var dist := cam.global_position.distance_to(g.position)
 		if dist > 3.0 and not (cam.is_position_in_frustum(g.position + Vector3(0, 0.3, 0)) or cam.is_position_in_frustum(g.position + Vector3(0, 1.6, 0))):
 			continue
-		var moves := d.has("way") or d.has("folgt") or d.has("ball")
+		var moves := d.has("way") or d.has("folgt") or d.has("ball") or (s.has("flow") and (s["flow"] as GuestFlow).ist != GuestFlow.DAHEIM)
 		var near := dist < (16.0 if moves else 7.0) or FistBump.held(g)      # wer läuft, wird in jedem Bild gerechnet: sonst rutschen die Füße ruckweise
 		if not near:
 			if left <= 0:
@@ -730,10 +1045,282 @@ func _process(delta: float) -> void:
 			(g.get_meta("baby") as BeachGuest).pose(minf(float(s["last"]), 0.25))
 		s["last"] = 0.0
 	_turn = (_turn + BUDGET) % maxi(n, 1)
+	_ms_all = maxf(_ms_all, (Time.get_ticks_usec() - t0) * 0.001)
+	if walk.game._quit_after > 0.0 and _verteilt:
+		_report(delta)
+		if _raster_t > 0.0 and paths_ready():
+			for s in _all:
+				var f: GuestFlow = s.get("flow")
+				if f != null and (f.ist == GuestFlow.GEHT or f.ist == GuestFlow.RAD):
+					_trail[paths._cell(Vector2((s["g"] as Node3D).position.x, (s["g"] as Node3D).position.z))] = "B" if f.ist == GuestFlow.RAD else "o"
+			if walk.game._elapsed >= _raster_t:
+				_raster_t = -1.0
+				_write_raster()
+				_raster = ""
 	for s in _dogs:
 		_step_dog(s, delta, me)
 	if _ball != null:
-		_ball.visible = _here({"wann": "mild"})
+		if not _boy.has("flow"):
+			_ball.visible = _here({"wann": "mild"})
+		elif (_boy["flow"] as GuestFlow).aktiv() and not _ball_ding.get("hat", false):      # er geht: der Ball rollt noch aus
+			_ball_frei(delta)
+
+
+const TON := "res://assets/sounds/gaeste/"       # aus tools/sounds/build_gaeste.js: klingel, staender, fahrt, tuch, tuch_kurz, schirm, box, tasche
+const TOENE := 6                     # so viele gleichzeitig
+
+## Geräusch eines Gasts an dieser Stelle (Welt). Nur in Hörweite der Kamera; im Test Log TON.
+func ton(was: String, at: Vector3, db := 0.0, pitch := 1.0) -> void:
+	if walk.game._quit_after > 0.0:
+		print("TON %s bei %s" % [was, at.snappedf(0.1)])
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or cam.global_position.distance_to(at) > 45.0:
+		return
+	var st := ton_stream(was)
+	if st == null:
+		return
+	var p := _spieler[_ton_i]
+	_ton_i = (_ton_i + 1) % TOENE
+	p.stream = st
+	p.volume_db = db + GuestFlow.LAUT
+	p.pitch_scale = pitch * randf_range(0.94, 1.06)
+	p.global_position = at
+	p.play()
+
+
+func ton_stream(was: String, schleife := false) -> AudioStream:
+	var key := was + ("*" if schleife else "")
+	if not _ton_cache.has(key):
+		var st: AudioStream = null
+		if ResourceLoader.exists(TON + was + ".ogg"):
+			st = load(TON + was + ".ogg")
+			if schleife and st is AudioStreamOggVorbis:
+				st = st.duplicate()
+				(st as AudioStreamOggVorbis).loop = true
+		_ton_cache[key] = st
+	return _ton_cache[key]
+
+
+## Blitz an dieser Stelle (BeachWeather.bolt): wer zu sehen ist, zuckt je nach Abstand zusammen, etwas versetzt (der Donner braucht
+## seine Zeit). Wer unterwegs ist, bleibt dabei nicht stehen.
+func scare(at: Vector3) -> void:
+	if not _reagiert:
+		return
+	for s in _all:
+		var g: BeachGuest = s["g"]
+		if not g.visible:
+			continue
+		var dist := Vector2(at.x - g.position.x, at.z - g.position.z).length()
+		var k := 1.0 - smoothstep(BeachPeople.SCARE.x, BeachPeople.SCARE.y, dist)
+		if k < 0.05:
+			continue
+		if g.schreck_t > 1.0 or k > g.schreck_k:      # duckt er sich noch, zählt nur ein näherer
+			g.schreck_t = -randf_range(0.08, 0.25) - dist / 343.0
+			g.schreck_k = lerpf(0.45, 1.0, k)
+			s["due"] = 0.0
+
+
+## Kommen und Gehen (GuestFlow): Wege-Raster nach dem Aufstellen bauen, Beiwerk und Räder nach ihren Besitzern, Protokoll im Test.
+func _step_flow(delta: float) -> void:
+	if not _queue.is_empty():
+		return
+	if _paths_in > 0:
+		_paths_in -= 1
+		return
+	if not _verteilt:
+		_verteilt = true
+		_assign()
+	if _test_an >= 0.0 and walk.game._elapsed >= _test_an:
+		_test_an = -1.0
+		GuestFlow.REAGIEREN = true
+	if _test_aus >= 0.0 and walk.game._elapsed >= _test_aus:
+		_test_aus = -1.0
+		GuestFlow.REAGIEREN = false
+	if GuestFlow.REAGIEREN != _reagiert:          # im F4-Panel umgelegt
+		_schalte(GuestFlow.REAGIEREN)
+		return
+	if _reagiert and paths == null:
+		var skip: Array[RID] = []                 # wer selbst läuft, ist kein Hindernis; Lager im Sand (Handtücher) bleiben eins
+		for s in _all:
+			if not s["d"].get("pose", "steht") in ["boden", "ruecken", "bauch", "kniet"]:
+				skip.append_array(_own_bodies(s["g"]))
+		for b in raeder:                              # stehen nicht immer da
+			skip.append(b.koerper())
+		if walk.people:
+			skip.append_array(_own_bodies(walk.people))
+		paths = GuestPaths.new(walk, skip)
+		paths.tueren = [[AvaService.VOR, AvaService.TUER]]        # Tür des Shops
+	if _reagiert and not paths.ready:
+		paths.build(900)
+		if paths.ready:
+			_paths_done()
+	if Engine.get_process_frames() % 4 != 0:      # Beiwerk und Räder: nicht in jedem Bild
+		return
+	for s in _sets:                               # Sandburg, Hund, SUP-Paddler: wechseln nur, wenn niemand hinsieht (ohne REAGIEREN sofort)
+		if s.has("traeger"):
+			continue
+		var n: Node3D = s["node"]
+		var on := _here(s)
+		var nah := not _reagiert
+		if s.has("wer"):                          # bleibt, bis sein Besitzer fort ist; ist wieder da, bevor der an seinem Platz ankommt
+			var w: GuestFlow = s["wer"]
+			on = w.ist != GuestFlow.FORT
+			nah = nah or (on and w.heim().distance_to(w._g.position) < 5.0)
+		if n.visible != on and (nah or not sieht(n.global_position)):
+			_sichtbar(n, on)
+	for s in _all:                                # der Boarder auf der Runde zur Toilette (ohne eigenen Ablauf)
+		if s.has("trip") and (s["g"] as Node3D).visible != _here(s["d"]) and (not _reagiert or not sieht((s["g"] as Node3D).position)):
+			_show(s["g"], s["d"])
+	var bikes := raeder_da(walk.game.weather)
+	if raeder.is_empty():                         # ohne bewegliche Räder (Datei fehlt): das feste Netz nach dem Wetter
+		if int(bikes) != _bikes:
+			_bikes = int(bikes)
+			BeachProps.show_bikes(walk.game.beach, bikes)
+		return
+	var mat := _bike_mat()
+	var ruhen := true
+	for b in raeder:
+		if b.wer == null and b.da != bikes:           # ohne Besitzer (den gibt es auf dieser Grafikstufe nicht): wechselt einfach
+			b.zeige(bikes)
+		if mat != null and (b._teil["rahmen"] as MeshInstance3D).material_override != mat:
+			b.material(mat)
+		ruhen = ruhen and b.da and b.phase == GuestBike.PARKT and not b.fort
+	if ruhen and not raeder_fest:                 # alle stehen wieder: sie sehen im festen Netz genau gleich aus
+		raeder_fest = true
+		BeachProps.show_bikes(walk.game.beach, true)
+		for col in get_tree().get_nodes_in_group(BeachProps.BIKES):       # anstoßen tut man an den beweglichen
+			(col as CollisionShape3D).set_deferred("disabled", true)
+		for b in raeder:
+			b.n.visible = false
+	elif not ruhen and raeder_fest:
+		raeder_los()
+
+
+## Ein Rad bewegt sich gleich oder fehlt: wieder die beweglichen Räder zeigen.
+func raeder_los() -> void:
+	if not raeder_fest:
+		return
+	raeder_fest = false
+	BeachProps.show_bikes(walk.game.beach, false)
+	for b in raeder:
+		b.n.visible = b.da
+
+
+## Material der E-Bikes: das des festen Netzes (mit Relief, wenn es an ist).
+func _bike_mat() -> Material:
+	var all := (walk.game.beach as Node).get_node_or_null(BeachProps.BIKES)
+	if all != null:
+		for c in all.get_children():
+			if c is MeshInstance3D and not c.has_meta(BeachProps.FAR):
+				return (c as MeshInstance3D).material_override
+	return null
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		GuestBike.leeren()
+
+
+## Beiwerk gehört dem nächsten Gast mit demselben Wetter-Bedarf: es ist da, solange der an seinem Platz ist.
+func _assign() -> void:
+	for s in _sets:
+		var n: Node3D = s["node"]
+		if n is SupPaddler:
+			continue
+		var near: Array = []                      # [Abstand, Ablauf], der nächste zuerst
+		for g in _all:
+			if not g.has("flow") or g["d"].has("way") or g["d"].get("wann", "mild") != s["wann"]:
+				continue
+			var e := Vector2((g["g"] as Node3D).position.x - n.global_position.x, (g["g"] as Node3D).position.z - n.global_position.z).length()
+			if e < 7.0:
+				near.append([e, g["flow"], g["d"].get("lager", "")])
+		near.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+		if near.is_empty():
+			continue
+		var lager: String = near[0][2]                # nur die Leute aus dem eigenen Lager; ohne Lager (Tische, Stühle): wer dicht dabei sitzt
+		near = near.filter(func(e: Array) -> bool: return e[2] == lager and (lager != "" or e[0] < 3.0))
+		if near.is_empty():
+			continue
+		var art: String = s.get("art", "")
+		var wer: GuestFlow = null
+		if GuestFlow.PRIO.has(art):               # wird getragen: der Nächste, der dafür einen Platz frei hat
+			for runde in 2:
+				for e: Array in near:
+					if wer == null and (e[1] as GuestFlow).frei_fuer(art, runde):
+						wer = e[1]
+			if wer == null:                           # alle Hände voll: ein Erwachsener steckt es einfach ein
+				for e: Array in near:
+					if wer == null and not (e[1] as GuestFlow).ist_kind():
+						wer = e[1]
+						art = "klein"
+		if wer == null:                               # Hund, Sandburg: da, solange der Besitzer an seinem Platz ist
+			s["wer"] = near[0][1]
+			continue
+		if art == "eimer" and not wer.ist_kind():
+			art = "klein"
+		_sichtbar(n, true)                            # bisher nach dem Wetter ein- oder ausgeblendet: ab jetzt kommt und geht es mit seinem Träger
+		var ding := {"art": art, "node": n, "eltern": self, "heim": n.transform}
+		ding.merge(s.get("mehr", {}), true)
+		wer.nimmt_ding(ding)
+		s["traeger"] = wer
+		if walk.game._quit_after > 0.0:
+			print("DING %s (%s) trägt %s" % [s.get("art", ""), art, wer._g.d["who"]])
+
+
+func _paths_done() -> void:
+	if walk.game._quit_after > 0.0:
+		print("GÄSTE Wege-Raster fertig in %.1f ms" % paths.ms)
+	for p in DAECHER:
+		if not paths.frei(p) or not paths.roofed(p):
+			push_warning("Unterstand %s: %s" % [p, "kein Dach" if paths.frei(p) else "nicht frei"])
+	if _raster != "" and _raster_t < 0.0:
+		_write_raster()
+
+
+func _write_raster() -> void:
+	if true:
+		var marks := _trail.duplicate()
+		for s in _all:
+			marks[paths._cell(Vector2((s["g"] as Node3D).position.x, (s["g"] as Node3D).position.z))] = "G"
+		for p in DAECHER:
+			marks[paths._cell(p)] = "D"
+		marks[paths._cell(GuestFlow.AUSGANG)] = "A"
+		marks[paths._cell(GuestFlow.SICHT)] = "S"
+		var f := FileAccess.open(_raster, FileAccess.WRITE)
+		f.store_string(paths.dump(marks))
+		print("RASTER geschrieben: ", _raster)
+
+
+## Test: jede Sekunde, wer gerade was tut; ist alles zur Ruhe gekommen, wie genau jeder wieder an seinem Platz ist.
+func _report(delta: float) -> void:
+	_report_t -= delta
+	if _report_t > 0.0:
+		return
+	_report_t = 1.0
+	var count := {}
+	var off := 0.0
+	var wer := ""
+	var busy := false
+	for s in _all:
+		if not s.has("flow"):
+			continue
+		var f: GuestFlow = s["flow"]
+		count[GuestFlow.NAMEN[f.ist]] = int(count.get(GuestFlow.NAMEN[f.ist], 0)) + 1
+		busy = busy or f.ist in [GuestFlow.AUF, GuestFlow.NIEDER, GuestFlow.GEHT, GuestFlow.HOCKT, GuestFlow.RAD] or (f.ist == GuestFlow.DAHEIM) != (f.soll == "platz")
+		if f.daneben() > off:
+			off = f.daneben()
+			wer = str(s["d"]["who"])
+		if f.dinge_daneben() > off:
+			off = f.dinge_daneben()
+			wer = "Ding von " + str(s["d"]["who"])
+	var text := str(count) + ("" if busy else " RUHIG, größte Abweichung vom Platz %.3f m %s" % [off, wer])
+	if text != _report_last:
+		_report_last = text
+		print("GÄSTE t=%.1f %s | bewegen im Mittel %.2f ms, höchstens %.2f ms, mit Haltungen höchstens %.2f ms" % [walk.game._elapsed, text, _ms_sum / maxi(_ms_n, 1), _ms_flow, _ms_all])
+		_ms_flow = 0.0
+		_ms_all = 0.0
+		_ms_sum = 0.0
+		_ms_n = 0
 
 
 ## Bleibt stehen und dreht sich mit kleinen Schritten zu yaw.
@@ -874,9 +1461,13 @@ func _downhill(p: Vector2) -> Vector2:
 
 
 func _own_bodies(n: Node) -> Array[RID]:
+	if _rids.has(n):
+		return _rids[n]
 	var out: Array[RID] = []
 	for b in n.find_children("*", "CollisionObject3D", true, false):
 		out.append((b as CollisionObject3D).get_rid())
+	if n is BeachGuest:                              # Figuren: einmal suchen
+		_rids[n] = out
 	return out
 
 
@@ -1089,13 +1680,7 @@ func _play(s: Dictionary, delta: float) -> void:
 		_boy_shape.height = 0.9
 		_build_field(home, own)
 	if _ball == null:
-		_ball = ding("ball", ROT)
-		_ball.scale = Vector3.ONE * BALL_R / 0.15
-		add_child(_ball)
-		_ball_p = here + up * REACH
-		_ball_v = Vector2.ZERO
-		s["mode"] = "halt"
-		s["wait"] = 1.0
+		_make_ball(s)
 	_test_play(s, delta)
 	var hop: float = s.get("hop", 0.0)
 	var mode: String = s["mode"]
@@ -1226,9 +1811,122 @@ func _play(s: Dictionary, delta: float) -> void:
 	elif hop <= 0.0 and _ball_y < floor_y + 0.02:
 		_ball_y = floor_y
 	s["hop"] = hop
+	_ball_zeigen(delta)
+
+
+## Ball an seine Stelle, er dreht sich mit dem Rollen.
+func _ball_zeigen(delta: float) -> void:
 	var axis := Vector3(_ball_v.y, 0.0, -_ball_v.x)
 	var turn := _ball.basis.orthonormalized()
 	if axis.length() > 0.02:
 		turn = (Basis(axis.normalized(), axis.length() * delta / BALL_R) * turn).orthonormalized()
 	_ball.basis = turn.scaled(Vector3.ONE * BALL_R / 0.15)
 	_ball.position = Vector3(_ball_p.x, _ball_y + BALL_R, _ball_p.y) - _ball.basis * Vector3(0.0, 0.15, 0.0)
+
+
+## Der Ball des Jungen: liegt vor ihm; als Ding nimmt er ihn mit, wenn er geht (GuestFlow, art "ball").
+func _make_ball(s: Dictionary) -> void:
+	var d: Dictionary = s["d"]
+	var up := ((d["face"] as Vector2) - (d["at"] as Vector2)).normalized()
+	_ball_shape.radius = BALL_R
+	_ball = ding("ball", ROT)
+	_ball.scale = Vector3.ONE * BALL_R / 0.15
+	add_child(_ball)
+	_ball_p = (d["at"] as Vector2) + up * REACH
+	_ball_v = Vector2.ZERO
+	_ball_y = _ground(_ball_p.x, _ball_p.y)
+	_ball_zeigen(0.0)
+	s["mode"] = "halt"
+	s["wait"] = 1.0
+	if s.has("flow"):
+		_ball_ding = {"art": "ball", "node": _ball, "eltern": self, "heim": _ball.transform, "ruhe": _ball.transform, "gross": BALL_R / 0.15}
+		(s["flow"] as GuestFlow).nimmt_ding(_ball_ding)
+
+
+## Rollt er noch? (dann wartet der Junge, bevor er ihn aufhebt)
+func ball_rollt() -> bool:
+	return _ball_v.length() > 0.08
+
+
+## Der Junge hat ihn wieder hingelegt: von dort geht das Spiel weiter.
+func ball_liegt() -> void:
+	var c := _ball.position + _ball.basis * Vector3(0.0, 0.15, 0.0)
+	_ball_p = Vector2(c.x, c.z)
+	_ball_v = Vector2.ZERO
+	_ball_y = _ground(c.x, c.z)
+	_boy["mode"] = "halt"
+	_boy["wait"] = 1.5
+	_boy["vel"] = Vector2.ZERO
+	_boy["hop"] = 0.0
+
+
+## Der Junge spielt nicht mehr, der Ball rollt aus.
+func _ball_frei(delta: float) -> void:
+	if _ball_v == Vector2.ZERO and absf(_ball_y - _ground(_ball_p.x, _ball_p.y)) < 0.01:
+		return
+	_ball_v = _roll(_ball_p, _ball_v, delta).move_toward(Vector2.ZERO, delta * 2.5)
+	_move_ball(delta, _own_bodies(_boy["g"]))
+	_ball_y = move_toward(_ball_y, _ground(_ball_p.x, _ball_p.y), delta * 3.0)
+	_ball_zeigen(delta)
+
+
+# ---------------------------------------------------------------- Lager und Räder (GuestFlow)
+
+const WEGE := 3                      # Wege je Bild: bei einem Wetterwechsel wollen alle zugleich einen (je bis 2 ms)
+
+## Darf in diesem Bild noch ein Weg gesucht werden? Sonst im nächsten Bild wieder fragen.
+func weg_frei() -> bool:
+	_wege -= 1
+	return _wege >= 0
+
+
+## Sind alle aus seinem Lager, die auch gehen, fertig zum Aufbruch?
+func alle_bereit(f: GuestFlow) -> bool:
+	for o: GuestFlow in _lager.get(f.gruppe, []):
+		if o != f and o.soll == "weg" and o.ist != GuestFlow.FORT and not o.bereit:
+			return false
+	return true
+
+
+## Tempo, damit das Lager zusammenbleibt: wer den anderen davonläuft, wird langsamer (Faktor).
+func tempo_im_lager(f: GuestFlow) -> float:
+	var raus := f.soll != "platz"
+	var ich := f._pos().distance_to(GuestFlow.AUSGANG)
+	var vorn := 0.0                               # so weit ist er dem Letzten voraus
+	for o: GuestFlow in _lager.get(f.gruppe, []):
+		if o == f or o.ist != GuestFlow.GEHT or o.soll != f.soll or not o._dann in ["fort", "nieder"]:
+			continue
+		var er := o._pos().distance_to(GuestFlow.AUSGANG)
+		vorn = maxf(vorn, er - ich if raus else ich - er)
+	return 0.5 if vorn > 3.0 else (0.75 if vorn > 1.5 else 1.0)
+
+
+## Dieselbe Wartezeit für alle aus einem Lager (je Wetterwechsel): sie brechen zusammen auf und kommen zusammen herein.
+func gemeinsam(lager: String, r: float) -> float:
+	if not _gemeinsam.has(lager):
+		_gemeinsam[lager] = r
+	return _gemeinsam[lager]
+
+
+## Steht an seinem Griffplatz noch das Nachbarrad, das gleich wegfährt? Dann hier warten (sonst INF).
+func rad_wartet(mein: GuestBike) -> Vector2:
+	var at := mein.griffplatz()
+	for b in raeder:
+		if b == mein or b.fort or b.wer == null or b.wer.soll == "platz" or b.phase >= GuestBike.STEIGT:
+			continue
+		if b.p.distance_to(at) < 1.0:
+			var v := Vector2(sin(mein.heim_h), cos(mein.heim_h))
+			return paths.nahe(mein.heim_p - v * 1.5 + Vector2(-v.y, v.x) * 1.0)
+	return Vector2.INF
+
+
+## Muss ein anderes Rad vor meinem an seinen Platz? Steht meins erst da, käme dessen Besitzer nicht mehr daneben (er ginge hindurch).
+func rad_vorrang(mein: GuestBike) -> bool:
+	for b in raeder:
+		if b == mein or b.wer == null or b.wer.soll != "platz" or (b.phase == GuestBike.PARKT and not b.fort):
+			continue
+		if b.fort and b.wer._warte > 6.0:             # der kommt noch lange nicht
+			continue
+		if mein.heim_p.distance_to(b.griffplatz()) < 1.0:
+			return true
+	return false

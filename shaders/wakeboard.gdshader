@@ -24,12 +24,26 @@ uniform vec3 bottom_a : source_color = vec3(0.93, 0.88, 0.72);
 uniform vec3 bottom_b : source_color = vec3(0.30, 0.33, 0.36);
 uniform vec3 bottom_c : source_color = vec3(0.85, 0.15, 0.12);
 
+// Durchbiegung beim Press (Wakeboard.flex_y): x = Steigung am Ende der Flex-Zone, y = +1/-1 gedrücktes Ende (±Z).
+// Nur die Flex-Zone zwischen Bindung und Brett-Ende biegt sich, der Rest bleibt gerade.
+uniform vec2 bend = vec2(0.0, 1.0);
+uniform vec2 flex_zone = vec2(0.33, 0.6);
+
 varying vec3 lp;
 varying float part;
 
 void vertex() {
 	lp = VERTEX;
 	part = COLOR.r;
+	float d = VERTEX.z * bend.y - flex_zone.x;
+	if (bend.x > 0.0 && d > 0.0) {
+		float len = flex_zone.y - flex_zone.x;
+		float a = atan(bend.x * min(d / len, 1.0)) * bend.y;
+		vec2 up = vec2(cos(a), -sin(a));           // Brett-Normale (y, z) an dieser Stelle
+		float h = bend.x * (d < len ? d * d / (2.0 * len) : d - len * 0.5);
+		VERTEX = vec3(VERTEX.x, h + VERTEX.y * up.x, VERTEX.z + VERTEX.y * up.y);
+		NORMAL = vec3(NORMAL.x, NORMAL.y * up.x - NORMAL.z * up.y, NORMAL.y * up.y + NORMAL.z * up.x);
+	}
 }
 
 vec3 srgb(vec3 c) { return pow(c, vec3(2.2)); }

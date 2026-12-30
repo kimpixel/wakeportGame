@@ -354,6 +354,10 @@ def write_glb(path, models):
     bpy.ops.export_scene.gltf(filepath=path, use_selection=True, export_format="GLB", export_yup=True, export_apply=True,
                               export_cameras=False, export_lights=False, export_extras=False)
     print("MASTER geschrieben", os.path.basename(path), len(models), "Modelle")
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+    import glb_teilen
+    if os.path.basename(path)[:-4] in glb_teilen.NAH:          # feine Netze ins Strand-Paket (ART_nah.glb)
+        glb_teilen.nah(path)
 
 
 # Einmalig (schon geschehen): Referenz-Szene zum Master machen.

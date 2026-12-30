@@ -43,7 +43,7 @@ const RAIL := "res://setups/training_rail.json"
 ## TEMP: Drift-Nosepress ist abgeschaltet (Rider.DPRESS_NOSE_ON) – diese Challenges stehen solange nicht im
 ## Modus Driften. Zum Zurückholen wieder hinter "tailpress" in MODES einfügen.
 ## Texte (name, title, goal, keys, tip …) sind Ausgangstexte, übersetzt beim Anzeigen (tr).
-# i18n-begin name,title,goal,keys,keys_mobile,tip,text,miss,via_fail
+# i18n-begin name,title,goal,keys,keys_mobile,goal_goofy,keys_goofy,keys_mobile_goofy,tip,text,miss,via_fail
 const NOSE_TASKS := [
 	{"id": "nosepress", "name": "Nosepress im Drift", "title": "Nosepress im Drift",
 	 "kind": "dpress", "press": "nose", "setup": LEER, "start": {"turn": "a", "before": 70.0, "x": 2.0},
@@ -211,26 +211,35 @@ const MODES := [
 		 "keys": "Leertaste lange halten (voll aufladen) + loslassen, wenn der Seilzug über der Marke RALEY ist",
 		 "keys_mobile": "SPRUNG lange halten (voll aufladen) + loslassen, wenn der Seilzug über der Marke RALEY ist",
 		 "tip": "Weit nach außen, dann hart zur Seilmitte kanten – je mehr Zug und Tempo, desto weiter."},
-		{"id": "krypt", "name": "Krypt", "title": "Krypt (Raley 180 rechts)",
+		{"id": "krypt", "name": "Krypt", "title": "Krypt (Raley 180)",
 		 "kind": "raley", "lb": 1, "trick": "Krypt", "rank": 1, "setup": LEER, "start": {"turn": "a", "before": 45.0, "x": -2.0}, "end_after": 90.0,
-		 "metric": "height", "medals": [0.5, 1.5, 4.3],
-		 "goal": "Raley mit genau einer halben Drehung nach rechts. Gemessen: größte Höhe.",
-		 "keys": "Raley, dann gegen Ende →  halten (180)",
-		 "keys_mobile": "Raley, dann gegen Ende nach rechts neigen (180)",
-		 "tip": "Erst strecken lassen, dann ← / → : der Schwung bricht ab, du schwingst zurück und drehst aufrecht – rechtzeitig loslassen."},
-		{"id": "blindjudge", "name": "Blind Judge", "title": "Blind Judge (Raley 180 links)",
-		 "kind": "raley", "lb": 1, "trick": "Blind Judge", "rank": 1, "setup": LEER, "start": {"turn": "a", "before": 45.0, "x": -2.0}, "end_after": 90.0,
 		 "metric": "height", "medals": [0.5, 1.5, 4.3],
 		 "goal": "Raley mit genau einer halben Drehung nach links. Gemessen: größte Höhe.",
 		 "keys": "Raley, dann gegen Ende ←  halten (180)",
 		 "keys_mobile": "Raley, dann gegen Ende nach links neigen (180)",
+		 "goal_goofy": "Raley mit genau einer halben Drehung nach rechts. Gemessen: größte Höhe.",
+		 "keys_goofy": "Raley, dann gegen Ende →  halten (180)",
+		 "keys_mobile_goofy": "Raley, dann gegen Ende nach rechts neigen (180)",
 		 "tip": "Erst strecken lassen, dann ← / → : der Schwung bricht ab, du schwingst zurück und drehst aufrecht – rechtzeitig loslassen."},
-		{"id": "313", "name": "313", "title": "313 (Raley 360 links)",
+		{"id": "blindjudge", "name": "Blind Judge", "title": "Blind Judge (Raley 180)",
+		 "kind": "raley", "lb": 1, "trick": "Blind Judge", "rank": 1, "setup": LEER, "start": {"turn": "a", "before": 45.0, "x": -2.0}, "end_after": 90.0,
+		 "metric": "height", "medals": [0.5, 1.5, 4.3],
+		 "goal": "Raley mit genau einer halben Drehung nach rechts. Gemessen: größte Höhe.",
+		 "keys": "Raley, dann gegen Ende →  halten (180)",
+		 "keys_mobile": "Raley, dann gegen Ende nach rechts neigen (180)",
+		 "goal_goofy": "Raley mit genau einer halben Drehung nach links. Gemessen: größte Höhe.",
+		 "keys_goofy": "Raley, dann gegen Ende ←  halten (180)",
+		 "keys_mobile_goofy": "Raley, dann gegen Ende nach links neigen (180)",
+		 "tip": "Erst strecken lassen, dann ← / → : der Schwung bricht ab, du schwingst zurück und drehst aufrecht – rechtzeitig loslassen."},
+		{"id": "313", "name": "313", "title": "313 (Raley 360)",
 		 "kind": "raley", "lb": 1, "trick": "313", "rank": 2, "setup": LEER, "start": {"turn": "a", "before": 45.0, "x": -2.0}, "end_after": 90.0,
 		 "metric": "height", "medals": [0.5, 1.5, 4.3],
 		 "goal": "Raley mit genau einer ganzen Drehung nach links. Gemessen: größte Höhe.",
 		 "keys": "Raley, dann gegen Ende ←  halten (360)",
 		 "keys_mobile": "Raley, dann gegen Ende nach links neigen (360)",
+		 "goal_goofy": "Raley mit genau einer ganzen Drehung nach rechts. Gemessen: größte Höhe.",
+		 "keys_goofy": "Raley, dann gegen Ende →  halten (360)",
+		 "keys_mobile_goofy": "Raley, dann gegen Ende nach rechts neigen (360)",
 		 "tip": "Viel Höhe holen – die ganze Drehung braucht die Zeit vom höchsten Punkt bis zur Landung."},
 		{"id": "sbend", "name": "S-Bend", "title": "S-Bend",
 		 "kind": "raley", "lb": 1, "trick": "S-Bend", "rank": 1, "setup": LEER, "start": {"turn": "a", "before": 45.0, "x": -2.0}, "end_after": 90.0,
@@ -249,10 +258,13 @@ const MODES := [
 		{"id": "sbend_blind", "name": "Special - S-Bend to Blind", "title": "Special: S-Bend to Blind",
 		 "kind": "raley", "lb": 1, "trick": "S-Bend to Blind", "rank": 2, "setup": LEER, "start": {"turn": "a", "before": 45.0, "x": -2.0}, "end_after": 90.0,
 		 "metric": "height", "medals": [0.5, 1.5, 4.3],
-		 "goal": "S-Bend und danach genau eine halbe Drehung nach links – blind landen. Gemessen: größte Höhe.",
-		 "keys": "Raley, gleich nach dem Absprung ↑, nach der Drehung um die Handle ←  (180)",
-		 "keys_mobile": "Raley, gleich nach dem Absprung ▲, nach der Drehung um die Handle nach links neigen (180)",
-		 "tip": "Viel Höhe holen: ← erst, wenn der S-Bend durch ist – dann schwingst du zurück und drehst aufrecht. Rechtzeitig loslassen."},
+		 "goal": "S-Bend und danach genau eine halbe Drehung nach rechts – blind landen. Gemessen: größte Höhe.",
+		 "keys": "Raley, gleich nach dem Absprung ↑, nach der Drehung um die Handle →  (180)",
+		 "keys_mobile": "Raley, gleich nach dem Absprung ▲, nach der Drehung um die Handle nach rechts neigen (180)",
+		 "goal_goofy": "S-Bend und danach genau eine halbe Drehung nach links – blind landen. Gemessen: größte Höhe.",
+		 "keys_goofy": "Raley, gleich nach dem Absprung ↑, nach der Drehung um die Handle ←  (180)",
+		 "keys_mobile_goofy": "Raley, gleich nach dem Absprung ▲, nach der Drehung um die Handle nach links neigen (180)",
+		 "tip": "Viel Höhe holen: ← / → erst, wenn der S-Bend durch ist – dann schwingst du zurück und drehst aufrecht. Rechtzeitig loslassen."},
 	]},
 	{"id": "sprungstart", "name": "Sprung-Start", "text": "Vom Startsteg: gegen das Seil stemmen, bis es dich losreißt.", "tasks": [
 		{"id": "nolli", "name": "Nolli", "title": "Nolli vom Steg",
@@ -561,6 +573,11 @@ static func _key(mode_id: String, task_id: String) -> String:
 		if t["id"] == task_id and t.has("lb"):
 			return key + "@lb%d" % int(t["lb"])
 	return key
+
+
+## Text einer Aufgabe ("goal", "keys", "keys_mobile") für die Stance: Drehrichtungen sind bei Goofy gespiegelt ("…_goofy").
+static func text(task: Dictionary, key: String, goofy: bool) -> String:
+	return Loc.t(task.get(key + "_goofy", task[key]) if goofy else task[key])
 
 
 ## Gespeicherte Bestleistung: [Medaille, Bestwert] (Bestwert NAN = noch kein Versuch gewertet).

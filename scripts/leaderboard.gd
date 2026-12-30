@@ -27,7 +27,7 @@ const SECTION := "rangliste"
 const TIMEOUT := 8.0             # s
 const NAME_MAX := 16
 ## Felder einer Aufgabe, die die Messung nicht ändern (nicht in der Wertungs-Version)
-const COSMETIC := ["name", "title", "goal", "keys", "keys_mobile", "tip", "medals", "via_fail"]
+const COSMETIC := ["name", "title", "goal", "keys", "keys_mobile", "goal_goofy", "keys_goofy", "keys_mobile_goofy", "tip", "medals", "via_fail"]
 ## Fehlertexte des Servers (server/worker.js, Deutsch) – nur damit sie übersetzt werden (tr in _post)
 # i18n-begin
 const SERVER_ERRORS := ["nur POST", "kein JSON", "kein Zugriff", "zu viele Anfragen, bitte später", "unbekannt",

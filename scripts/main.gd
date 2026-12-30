@@ -6,6 +6,15 @@ extends Node3D
 ##   --autotest        Autopilot + Autostart + Telemetrie im Log
 ##   --quit=SEK        nach SEK Sekunden Simulationszeit beenden
 ##   --next-at=SEK[,ID]  nächstes (wie Taste Z) bzw. dieses Szenario, zum Prüfen des Übergangs
+##   --wetter-folge=SEK:ID;SEK:ID…  mehrere Szenario-Wechsel nacheinander (Strand: Gäste gehen und kommen, Log GÄSTE)
+##   --wetter-zufall=N,BIS[,PAUSE]  Zufallstest: ab 4 s bis BIS s alle 1,5..PAUSE s (Standard 12) ein zufälliges Szenario, auch mitten
+##                     in der Bewegung; am Ende Hochsommer. N = Startwert; Log WETTERFOLGE = dieselbe Folge für --wetter-folge
+##   --gaeste-reagieren[=AN[,AUS]]  Strand: Gäste gehen und kommen mit dem Wetter (GuestFlow.REAGIEREN, sonst aus: sie wechseln sofort).
+##                     Für alle Tests des Kommens und Gehens nötig (--wetter-folge, --wetter-zufall, --tuch-halt, --rad-halt,
+##                     --strand-raster). Mit AN erst ab dieser Sekunde, ab AUS wieder aus (wie im F4-Panel umgelegt)
+##   --tuch-halt=K     Strand: jeder schüttelt sein Handtuch aus und bleibt dabei bei K (0..1) stehen (Haltung ansehen)
+##   --rad-halt=K      Strand: das grüne E-Bike bleibt beim Aufsteigen bei K (0..1) stehen (Haltung ansehen)
+##   --zufall=N        fester Zufall: derselbe Lauf noch einmal (z. B. Bilder zu verschiedenen Zeiten desselben Ablaufs)
 ##   --shot=PFAD.png   Screenshot speichern (mit --shot-time=SEK) und beenden; Log „RENDER …“ = Draw Calls/Dreiecke des Bildes
 ##   --export-glb=PFAD Spielwelt als glTF für Blender exportieren und beenden (SceneExport, Features mit --setup=ID bzw.
 ##                     --export-setups=all|none; weiter mit tools/import_reference.py)
@@ -51,6 +60,7 @@ extends Node3D
 ##   --pause-at=SEK    Test: zu dieser Zeit pausieren (mit --shot: Bild der Pause)
 ##   --settings-at=SEK Test: zu dieser Zeit pausieren und die Einstellungen im Spiel öffnen (mit --shot: Bild davon)
 ##   --debug-params[=BEREICH]  Debug-Overlay (Parameter-Regler, im Spiel F4) gleich offen, z. B. =Strand-Licht
+##   --anim-record=KATALOG.json,ID,ZIEL.json  Trick für den Animations-Katalog aufnehmen und beenden (AnimRecorder, tools/animation/ANLEITUNG.md)
 ##   --hitbox          Fangzonen der Slider zeigen (im Spiel: F3)
 ##   --set=NAME=WERT   Test: Einstellung setzen (ohne zu speichern), z. B. --set=goofy=true
 ##   --music=DATEI[,…] Test: Musik aus diesen Dateien (nichts kopiert; eigene Titel werden im Test nie gespielt)
@@ -202,9 +212,11 @@ var _ragdoll_speed := 9.0
 var _ragdoll_t := -1.0         # Test: Zeit seit dem Wurf (Log), -1 = aus
 var _pause_at := -1.0           # Test: zu dieser Zeit pausieren (und Screenshot)
 var _next_id := ""
+var _wetter_folge: Array = []    # Test: [[SEK, ID], …]
 var _next_at := NAN              # Test: Szenario-Wechsel (wie Z)
 var _settings_at := -1.0        # Test: zu dieser Zeit die Einstellungen im Spiel öffnen
 var _debug_page := ""
+var _anim_record := ""          # Test: Trick für den Animations-Katalog aufnehmen (--anim-record)
 var _debug_params_arg := false  # Test: Debug-Overlay gleich offen (--debug-params)
 var _hitbox_arg := false        # Test: Fangzonen der Slider zeigen
 var _set_args: Array[String] = []   # Test: --set=NAME=WERT
@@ -425,8 +437,8 @@ func _ready() -> void:
 		wildlife.apply_season(weather)
 		bathers.apply_season(weather)
 		storm.apply_season(weather)
-		BeachProps.season(beach, weather)
 	weather.changed.connect(season)
+	weather.changed.connect(_update_costume)
 	var lampen := BeachLamps.new()
 	beach.add_child(lampen)
 	lampen.setup(beach, weather)
@@ -602,6 +614,10 @@ func _ready() -> void:
 			_start_run()
 		else:
 			pc.start()
+	if _anim_record != "":
+		var rec := AnimRecorder.new(_anim_record)
+		rec.rider = rider
+		add_child(rec)
 	if _export_path != "":
 		_export_scene.call_deferred()
 		return
@@ -787,8 +803,41 @@ func _pick_scenario(id: String) -> void:
 	print("SZENARIO ", title)
 
 
+## Nikolaus-Szenario: die eigene Figur trägt das Kostüm, solange es läuft; danach wieder ihre Kleidung. Die Einstellungen bleiben unberührt
+## (GameSettings.dressed). Einziger Ort, der das Kostüm an- und auszieht: bei jedem Wetterwechsel, egal auf welchem Weg.
+func _update_costume() -> void:
+	if not settings.set_costume(weather.is_nikolaus()):
+		return
+	_dress_rider()
+	if walk.active:
+		walk.rebuild_look()
+
+
+func _dress_rider() -> void:
+	var o := settings.outfit()
+	rider.set_outfit(o["helmet"], o["vest"], o["pants"], o["top"])
+	if _test_log:
+		print("KLEIDUNG ", o, " Kostüm ", settings.costume, ", eingestellt ", GameSettings.WEAR.map(func(k: String) -> int: return settings.get_v(k)))
+
+
+## Im Kostüm lässt sich die Kleidung nicht wechseln: dann true und ein kurzer Hinweis.
+func costume_locked() -> bool:
+	if not settings.costume:
+		return false
+	var text := tr("Ho ho ho! Das Kostüm bleibt an.")
+	if walk.active:
+		walk.show_title(text)
+	else:
+		hud.show_trick(text)
+	if _quit_after > 0.0:
+		print("KOSTÜM gesperrt")
+	return true
+
+
 ## Outfit würfeln (K, Share): beim Fahren und am Strand, bleibt gespeichert wie von Hand gewählt.
 func _shuffle_outfit() -> void:
+	if costume_locked():
+		return
 	var o := settings.random_outfit()
 	rider.set_outfit(o["helmet"], o["vest"], o["pants"], o["top"])
 	settings.set_many(o)
@@ -1122,7 +1171,7 @@ func _set_cam_dist(d: float) -> void:
 
 ## Eine Einstellung anwenden (beim Start alle, danach bei jeder Änderung).
 func _apply_setting(key: String) -> void:
-	if walk.active and key in ["vest", "pants", "top", "helmet"]:
+	if walk.active and key in GameSettings.WEAR:
 		walk.refresh_look()
 	var v: Variant = settings.get_v(key)
 	match key:
@@ -1140,14 +1189,8 @@ func _apply_setting(key: String) -> void:
 			rider.set_boots(clampi(int(v), 0, Wakeboard.BOOTS.size() - 1))
 		"goofy":
 			rider.goofy = bool(v)
-		"helmet":
-			rider.set_helmet(int(v))
-		"vest":
-			rider.set_vest(clampi(int(v), 0, RiderLook.VEST_DESIGNS.size() - 1))
-		"pants":
-			rider.set_pants(clampi(int(v), 0, GameSettings.PANTS - 1))
-		"top":
-			rider.set_top(clampi(int(v), 0, GameSettings.TOPS - 1))
+		"helmet", "vest", "pants", "top":
+			_dress_rider()
 		"assist_lock", "assist_flip":
 			rider.assist_lock = bool(settings.get_v("assist_lock"))
 			rider.assist_flip = bool(settings.get_v("assist_flip"))
@@ -1454,8 +1497,8 @@ func _physics_process(delta: float) -> void:
 			_fake_touch(false)
 	for h: Array in _hold:
 		if _elapsed >= h[1] and _elapsed < h[2]:
-			if h[0] in ["reset", "start"] and _elapsed - delta < h[1]:
-				# Tasten, die als Ereignis wirken (R, Start): einmal als Tastendruck schicken
+			if h[0] in ["reset", "start", "outfit"] and _elapsed - delta < h[1]:
+				# Tasten, die als Ereignis wirken (R, Start, K): einmal als Tastendruck schicken
 				var ev := InputEventAction.new()
 				ev.action = h[0]
 				ev.pressed = true
@@ -1847,6 +1890,9 @@ func _process(_delta: float) -> void:
 			_pick_scenario(_next_id)
 		else:
 			_next_scenario()
+	while not _wetter_folge.is_empty() and _elapsed >= float(_wetter_folge[0][0]):
+		print("WETTER t=%.1f %s" % [_elapsed, _wetter_folge[0][1]])
+		_pick_scenario(_wetter_folge.pop_front()[1])
 	if _shot_path != "" and not _shot_taken and _elapsed >= _shot_time:
 		_take_shot()
 
@@ -2258,6 +2304,27 @@ func _parse_args() -> void:
 		elif arg.begins_with("--next-at="):
 			_next_at = arg.substr(10).get_slice(",", 0).to_float()
 			_next_id = arg.get_slice(",", 1) if "," in arg else ""
+		elif arg.begins_with("--zufall="):
+			seed(arg.substr(9).to_int())
+		elif arg.begins_with("--wetter-zufall="):
+			var zz := arg.substr(16).split_floats(",")
+			var wuerfel := RandomNumberGenerator.new()
+			wuerfel.seed = int(zz[0])
+			var bis := zz[1] if zz.size() > 1 else 120.0
+			var pause := zz[2] if zz.size() > 2 else 12.0
+			var wann := 4.0
+			var zuletzt := ""
+			while wann < bis:
+				var id: String = BeachGuests.SZENEN[wuerfel.randi() % BeachGuests.SZENEN.size()]
+				if id != zuletzt:
+					_wetter_folge.append([snappedf(wann, 0.1), id])
+					zuletzt = id
+				wann += wuerfel.randf_range(1.5, pause)
+			_wetter_folge.append([bis, "hochsommer"])
+			print("WETTERFOLGE ", ";".join(_wetter_folge.map(func(e: Array) -> String: return "%s:%s" % [e[0], e[1]])))
+		elif arg.begins_with("--wetter-folge="):
+			for part in arg.substr(15).split(";", false):
+				_wetter_folge.append([part.get_slice(":", 0).to_float(), part.get_slice(":", 1)])
 		elif arg.begins_with("--shot-time="):
 			_shot_time = arg.substr(12).to_float()
 		elif arg.begins_with("--hold="):
@@ -2284,6 +2351,8 @@ func _parse_args() -> void:
 		elif arg == "--debug-params" or arg.begins_with("--debug-params="):
 			_debug_params_arg = true
 			_debug_page = arg.substr(15)
+		elif arg.begins_with("--anim-record="):
+			_anim_record = arg.substr(14)
 		elif arg == "--hitbox":
 			_hitbox_arg = true
 		elif arg.begins_with("--set="):

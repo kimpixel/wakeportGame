@@ -195,15 +195,16 @@ func _button(text: String, primary: bool) -> Button:
 
 
 ## Aufgabe vorstellen (vor dem ersten Versuch). best: [Medaille, Bestwert].
-func show_intro(mode_name: String, idx: int, count: int, task: Dictionary, best: Array, has_next: bool) -> void:
+func show_intro(mode_name: String, idx: int, count: int, task: Dictionary, best: Array, has_next: bool,
+		goofy := false) -> void:
 	_fill(mode_name, idx, count, task, best, has_next)
 	_result_row.visible = false
 	_rank.visible = false
 	_name.visible = false
 	_name_tip.visible = false
 	_set_photos([])
-	var keys: String = tr(task.get("keys_mobile", task["keys"]) if mobile else task["keys"])
-	var goal: String = tr(task["goal"])
+	var keys := Training.text(task, "keys_mobile" if mobile and task.has("keys_mobile") else "keys", goofy)
+	var goal := Training.text(task, "goal", goofy)
 	var combo: Array = task.get("combo", [])
 	for i in combo.size():       # Slider Special: die Kombination je Slider
 		goal += "\n%d. %s:  %s" % [i + 1, tr(combo[i].get("name", "")), Challenge.combo_text(combo[i])]

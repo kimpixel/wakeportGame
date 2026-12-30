@@ -2,6 +2,10 @@
 #   ebike_berg_rot / _gruen / _blau   schwarzes Mountainbike: Akku im dicken Unterrohr, Mittelmotor, Federgabel, Scheibenbremsen, Stollenreifen
 #   ebike_stadt_blau / _weiss         kompaktes Rad (20 Zoll) mit tiefem Einstieg: Akku hinter dem Sitzrohr, Korb, Gepäckträger, Schutzbleche
 #   dazu je NAME_fern (grob, beim Fahren)
+# Für die Gäste, die im Strand-Modus mit dem Rad kommen und wegfahren (scripts/npcs/guest_bike.gd), dieselben Räder noch einmal in beweglichen
+# Teilen (rahmen, lenkung, vorderrad, hinterrad, kurbel, pedal_l, pedal_r, staender), aufrecht und mit geradem Lenker:
+#   blender -b --factory-startup --python tools/strand/build_ebike.py -- teile assets/characters/gaeste_dinge_raeder.glb
+# Die Ausgabe „RAD …" sind die Drehpunkte für GuestBike.TYP. Die geparkten Modelle ändert das nicht.
 # Maße in m, Fahrtrichtung +x, Ursprung am Boden mittig zwischen den Rädern; steht auf dem Seitenständer (links, +y), Lenker leicht eingeschlagen.
 # 1) blender -b --factory-startup --python tools/strand/build_ebike.py -- ZIEL.blend [ORDNER_RELIEF|-] [VORSCHAU-PRÄFIX]
 # 2) im offenen Master: Skript laden (__name__ nicht "__main__"), in_master(ZIEL.blend); ein zweiter Lauf tauscht nur die Netze
@@ -17,6 +21,8 @@ from mathutils import Matrix, Vector
 S, B = 900, 2048                       # Pixel je Meter, Bildgröße
 TAU = math.tau
 UP, LINKS = Vector((0, 0, 1)), Vector((0, 1, 0))
+TEILE = False                          # True: Räder in beweglichen Teilen bauen (main "teile")
+INFO = {}                              # Name -> Drehpunkte und Maße (Blender-Koordinaten)
 NAMEN = ("ebike_berg_rot", "ebike_berg_gruen", "ebike_berg_blau", "ebike_stadt_blau", "ebike_stadt_weiss")
 # Felder im Bild: x, y (von oben), Breite, Höhe
 FELD = {}
@@ -197,6 +203,11 @@ def material(farbe, relief, rau):
 class Netz:
     def __init__(s, fein):
         s.fein, s.v, s.f, s.uv, s.glatt = fein, [], [], [], []
+        s.marke = [("rahmen", 0)]                  # ab welcher Fläche welches bewegliche Teil beginnt
+
+    def teil(s, name):
+        """ab hier gehört alles zu diesem beweglichen Teil (nur für den Bau in Teilen, ändert das Netz nicht)"""
+        s.marke.append((name, len(s.f)))
 
     def p(s, q):
         s.v.append(tuple(q))
@@ -385,6 +396,29 @@ class Netz:
         bpy.context.scene.collection.objects.link(o)
         return o
 
+    def bauen_teile(s, name, mat):
+        """je bewegliches Teil ein eigenes Netz NAME__TEIL, alle im Raum des Rads"""
+        wem = []
+        for (t, ab), (_t, bis) in zip(s.marke, s.marke[1:] + [("", len(s.f))]):
+            wem += [t] * (bis - ab)
+        ganz = (s.v, s.f, s.uv, s.glatt)
+        obs = []
+        for t in dict.fromkeys(wem):
+            neu, s.v, s.f, s.uv, s.glatt = {}, [], [], [], []
+            for i, fl in enumerate(ganz[1]):
+                if wem[i] != t:
+                    continue
+                for k in fl:
+                    if k not in neu:
+                        neu[k] = len(s.v)
+                        s.v.append(ganz[0][k])
+                s.f.append(tuple(neu[k] for k in fl))
+                s.uv.append(ganz[2][i])
+                s.glatt.append(ganz[3][i])
+            obs.append(s.bauen(name + "__" + t, mat))
+        s.v, s.f, s.uv, s.glatt = ganz
+        return obs
+
 
 def kurve(*p, n=6):
     """glatte Kurve durch die Punkte"""
@@ -445,9 +479,11 @@ def antrieb(n, tret, hinten, kurbel, blatt, akzent, winkel=-.35):
     """Kettenblatt, Kurbeln, Pedale, Kassette, Kette, Schaltwerk; rechts = -y"""
     t, h = Vector(tret), Vector(hinten)
     y = -.062
+    n.teil("kurbel")
     n.scheibe(t, blatt, y - .0015, y + .0015, "schwarz", 72, .0055)
     n.dreh(t, [(blatt - .010, y - .003), (blatt - .022, y - .003), (blatt - .022, y + .003)], akzent, 36)
     n.dreh(t, [(.020, y - .008), (.036, y - .006), (.036, y + .006)], "schwarz", 20)
+    n.teil("rahmen")
     ritzel = [.028, .033, .038, .044, .050, .057, .064, .071, .078, .086] if kurbel > .16 else [.032, .037, .043, .049, .056, .063, .070]
     for i, r in enumerate(ritzel if n.fein else ritzel[::4]):
         yy = -.074 + i * (.030 / len(ritzel)) * (1 if n.fein else 4)
@@ -473,13 +509,16 @@ def antrieb(n, tret, hinten, kurbel, blatt, akzent, winkel=-.35):
     n.platte([(r1.x - .012, r1.z + .016), (r1.x + .012, r1.z + .010), (r2.x + .012, r2.z - .010), (r2.x - .010, r2.z - .012)], yk - .010, yk - .005, "schwarz", .001)
     n.quader(h + Vector((.008, yk - .014, -.055)), (.040, .026, .060), "schwarz", (1, 0, -.4), fase=.006)
     # Kurbeln und Pedale
+    n.teil("kurbel")
     n.rohr([t - LINKS * .078, t + LINKS * .078], .014, "stahl", 14)
     for sy, w in ((-1, winkel), (1, winkel + math.pi)):
         e = Vector((math.cos(w), 0, math.sin(w))) * kurbel
         a = t + LINKS * sy * .078
+        n.teil("kurbel")
         n.rohr([a, a + e * .5 + LINKS * sy * .006, a + e + LINKS * sy * .012], [.0165, .0125, .0145], "schwarz", 10, flach=.62)
         n.scheibe((a.x, 0, a.z), .013, a.y + sy * .004, a.y + sy * .012, "stahl", 16)
         m = a + e + LINKS * sy * .070
+        n.teil("pedal_l" if sy > 0 else "pedal_r")
         n.rohr([a + e, m + LINKS * sy * .045], .006, "stahl", 8)
         if n.fein:
             for dx in (-.045, .045):
@@ -491,6 +530,7 @@ def antrieb(n, tret, hinten, kurbel, blatt, akzent, winkel=-.35):
                     n.rohr([m + Vector((dx, dy, -.012)), m + Vector((dx, dy, .012))], .0018, "stahl", 5)
         else:
             n.quader(m, (.10, .10, .016), akzent)
+    n.teil("rahmen")
 
 
 def sattel(n, ort, breit, lang):
@@ -573,11 +613,15 @@ def staender(n, oben, fuss):
 
 
 def fertig(n, name, mat, neigung):
+    if TEILE:
+        return n.bauen_teile(name, mat)
     n.drehe(0, Matrix.Rotation(-neigung, 4, "X"))
     return n.bauen(name, mat)
 
 
 def lenken(n, ab, kopf, achse, grad):
+    if TEILE:
+        return
     k = Vector(kopf)
     n.drehe(ab, Matrix.Translation(k) @ Matrix.Rotation(math.radians(grad), 4, Vector(achse)) @ Matrix.Translation(-k))
 
@@ -621,7 +665,9 @@ def berg(name, mat, fein):
             n.scheibe((-.128 + .048 * math.cos(w * TAU / 5), 0, .352 + .048 * math.sin(w * TAU / 5)), .0042, .056, .0595, "stahl", 6)
         n.quader(unten.lerp(tret, .52) + Vector((-.034, 0, .034)), (.20, .046, .012), "akku", (unten - tret), Vector((-.7, 0, .7)), fase=.004)
     antrieb(n, tret, hi, .168, .070, akzent)
+    n.teil("hinterrad")
     rad(n, hi.x, R, .060, False, True)
+    n.teil("rahmen")
     # Sattelstütze, Sattel, Rücklicht, Steckblech
     kopf = sitz + Vector((-.079, 0, .222))
     n.rohr([sitz + Vector((0, 0, -.02)), kopf], .0152, "schwarz", 14)
@@ -635,6 +681,7 @@ def berg(name, mat, fein):
         n.band(pf, [.010] + [.036] * (len(pf) - 1), .012, "schwarz")
     # Lenkgruppe
     ab = len(n.v)
+    n.teil("lenkung")
     n.rohr([krone - a * .006, krone + a * .012], .030, "schwarz", 16)
     n.quader(krone + Vector((.006, 0, -.012)), (.052, .150, .036), "schwarz", (.914, 0, .407), a, fase=.010)
     for sy in (-1, 1):
@@ -646,7 +693,9 @@ def berg(name, mat, fein):
     m1 = krone.lerp(vo, .40)
     n.rohr(kurve(m1 + LINKS * .062, m1 + Vector((.030, 0, .035)), m1 - LINKS * .062, n=4 if fein else 1), .010, "schwarz", 8)
     n.quader(vo + Vector((-.055, .068, .075)), (.030, .030, .066), "schwarz", (.9, 0, .4), fase=.006)
+    n.teil("vorderrad")
     rad(n, vo.x, R, .060, True, True)
+    n.teil("lenkung")
     vb = oben + a * .040
     n.rohr([oben, oben + a * .066], .0175, "schwarz", 14)
     n.rohr([vb + Vector((-.004, 0, 0)), vb + Vector((.045, 0, .008))], [.021, .019], "schwarz", 12)
@@ -664,6 +713,9 @@ def berg(name, mat, fein):
     n.rohr([lm + Vector((.022, 0, -.030)), lm + Vector((.050, 0, -.030)), lm + Vector((.056, 0, -.030))], [.013, .020, .020], "schwarz", 14)
     n.scheibe_x(lm + Vector((.0565, 0, -.030)), .0175, "licht") if v != "berg_gruen" else None
     lenken(n, ab, oben, a, 14)
+    n.teil("rahmen")
+    INFO[name] = {"R": R, "hinten": hi.x, "vorn": vo.x, "tret": tret, "kurbel": .168, "pedal": .148, "kopf": oben, "achse": a, "lenker": 14, "griffe": griff,
+                  "sattel": kopf + Vector((.005, 0, .079)), "staender": (-.445, .085, .345), "neigung": 5}
     griff = [lenkpunkt(g, oben, a, 14, 5) for g in griff]
     # Flasche im Halter
     if v != "berg_blau":
@@ -675,6 +727,7 @@ def berg(name, mat, fein):
         n.rohr([f - d * .035, f - d * .028], .0385, "schwarz", 16)
         n.rohr([f - d * .092, f - d * .080], .0375, "schwarz", 16)
     n.quader(kopf + Vector((-.003, 0, -.055)), (.016, .045, .032), "ruecklicht", fase=.005)
+    n.teil("staender")
     staender(n, (-.445, .085, .345), (-.40, .215, .024))
     return fertig(n, name + ("" if fein else "_fern"), mat, math.radians(5)), griff
 
@@ -728,7 +781,9 @@ def stadt(name, mat, fein):
     antrieb(n, tret, hi, .160, .064, "schwarz")
     # Kettenschutz
     n.platte([(tret.x + .072, tret.z + .040), (tret.x + .040, tret.z + .082), (tret.x - .040, tret.z + .086), (hi.x + .10, hi.z + .070), (hi.x + .10, hi.z + .052), (tret.x + .020, tret.z + .055)], -.080, -.074, lack, .002)
+    n.teil("hinterrad")
     rad(n, hi.x, R, .050, False, False, "alu")
+    n.teil("rahmen")
     blech(n, hi.x, (R, R + .016), .062, .02, .50)
     # Gepäckträger mit Spannband
     z = .585
@@ -746,6 +801,7 @@ def stadt(name, mat, fein):
     sattel(n, kopf + Vector((.004, 0, .064)), .205, .262)
     # Lenkgruppe
     ab = len(n.v)
+    n.teil("lenkung")
     n.rohr([krone - a * .010, krone + a * .010], .029, lack, 14)
     n.quader(krone + Vector((.004, 0, -.010)), (.046, .130, .030), lack, (.94, 0, .342), a, fase=.010)
     for sy in (-1, 1):
@@ -753,7 +809,9 @@ def stadt(name, mat, fein):
         n.rohr([o_, o_.lerp(u_, .30)], .0145, "stahl", 12)
         n.rohr([o_.lerp(u_, .22), o_.lerp(u_, .26), u_], [.0205, .0190, .0150], "schwarz", 12)
     n.quader(vo + Vector((-.050, .064, .068)), (.028, .028, .058), "schwarz", (.9, 0, .4), fase=.006)
+    n.teil("vorderrad")
     rad(n, vo.x, R, .050, True, False, "alu")
+    n.teil("lenkung")
     blech(n, vo.x, (R, R + .016), .062, .04, .48)
     vb = oben + a * .285
     n.rohr([oben - a * .002, oben + a * .030, vb], [.021, .018, .016], "schwarz", 14)
@@ -785,7 +843,11 @@ def stadt(name, mat, fein):
     n.rohr([(.560, 0, z0 - .012), (.588, 0, z0 - .034), (.600, 0, z0 - .034)], [.010, .021, .021], "schwarz", 14)
     n.scheibe_x((.6005, 0, z0 - .034), .0185, "licht")
     lenken(n, ab, oben, a, 10)
+    n.teil("rahmen")
+    INFO[name] = {"R": R, "hinten": hi.x, "vorn": vo.x, "tret": tret, "kurbel": .160, "pedal": .148, "kopf": oben, "achse": a, "lenker": 10, "griffe": griff,
+                  "sattel": kopf + Vector((.004, 0, .081)), "staender": (-.345, .085, .265), "neigung": 5}
     griff = [lenkpunkt(g, oben, a, 10, 5) for g in griff]
+    n.teil("staender")
     staender(n, (-.345, .085, .265), (-.30, .195, .019))
     return fertig(n, name + ("" if fein else "_fern"), mat, math.radians(5)), griff
 
@@ -876,10 +938,31 @@ def vorschau(pre, obs):
         bpy.ops.render.render(write_still=True)
 
 
+def teile(ziel):
+    """Alle Räder fein in beweglichen Teilen als glb (ohne Bilder: das Spiel nimmt das Material der geparkten Räder)"""
+    global TEILE
+    TEILE = True
+    mat = bpy.data.materials.new("Ebike")
+    for name in NAMEN:
+        (berg if "berg" in name else stadt)(name, mat, True)
+        i = INFO[name]
+        r = lambda v: [round(c, 4) for c in v]
+        print("RAD", name, {k: (r(v) if isinstance(v, (Vector, tuple)) else [r(g) for g in v] if isinstance(v, list) else v) for k, v in i.items()})
+    for o in bpy.data.objects:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = bpy.data.objects[0]
+    bpy.ops.export_scene.gltf(filepath=os.path.abspath(ziel), use_selection=True, export_format="GLB", export_yup=True, export_apply=True,
+                              export_cameras=False, export_lights=False, export_extras=False, export_materials="NONE")
+    print("RAD geschrieben", ziel, len(bpy.data.objects), "Teile", sum(len(p.vertices) - 2 for o in bpy.data.objects for p in o.data.polygons), "Dreiecke")
+
+
 def main():
     arg = sys.argv[sys.argv.index("--") + 1:]
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o)
+    if arg[0] == "teile":
+        teile(arg[1])
+        return
     tmp = os.path.dirname(os.path.abspath(arg[0]))
     ordner = os.path.abspath(arg[1]) if len(arg) > 1 and arg[1] != "-" else tmp
     f, r, rau = bilder()

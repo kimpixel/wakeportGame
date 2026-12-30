@@ -1,4 +1,5 @@
-# Erzeugt das Partyzelt am Strand (weiße PVC-Plane, geschlossen, ohne Zaun davor) nach vier Fotos des Nutzers.
+# Erzeugt das Partyzelt am Strand (weiße PVC-Plane) nach Fotos des Nutzers. Zur Strandseite sind zwei Bahnen immer offen
+# (Nutzervorgabe vom 29.12.2026, wie auf dem Foto der Feier): genau hinter der Lücke im Flechtzaun, die Plane ist an die Pfosten gebunden.
 #
 # Vorschau (aus dem Projektordner):
 #   blender -b --factory-startup --python tools/strand/build_partyzelt.py -- VORSCHAU-PRÄFIX
@@ -20,6 +21,7 @@ TRAUFE, FIRST = 2.2, 3.4
 TIEF = -0.7                   # so tief reicht die Plane in den Sand
 FEN = (0.275, 0.48, 1.725, 1.93)      # Fenster in der Bahn: links, unten, rechts, oben
 SPRING = 0.64                 # Ansatz des Bogens (Anteil der Fensterhöhe)
+OFFEN = (1, 2)                # offene Bahnen der Strandseite, von außen gesehen von links gezählt (0..4)
 SCHRAEG = math.hypot(W / 2, FIRST - TRAUFE)
 TW, TH = 1024, 512
 # Felder im Bild (Pixel, von unten links): Wand, Dach, Fenster Strandseite, Fenster hinten
@@ -169,12 +171,14 @@ def beule(u, z, laenge, s):
     return feld * (.018 * math.sin(u * 1.7 + s) + .022 * math.sin(u * 5.1 + z * 1.3 + s * 2) * lose + .012 * math.sin(z * 4 + u * 2 + s))
 
 
-def wand(n, start, richtung, laenge, s, fenster):
+def wand(n, start, richtung, laenge, s, fenster, offen=()):
     """Bahnen einer Wand; start = linke Ecke von außen gesehen, richtung = entlang nach rechts."""
     e = Vector(richtung)
     aussen = e.cross(Vector((0, 0, 1)))
     bahnen = round(laenge / BAHN)
     for k in range(bahnen):
+        if k in offen:
+            continue
         spiegel = (k + int(s)) % 2 == 1
         punkte = {}
 
@@ -182,7 +186,7 @@ def wand(n, start, richtung, laenge, s, fenster):
             key = (round(q, 4), round(z, 4))
             u = k * BAHN + q
             if key not in punkte:
-                lippe = .028 * weich(1.72, 2.0, q) * (1 - weich(.6, TRAUFE, z)) if k < bahnen - 1 else 0
+                lippe = .028 * weich(1.72, 2.0, q) * (1 - weich(.6, TRAUFE, z)) if k < bahnen - 1 and k + 1 not in offen else 0
                 punkte[key] = n.punkt(Vector(start) + e * u + Vector((0, 0, z)) + aussen * (beule(u, z, laenge, s) * (0 if q in (0, BAHN) else 1) + lippe))
             return punkte[key], bild_uv, (u, z)
 
@@ -213,6 +217,32 @@ def wand(n, start, richtung, laenge, s, fenster):
                 return plane(fx(i) + (q - fx(i)) * t / ringe if t < ringe else q, fz(j) + (z - fz(j)) * t / ringe if t < ringe else z)
             for a, b in zip(um, um[1:] + um[:1]):
                 n.flaeche((ring(r, b), ring(r, a), ring(r + 1, a), ring(r + 1, b)), 0)
+
+
+def gerafft(n, x, y, u, s):
+    """Offene Bahn: die Plane hängt in Falten am Pfosten, auf 1,2 m Höhe mit einem Gurt gebunden. u = Lage des Pfostens (dort bewegt sie sich nicht)."""
+    k, hoehen = 26, [TIEF, .0, .25, .55, .85, 1.05, 1.17, 1.23, 1.35, 1.6, 1.9, TRAUFE]
+    ringe = []
+    for z in hoehen:
+        eng = math.exp(-((z - 1.2) / .22) ** 2)                 # am Gurt
+        breit = .115 + .035 * weich(1.3, TRAUFE, z) + .02 * (1 - weich(0, .9, z))
+        ring = []
+        for i in range(k):
+            a = math.tau * i / k
+            falte = 1 + (.30 - .16 * eng) * math.sin(a * 6 + s + .5 * math.sin(z * 2.1 + s)) + .08 * math.sin(a * 11 + z * 3 + s)
+            r = breit * (1 - .48 * eng) * falte
+            ring.append((n.punkt((x + math.cos(a) * r * 1.15, y + math.sin(a) * r * .75, z)), a / math.tau, z))
+        ringe.append(ring)
+    for a, b in zip(ringe, ringe[1:]):
+        for i in range(k):
+            j = (i + 1) % k
+            q = [(a[i], i / k), (a[j], (i + 1) / k), (b[j], (i + 1) / k), (b[i], i / k)]
+            n.flaeche([(p[0], im_feld(WAND, w, (p[2] - TIEF) / (TRAUFE - TIEF)), (u, p[2])) for p, w in q], 0)
+    # Gurt
+    um = [[n.punkt((x + math.cos(math.tau * i / 16) * .083, y + math.sin(math.tau * i / 16) * .056, z)) for i in range(16)] for z in (1.18, 1.22)]
+    for i in range(16):
+        j = (i + 1) % 16
+        n.flaeche([(e, (0, 0), (0, 0)) for e in (um[0][i], um[0][j], um[1][j], um[1][i])], 4)
 
 
 def dach(n):
@@ -310,8 +340,10 @@ def build():
     seiten = [((-x, -y, 0), (1, 0, 0), L, HINTEN), ((x, y, 0), (-1, 0, 0), L, VORN),
               ((x, -y, 0), (0, 1, 0), W, None), ((-x, y, 0), (0, -1, 0), W, None)]
     for i, (start, richtung, laenge, fenster) in enumerate(seiten):
-        wand(n, start, richtung, laenge, i * 1.0, fenster)
+        wand(n, start, richtung, laenge, i * 1.0, fenster, OFFEN if fenster == VORN else ())
         volant(n, start, richtung, laenge)
+    for k in range(OFFEN[0], OFFEN[-1] + 2):
+        gerafft(n, x - k * BAHN, y - .12, k * BAHN, k * 1.7)
     dach(n)
     giebel(n)
     gestaenge(n)
@@ -344,6 +376,29 @@ def in_master():
         bpy.data.meshes.remove(alt)
     bpy.context.view_layer.update()
     return ob
+
+
+def boden():
+    """Im offenen Master: Sand unter dem Zelt in die Bodenmaske malen (im Luftbild liegt dort das weiße Dach). Füllt nur, was noch
+    nicht gemalt ist; nach dem Verschieben des Zelts erneut ausführen."""
+    im = bpy.data.images["Strand_Sandmaske"]
+    w, h = im.size
+    p = np.empty(w * h * 4, np.float32)
+    im.pixels.foreach_get(p)
+    p = p.reshape(h, w, 4)
+    # Pixel -> Blender x, y (wie bodenbild() in build_t1.py)
+    u, v = np.meshgrid((np.arange(w) + .5) / w - .5003125, (np.arange(h) + .5) / h - .4975)
+    c, i = 3.66969535e-4, 4.98651508e-3
+    n = c * c + i * i
+    x, y = (u * c - v * i) / n, (u * i + v * c) / n
+    m = bpy.data.objects["partyzelt"].matrix_world.inverted()
+    a, b = m[0][0] * x + m[0][1] * y + m[0][3], m[1][0] * x + m[1][1] * y + m[1][3]
+    neu = (np.abs(a) < 5.4) & (np.abs(b) < 3.4) & (p[..., :3].max(-1) < .3)
+    p[neu, :3] = (1, 0, 0)
+    im.pixels.foreach_set(p.ravel())
+    im.update()
+    im.pack()
+    print("ZELTBODEN", int(neu.sum()), "Pixel Sand")
 
 
 if __name__ == "__main__":
