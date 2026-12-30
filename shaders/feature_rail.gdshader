@@ -16,6 +16,7 @@ varying vec3 wn;                     // Welt-Normale
 varying float axis_len;              // Streckung der Rohrachse
 
 global uniform float feature_light;  // Dämmerung/Nacht: helles Weiß abdunkeln (Weather, project.godot [shader_globals])
+global uniform float feature_reflect; // Helligkeit der Spiegelung, nur im Web gebraucht (FeatureSet.dim_probe)
 #include "res://shaders/feature_common.gdshaderinc"
 
 void vertex() {
@@ -65,4 +66,7 @@ void fragment() {
 	ALBEDO = col * feature_light;
 	ROUGHNESS = clamp(rough, 0.0, 1.0);
 	SPECULAR = 0.3 * feature_light;
+	if (CURRENT_RENDERER == RENDERER_COMPATIBILITY) {
+		RADIANCE = vec4(0.0, 0.0, 0.0, 1.0 - min(feature_reflect, 1.0));      // Web: Spiegelung dämpfen (Desktop: Util.probe_dim)
+	}
 }

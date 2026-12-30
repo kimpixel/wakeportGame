@@ -49,6 +49,8 @@ const LIGHT_H := 21
 const BAKED_LAMPS := 1.0
 const BAKED_SKY := 8.0               # über 1: das Auge gewöhnt sich drinnen ans Dunkle
 
+const REFLECT := 0.6                 # Helligkeit der Spiegelung im Raum
+
 static var BAKED_ON := true          # Shop: eingebackenes Licht; aus = gleichmäßiges Grundlicht zum Vergleich
 
 var _walk: BeachWalk
@@ -147,6 +149,7 @@ func _materials(mi: MeshInstance3D, quality: int) -> void:
 		m.set_shader_parameter("licht_von", LIGHT_FROM)
 		m.set_shader_parameter("licht_zelle", LIGHT_CELL)
 		m.set_shader_parameter("lampen", BAKED_LAMPS)
+		m.set_shader_parameter("spiegel", REFLECT)
 		mi.set_surface_override_material(i, m)
 		_mats.append(m)
 
@@ -262,6 +265,7 @@ func apply_baked() -> void:
 	for p in _probes:
 		if p.ambient_mode == ReflectionProbe.AMBIENT_COLOR:
 			p.reflection_mask = MOVING if BAKED_ON else 0xFFFFF
+			Util.probe_dim(p, REFLECT)               # die schwarze Probe gilt für dieselben Ebenen
 		else:
 			p.visible = BAKED_ON
 
@@ -319,7 +323,6 @@ func _probe(room: Vector3, mid: Vector3) -> void:
 	probe.ambient_mode = ReflectionProbe.AMBIENT_COLOR
 	probe.ambient_color = Color(1.0, 0.93, 0.84)
 	probe.ambient_color_energy = AMBIENT
-	probe.intensity = 0.6
 	probe.cull_mask = VISUAL
 	probe.reflection_mask = MOVING
 	probe.update_mode = ReflectionProbe.UPDATE_ONCE
@@ -331,6 +334,8 @@ func _probe(room: Vector3, mid: Vector3) -> void:
 	baked.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
 	add_child(baked)
 	_probes.append(baked)
+	Util.probe_dim(probe, REFLECT)
+	Util.probe_dim(baked, REFLECT)
 
 
 func _process(delta: float) -> void:

@@ -16,6 +16,7 @@ uniform float wet_fresnel = 0.82;    // flach geschaut tritt das Weiß so weit z
 uniform float wet_coat = 0.396;       // Stärke der Klarlack-Schicht (zweiter, glatter Glanz)
 
 global uniform float feature_light;  // Dämmerung/Nacht: helles Weiß abdunkeln (Weather, project.godot [shader_globals])
+global uniform float feature_reflect; // Helligkeit der Spiegelung, nur im Web gebraucht (FeatureSet.dim_probe)
 varying vec3 lp;                     // lokale Position (Teil-Koordinaten)
 varying vec3 wp;                     // Weltposition
 varying vec3 ln;                     // lokale Normale
@@ -99,4 +100,7 @@ void fragment() {
 	SPECULAR = mix(0.5, 1.0, wet) * feature_light;      // nachts kein Glanzfleck vom Mond
 	CLEARCOAT = wet * wet_coat * feature_light;
 	CLEARCOAT_ROUGHNESS = 0.02;
+	if (CURRENT_RENDERER == RENDERER_COMPATIBILITY) {
+		RADIANCE = vec4(0.0, 0.0, 0.0, 1.0 - min(feature_reflect, 1.0));      // Web: Spiegelung dämpfen (Desktop: Util.probe_dim)
+	}
 }

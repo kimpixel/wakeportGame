@@ -1,8 +1,8 @@
 # WakeTheHack
 
-**Wake the Hack** is a small 3D wakeboarding game made with **Godot 4.7**: wakeboarding on a **2-tower cable system** on a lake, as you often find them in Europe – so no boat involved.
+**Wake the Hack** is a small 3D wakeboarding game made with **Godot 4.8**: wakeboarding on a **2-tower cable system** on a lake, as you often find them in Europe – so no boat involved.
 
-![Godot 4.7](https://img.shields.io/badge/Godot-4.7-478cbf) [![Ko-fi](https://img.shields.io/badge/Ko--fi-Buy_me_a_coffee-ff5e5b?logo=ko-fi&logoColor=white)](https://ko-fi.com/kimpixel)
+![Godot 4.8](https://img.shields.io/badge/Godot-4.8-478cbf) [![Ko-fi](https://img.shields.io/badge/Ko--fi-Buy_me_a_coffee-ff5e5b?logo=ko-fi&logoColor=white)](https://ko-fi.com/kimpixel)
 
 Deutsch: [README.md](README.md)
 
@@ -81,7 +81,7 @@ Gamepad names as on the PS4 controller (Xbox: ✕ = A, ○ = B, Options = Start,
 
 ## Run locally
 
-1. Download [Godot 4.7.2](https://godotengine.org/download/archive/) (exactly this version, see [CONTRIBUTING.md](CONTRIBUTING.md)).
+1. Download [Godot 4.8](https://godotengine.org/download/archive/) (exactly this version, see [CONTRIBUTING.md](CONTRIBUTING.md)).
 2. Import this folder in the project manager (`project.godot`).
 3. Start with **F5**.
 

@@ -929,7 +929,7 @@ func apply() -> void:
 	if is_inside_tree():
 		for pr in get_tree().get_nodes_in_group("feature_probe"):
 			if (pr as ReflectionProbe).reflection_mask != 0:    # noch in der Aufnahme: blendet selbst ein
-				(pr as ReflectionProbe).intensity = FeaturePart.REFLECT * reflect
+				FeatureSet.dim_probe(pr, FeaturePart.REFLECT * reflect)
 	Spray.set_light(lum)
 	if not _step_only:
 		changed.emit()

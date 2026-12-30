@@ -622,7 +622,7 @@ func _apply_wet() -> void:
 		_white.set_shader_parameter("wet_coat", WET_COAT)
 	for c in get_children():
 		if c is ReflectionProbe:
-			(c as ReflectionProbe).intensity = REFLECT * Weather.reflect
+			Util.probe_dim(c, REFLECT * Weather.reflect)
 
 
 ## F4-Panel: geänderte Werte sofort auf alle Features übertragen
