@@ -40,7 +40,7 @@ var game: Node                 # main.gd
 signal sup_chased(person: Node3D)   # Patrouille: Boot ist beim Paddler angekommen
 
 var mode := ""                 # "", "boat", "drone", "patrol"
-var cam: FilmCam               # Livebild links und Fotos (siehe FilmCam)
+var cam: FilmCam               # Fotos fürs Ergebnis (siehe FilmCam)
 
 var boat: Node3D
 var _driver: Person

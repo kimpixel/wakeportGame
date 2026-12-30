@@ -69,8 +69,7 @@ var _speed: SpeedGauge
 var _font: Font
 var _t := 0.0
 var mini_rank: MiniRank           # kurze Rangliste rechts in der Mitte (Daten von main.gd)
-var left_reserved := 0.0          # Handy: links bis hierher (y) belegt das ☰ unter der Leiste (TouchPad), 0 = frei
-var left_right := 0.0             # … und bis hierher (x); Texte unter der Leiste rücken rechts daneben
+var left_right := 0.0             # Handy: links bis hierher (x) belegt das ☰ unter der Leiste (TouchPad), 0 = frei; Texte unter der Leiste rücken rechts daneben
 
 
 func _ready() -> void:
@@ -624,8 +623,8 @@ func bar_bottom() -> float:
 	return _top_bar.position.y + _top_bar.size.y * _bar_k
 
 
-## Unterkante von Leiste, Aufgabenzeile und Brettzustand (darunter ist Platz, z. B. fürs Livebild).
-## Die Zeile des Brettzustands ist immer eingerechnet, auch leer – sonst spränge das Livebild beim Driften.
+## Unterkante von Leiste, Aufgabenzeile und Brettzustand (darunter ist Platz, z. B. für die Mini-Rangliste).
+## Die Zeile des Brettzustands ist immer eingerechnet, auch leer – sonst spränge sie beim Driften.
 func info_bottom() -> float:
 	return _board.offset_top + _board.get_theme_font_size("font_size") * 1.4
 
