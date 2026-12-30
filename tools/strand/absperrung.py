@@ -46,7 +46,7 @@ ABSCHNITTE = [
     [(42.0, 10.9), (37.4, 9.3)],                                                   # T1: vom Waldrand zur Holzbox
     [(29.55, 5.93, 4.92), (28.7, 2.3), (25.4, 1.2), (21.6, 0.2), (17.7, 0.1), (15.3, 0.0), (13.6, -0.1), (9.1, 1.0),
      (7.7, 0.6), (8.3, 3.3)],                                                      # Veranda T1 -> Böschung -> Weg zum Steg
-    [(4.92, -0.94, "pfosten_20"), (4.83, -2.37, "pfosten_21"), (0.5, -2.45), (-2.65, -3.4), (-4.0, -5.8)],   # Treppe T2 -> außen um den Mast -> Ufer; davor bleibt der Weg zum weißen Steg offen
+    [(4.87, -1.18, "pfosten_20"), (4.83, -2.37, "pfosten_21"), (0.5, -2.45), (-2.65, -3.4), (-4.0, -5.8)],   # Treppe T2 -> außen um den Mast -> Ufer; davor bleibt der Weg zum weißen Steg offen
     [(-4.0, -13.2, "pfosten_17"), (-3.6, -15.0, "pfosten_18"), (-2.1, -16.7, "pfosten_19"), (-0.25, -17.6, 2.1)],            # hinter dem Durchgang bis zum Schuppen
 ]
 

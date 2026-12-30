@@ -481,16 +481,19 @@ def inside(m):
     # Schaltkasten
     m.box(5.05, 5.45, CD1 - .24, CD1 - .12, 2.62, 3.12, "Schwarz", "D")
     m.box(4.47, 4.67, 2.00, 2.18, 3.22, 3.50, "Schwarz")             # Lautsprecher
-    # Schild „T2“ an der Strandseite
+    # Schild „T2“ an der Strandseite, auf beiden Seiten beschriftet (Nutzer)
     a0, d = 6.27, BACK_POST - .06
     m.box(a0, a0 + .46, d, d + .03, 2.32, 3.36, "Schwarz")
-    r = lambda x0, x1, h0, h1: m.face([(a0 + x0, d - .004, h0), (a0 + x1, d - .004, h0), (a0 + x1, d - .004, h1), (a0 + x0, d - .004, h1)], (0, -1, 0), "Weiss")
-    # Schrift schaut zum See: beim Blick zum Land zeigt +a nach links
-    L = lambda x0, x1, h0, h1: r(.46 - x1, .46 - x0, h0, h1)
-    L(.05, .25, 3.23, 3.28), L(.125, .175, 3.02, 3.23)
-    for b in ((.29, .41, 3.11, 3.145), (.375, .41, 3.045, 3.11), (.29, .41, 3.01, 3.045), (.29, .325, 2.945, 3.01), (.29, .41, 2.91, 2.945)):
-        L(*b)
-    L(.09, .25, 2.68, 2.84), L(.09, .25, 2.42, 2.58)
+    for o in (-1, 1):                                  # -1 = zum See: beim Blick zum Land zeigt +a nach links; 1 = zum Strand: +a nach rechts
+        y = d - .004 if o < 0 else d + .034
+
+        def L(x0, x1, h0, h1):
+            x0, x1 = (a0 + .46 - x1, a0 + .46 - x0) if o < 0 else (a0 + x0, a0 + x1)
+            m.face([(x0, y, h0), (x1, y, h0), (x1, y, h1), (x0, y, h1)], (0, o, 0), "Weiss")
+        L(.05, .25, 3.23, 3.28), L(.125, .175, 3.02, 3.23)
+        for b in ((.29, .41, 3.11, 3.145), (.375, .41, 3.045, 3.11), (.29, .41, 3.01, 3.045), (.29, .325, 2.945, 3.01), (.29, .41, 2.91, 2.945)):
+            L(*b)
+        L(.09, .25, 2.68, 2.84), L(.09, .25, 2.42, 2.58)
 
 
 # ---------------------------------------------------------------- Dach
@@ -534,13 +537,13 @@ def roofing(m):
 # Kamera eines Fotos über Mast, Pfosten und Dach zurückgerechnet, Maße auf ca. 10 cm.
 # Verlauf der Mauern aus einem Kameraschwenk (Google Maps, Oktober 2023), Kamera über Mast, Ankerblock und Dach zurückgerechnet
 # (ca. 0,3 m): die Mauer führt die Rückwand der Hütte ohne Versatz weiter (Außenseite = CD1, Nutzer), knickt zum Sand ab und ist wie die
-# Mauer gegenüber viel länger als auf den Fotos zu ahnen. Im Video knapp 3 m; hier endet sie 0,3 m vor dem Mastfuß (gesperrt).
+# Mauer gegenüber viel länger als auf den Fotos zu ahnen. Im Video knapp 3 m, hier 2,4 m.
 EIN_A0, EIN_A1 = 7.10, 8.28                         # Treppe zwischen den Wangen
 EIN_D0, EIN_D1 = 3.90, 5.00                         # Boden vor der Tür
 WANGE = .34                                         # Breite der Abdeckung (zwei Dielen und Fuge)
 WANGE_H = 1.97                                      # Oberkante
-STUFEN = ((6.16, 6.57, DECK + .20), (6.55, 7.11, DECK + .40))      # d0, d1, Oberkante
-LINKS_D1, RECHTS_D1 = 7.45, 7.75                    # Ende der Mauern im Sand
+STUFEN = ((6.16, 6.57, DECK + .20), (6.55, 7.70, DECK + .40))      # d0, d1, Oberkante; die oberste schließt mit beiden Mauern ab (Nutzer)
+LINKS_D1 = RECHTS_D1 = STUFEN[-1][1]                 # Ende der Mauern im Sand
 
 
 def wange(m, a0, a1, d0, d1, laengs, n, sicht, stein=""):
