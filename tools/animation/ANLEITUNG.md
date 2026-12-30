@@ -28,7 +28,7 @@ Seite des Seils (Spur, Features, Lenktasten). Rechts steht unter „Anfahrt“ d
 
 Neue Bewegung aus einem Video: Phasen ablesen, gleich als Haltungstabelle bauen (Vorlage `scripts/sbend_pose.gd`), aufnehmen, zeigen.
 Ohne ID nimmt `aufnehmen.js` alle auf (beide Stances, ca. 100 s; `--regular` / `--goofy` nur eine). Regular schwankt von Lauf zu Lauf
-zwischen zwei minimal verschiedenen Flügen (Landung 2,07 / 2,10 s) – das ist keine Änderung der Mechanik. Aufnahmen liegen in `aufnahmen/` und sind nicht im Git: in einem neuen Checkout einmal
+zwischen zwei minimal verschiedenen Flügen (Landung 2,07 / 2,10 s) – das ist keine Änderung der Mechanik. Aufgenommen wird immer ohne Filmteam (`--set=film=3`): die Bootswelle hob und senkte die Figur sonst zufällig, der Katalog zeigt aber glattes Wasser. Aufnahmen liegen in `aufnahmen/` und sind nicht im Git: in einem neuen Checkout einmal
 alle aufnehmen.
 
 ## Hände: immer die Vorlagen
@@ -43,6 +43,7 @@ locker), `griff` (Hand an der Handle), `bereit` (offen kurz vor dem Griff, nur Z
   sie hält. Wird eine Haltung überblendet, die Handle an diese Stelle mitnehmen, sonst schwebt sie kurz neben der Hand.
 - **Greifen** (Nutzervorgabe): die Hand bleibt offen, kommt von innen oben auf die Stange (nie von unten hindurch) und schließt erst, wenn sie dort liegt, dann schnell;
   Loslassen denselben Weg zurück. Weg der zweiten Hand: `Rider._reach_for_bar` (`ONE_ABOVE`, `ONE_INSIDE`, `ONE_TOUCH`); `kontakt` in `greifen` = bis dahin bleibt die Hand offen.
+- **Übergabe** (Nutzervorgabe): nie ein Bild ohne feste Hand an der Handle. Die greifende Hand schließt bei der Berührung, erst dann öffnet die andere und geht weg (`_hand_take`, `_hand_go` in `Rider._pose_arms`).
 - Andere Figuren: `HumanRig.hand_pose(seite, "offen")` bzw. `hand_move(seite, "greifen", 0..1)`. Glas, Flasche, Brot, Faust haben eigene Griffe (`grasp`, `pinch`, `fist`).
 - Rechnen: `scripts/hand_pose.gd` und `tools/animation/haende.html` müssen gleich bleiben, ebenso die Lage der Stange (`HumanRig.GRIP_ALONG`/`GRIP_PALM`).
 

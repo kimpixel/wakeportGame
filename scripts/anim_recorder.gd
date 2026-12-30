@@ -201,7 +201,7 @@ func _sample() -> void:
 		var k := _key(e[0], r.goofy)
 		if _placed and (_t0 == INF or _entry.get("weiter", false)) and _t - _place_t >= e[1] and _t - _place_t < e[2] and k not in keys:
 			keys.append(k)
-	var state := {"p": _r(phase), "luft": air, "h": _r(r.pos.y, 0.001), "v": _r(r.horizontal_speed() * 3.6, 0.1), "vy": _r(r.vel.y, 0.01),
+	var state := {"p": _r(phase), "luft": air, "h": _r(r.pos.y, 0.001), "hs": _r(r.position.y, 0.001), "v": _r(r.horizontal_speed() * 3.6, 0.1), "vy": _r(r.vel.y, 0.01),
 		"zug": roundi(r.tension_smooth), "yaw": _r(r.yaw), "flip": _r(r._flip), "tasten": keys,
 		"frei": r.spin_free if air else false, "abbruch": air and r._raley and r.cut_free,
 		"wahl": air and r._raley and r._invert == "" and phase < Rider.INVERT_PICK,
