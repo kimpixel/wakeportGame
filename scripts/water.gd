@@ -78,6 +78,7 @@ var _strike_count := 0
 var _boat_timer := 0.0
 const PATCH_SIZE := 160.0          # feines Gitter rund um den Fahrer
 const LAKE_RECT := Rect2(-490.0, -635.0, 595.0, 720.0)   # ganzer See in Spielkoordinaten
+const COARSE_CELL := 4.0            # m Rasterweite des groben Gitters
 
 ## Dem folgt das feine Wassergitter (normalerweise der Fahrer).
 var follow: Node3D
@@ -120,7 +121,9 @@ func _ready() -> void:
 	_material = _make_material(compat)
 	_coarse_material = _make_material(compat)
 	_coarse_material.set_shader_parameter("use_wake", false)
-	_coarse_material.set_shader_parameter("hole_half", PATCH_SIZE * 0.5 - 1.0)
+	# Das grobe Gitter sinkt zwischen zwei Punkten (4 m) ab: das muss ganz unter dem feinen geschehen. Sonst klafft an dessen Kante eine
+	# Lücke, die als heller Strich mit dem Fahrer über den See wandert
+	_coarse_material.set_shader_parameter("hole_half", PATCH_SIZE * 0.5 - COARSE_CELL - 2.0)
 	_pool_material = _make_material(compat)
 	_pool_material.set_shader_parameter("boat_points", _no_boat)
 	_pool_material.set_shader_parameter("strike_waves", false)
@@ -154,8 +157,8 @@ func _ready() -> void:
 	# Grobes Gitter für den restlichen See; unter dem feinen Gitter abgesenkt.
 	var coarse := PlaneMesh.new()
 	coarse.size = LAKE_RECT.size
-	coarse.subdivide_width = int(LAKE_RECT.size.x / 4.0)
-	coarse.subdivide_depth = int(LAKE_RECT.size.y / 4.0)
+	coarse.subdivide_width = int(LAKE_RECT.size.x / COARSE_CELL)
+	coarse.subdivide_depth = int(LAKE_RECT.size.y / COARSE_CELL)
 	coarse.material = _coarse_material
 	var cm := MeshInstance3D.new()
 	cm.mesh = coarse
