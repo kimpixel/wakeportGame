@@ -18,6 +18,8 @@ var _a := Vector3.ZERO               # getroffener Mast, Rollenmitte
 var _b := Vector3.ZERO               # anderer Mast
 var _len := 1.0
 var _foot := 0.0
+var _base := Vector3.ZERO      # Mitte des Mastfußes
+var _spread := 1.4             # so weit stehen die Beine am Fuß auseinander
 var _shape_t := 0.0
 var _hit_end := false
 var _rope: MeshInstance3D
@@ -62,7 +64,10 @@ func busy() -> bool:
 
 ## a = getroffener Mast (Rollenmitte), b = anderer Mast, foot = Höhe des Mastfußes, dist = Abstand zum
 ## Spieler: aus der Ferne sind Lichtball und Funken größer, sonst sähe man sie nicht.
-func start(a: Vector3, b: Vector3, foot: float, dist := 0.0) -> void:
+## base = Mitte des Mastfußes, wenn er nicht senkrecht unter der Rolle steht (geneigter Endmast), spread = Breite am Fuß.
+func start(a: Vector3, b: Vector3, foot: float, dist := 0.0, base := Vector3.INF, spread := 1.4) -> void:
+	_base = Vector3(a.x, foot, a.z) if base == Vector3.INF else base
+	_spread = spread
 	var far := clampf(dist / 45.0, 1.0, 4.0)
 	_ball.scale = Vector3.ONE * 7.0 * lerpf(1.0, far, 0.6)
 	_age = 0.0
@@ -80,7 +85,7 @@ func start(a: Vector3, b: Vector3, foot: float, dist := 0.0) -> void:
 			p.amount = want
 		p.scale_amount_min = 0.6 * far
 		p.scale_amount_max = 1.3 * far
-	_rain.position = Vector3(a.x, (a.y + foot) * 0.5 + 0.5, a.z)
+	_rain.position = (a + _base) * 0.5 + Vector3.UP * 0.5
 	_rain.emission_box_extents = Vector3(0.7, maxf((a.y - foot) * 0.5, 0.5), 0.7)
 	_rain.restart()
 	_trail.position = a
@@ -180,7 +185,7 @@ func _build_climb() -> void:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for k in 3:
 		var a := TAU * k / 3.0 + randf()
-		var end := Vector3(_a.x + cos(a) * 1.4, _foot, _a.z + sin(a) * 1.4)
+		var end := _base + Vector3(cos(a), 0.0, sin(a)) * _spread
 		StrikeFx._ribbon(st, StrikeFx._path(_a, end, 0.1), 0.2, 0.09, 0.9)
 	_climb.mesh = st.commit()
 
