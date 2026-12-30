@@ -121,10 +121,13 @@ func bend_spine(q: Quaternion) -> void:
 
 
 ## Nur Arme und Hände Gelenk für Gelenk mit einer früheren Haltung (snapshot) mischen: 0 = jetzige, 1 = frühere.
-func blend_arms_from(from: Array, w: float) -> void:
+## side "l"/"r" = nur dieser Arm.
+func blend_arms_from(from: Array, w: float, side := "") -> void:
 	if w <= 0.0:
 		return
 	for i in skeleton.get_bone_count():
+		if side != "" and not skeleton.get_bone_name(i).ends_with("_" + side):
+			continue
 		var part := skeleton.get_bone_name(i).get_slice("_", 0)
 		if part in ["upperarm", "lowerarm", "hand", "index", "middle", "ring", "pinky", "thumb"]:
 			skeleton.set_bone_pose_rotation(i, skeleton.get_bone_pose_rotation(i).slerp((from[1] as Array)[i], w))
