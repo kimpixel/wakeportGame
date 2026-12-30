@@ -29,7 +29,7 @@ const spiegeln = a => a.replace(/steer_(left|right)/g, (_, s) => 'steer_' + (s =
 function eine(e, goofy) {
   return new Promise(fertig => {
     const ziel = path.join(OUT, e.id + (goofy ? '-goofy' : '') + (stand ? '@' + stand : '') + '.json'), tmp = ziel + '.neu';
-    const p = spawn(exe, ['--headless', '--path', ROOT, '--fixed-fps', '120', '--', '--autotest', '--set=music=false', '--set=goofy=' + goofy, '--quit=30', ...(e.args || []).map(a => goofy ? spiegeln(a) : a),
+    const p = spawn(exe, ['--headless', '--path', ROOT, '--fixed-fps', '120', '--', '--autotest', '--set=music=false', '--set=film=3', '--set=goofy=' + goofy, '--quit=30', ...(e.args || []).map(a => goofy ? spiegeln(a) : a),
       `--anim-record=${katalog.replace(/\\/g, '/')},${e.id},${tmp.replace(/\\/g, '/')}`]);
     let log = '';
     p.stdout.on('data', d => log += d); p.stderr.on('data', d => log += d);

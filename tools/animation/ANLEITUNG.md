@@ -28,7 +28,7 @@ Seite des Seils (Spur, Features, Lenktasten). Rechts steht unter „Anfahrt“ d
 
 Neue Bewegung aus einem Video: Phasen ablesen, gleich als Haltungstabelle bauen (Vorlage `scripts/sbend_pose.gd`), aufnehmen, zeigen.
 Ohne ID nimmt `aufnehmen.js` alle auf (beide Stances, ca. 100 s; `--regular` / `--goofy` nur eine). Regular schwankt von Lauf zu Lauf
-zwischen zwei minimal verschiedenen Flügen (Landung 2,07 / 2,10 s) – das ist keine Änderung der Mechanik. Aufnahmen liegen in `aufnahmen/` und sind nicht im Git: in einem neuen Checkout einmal
+zwischen zwei minimal verschiedenen Flügen (Landung 2,07 / 2,10 s) – das ist keine Änderung der Mechanik. Aufgenommen wird immer ohne Filmteam (`--set=film=3`): die Bootswelle hob und senkte die Figur sonst zufällig, der Katalog zeigt aber glattes Wasser. Aufnahmen liegen in `aufnahmen/` und sind nicht im Git: in einem neuen Checkout einmal
 alle aufnehmen.
 
 ## Hände: immer die Vorlagen

@@ -110,7 +110,7 @@ const kurs=a=>{const p=pfad(a,-.4),q=pfad(a,.3);return Math.atan2(-(q[0]-p[0]),-
 // Bildmitte: zwischen Brett und Griff, mit weichem Rand über 0,8 s gemittelt und zwischen den Aufnahmebildern gerechnet. Nie das nächstliegende
 // Bild nehmen: sonst springt die Kamera von Bild zu Bild, und alles zittert, sobald die Handle beim Drehen wandert
 const weich=a=>a.weich??=a.bilder.map(b=>{const r=[0,0,0];let g=0;for(const c of a.bilder){const d=Math.abs(c[0]-b[0])/.4;if(d>=1)continue;const w=.5+.5*Math.cos(Math.PI*d);g+=w;
- r[0]+=w*((c[5][0]+c[5][3])/2-c[4][0])/2;r[1]+=w*((c[5][2]+c[5][5])/2-c[4][2])/2;r[2]+=w*c[7].h}return r.map(v=>v/g)});
+ r[0]+=w*((c[5][0]+c[5][3])/2-c[4][0])/2;r[1]+=w*((c[5][2]+c[5][5])/2-c[4][2])/2;r[2]+=w*(c[7].hs??c[7].h)}return r.map(v=>v/g)});
 const mitte=(a,x)=>{const B=a.bilder,W=weich(a);let i=B.findIndex(b=>b[0]>=x);if(i<1)i=i<0?B.length-1:1;const k=Math.min(1,Math.max(0,(x-B[i-1][0])/(B[i][0]-B[i-1][0]))),p=pfad(a,x),m=n=>W[i-1][n]+(W[i][n]-W[i-1][n])*k;return[p[0]+m(0),p[1]+m(1),m(2)]};
 const ende=()=>A.bilder.at(-1)[0],anf=()=>A.bilder[0][0];
 
