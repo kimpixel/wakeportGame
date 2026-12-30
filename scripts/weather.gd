@@ -293,6 +293,11 @@ static func lamp(m: ShaderMaterial) -> void:
 	_lamps.append(m)
 
 
+## Die Kette gibt es nicht mehr.
+static func lamp_off(m: ShaderMaterial) -> void:
+	_lamps.erase(m)
+
+
 ## 0 am Tag … 1 ab der Blauen Stunde: so dunkel, dass Lampen das Bild bestimmen.
 func _dark() -> float:
 	return 1.0 - smoothstep(0.2, 0.8, daylight)

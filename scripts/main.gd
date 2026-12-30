@@ -437,8 +437,8 @@ func _ready() -> void:
 		wildlife.apply_season(weather)
 		bathers.apply_season(weather)
 		storm.apply_season(weather)
-		BeachProps.season(beach, weather)
 	weather.changed.connect(season)
+	weather.changed.connect(_update_costume)
 	var lampen := BeachLamps.new()
 	beach.add_child(lampen)
 	lampen.setup(beach, weather)
@@ -803,8 +803,41 @@ func _pick_scenario(id: String) -> void:
 	print("SZENARIO ", title)
 
 
+## Nikolaus-Szenario: die eigene Figur trägt das Kostüm, solange es läuft; danach wieder ihre Kleidung. Die Einstellungen bleiben unberührt
+## (GameSettings.dressed). Einziger Ort, der das Kostüm an- und auszieht: bei jedem Wetterwechsel, egal auf welchem Weg.
+func _update_costume() -> void:
+	if not settings.set_costume(weather.is_nikolaus()):
+		return
+	_dress_rider()
+	if walk.active:
+		walk.rebuild_look()
+
+
+func _dress_rider() -> void:
+	var o := settings.outfit()
+	rider.set_outfit(o["helmet"], o["vest"], o["pants"], o["top"])
+	if _test_log:
+		print("KLEIDUNG ", o, " Kostüm ", settings.costume, ", eingestellt ", GameSettings.WEAR.map(func(k: String) -> int: return settings.get_v(k)))
+
+
+## Im Kostüm lässt sich die Kleidung nicht wechseln: dann true und ein kurzer Hinweis.
+func costume_locked() -> bool:
+	if not settings.costume:
+		return false
+	var text := tr("Ho ho ho! Das Kostüm bleibt an.")
+	if walk.active:
+		walk.show_title(text)
+	else:
+		hud.show_trick(text)
+	if _quit_after > 0.0:
+		print("KOSTÜM gesperrt")
+	return true
+
+
 ## Outfit würfeln (K, Share): beim Fahren und am Strand, bleibt gespeichert wie von Hand gewählt.
 func _shuffle_outfit() -> void:
+	if costume_locked():
+		return
 	var o := settings.random_outfit()
 	rider.set_outfit(o["helmet"], o["vest"], o["pants"], o["top"])
 	settings.set_many(o)
@@ -1138,7 +1171,7 @@ func _set_cam_dist(d: float) -> void:
 
 ## Eine Einstellung anwenden (beim Start alle, danach bei jeder Änderung).
 func _apply_setting(key: String) -> void:
-	if walk.active and key in ["vest", "pants", "top", "helmet"]:
+	if walk.active and key in GameSettings.WEAR:
 		walk.refresh_look()
 	var v: Variant = settings.get_v(key)
 	match key:
@@ -1156,14 +1189,8 @@ func _apply_setting(key: String) -> void:
 			rider.set_boots(clampi(int(v), 0, Wakeboard.BOOTS.size() - 1))
 		"goofy":
 			rider.goofy = bool(v)
-		"helmet":
-			rider.set_helmet(int(v))
-		"vest":
-			rider.set_vest(clampi(int(v), 0, RiderLook.VEST_DESIGNS.size() - 1))
-		"pants":
-			rider.set_pants(clampi(int(v), 0, GameSettings.PANTS - 1))
-		"top":
-			rider.set_top(clampi(int(v), 0, GameSettings.TOPS - 1))
+		"helmet", "vest", "pants", "top":
+			_dress_rider()
 		"assist_lock", "assist_flip":
 			rider.assist_lock = bool(settings.get_v("assist_lock"))
 			rider.assist_flip = bool(settings.get_v("assist_flip"))
@@ -1470,8 +1497,8 @@ func _physics_process(delta: float) -> void:
 			_fake_touch(false)
 	for h: Array in _hold:
 		if _elapsed >= h[1] and _elapsed < h[2]:
-			if h[0] in ["reset", "start"] and _elapsed - delta < h[1]:
-				# Tasten, die als Ereignis wirken (R, Start): einmal als Tastendruck schicken
+			if h[0] in ["reset", "start", "outfit"] and _elapsed - delta < h[1]:
+				# Tasten, die als Ereignis wirken (R, Start, K): einmal als Tastendruck schicken
 				var ev := InputEventAction.new()
 				ev.action = h[0]
 				ev.pressed = true

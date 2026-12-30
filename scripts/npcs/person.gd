@@ -111,11 +111,7 @@ func setup(model: String) -> bool:
 	_look.top = outfit.get("top", 0)
 	_look.pants = outfit.get("pants", 0)
 	_look.vest = outfit.get("vest", 0)
-	var shoes := kind in ["operator", "pilot"]
-	_look.hide_feet = shoes
 	_look.dress(_fig)
-	if shoes:
-		_fig.position.y = Shoes.wear(_fig, skel, model.get_file().get_basename(), "sneaker", Color(0.15, 0.17, 0.20), Color(0.82, 0.82, 0.80))
 	_dress_beard()
 	match kind:
 		"operator":

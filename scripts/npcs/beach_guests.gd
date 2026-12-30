@@ -248,7 +248,7 @@ func setup(w: BeachWalk, q: int) -> void:
 	if w.game._quit_after > 0.0:
 		print("GÄSTE reagieren aufs Wetter: %s" % ("an" if _reagiert else "aus (F4 „Gäste“, --gaeste-reagieren)"))
 	var last: Dictionary = {}
-	for d: Dictionary in _list():
+	for d: Dictionary in _list() + BeachParty.gaeste():
 		if d.has("folgt"):
 			d["folgt"] = last
 		if d.has("getragen"):                     # das Baby nimmt die Mutter (Eintrag davor) auf den Arm, wenn sie geht
@@ -267,10 +267,9 @@ func setup(w: BeachWalk, q: int) -> void:
 	var weather: Weather = w.game.weather
 	weather.changed.connect(_season)
 	_season()
-	BeachProps.bikes_hold = true
 
 
-## Bewegliche E-Bikes statt des festen Netzes (nur mit GuestFlow.REAGIEREN; das feste zeigt BeachProps beim Fahren wieder). Wird der
+## Bewegliche E-Bikes statt des festen Netzes (nur mit GuestFlow.REAGIEREN; sonst steht das feste da). Wird der
 ## Schalter erst später umgelegt, bekommen die Gäste, die schon dastehen, hier ihr Rad.
 func _raeder_bauen() -> void:
 	if not raeder.is_empty() or GuestBike.netze().is_empty():
@@ -329,6 +328,7 @@ const DA := {
 	"ufer":        "-xx--xxxxx-x-",      # zwei Zuschauer am Ufer
 	"rad":         "-xx--xxxx--x-",      # E-Bike-Paar an T1 (und Räder ohne Besitzer, beim Fahren alle)
 	"sup":         "-xx-xxxxx--x-",      # SUP-Paddler am Steg
+	"feier":       "xxxxxxxxxxxxx",      # Feier an der Außenbar (BeachParty): immer (Nutzervorgabe)
 	# ohne eigene Zeile: nach "wann"
 	"warm":        "-xx--xxxx----",
 	"mild":        "-xx--xxxxx-x-",
@@ -351,7 +351,7 @@ static func gruppe(d: Dictionary) -> String:
 	return wann
 
 
-## Stehen die E-Bikes da? (beim Fahren alle zusammen: BeachProps.season)
+## Stehen die E-Bikes da? (beim Fahren nie)
 static func raeder_da(w: Weather) -> bool:
 	var i := SZENEN.find(w.scenario)
 	return (DA["rad"] as String)[i] == "x" if i >= 0 else level(w) >= float(WANN["mild"])
@@ -363,6 +363,8 @@ func _zustand(d: Dictionary) -> String:
 	var i := SZENEN.find(w.scenario)
 	if i >= 0:
 		return (DA[gruppe(d)] as String)[i]
+	if d.get("gr", "") == "feier":
+		return "x"
 	var wann: String = d.get("wann", "mild")
 	if w.storm >= 0.5:
 		return "x" if d.has("haus") else ("d" if wann in ["immer", "offen"] else "-")
@@ -373,7 +375,7 @@ const ART := {"kuehlbox": "box", "tasche": "tasche", "eimer": "eimer", "schuhe":
 const DAECHER: Array[Vector2] = [Vector2(27.2, 28.6), Vector2(28.0, 28.95), Vector2(28.8, 28.6), Vector2(27.6, 29.5), Vector2(28.5, 29.6)]
 
 
-## Wie viel ist bei diesem Wetter los? 0 niemand, sonst alle bis zu dieser Stufe aus WANN (auch die E-Bikes, BeachProps.season).
+## Wie viel ist bei diesem Wetter los? 0 niemand, sonst alle bis zu dieser Stufe aus WANN (auch die E-Bikes).
 static func level(w: Weather) -> float:
 	if w.storm >= 0.5 or w.snow_now >= 0.1 or w.daylight <= 0.25:
 		return 0.0
@@ -417,7 +419,7 @@ func _season() -> void:
 				(s["flow"] as GuestFlow).ziel(_soll(s["d"]), e)
 			else:
 				(s["flow"] as GuestFlow).sofort(_soll(s["d"]), e)
-		elif not s["d"].has("von") and gleich:        # sonst nur, wenn niemand hinsieht (_step_flow)
+		elif not s["d"].has("von") and (gleich or s["d"].get("gr", "") == "feier"):        # sonst nur, wenn niemand hinsieht (_step_flow)
 			_show(s["g"], s["d"])
 	for s in _sets:
 		if not s.has("wer") and not s.has("traeger") and gleich:      # was jemand trägt, kommt und geht mit ihm
@@ -474,7 +476,13 @@ func _build_one(d: Dictionary) -> void:
 	else:
 		var p := Vector2.ZERO
 		var f := Vector2.ONE
-		if d.has("haus"):
+		if d.has("bar"):                              # hinter dem Tresen der Außenbar (BeachParty)
+			var bar := BeachProps.place(BeachProps.items("aussenbar")[0])
+			var platz := bar * (d["bar"] as Vector3)
+			var vor := platz + bar.basis.z
+			p = Vector2(platz.x, platz.z)
+			f = Vector2(vor.x, vor.z)
+		elif d.has("haus"):
 			p = BeachWalk.house(d["haus"].x, d["haus"].y)
 			f = BeachWalk.house(d["hface"].x, d["hface"].y)
 		elif d.has("way"):
@@ -490,6 +498,8 @@ func _build_one(d: Dictionary) -> void:
 			f = d["face"]
 		pos = Vector3(p.x, _ground(p.x, p.y), p.y)
 		yaw = atan2(f.x - p.x, f.y - p.y)
+		if d.has("bar"):
+			pos.y = (BeachProps.place(BeachProps.items("aussenbar")[0]) * (d["bar"] as Vector3)).y
 	g.position = pos
 	g.rotation.y = yaw
 	var tuch: MeshInstance3D = null
@@ -519,6 +529,8 @@ func _build_one(d: Dictionary) -> void:
 		var trip := ToiletTrip.new(self, s)
 		if trip.start():
 			s["trip"] = trip
+		_show(g, d)
+	elif d.get("gr", "") == "feier":                 # kommen und gehen mit der ganzen Feier, ohne eigenen Ablauf
 		_show(g, d)
 	elif d.has("von") and _flow_of(d["von"]) != null:      # Baby: gehört zur Mutter
 		s["wer"] = _flow_of(d["von"])
@@ -588,7 +600,8 @@ func _seat(d: Dictionary) -> Transform3D:
 	var best := {}
 	var best_d := INF
 	for it: Dictionary in BeachProps.items(a[0]):
-		if a[0] == "plastikstuhl" and not str(it["model"]).begins_with("plastikstuhl") or it["model"] == "Holztisch":
+		if a[0] == "plastikstuhl" and not str(it["model"]).begins_with("plastikstuhl") or it["model"] == "Holztisch" \
+				or a[0] == "feier" and not str(it["model"]).begins_with("festbank"):
 			continue
 		var e := Vector2(float(it["x"]) - float(a[1]), float(it["z"]) - float(a[2])).length()
 		if e < best_d:
@@ -604,6 +617,10 @@ func _seat(d: Dictionary) -> Transform3D:
 			d["seat"] = 0.44
 			d["feet"] = 0.36
 			d["lean"] = -0.12
+		"feier":
+			d["seat"] = 0.49
+			d["feet"] = 0.40
+			d["lean"] = -0.10
 		"sitzbank":
 			local.z = 0.02
 			d["seat"] = 0.44
@@ -621,7 +638,16 @@ func _seat(d: Dictionary) -> Transform3D:
 	var p := xf * local
 	var dir := (xf.basis * Vector3(0.0, 0.0, -1.0)) * side
 	dir = Vector3(dir.x, 0.0, dir.z).normalized()
+	var tafel := {}
+	if a[0] == "feier":                              # Bank an der langen Seite: Blick zum nächsten Tisch
+		for it: Dictionary in BeachProps.items("feier"):
+			if str(it["model"]).begins_with("festtisch") and Vector2(float(it["x"]) - p.x, float(it["z"]) - p.z).length() < (INF if tafel.is_empty() else Vector2(float(tafel["x"]) - p.x, float(tafel["z"]) - p.z).length()):
+				tafel = it
+		if Vector3(float(tafel["x"]) - p.x, 0.0, float(tafel["z"]) - p.z).dot(dir) < 0.0:
+			dir = -dir
 	match a[0]:
+		"feier":
+			d["platte"] = _table(BeachProps.place(tafel, true), 0.765, Vector2(1.10, 0.35), p, dir)
 		"picknicktisch":
 			d["platte"] = _table(xf, 0.75, Vector2(0.975, 0.45), p, dir)
 		"plastikstuhl":
@@ -908,6 +934,16 @@ func _test_ways() -> void:
 		own.append_array(_own_bodies(s["g"]))
 	q.exclude = own
 	var space := get_world_3d().direct_space_state
+	for s in _all:                                # steht ein Gast der Feier in etwas drin?
+		if s["d"].get("gr", "") == "feier" and not s["d"].has("auf") and (s["g"] as Node3D).visible:
+			var at: Vector3 = (s["g"] as Node3D).position
+			q.transform.origin = at + Vector3.UP * 0.8
+			var hits := space.intersect_shape(q, 3).map(func(h: Dictionary) -> String: return _wer(h["collider"]))
+			var nah := INF
+			for o in _all:
+				if o != s and (o["g"] as Node3D).visible:
+					nah = minf(nah, (o["g"] as Node3D).position.distance_to(at))
+			print("PLATZ %s bei %s: %s, nächster Gast %.2f m" % [s["d"]["who"], at.snappedf(0.01), "frei" if hits.is_empty() else "HINDERNIS " + ", ".join(hits), nah])
 	for s in _all:
 		if not s["d"].has("way"):
 			continue

@@ -113,6 +113,8 @@ func setup(data: Dictionary) -> bool:
 		_wear(Helmet.new(d["helmet"]), Vector3.ZERO, 1.0)
 	if d.has("hat"):
 		_wear(BeachGuests.ding(d["hat"], d.get("hcol", Color(0.85, 0.78, 0.62)), Color(0.93, 0.92, 0.88), d.get("logo", 0)), _eyes - rig.rest_global("head").origin, _head_s * 1.05)
+	if d.has("kranz"):
+		_kranz()
 	if d.get("shades", false):
 		_wear(BeachGuests.ding("sonnenbrille"), _eyes - rig.rest_global("head").origin, _head_s)
 	pose(0.0)
@@ -156,6 +158,21 @@ func _measure_head() -> void:
 		elif "body" in String(mi.name):
 			top = box.end.y
 	_head_s = clampf((top - _eyes.y) / 0.115, 0.8, 1.9)
+
+
+## Blumenkette der Feier: hängt am Brustkorb, geht mit Rücken und Schultern mit.
+func _kranz() -> void:
+	var shirt: MeshInstance3D = null
+	for mi: MeshInstance3D in _fig.find_children("leute_shirt*", "MeshInstance3D", true, false):
+		shirt = mi
+	if shirt == null:
+		return
+	var att := BoneAttachment3D.new()
+	att.bone_name = "spine_03"
+	rig.skeleton.add_child(att)
+	var n := BeachParty.blumenkette(d["who"], shirt.mesh, rig.rest_global("neck_01").origin)
+	n.transform = rig.rest_global("spine_03").affine_inverse()      # das Netz liegt in der Ruhelage des Skeletts
+	att.add_child(n)
 
 
 func _wear(n: Node3D, at: Vector3, size: float) -> void:
@@ -936,6 +953,8 @@ func _act(act: String, _delta: float) -> void:
 					p += (-side_v * 0.12 + to_eye * 0.07) * turn
 				rig.grip(s, p, (up - side_v * 0.25).normalized(), _elbow(s))
 			_focus = at + (c * Vector3(1, 0, 0)) * 0.05 * sin(_t * 0.9)
+		"bar":
+			_bar()
 		"reden":
 			_talk(hand, 1.0)
 		"zeigen":
@@ -996,6 +1015,49 @@ func _act(act: String, _delta: float) -> void:
 				var k := 1.0 if s == "l" else -1.0
 				var p := sin(_t * 3.1 + k) * smoothstep(-0.2, 0.4, sin(_t * 0.7 + _seed))
 				rig.arm(s, _before(k * 0.55, -0.55 + 0.16 * p, 0.60), _elbow(s))
+
+
+## Barmann hinter dem Tresen (BeachParty; tresen = Höhe der Platte über seinem Boden): greift den Shaker, schüttelt ihn mit beiden Händen
+## vor der Schulter und stellt ihn zurück, wischt dann mit dem Lappen, dazwischen plaudert er. Shaker und Lappen bleiben auf der Platte.
+func _bar() -> void:
+	for was: String in ["shaker", "lappen"]:
+		if not _props.has(was):
+			var n := BeachParty.bar_ding(was)
+			rig.skeleton.add_child(n)
+			_props[was] = n
+	var p := fposmod(_t, 24.0)
+	var c := _chest()
+	var platte := float(d["tresen"]) - _sole
+	# Shaker: hingreifen, heben, schütteln, abstellen, loslassen
+	var fasst := _soft(0.5, 1.4, p) * (1.0 - _soft(8.6, 9.5, p))
+	var hebt := _soft(1.4, 2.5, p) * (1.0 - _soft(7.3, 8.5, p))
+	var schuettelt := _soft(2.4, 3.0, p) * (1.0 - _soft(6.6, 7.2, p))
+	var achse := (Vector3.UP * (1.0 - hebt) + (c * Vector3(0.45, 0.62, 0.55)) * hebt).normalized()
+	var at := _arc(Vector3(-0.20, platte + 0.112, 0.52), _before(-0.30, -0.10, 0.66), hebt, -1.0) + achse * 0.05 * schuettelt * sin(_t * 27.0)
+	var x := achse.cross(Vector3.BACK).normalized()
+	(_props["shaker"] as Node3D).transform = Transform3D(Basis(x, achse, x.cross(achse)), at)
+	if fasst > 0.0:
+		var from := rig.snapshot()
+		rig.grasp("r", at - achse * 0.045, achse, 0.038, c * Vector3(0.6, 0.0, 0.8), _elbow("r"))
+		rig.blend_from(from, 1.0 - fasst)
+		if hebt > 0.0:                                # die linke Hand kommt oben auf die Haube
+			from = rig.snapshot()
+			rig.grasp("l", at + achse * 0.055, achse, 0.034, c * Vector3(-0.6, 0.0, 0.8), _elbow("l"))
+			rig.blend_from(from, 1.0 - hebt)
+	# Lappen: kreist auf der Platte
+	var wischt := _soft(12.0, 13.0, p) * (1.0 - _soft(18.0, 19.0, p))
+	var kreist := _soft(13.0, 13.8, p) * (1.0 - _soft(17.2, 18.0, p))
+	var tuch := Vector3(0.24 - 0.10 * kreist * (1.0 - cos(_t * 1.1)) + 0.05 * kreist * sin(_t * 5.0), platte + 0.008, 0.52 + 0.05 * kreist * cos(_t * 5.0))
+	(_props["lappen"] as Node3D).transform = Transform3D(Basis(Vector3.UP, 0.25 + 0.15 * kreist * sin(_t * 2.3)), tuch)
+	if wischt > 0.0:
+		rig.bend_spine(Quaternion(Vector3.RIGHT, 0.16 * wischt))
+		var from := rig.snapshot()
+		rig.arm("l", tuch + Vector3(0.02, 0.045, -0.07), _elbow("l"))
+		rig.rest_hand("l", Vector3(-0.25, -0.05, 1.0), Vector3.DOWN, 0.06)
+		rig.blend_from(from, 1.0 - wischt)
+		_focus = tuch
+	if p > 19.5 or p < 0.3 or (p > 9.6 and p < 11.8):
+		_talk("r", (_soft(19.5, 20.3, p) * (1.0 - _soft(23.2, 24.0, p))) if p > 19.0 else _soft(9.6, 10.2, p) * (1.0 - _soft(11.2, 11.8, p)))
 
 
 ## Mit einer Hand reden, dazwischen Pausen.

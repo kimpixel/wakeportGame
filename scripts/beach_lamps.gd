@@ -86,6 +86,7 @@ func setup(beach: Node3D, w: Weather) -> void:
 			s.distance_fade_shadow = RANGE
 			s.shadow_caster_mask = CASTER
 			s.set_meta("kraft", l[2])
+			s.set_meta("zugang", BeachProps.at_way(it))      # Zugang samt Lampen nur im Strand-Modus
 			s.visible = false
 			add_child(s)
 			_lights.append(s)
@@ -117,7 +118,7 @@ func refresh() -> void:
 	for s in _lights:
 		s.light_energy = _energy(s)
 		s.shadow_enabled = near and weather.volumetric and not _compat
-		s.visible = lit and not _compat
+		s.visible = lit and not _compat and (near or not s.get_meta("zugang"))
 	_atlas(near and lit and weather.volumetric and not _compat)
 	for m in _glass:
 		m.emission_energy_multiplier = _on * (6.0 if near and not _compat else 2.5)

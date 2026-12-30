@@ -90,12 +90,13 @@ var _land_t := 9.0                   # s seit der Landung
 var _land_k := 0.0                   # Wucht der Landung 0..1
 var _eye_y := NAN                    # Höhe des Kamera-Blickpunkts, weich
 var _bump: FistBump
-var wear := {}                       # was die Figur anhat: helmet (-1 = keiner), vest (-1 = keine), pants, top
+var wear := {}                       # eigene Kleidung (darüber evtl. das Kostüm, GameSettings.dressed): helmet (-1 = keiner), vest (-1 = keine), pants, top
 var acts: BeachActions               # Taste Alt: setzen, Türen, Brett tragen
 var guests: BeachGuests
 var _doors: BeachDoors
 var _board_shapes := {}              # Leihbrett -> [Kollision, Lage im Brett]
 var people: BeachPeople
+var party: BeachParty                # Feier an der Außenbar
 var fx: BeachWeather                 # Laub im Wind, Blitzkrater
 var _ground := {}                    # Gelände-Kacheln der Kollision: Vector2i -> CollisionShape3D
 var _shove := Vector3.ZERO           # Druckwelle eines nahen Blitzes (m/s, klingt ab)
@@ -120,6 +121,7 @@ func enter(at := START) -> void:
 	leave()
 	active = true
 	add_to_group("strand_modus")
+	BeachProps.build_near(game.beach)        # vor der Kollision: feine Pfosten, E-Bikes
 	ShopInside.hide_from_collision(game.beach)
 	_doors = BeachDoors.new()                # vor der Kollision: die Türen kommen aus dem Netz der Boxen heraus
 	add_child(_doors)
@@ -129,6 +131,9 @@ func enter(at := START) -> void:
 	_build_tracks()
 	wear_casual()
 	_build_figure()
+	party = BeachParty.new()
+	add_child(party)
+	party.setup(self)
 	_build_people()
 	shop = ShopInside.new()
 	add_child(shop)
@@ -157,6 +162,7 @@ func enter(at := START) -> void:
 	fx = BeachWeather.new()
 	add_child(fx)
 	fx.setup(self, clampi(mini(q, 1) if game.mobile.active else q, 0, 2))
+	BeachProps.show_bikes(game.beach, BeachGuests.raeder_da(game.weather))    # sofort, nicht erst wenn alle Gäste aufgestellt sind
 	_set_near_light(true)
 
 
@@ -166,8 +172,7 @@ func leave() -> void:
 		_set_near_light(false)
 		acts.restore()
 		_doors.restore()
-		BeachProps.bikes_hold = false                # die E-Bikes hängen wieder nur am Wetter
-		BeachProps.season(game.beach, game.weather)
+		BeachProps.show_bikes(game.beach, false)     # E-Bikes gibt es nur hier
 	active = false
 	for n in get_children():
 		n.queue_free()
@@ -181,6 +186,7 @@ func leave() -> void:
 	_board_shapes.clear()
 	fx = null
 	people = null
+	party = null
 	_ground.clear()
 	_shove = Vector3.ZERO
 	_scare = 0.0
@@ -509,18 +515,21 @@ func _build_figure() -> void:
 	var human: Node3D = (load(MODEL) as PackedScene).instantiate()
 	_fig.add_child(human)
 	_rig = HumanRig.new(HumanRig.find_skeleton(human))
-	_look.vest = clampi(int(wear["vest"]), 0, RiderLook.VEST_DESIGNS.size() - 1)
-	_look.pants = clampi(int(wear["pants"]), 0, GameSettings.PANTS - 1)
-	_look.top = clampi(int(wear["top"]), 0, GameSettings.TOPS - 1)
+	var worn: Dictionary = (game.settings as GameSettings).dressed(wear)      # im Nikolaus-Szenario das Kostüm, wear bleibt
+	if game._quit_after > 0.0:
+		print("STRAND trägt ", worn, ", eigene Kleidung ", wear)
+	_look.vest = maxi(worn["vest"], 0)
+	_look.pants = worn["pants"]
+	_look.top = worn["top"]
 	_look.sim_rig = _rig
 	_look.dress(human)
 	Fabric.dress(_look)
-	if int(wear["helmet"]) < 0:
+	if int(worn["helmet"]) < 0:
 		return
 	var att := BoneAttachment3D.new()
 	att.bone_name = "head"
 	_rig.skeleton.add_child(att)
-	var helmet := Helmet.new(int(wear["helmet"]))
+	var helmet := Helmet.worn(worn["helmet"])
 	helmet.transform = Transform3D(_rig.rest_global("head").basis.orthonormalized().inverse(), Vector3.ZERO)
 	att.add_child(helmet)
 

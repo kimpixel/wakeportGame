@@ -8,6 +8,7 @@ extends RefCounted
 const SHORTS_COLORS := [Color(0.15, 0.35, 0.7), Color(0.06, 0.06, 0.07)]   # Boardshorts blau / schwarz
 const TROUSERS_COLOR := Color(0.2, 0.2, 0.22)     # lange Hose dunkelgrau
 const NEOPRENE_COLOR := Color(0.04, 0.04, 0.045)
+const COSTUME_RED := Color(0.52, 0.025, 0.03)      # Nikolaus-Kostüm
 ## Oberteile über der Weste (Einstellung „top“, 0 = nur Weste): Meshes top_* (siehe
 ## tools/character/build_character.py SHIRTS) und Farbe
 ## under_vest: wird UNTER der Weste getragen (Weste bleibt sichtbar); top_shirt = Funktionsshirt ohne Weste;
@@ -20,7 +21,10 @@ const TOPS := [{}, {"meshes": ["top_tee"], "color": Color(0.075, 0.075, 0.08), "
 	{"meshes": ["top_hoodie", "top_hood_off"], "long": true, "color": Color(0.42, 0.43, 0.45), "folds": 1.6, "seam": 0.05, "rib": true,
 		"logo_chest": 2, "logo_color": Color(0.95, 0.6, 0.25), "patch_color": Color(0.12, 0.12, 0.13)},
 	{"meshes": ["top_longsleeve"], "color": Color(0.86, 0.86, 0.85), "under_vest": true, "long": true, "folds": 1.0},
-	{"meshes": ["top_shirt"], "color": Color(0.07, 0.07, 0.075), "folds": 1.0, "roughness": 0.72, "specular": 0.35}]
+	{"meshes": ["top_shirt"], "color": Color(0.07, 0.07, 0.075), "folds": 1.0, "roughness": 0.72, "specular": 0.35},
+	# ab hier nicht wählbar (GameSettings.TOPS): Kostüme
+	{"meshes": ["top_nikolaus"], "long": true, "color": COSTUME_RED, "folds": 1.5}]
+const COSTUME := "res://assets/characters/nikolaus.glb"      # Nikolaus: Jacke, Hose, Bart; erst geladen, wenn man es trägt
 const CLOTH_SHADER := preload("res://shaders/cloth.gdshader")
 const VEST_SHADER := preload("res://shaders/vest.gdshader")
 const G := 9.81
@@ -241,6 +245,7 @@ static func _relax(val: PackedVector3Array, tris: PackedInt32Array, steps: int) 
 
 ## Alles unter n anziehen (nach jeder Änderung erneut aufrufen).
 func dress(n: Node) -> void:
+	_costume(n)
 	_cloth.clear()
 	_sims.clear()
 	_skin_nodes.clear()
@@ -282,6 +287,27 @@ static func _skin_mat(eye: bool) -> StandardMaterial3D:
 		m.roughness_texture = load(DIR + "rau.jpg")
 	_skin_mats[eye] = m
 	return m
+
+
+## Nikolaus-Kostüm: eigene Datei mit denselben Knochen, die Netze hängen am Skelett der Figur, solange man es trägt.
+func _costume(n: Node) -> void:
+	var skel := HumanRig.find_skeleton(n)
+	var on := top == GameSettings.TOPS
+	if skel == null or on == skel.has_node("top_nikolaus"):
+		return
+	if not on:
+		for c in skel.get_children():
+			if String(c.name).ends_with("_nikolaus"):
+				skel.remove_child(c)
+				c.queue_free()
+		return
+	var fig := (load(COSTUME) as PackedScene).instantiate()
+	for mi: MeshInstance3D in fig.find_children("*_nikolaus", "MeshInstance3D", true, false):
+		mi.owner = null
+		mi.get_parent().remove_child(mi)
+		skel.add_child(mi)
+		mi.skeleton = NodePath("..")
+	fig.free()
 
 
 func _dress(n: Node) -> void:
@@ -399,6 +425,14 @@ func _dress_mesh(mi: MeshInstance3D) -> void:
 	elif "trousers_long" in lname:
 		mi.visible = pants == 2
 		cloth = {"albedo": TROUSERS_COLOR, "legs": true, "folds": 1.3}
+	elif lname == "trousers_nikolaus":
+		cloth = {"albedo": COSTUME_RED, "legs": true, "folds": 1.4}
+	elif lname == "bart_nikolaus":
+		var hair := ShaderMaterial.new()
+		hair.shader = load("res://shaders/beard.gdshader")
+		hair.set_shader_parameter("haar", (mat0 as BaseMaterial3D).albedo_texture)
+		mi.set_surface_override_material(0, hair)
+		return
 	elif "neoprene" in lname:
 		mi.visible = pants == 3
 		cloth = {"albedo": NEOPRENE_COLOR, "legs": true, "flutter": 0.0, "roughness": 0.45, "specular": 0.55, "folds": 0.35}
@@ -425,11 +459,21 @@ func _dress_mesh(mi: MeshInstance3D) -> void:
 		for k: String in cloth:
 			if k != "legs":
 				m.set_shader_parameter(k, cloth[k])
-		for si in mi.mesh.get_surface_count():
-			mi.set_surface_override_material(si, m)
 		_cloth.append([m, cloth["legs"]])
+		var trim: ShaderMaterial = null          # Pelzbesatz bewegt sich mit dem Stoff
+		for si in mi.mesh.get_surface_count():
+			var sname := mi.mesh.surface_get_material(si).resource_name if mi.mesh.surface_get_material(si) else ""
+			if sname.begins_with("nikolaus_pelz"):
+				trim = SantaHat.fur()
+				for k: String in ["flutter", "sag", "wind_amp"]:
+					if cloth.has(k):
+						trim.set_shader_parameter(k, cloth[k])
+				mi.set_surface_override_material(si, trim)
+				_cloth.append([trim, cloth["legs"]])
+			elif not (sname.begins_with("nikolaus_leder") or sname.begins_with("nikolaus_gold")):
+				mi.set_surface_override_material(si, m)
 		if sim_rig and mi.visible and not _phone():
-			var sim := ClothSim.garment(sim_rig, mi, m)
+			var sim := ClothSim.garment(sim_rig, mi, m, trim)
 			if sim:
 				_sims.append(sim)
 		return

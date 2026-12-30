@@ -3349,7 +3349,7 @@ func _load_model() -> void:
 	_body_pivot.visible = false
 	_dress()
 	# Helm am Kopf-Knochen
-	_helmet = Helmet.new(helmet_design)
+	_helmet = Helmet.worn(helmet_design)
 	_attach_node("head", _helmet)
 
 
@@ -4708,7 +4708,7 @@ func set_helmet(id: int) -> void:
 	var parent := _helmet.get_parent()
 	var xf := _helmet.transform
 	_helmet.queue_free()
-	_helmet = Helmet.new(id)
+	_helmet = Helmet.worn(id)
 	_helmet.transform = xf
 	parent.add_child(_helmet)
 
