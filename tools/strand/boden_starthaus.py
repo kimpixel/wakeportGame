@@ -55,11 +55,15 @@ def senken():
 
 
 # Eingang vom Strand (build_starthaus_t2.py, eingang): Grube unter Boden und Stufen, davor Sand bis zur obersten Stufe.
-# Höhen an den Gitterpunkten des Geländes (Zeile d, Spalten a); None = bleibt, wie es ist
-EINGANG_A = (5.96, 6.46, 6.96, 7.46, 7.96, 8.46)
-EINGANG = {3.61: (None, 1.06, 1.12, 1.15, 1.18, 1.33), 4.11: (None, 1.06, 1.12, 1.15, 1.15, 1.33), 4.61: (None, 1.06, 1.12, 1.15, 1.15, 1.33),
-           5.11: (None, 1.06, 1.12, 1.15, 1.15, 1.35), 5.61: (None, 1.48, 1.45, 1.40, 1.40, 1.58), 6.11: (1.45, 1.60, 1.69, 1.67, 1.67, 1.86),
-           6.61: (1.60, 1.73, 1.80, 1.81, 1.86, 2.03), 7.11: (1.80, 1.90, 1.96, 1.99, 2.11, None)}
+# Höhen an den Gitterpunkten des Geländes (Zeile d, Spalten a); None = bleibt, wie es ist. Verlauf aus dem Kameraschwenk (siehe Bauskript):
+# der Sand liegt an den Mauern knapp unter der Abdeckung (1,97) und steigt am Mastfuß bis an dessen Fußplatte (2,3).
+EINGANG_A = (5.46, 5.96, 6.46, 6.96, 7.46, 7.96, 8.46, 8.96, 9.46)
+EINGANG = {3.61: (None, None, 1.06, 1.12, 1.15, 1.18, 1.33, None, None), 4.11: (None, None, 1.06, 1.12, 1.15, 1.15, 1.33, None, None),
+           4.61: (None, None, 1.06, 1.12, 1.15, 1.15, 1.33, None, None), 5.11: (None, None, 1.06, 1.12, 1.15, 1.15, 1.35, None, None),
+           5.61: (None, 1.36, 1.46, 1.18, 1.15, 1.15, 1.37, None, None), 6.11: (None, 1.45, 1.55, 1.22, 1.18, 1.18, 1.42, 2.00, 2.22),
+           6.61: (None, 1.57, 1.64, 1.48, 1.42, 1.42, 1.56, 2.01, 2.25), 7.11: (1.66, 1.70, 1.74, 1.72, 1.72, 1.72, 1.80, 2.04, 2.29),
+           7.61: (1.90, 1.95, 1.98, 2.03, 2.10, 1.94, 1.92, 2.08, 2.33), 8.11: (None, None, 2.20, 2.30, 2.33, 2.14, 2.10, 2.18, 2.39),
+           8.61: (None, None, None, 2.32, 2.36, 2.28, 2.26, 2.34, 2.46), 9.11: (None, None, None, None, 2.43, 2.42, 2.45, 2.50, None)}
 
 
 def eingang():

@@ -24,9 +24,9 @@ const EYE := 0.92                    # Blickpunkt der Kamera über der Sitzfläc
 
 ## Feste Bänke (Teil der Hütten): Hütte, Wandlinie von/bis (a, d), Richtung in den Raum. Zahlen wie bank(…) in build_starthaus_t2.py bzw. build_t1.py
 const BENCHES := [
-	["T2", Vector2(1.38, 2.18), Vector2(4.62, 2.18), Vector2(0, -1)], ["T2", Vector2(1.33, 2.26), Vector2(1.33, 5.58), Vector2(-1, 0)],
-	["T2", Vector2(1.46, 2.25), Vector2(4.50, 2.25), Vector2(0, 1)], ["T2", Vector2(1.40, 2.78), Vector2(1.40, 5.05), Vector2(1, 0)],
-	["T2", Vector2(1.46, 5.58), Vector2(4.80, 5.58), Vector2(0, -1)],
+	["T2", Vector2(1.38, 2.18), Vector2(4.62, 2.18), Vector2(0, -1)], ["T2", Vector2(1.33, 2.26), Vector2(1.33, 5.26), Vector2(-1, 0)],
+	["T2", Vector2(1.46, 2.25), Vector2(4.50, 2.25), Vector2(0, 1)], ["T2", Vector2(1.40, 2.78), Vector2(1.40, 4.73), Vector2(1, 0)],
+	["T2", Vector2(1.46, 5.26), Vector2(4.80, 5.26), Vector2(0, -1)],
 	["T1", Vector2(0.95, 3.90), Vector2(4.30, 3.94), Vector2(0, -1)], ["T1", Vector2(4.39, 4.01), Vector2(5.16, 2.65), Vector2(-0.870, -0.493)],
 	["T1", Vector2(0.54, 2.58), Vector2(0.70, 3.87), Vector2(0.99, -0.11)], ["T1", Vector2(1.75, 1.33), Vector2(4.50, 1.36), Vector2(0, 1)],
 	["T1", Vector2(0.75, 1.20), Vector2(3.60, 1.22), Vector2(0, -1)]]
