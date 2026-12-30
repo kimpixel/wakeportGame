@@ -89,6 +89,8 @@ var _coarse_material: ShaderMaterial
 var _pool_material: ShaderMaterial
 var _patch: MeshInstance3D
 var _cell := 0.5
+## Spurkarte hinter den Brettern (null ohne Desktop-Renderer bzw. ohne Bild): nur Optik
+var trail: WakeTrail
 
 
 func _ready() -> void:
@@ -124,6 +126,16 @@ func _ready() -> void:
 	_pool_material.set_shader_parameter("strike_waves", false)
 	for m: ShaderMaterial in [_material, _coarse_material, _pool_material]:
 		m.set_shader_parameter("storm_wind", Vector2(cos(wa), sin(wa)))
+	if WakeTrail.supported():
+		# Spurkarte (Schaum, Rinne, Glätte hinter den Brettern): nur Optik, gelesen vom feinen Gitter und den Pool-Becken
+		trail = WakeTrail.new()
+		trail.water = self
+		add_child(trail)
+		var cells := _cell_tex()
+		for m: ShaderMaterial in [_material, _pool_material]:
+			m.set_shader_parameter("trail_foam", trail.foam_texture())
+			m.set_shader_parameter("trail_shape", trail.shape_texture())
+			m.set_shader_parameter("foam_cells", cells)
 
 	# Feines Gitter (Wellen + Heckwelle), folgt dem Fahrer in ganzen Gitterschritten.
 	# Im Browser gröber, damit es auch auf schwächeren Rechnern flüssig läuft.
@@ -179,6 +191,36 @@ func _noise_tex(size: int, freq: float, normal: bool, seed_: int) -> NoiseTextur
 		tex.as_normal_map = true
 		tex.bump_strength = 6.0
 	return tex
+
+
+## Zellen-Rauschen für alten Schaum: hell auf den Zellgrenzen, so reißt er zu einem Netz auf statt zu Flecken.
+func _cell_tex() -> NoiseTexture2D:
+	var nz := FastNoiseLite.new()
+	nz.noise_type = FastNoiseLite.TYPE_CELLULAR
+	nz.cellular_distance_function = FastNoiseLite.DISTANCE_EUCLIDEAN
+	nz.cellular_return_type = FastNoiseLite.RETURN_DISTANCE2_SUB
+	nz.cellular_jitter = 1.0
+	nz.frequency = 0.045
+	nz.fractal_type = FastNoiseLite.FRACTAL_NONE
+	nz.seed = 53
+	var tex := NoiseTexture2D.new()
+	tex.width = 256
+	tex.height = 256
+	tex.seamless = true
+	tex.generate_mipmaps = true
+	tex.invert = true                  # 1 = Zellgrenze
+	tex.noise = nz
+	return tex
+
+
+## Aus WakeTrail, je Bild: Spurkarte an/aus und ihr Fenster (x, z der Ecke, 1 / Kantenlänge, m je Bildpunkt).
+func set_trail(on: bool, rect: Vector4) -> void:
+	for m: ShaderMaterial in [_material, _pool_material]:
+		m.set_shader_parameter("trail_on", on)
+		if on:
+			m.set_shader_parameter("trail_rect", rect)
+			m.set_shader_parameter("trail_look", Vector4(WakeTrail.FOAM, WakeTrail.LACE, WakeTrail.AIR, WakeTrail.RELIEF))
+			m.set_shader_parameter("trail_calm", Vector2(WakeTrail.CALM, WakeTrail.ROUGH))
 
 
 ## Wasserfarbe: 0 Türkis (bisher, wie eine Meeresbucht), 1 Seeblau, 2 je nach Szenario (Weather.WATER_COLORS).
@@ -254,6 +296,8 @@ func step(delta: float) -> void:
 ## Aufprall (Landung): eine einzelne, starke Kreiswelle an dieser Stelle.
 func impact(pos: Vector3, strength: float) -> void:
 	_add_point(pos, strength)
+	if trail:
+		trail.stamp(pos, strength)      # Schaumkranz in der Spurkarte, nur Optik
 
 
 ## Blitzeinschlag: Kreiswellen, leuchtender Ring und Schaumteppich. Nur gezeichnet: height_at bleibt, die Physik merkt
@@ -315,6 +359,8 @@ func clear_wake() -> void:
 		_pool_points[i] = Vector4(0.0, 0.0, -1000.0, 0.0)
 	for i in BOAT_COUNT:
 		_boat_points[i] = Vector4(0.0, 0.0, -1000.0, 0.0)
+	if trail:
+		trail.clear()
 
 
 ## Wasserhöhe an (x, z). min_age blendet ganz frische Wellen aus

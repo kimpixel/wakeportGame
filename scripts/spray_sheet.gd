@@ -4,8 +4,12 @@ extends MeshInstance3D
 ## zusammenhängende, dünne Wasserwand. Die Kante gibt laufend Wasser ab ("Scheiben"); jede Scheibe
 ## bleibt, wo sie die Kante verlassen hat, und fliegt ballistisch: flach von der Kante weg, im Bogen
 ## hoch, weit hinter dem Fahrer zurück ins Wasser. Jedes Bild wird aus allen Scheiben ein Band
-## aufgespannt (Zeilen = flache bis steilste Flugbahn), fein gestreift in Flugrichtung, durchscheinend,
-## oben und zum Ende ausgefranst. Höhe und Weite kommen vom Kantendruck (strength 0..1).
+## aufgespannt (Zeilen = flache bis steilste Flugbahn). Wie es aussieht, macht shaders/wasserwand.gdshader: an der
+## Kante ein dünner, klarer Wasserfilm, der im Flug weiß wird und zerreißt (Löcher, Finger in Flugrichtung, am Ende
+## Fetzen). Wo das Wasser wieder aufkommt, endet die Wand: was dort liegen bleibt, zeichnet die Spurkarte (WakeTrail).
+## Höhe und Weite kommen vom Kantendruck (strength 0..1).
+
+const SHADER := preload("res://shaders/wasserwand.gdshader")
 
 const LIFE := 1.25              # s, so lange fliegt das Wasser (Länge des Vorhangs)
 ## je Grafikstufe (Niedrig, Mittel, Hoch): s zwischen zwei Scheiben, Zeilen von der flachsten zur steilsten Flugbahn
@@ -28,6 +32,12 @@ static var WALL_W_ROPE := 0.5       # Gewicht Seilzug
 static var WALL_W_TEMPO := 0.1      # Gewicht Tempo
 static var WALL_W_ANGLE := 0.25     # Gewicht Winkel (Seil quer zur Fahrtrichtung = Kante voll belastet)
 static var WALL_W_JUMP := 0.3       # Gewicht Sprung-Ladung (in die Knie = mehr Druck auf die Kante)
+## Aussehen (F4, Reiter "Wasserwand")
+static var WALL_TEAR := 1.0         # wie stark die Wand im Flug zerreißt (0 = geschlossenes Tuch)
+static var WALL_GLASS := 1.0        # wie klar der Wasserfilm direkt an der Kante ist
+static var WALL_DENSE := 1.0        # Deckkraft der Wand
+static var _light := 1.0
+static var _sun := Vector3(0.3, 0.8, 0.3)
 const GRAVITY := 9.8
 
 var water: Water
@@ -37,7 +47,8 @@ var _was_active := false
 var _t := 0.0
 var _emit_acc := 0.0
 var _mesh := ArrayMesh.new()
-static var _mat: StandardMaterial3D
+static var _mat: ShaderMaterial
+static var _noise: NoiseTexture2D
 
 
 func _ready() -> void:
@@ -91,8 +102,12 @@ func _point(s: Array, f: float, age: float) -> Vector3:
 		var pl := water.pool_level(p.x, p.z)
 		if pl > FeaturePart.NONE:
 			wy += pl                                          # im Pool: dessen Wasserspiegel
+	_above = p.y - wy                                         # unter 0: das Wasser ist hier schon wieder aufgekommen
 	p.y = maxf(p.y, wy + 0.02)
 	return p
+
+
+var _above := 0.0        # Höhe des zuletzt gerechneten Punkts über dem Wasser (vor dem Begrenzen)
 
 
 var _strike_y := 0.0     # Wind- und Blitzwelle am Brett: einmal je Bild, nicht je Punkt
@@ -109,9 +124,11 @@ func _build() -> void:
 	var rows: int = ROWS_Q[quality]
 	var pts := PackedVector3Array()
 	var uvs := PackedVector2Array()
+	var uv2 := PackedVector2Array()
 	var cols := PackedColorArray()
 	pts.resize(n * rows)
 	uvs.resize(n * rows)
+	uv2.resize(n * rows)
 	cols.resize(n * rows)
 	for i in n:
 		var s: Array = _slices[i]
@@ -121,7 +138,10 @@ func _build() -> void:
 			var k := i * rows + r
 			pts[k] = _point(s, f, age)
 			uvs[k] = Vector2(float(s[4]) * 1.3, f)
-			cols[k] = Color(1.0, 1.0, 1.0, _alpha(s, age, f))
+			uv2[k] = Vector2(age / (LIFE * (0.35 + 0.65 * float(s[5]))), float(s[5]))
+			# aufgekommen = weg (kein weißes Tuch auf dem Wasser); ganz am Anfang liegt die Wand noch an der Kante
+			var up := clampf(_above / 0.12, 0.0, 1.0) if age > 0.12 else 1.0
+			cols[k] = Color(1.0, 1.0, 1.0, _alpha(s, age, f) * up)
 	var idx := PackedInt32Array()
 	for i in n - 1:
 		if int(_slices[i][6]) != int(_slices[i + 1][6]):
@@ -141,49 +161,70 @@ func _build() -> void:
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = pts
 	arr[Mesh.ARRAY_TEX_UV] = uvs
+	arr[Mesh.ARRAY_TEX_UV2] = uv2
 	arr[Mesh.ARRAY_COLOR] = cols
 	arr[Mesh.ARRAY_INDEX] = idx
 	_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	_mesh.surface_set_material(0, _material())
 
 
-## Grafikstufe 0..2. Weiches Ausblenden am Wasser (Proximity Fade) braucht die Szenentiefe – im Browser
-## eine zusätzliche Tiefenkopie je Bild, darum nur auf Hoch.
+## Grafikstufe 0..2: Zeilen und Takt der Scheiben.
 static func set_quality(q: int) -> void:
 	quality = clampi(q, 0, 2)
-	if _mat:
-		_mat.proximity_fade_enabled = quality >= 2
 
 
-## Helligkeit (unbeleuchtetes Material, sonst leuchtet die Gischt nachts), aus Weather.apply.
-static func set_light(l: float) -> void:
-	if _mat:
-		_mat.albedo_color = Color(l, l, l)
+## Helligkeit (unbeleuchtet, sonst leuchtet die Gischt nachts) und Richtung zur Sonne, aus Weather.apply.
+static func set_light(l: float, sun := Vector3(0.3, 0.8, 0.3)) -> void:
+	_light = l
+	_sun = sun
+	_apply_look()
 
 
-## Deckkraft: an der Kante dicht, zum Ende des Bogens und zur höchsten Bahn hin ausgedünnt.
+## F4-Panel: geänderte Regler ins Material übertragen.
+static func debug_changed() -> void:
+	_apply_look()
+
+
+static func _apply_look() -> void:
+	if not _mat:
+		return
+	_mat.set_shader_parameter("light", _light)
+	_mat.set_shader_parameter("sun_dir", _sun)
+	_mat.set_shader_parameter("tear", WALL_TEAR)
+	_mat.set_shader_parameter("glass", WALL_GLASS)
+
+
+## Deckkraft des Körpers: an der Kante setzt die Wand weich an, zum Ende und zur höchsten Bahn hin wird sie dünner.
+## Das Zerreißen selbst macht der Shader.
 func _alpha(s: Array, age: float, f: float) -> float:
 	var life := age / (LIFE * (0.35 + 0.65 * float(s[5])))   # wenig Druck: kurzer Vorhang
-	var start := smoothstep(0.0, 0.08, life)
-	var fade := 1.0 - smoothstep(0.62, 1.0, life)    # am dichtesten im Bogen, zum Ende ausdünnen
-	var top := 1.0 - smoothstep(0.75, 1.0, f) * 0.8
-	return clampf(start * fade * top * (0.12 + 0.8 * float(s[5])), 0.0, 1.0)
+	var start := smoothstep(0.0, 0.06, life)
+	var fade := 1.0 - smoothstep(0.8, 1.0, life)
+	var top := 1.0 - smoothstep(0.8, 1.0, f) * 0.6
+	return clampf(start * fade * top * (0.25 + 0.75 * float(s[5])) * WALL_DENSE, 0.0, 1.0)
 
 
-static func _material() -> StandardMaterial3D:
+static func _material() -> ShaderMaterial:
 	if _mat:
 		return _mat
-	_mat = StandardMaterial3D.new()
-	_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_mat.vertex_color_use_as_albedo = true
-	_mat.albedo_color = Color(Weather.lum, Weather.lum, Weather.lum)   # unbeleuchtet: nachts abdunkeln
-	_mat.albedo_texture = _texture()
-	_mat.texture_repeat = true
-	_mat.proximity_fade_distance = 0.3
+	_noise = NoiseTexture2D.new()
+	_noise.width = 256
+	_noise.height = 256
+	_noise.seamless = true
+	_noise.generate_mipmaps = true
+	var nz := FastNoiseLite.new()
+	nz.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	nz.frequency = 0.02
+	nz.fractal_octaves = 3
+	nz.seed = 41
+	_noise.noise = nz
+	_mat = ShaderMaterial.new()
+	_mat.shader = SHADER
 	_mat.render_priority = 10
-	set_quality(quality)
+	_mat.set_shader_parameter("streaks", _texture())
+	_mat.set_shader_parameter("noise", _noise)
+	_light = Weather.lum
+	_apply_look()
 	return _mat
 
 

@@ -619,6 +619,9 @@ var _spray: CPUParticles3D
 var _dspray: CPUParticles3D     # Drift-Press: große Gischt am Brett-Ende im Wasser
 var _spray_main: CPUParticles3D # Hauptgischt: von der Kante zur Seilseite, hoch und weit (je nach Kantendruck)
 var _sheet: SpraySheet          # Gischt-Vorhang der Hauptgischt (Wasserwand, siehe SpraySheet)
+var _trail_ok := false          # Brett liegt auf dem See bzw. im Becken (nicht Steg, nicht Feature): hinterlässt eine Spur (WakeTrail)
+var _wall_out := Vector3.ZERO   # dorthin fliegt die Wasserwand gerade (ZERO = keine), für die Spur
+var _churn_spray: CPUParticles3D   # Tropfen, wenn das Brett quer durchs Wasser schiebt (Drift, Einsinken)
 var _land_spray: CPUParticles3D # Spritzer-Kranz beim Landen im Wasser
 var _body_sprays: Array[CPUParticles3D] = []   # Sturz: Körper klatscht ins Wasser
 var _body_spray_i := 0
@@ -752,6 +755,14 @@ func _ready() -> void:
 	add_child(_sheet)
 	Spray.register(_spray_main)
 	Spray.register(_dspray)
+	_churn_spray = _dspray.duplicate() as CPUParticles3D
+	_churn_spray.amount = 110
+	_churn_spray.lifetime = 0.8
+	_churn_spray.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_churn_spray.emission_box_extents = Vector3(0.08, 0.02, 0.6)   # über die Brettlänge
+	_churn_spray.spread = 42.0
+	add_child(_churn_spray)
+	Spray.register(_churn_spray)
 
 
 
@@ -1877,6 +1888,7 @@ func _step_water(delta: float, rope: Vector3) -> void:
 		vel.y = lerpf(vel.y, clampf((surf - old_y) / delta, -4.0, 4.0), 0.5)
 		pos.y = surf
 
+	_trail_ok = not on_dock and not on_feature
 	if not on_dock and not on_feature:
 		water.emit_wake(pos, clampf(speed / 8.0, 0.0, 1.2), delta, get_instance_id())
 	_track_slide(delta, on_feature and not slick)
@@ -3186,6 +3198,7 @@ func _process(delta: float) -> void:
 	_draw_rope(handle_pos, anchor, sag, t0)
 
 	_update_spray(speed)
+	_update_trail(speed)
 
 
 ## Kurzer Zustandstext für das HUD.
@@ -3219,6 +3232,7 @@ func _update_spray(speed: float) -> void:
 		_spray.emitting = false
 		_spray_main.emitting = false
 		spray_strength = 0.0
+		_wall_out = Vector3.ZERO
 		_sheet.water = water
 		_sheet.feed(Vector3.ZERO, Vector3.ZERO, 0.0, false, get_process_delta_time())
 		return
@@ -3272,6 +3286,7 @@ func _update_spray(speed: float) -> void:
 	var main_at := board - side * 0.2   # Kantenmitte; die Wand setzt über die ganze Kante an
 	main_at.y = water.visible_height_at(main_at.x, main_at.z) + 0.03
 	var mx := -side
+	_wall_out = mx
 	var mz := mx.cross(Vector3.UP).normalized()
 	_spray_main.global_transform = Transform3D(Basis(mx, Vector3.UP, mz), main_at)
 	var mout := 1.5 + 5.5 * w
@@ -3290,6 +3305,45 @@ func _update_spray(speed: float) -> void:
 	if edge_axis.dot(travel) < 0.0:
 		edge_axis = -edge_axis
 	_sheet.feed(main_at, mx, w, w > 0.02, get_process_delta_time(), edge_axis)
+
+
+## Spur auf dem Wasser (WakeTrail, nur Optik): je Bild melden, wo das Brett das Wasser verlässt und wie – Kantendruck und
+## Seite kommen von der Wasserwand (das Gischtfeld liegt dort, wo sie zurückfällt), quer gestellt (Drift) oder beim
+## Einsinken wühlt das Brett eine breite weiße Fläche auf.
+func _update_trail(speed: float) -> void:
+	if not water:
+		return
+	var id := get_instance_id()
+	if mode != Mode.WATER or not _trail_ok or speed < 0.6:
+		_churn_spray.emitting = false
+		if water.trail:
+			water.trail.feed(id, false)
+		return
+	var travel := Vector3(vel.x, 0.0, vel.z).normalized()
+	var axis := Vector3(forward().x, 0.0, forward().z).normalized()
+	var skew := absf(axis.cross(travel).y)               # 0 = Brett längs zur Fahrt, 1 = quer
+	var loose := drifting or _release > 0.3              # keine Kante im Wasser: das Brett schiebt
+	var churn := clampf(skew * (1.0 if loose else 0.6) + 0.6 * sink_level, 0.0, 1.0)
+	# quer geschoben spritzt es über die ganze Brettlänge nach vorne oben weg
+	var plow := churn > 0.25 and speed > 2.5
+	_churn_spray.emitting = plow
+	if plow:
+		var bp := _board_pivot.global_position
+		bp.y = water.visible_height_at(bp.x, bp.z) + 0.03
+		var cb := Basis(Vector3.UP.cross(axis).normalized(), Vector3.UP, axis)
+		_churn_spray.global_transform = Transform3D(cb, bp + travel * 0.15)
+		_churn_spray.direction = cb.inverse() * (travel * 0.8 + Vector3.UP * 1.1).normalized()
+		_churn_spray.initial_velocity_min = 0.8 + 0.3 * speed * churn
+		_churn_spray.initial_velocity_max = 1.4 + 0.65 * speed * churn
+		_churn_spray.scale_amount_min = 0.5 + 0.5 * churn
+		_churn_spray.scale_amount_max = 1.0 + 1.4 * churn
+	if not water.trail:
+		return
+	var edge := 0.0
+	if _wall_out != Vector3.ZERO:
+		edge = spray_strength * signf(_wall_out.dot(travel.cross(Vector3.UP)))
+	var at := _board_pivot.global_position - travel * 0.15
+	water.trail.feed(id, true, at, travel, edge, clampf(speed / 8.0, 0.0, 1.2), churn, lerpf(0.2, 0.62, skew))
 
 
 ## Auf dem Wasser gegen ein Feature gefahren: langsam genug in die Wand hinein (BUMP_SAVE_SPEED) =
