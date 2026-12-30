@@ -232,14 +232,16 @@ func set_quality(q: int) -> void:
 	set_many(news)
 
 
-## Zufälliges Outfit (Helm, Weste, Hose, Oberteil). Helm und Oberteil wechseln immer, damit man jeden Druck sieht
-## (manche Oberteile verdecken die Weste). Brett und Bindung gehören nicht dazu.
+## Zufälliges Outfit (Helm, Weste, Hose, Oberteil, Brett, Bindung). Helm, Oberteil und Brett wechseln immer, damit man
+## jeden Druck sieht (manche Oberteile verdecken die Weste).
 func random_outfit() -> Dictionary:
 	return {
 		"helmet": _other(int(values["helmet"]), Helmet.DESIGNS.size()),
 		"top": _other(int(values["top"]), TOPS),
 		"vest": randi() % RiderLook.VEST_DESIGNS.size(),
 		"pants": randi() % PANTS,
+		"board": _other(int(values["board"]), BoardLibrary.count()),
+		"boots": randi() % Wakeboard.BOOTS.size(),
 	}
 
 

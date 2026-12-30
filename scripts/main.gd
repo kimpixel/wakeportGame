@@ -846,6 +846,7 @@ func _shuffle_outfit() -> void:
 		return
 	var o := settings.random_outfit()
 	rider.set_outfit(o["helmet"], o["vest"], o["pants"], o["top"])
+	rider.set_board(o["board"], o["boots"])
 	settings.set_many(o)
 	start_screen.sync_settings()
 	if _test_log:

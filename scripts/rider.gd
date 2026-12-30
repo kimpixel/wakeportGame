@@ -4772,8 +4772,8 @@ func _apply_toe_raley(w: float, bar_axis: Vector3) -> Array:
 
 
 ## Brett-Design wechseln (Einstellungen).
-func set_board(id: int) -> void:
-	_rebuild_board(id, boots)
+func set_board(id: int, boot := boots) -> void:
+	_rebuild_board(id, boot)
 
 
 ## Bindung wechseln (Einstellungen, Wakeboard.BOOTS).
