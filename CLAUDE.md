@@ -432,6 +432,13 @@ Tricks/Optik:
   folgt aus der Lage (Griffende hinter der Brust auf der fremden Körperseite), vorausschauend nach Drehtempo, zeitlich geglättet
   (`HPASS_RATE`); Griff und Hände bleiben außerhalb des Rumpfes (`_torso_out`, `TORSO_DEPTH`/`TORSO_WIDTH`). Switch/Goofy
   spiegeln sich von selbst. Nicht bei Raley, Inverts, Wasserstart.
+  **Drehen in der Luft** (Ollie, Kicker, Inverts; Nutzervorgabe; `Rider._step_air_pass`, `AIR_*`): **umgegriffen wird nur, wenn die Anatomie dazu zwingt**, immer eine Hand hält.
+  Frontside (Brust voran): vor der Brust übergeben; 180 landet einhändig, beim 360 dazu die Übergabe hinter dem Rücken. Backside (Rücken voran): die Hand geht hinter den Rücken; 180 landet so
+  und greift **erst nach der Landung** um, wer weiterdreht (`AIR_BEHIND`), greift dort um und übergibt vor der Landung vorne zurück. Gelandet und weitergefahren wird **einhändig mit der vorderen Hand**.
+  Frontroll/Backroll ohne Drehung: beide Hände bleiben dran (`_air_roll`). Arme drehen auch hier höchstens mit `DRIFT_ARM_RATE`. Katalog: `ollie_180`, `ollie_180_bs`, `kicker_360`, `kicker_360_bs`.
+  **Übergabe** (Nutzervorgabe): losgelassen wird erst, wenn die andere Hand fest zugegriffen hat (`_hand_take`/`_hand_go`, `HAND_FIRM`), Finger schließen bei der Berührung und öffnen beim Loslassen (`HAND_SNAP`).
+  Hinter dem Rücken lehnt sich der Oberkörper vor wie beim Drift 360 (`DRIFT_BOW`, `_step_spin_body`). Der losgelassene Arm geht **um den Rücken herum** auf seine Seite, nie durch den Körper (`_back_phi`, `BACK_RATE`):
+  Ellbogen erst nach hinten, nie über Schulterhöhe, sinkt gleich ab; die Hand streicht eng an der Hüfte vorbei und hängt dann locker wie beim einhändigen Fahren. Der Drift hat eigene Regeln:
   **Drehen im Drift** (Drift 360, Nutzervorgabe; `Rider._drift_pass`, `_torso_frame`): die Handle wird **hinter dem Rücken** übergeben und läuft außen auf dem
   Rumpf-Umriss, gerechnet vom Oberkörper (nicht vom Brett); im Kreuz steht die Stange aufrecht. **Kopf bleibt waagrecht**
   (`HumanRig.level_head`), nie über oben nach hinten. Kein Armgelenk dreht schneller als `DRIFT_ARM_RATE` (`_swing_arms`), die Handle bleibt in der haltenden Hand.
