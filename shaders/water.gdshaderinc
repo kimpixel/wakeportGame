@@ -312,7 +312,33 @@ vec4 mirror_image(vec3 vp, vec3 dir, mat4 proj, mat4 inv_p, float blur) {
 	uv = far.xy / far.w * 0.5 + 0.5;
 	vec2 inside = clamp(uv, vec2(0.004), vec2(0.996));
 	float out_by = length(uv - inside);
-	vec3 col = textureLod(screen_tex, inside, clamp(log2(1.0 + out_by * 400.0), blur, 6.0)).rgb;
+	float lod = clamp(log2(1.0 + out_by * 400.0), blur, 6.0);
+	vec3 col = textureLod(screen_tex, inside, lod).rgb;
+	float behind = -vp.z + (out_by > 0.0 ? 0.0 : 12.0);     // nur Nahes: der Wald am Ufer ist selbst Hintergrund
+	if (scene_z(inside, inv_p) < behind) {
+		// Davor steht etwas Nahes (der Fahrer, eine Boje): das ist nicht der Hintergrund, sonst spiegelt es sich ein zweites Mal
+		// auf dem Wasser dahinter. Himmel bzw. Wald links und rechts daneben nehmen, das Nähere zählt mehr
+		vec4 sum = vec4(0.0);
+		for (int side = -1; side <= 1; side += 2) {
+			for (int k = 1; k <= 10; k++) {
+				float o = 0.004 * float(k * k);
+				vec2 un = vec2(inside.x + float(side) * o, inside.y);
+				if (un.x < 0.004 || un.x > 0.996) {
+					break;
+				}
+				if (scene_z(un, inv_p) >= behind) {
+					un.x = clamp(un.x + float(side) * 0.004, 0.004, 0.996);     // etwas Abstand vom Rand der Figur
+					float w = 1.0 / (o * o);
+					sum += vec4(textureLod(screen_tex, un, lod).rgb, 1.0) * w;
+					break;
+				}
+			}
+		}
+		if (sum.a <= 0.0) {
+			return hit;            // nichts frei: dort gilt die Himmelsspiegelung
+		}
+		col = sum.rgb / sum.a;
+	}
 	return vec4(min(mix(col, hit.rgb, hit.a), vec3(4.0)), smoothstep(0.02, 0.3, -dir.z));
 }
 #endif
