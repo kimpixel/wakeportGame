@@ -326,7 +326,7 @@ Spiel (Competition):
 
 Punkte (Konstanten oben in `rider.gd`):
 - **Slides vor Drehungen** (sonst „spin to win“). Slide: 150 + 150/s, Boardslide +100, Press +100,
-  Rail/Pipe ×1,5, Transition Rail ×1,3. Air: 50/s Flugzeit, 50 pro 180°. Raley +150,
+  Rail/Pipe ×1,5, Transition Rail ×1,3. Air: 50/s Flugzeit, 50 pro 180° (gezählt wird nur, was der Fahrer selbst dreht, gegenüber der Flugrichtung: `Rider._turn`; ab 100° eine 180, ab 280° eine 360). Raley +150,
   Front-/Backroll je 300.
 - **Kombination nur auf Features** (`Rider._tick_combo`): 2. Trick ×2, 3. ×3 … solange man von Feature zu Feature kommt (Luft, Slider,
   Rail to Rail); ein Sprung aus dem Wasser aufs Feature (auch Invert) beginnt sie. **Normal aufs Wasser = vorbei** (der Trick, der dort

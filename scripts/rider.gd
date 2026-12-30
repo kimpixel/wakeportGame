@@ -469,7 +469,10 @@ var _yank_fit := 1.0            # wie genau die Stellung war (1 = genau längs b
 var _nolli_lead := 1.0          # Nolli: +1 Nose = lokal -Z (Ende Richtung Seil beim Riss), -1 andersherum
 var _nolli_vis := 0.0           # sichtbarer Nolli-Kippwinkel des Bretts (rad)
 var _jump_start := ""           # aktueller Sprung ist ein Sprung-Start: "nolli" / "raley" (Name, Bonus)
-var _spin_accum := 0.0
+var _spin_accum := 0.0          # rad, um die sich das Brett seit dem Absprung gedreht hat (auch von selbst zur Flugrichtung)
+var _turn := 0.0                # rad, die der Fahrer selbst gedreht hat, gegenüber der Flugrichtung: daraus Name und Punkte (180, 360 …)
+var _turn_on := false           # er hat in diesem Flug schon selbst gedreht; vorher zählt nichts
+var _turn_way := 0.0            # Flugrichtung im letzten Schritt
 var _raley := false            # aktueller Sprung ist ein Raley
 var _spin_lead := 1.0           # Absprung: +1 wie Regular (linker Fuß führt), -1 wie Goofy (auch Regular switch) – für die Tricknamen
 var _raley_toe := false        # von der Zehenkante abgesprungen (Rücken zum Seil): Toeside Raley, eigene Haltung und eigener Name
@@ -2313,6 +2316,8 @@ func _enter_air() -> void:
 	mode = Mode.AIR
 	air_time = 0.0
 	_spin_accum = 0.0
+	_turn = 0.0
+	_turn_on = false
 	_raley = false
 	_rel_on = false
 	_invert = ""
@@ -2373,6 +2378,10 @@ func _step_air(delta: float, rope: Vector3) -> void:
 		_hop_steer_lock = false             # ←/→ vom Hop losgelassen: ab jetzt dreht es wieder
 	if _hop_steer_lock:
 		can_spin = false
+	var way := atan2(-vel.x, -vel.z) if Vector2(vel.x, vel.z).length() > 1.0 else _turn_way
+	if not _turn_on and can_spin and (_quick_spin != 0.0 or absf(_steer) > 0.1):
+		_turn_on = true
+		_turn_way = way
 	if _quick_spin != 0.0 and can_spin:
 		# L1/R1: halbe Drehung am Stück; beim Invert nur normales Drehtempo (313 bleibt schwer)
 		var rate := SPIN_RATE if _raley else QUICK_SPIN_RATE
@@ -2390,6 +2399,11 @@ func _step_air(delta: float, rope: Vector3) -> void:
 		if vh.length() > 1.0 and not raley_start and (autopilot or not (features and features.slider_ahead(pos, vh, AIR_ASSIST_SLIDER))):
 			yaw = rotate_toward(yaw, _aligned_yaw(atan2(-vh.x, -vh.z)), AIR_ASSIST * delta)
 	_spin_accum += wrapf(yaw - old_yaw, -PI, PI)
+	# Nur die eigene Drehung zählt: dass sich das Brett nach dem Absprung von selbst zur Flugrichtung ausrichtet und die Bahn
+	# am Seil einen Bogen macht, hat früher mitgezählt und aus einer 360 eine 180 gemacht
+	if _turn_on:
+		_turn += wrapf(yaw - old_yaw, -PI, PI) - wrapf(way - _turn_way, -PI, PI)
+		_turn_way = way
 	# ↑/↓: Frontroll/Backroll (Überschlag um die Brettlängsachse). Losgelassen läuft die
 	# Drehung zur nächsten ganzen Umdrehung aus (bzw. zurück, wenn kaum angefangen).
 	if _flip_lock and absf(_pitch_in) <= 0.1:
@@ -2669,7 +2683,7 @@ func _land(surf: float) -> void:
 		touched_down.emit(last_land_fall)
 	if air_time > 0.3 and _in_dock(pos.x, pos.z):
 		landed_on_dock.emit()
-	var half_turns := int(round(absf(_spin_accum) / PI))
+	var half_turns := int(absf(_turn) / PI + 0.445)      # ab 100° eine 180, ab 280° eine 360: ein quer stehendes Brett gerade zu stellen ist keine Drehung
 	var rolls := int(round(absf(_flip) / TAU))
 	var flip_dir := signf(_flip)
 	_flip = 0.0
@@ -2688,7 +2702,7 @@ func _land(surf: float) -> void:
 			match _invert:
 				"sbend":
 					# S-Bend mit halber Drehung backside (Regular rechts, Goofy links) landet blind: „S-Bend to Blind“
-					if half_turns == 1 and _spin_accum * _spin_lead < 0.0:
+					if half_turns == 1 and _turn * _spin_lead < 0.0:
 						parts.append("S-Bend to Blind")
 						spin_named = true
 					else:
@@ -2700,7 +2714,7 @@ func _land(surf: float) -> void:
 				_:
 					# Raley mit Drehung hat eigene Namen: Drehsinn vom Körper aus, Goofy spiegelverkehrt zu Regular
 					# (offizielle Liste: tools/tricks/TRICKLISTE.md). Frontside = Brust dreht zuerst zum Seil: Regular links, Goofy rechts
-					var fs := _spin_accum * _spin_lead > 0.0
+					var fs := _turn * _spin_lead > 0.0
 					if _raley_toe:
 						parts.append("Toeside Raley")      # mit Drehung vorerst „Toeside Raley 180“ usw.
 					elif half_turns == 1:
