@@ -14,6 +14,7 @@ input[type=search]{width:100%;background:var(--bg);border:1px solid var(--lin);b
 main{position:relative;min-width:0;min-height:0}
 #c{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 .lab{position:absolute;top:10px;left:10px;padding:3px 9px;background:#0f1619cc;border-radius:4px;font-weight:600;pointer-events:none}
+#zeit:empty{display:none}#zeit{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);padding:4px 14px;background:#0f1619cc;border-radius:4px;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none}
 #msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;pointer-events:none;color:#0f1619;font-weight:600}
 footer{grid-column:2;background:var(--bg);min-width:0}
 #strip{display:flex;height:112px;border-top:1px solid var(--lin)}
@@ -34,7 +35,7 @@ td{padding:3px 0;border-bottom:1px solid var(--lin);vertical-align:top}td:last-c
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head><body>
 <nav><h1>Animations-Katalog</h1><p style="margin:0 0 8px"><a href="/haende" style="color:inherit">Hand-Vorlagen</a></p><input type="search" id="such" placeholder="Trick suchen" aria-label="Trick suchen"><div id="liste"></div></nav>
-<main><canvas id="c"></canvas><div class="lab" id="la"></div><div class="lab" id="lb"></div><div id="msg">Lädt …</div></main>
+<main><canvas id="c"></canvas><div class="lab" id="la"></div><div class="lab" id="lb"></div><div id="zeit" title="Zeit ab dem Auslöser"></div><div id="msg">Lädt …</div></main>
 <aside id="info"></aside>
 <footer>
  <div id="strip"></div><canvas id="tl" aria-label="Zeitleiste"></canvas>
@@ -121,7 +122,7 @@ function kamera(F,x,asp,d=dist){const a=F.A;let[px,pz,hoch]=mitte(a,x),y=1.1+Mat
 function mal(F,x,vx,w,h,d){F.zeige(x);kamera(F,x,w/h,d);F.spur.visible=spur;R.setViewport(vx,0,w,h);R.setScissor(vx,0,w,h);R.render(F.s,cam)}
 function bild(){if(!A)return;const c=$('c'),w=c.clientWidth,h=c.clientHeight,q=R.getPixelRatio();if(c.width!==Math.floor(w*q)||c.height!==Math.floor(h*q))R.setSize(w,h,false);
  if(B){mal(FA,t,0,w/2,h);mal(FB,Math.min(t,B.bilder.at(-1)[0]),w/2,w/2,h)}else mal(FA,t,0,w,h);
- leiste();let k=0;PH.forEach((p,i)=>{if(t>=p.t-.04)k=i});[...$('strip').children].forEach((b,i)=>b.classList.toggle('on',i===k))}
+ $('zeit').textContent=zahl(t)+' s';leiste();let k=0;PH.forEach((p,i)=>{if(t>=p.t-.04)k=i});[...$('strip').children].forEach((b,i)=>b.classList.toggle('on',i===k))}
 
 /* ---------- Kennwerte ---------- */
 function werte(a){const S=a.bilder.map(b=>({t:b[0],...b[7],o:b[4]})),luft=[];let l=null;
@@ -186,7 +187,7 @@ function setGoofy(v){goofy=v;try{localStorage.goofy=v?'1':'0'}catch{}document.qu
 function adr(){history.replaceState(0,'','#'+cur.id+(vs?'~'+vs:''))}
 function namen(){$('la').textContent=vs?titel(cur.id)+(vs.startsWith(cur.id+'@')?' – jetzt':''):cur.name;$('lb').textContent=vs?titel(vs):'';$('lb').style.display=vs?'':'none';$('lb').style.left='calc(50% + 10px)'}
 async function vergleich(id){vs=id&&da(id)?id:'';if(vs){B=await hole(vs);FB??=new Figur();FB.lade(B)}else B=null;adr();namen();bild()}
-async function waehle(id,v='',zeit=null){cur=K.animationen.find(e=>e.id===id);liste();if(!da(id)){A=null;$('msg').textContent='Noch keine Aufnahme. Im Projektordner: node tools/animation/aufnehmen.js '+id;$('info').replaceChildren(el('h1',{textContent:cur.name}),el('p',{textContent:cur.text}));$('strip').replaceChildren();return}
+async function waehle(id,v='',zeit=null){cur=K.animationen.find(e=>e.id===id);liste();if(!da(id)){A=null;$('zeit').textContent='';$('msg').textContent='Noch keine Aufnahme. Im Projektordner: node tools/animation/aufnehmen.js '+id;$('info').replaceChildren(el('h1',{textContent:cur.name}),el('p',{textContent:cur.text}));$('strip').replaceChildren();return}
  $('msg').textContent='';const a=await hole(id);if(cur.id!==id)return;A=a;FA??=new Figur();FA.lade(A);t=zeit===null?anf():Math.min(ende(),Math.max(anf(),zeit));phasen();await vergleich(v);info();streifen();bild()}
 function liste(){const s=$('such').value.toLowerCase(),L=$('liste');L.replaceChildren();for(const g of K.gruppen){const x=K.animationen.filter(e=>e.gruppe===g&&(e.name+e.text).toLowerCase().includes(s));if(!x.length)continue;L.append(el('h2',{textContent:g}));for(const e of x){const b=el('button',{textContent:e.name,className:(cur?.id===e.id?'on ':'')+(da(e.id)?'':'leer')});b.onclick=()=>waehle(e.id);L.append(b)}}}
 const stand=async()=>DA=await(await fetch('/aufnahmen')).json();
@@ -199,7 +200,7 @@ $('nah').onclick=()=>{nah=!nah;$('nah').classList.toggle('on',nah);bild()};
 let zieh=null;const C=$('c');C.onpointerdown=e=>{zieh=[e.clientX,e.clientY];C.setPointerCapture(e.pointerId)};C.onpointermove=e=>{if(!zieh)return;az-=(e.clientX-zieh[0])*.008;elv=Math.min(1.5,Math.max(-.1,elv+(e.clientY-zieh[1])*.006));zieh=[e.clientX,e.clientY];document.querySelectorAll('[data-cam]').forEach(b=>b.classList.remove('on'));bild()};C.onpointerup=()=>{zieh=null;if(A)streifen()};
 C.addEventListener('wheel',e=>{e.preventDefault();dist=Math.min(20,Math.max(3,dist*(1+e.deltaY*.001)));bild()},{passive:false});
 const TLE=$('tl'),such=e=>{const r=TLE.getBoundingClientRect();t=Math.min(ende(),Math.max(anf(),anf()+(e.clientX-r.left-TL.l)/(r.width-TL.l-TL.r)*(ende()-anf())));setPlay(false)};let tz=false;TLE.onpointerdown=e=>{if(!A)return;tz=true;TLE.setPointerCapture(e.pointerId);such(e)};TLE.onpointermove=e=>tz&&such(e);TLE.onpointerup=()=>tz=false;
-addEventListener('keydown',e=>{if(!A||/INPUT|SELECT|BUTTON/.test(e.target.tagName))return;if(e.key===' '){e.preventDefault();setPlay(!play)}if(e.key==='ArrowLeft'||e.key==='ArrowRight'){t=Math.min(ende(),Math.max(anf(),t+(e.key==='ArrowLeft'?-1:1)/60));setPlay(false)}});
+addEventListener('keydown',e=>{if(!A||/INPUT|SELECT/.test(e.target.tagName))return;if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();setPlay(!play)}if(e.key==='ArrowLeft'||e.key==='ArrowRight'){t=Math.min(ende(),Math.max(anf(),t+(e.key==='ArrowLeft'?-1:1)/60));setPlay(false)}});
 addEventListener('resize',()=>{if(A){streifen();bild()}});
 /* ---------- Von selbst aktuell bleiben (server.js /live) ---------- */
 // Seite geändert = neu laden, Katalog oder gezeigte Aufnahme geändert = nur die austauschen; Trick, Zeit und Kamera bleiben

@@ -9,7 +9,8 @@ aufgenommen (Knochen, Brett, Handle, Seil, Features), nichts ist nachgebaut.
 `node tools/animation/server.js` → http://localhost:8791 (in Claude: `preview_start` mit `animations-katalog` aus `.claude/launch.json`).
 Die offene Seite aktualisiert sich selbst (auch in Chrome): neue Aufnahmen, `katalog.json` und `katalog.html` erscheinen ohne Neuladen, Trick, Zeit und
 Kamera bleiben stehen. Nur nach Änderungen an `server.js` den Server neu starten.
-Direkt zu einem Trick: `#sbend`, mit Vergleich `#sbend~sbend@vorher`. Ziehen = drehen, Mausrad = Zoom, Leertaste = Pause, ← / → = ein Bild.
+Direkt zu einem Trick: `#sbend`, mit Vergleich `#sbend~sbend@vorher`. Ziehen = drehen, Mausrad = Zoom, Leertaste = Pause, ← / → = ein Bild. Unten in der Mitte
+steht groß der Timecode (Sekunden ab dem Auslöser, davor negativ): die Zeit, die der Nutzer nennt, wenn an einer Stelle etwas nicht stimmt.
 Bildfolge zum Prüfen (Browser-Konsole): `dbg.folge('raley_toe','vorne',[0,.2,.4,.8],4,2)`, `dbg.folge()` schließt sie.
 three.js kommt aus dem Netz (jsdelivr), Modelle und Aufnahmen vom eigenen Rechner.
 

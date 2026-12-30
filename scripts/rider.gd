@@ -241,17 +241,15 @@ static var HEEL_FRONT := 135.0     # Grad: Kniewinkel vorne im Sitzen (180 = gan
 static var HEEL_REAR := 95.0       # Grad: hinten bleibt das Knie stärker gebeugt
 static var HEEL_POP_FRONT := 165.0 # Grad: vorne nach dem Aufstehen
 static var HEEL_POP_REAR := 158.0  # Grad: hinten nach dem Aufstehen
-## Lösen beim Raley (nur Optik, nach Video, Haltung in ReleasePose): die Physik hebt sofort ab, die Figur bleibt noch REL_HOLD auf dem Wasser und
-## tritt das Brett unter sich durch nach außen (weg vom Seil), das hintere Ende zuletzt im Wasser; dann reißt es sie hoch (_rel_height)
-static var REL_HOLD := 0.5         # s
-static var REL_UP := 0.62          # s: waagrecht zurück auf die Flugbahn
-static var REL_TOP := 0.42         # höchster Punkt nach diesem Anteil des sichtbaren Flugs: schnell hoch, dann gleichmäßig fallen
-static var REL_BACK := 0.5          # ab diesem Anteil der Flugzeit kommt das Brett wieder unter den Körper
-const REL_DEEP := 0.05             # m: so tief steckt die Kante dabei im Wasser
+## Lösen beim Raley (nur Optik, nach Video, Haltung in ReleasePose): beim Absprung tritt man das Brett blitzschnell unter sich durch nach außen
+## (weg vom Seil) und fliegt dabei schon hoch. Bewusst kurz (Nutzer): 0,5 s auf dem Wasser fühlten sich im Spiel träge an
+static var REL_HOLD := 0.2         # s: bis das Brett außen ist; danach Übergang in den Raley-Schwung
+static var REL_WATER := 0.06       # s: so lange bleibt die Kante dabei noch im Wasser
+static var REL_UP := 0.4           # s: so lange gleitet die Hüfte vom Sitzen auf die Flugbahn der Physik
+const REL_KNEE := 168.0            # Grad: weiter streckt sich dabei kein Knie
 const HEEL_POP := 0.13             # Anteil der Flugzeit, bis man steht (ca. 0,2 s)
 static var HEEL_SIT := 0.12        # Oberkörper lehnt im Sitzen nur noch diesen Anteil mit
 static var HEEL_GRIP := Vector2(0.37, 0.12)      # m: Handle dabei vor der Schultermitte Richtung Seil / darunter
-const HEEL_KNEE_UP := 0.6          # so stark zeigen die Knie dabei nach oben statt nur zur Brust
 static var HEEL_TORSO := 0.6       # Oberkörper lehnt nur diesen Anteil mit, er bleibt aufrechter als die Beine
 const TOE_ROUND := 225.0          # Grad (180 = Seil genau hinter dem Rücken): darüber wechselt der Griff zur anderen Hüfte
 const TOE_BAR_TILT := 0.7          # rad: so weit kippt die Stange dabei höchstens (vorderes Ende hoch)
@@ -506,7 +504,11 @@ var _rel_on := false              # Raley löst sich noch vom Wasser (nur Optik)
 var _rel_mix := 0.0               # Anteil der Haltung beim Lösen (ReleasePose)
 var _rel_cut := 0.0               # 1 = Schwung abgebrochen, Haltung beim Lösen schnell weg
 var _rel_board := Transform3D()   # Brett ohne diese Haltung
-var _rel_lift := 0.0              # m: Brettkante aufs Wasser gehoben, läuft nach dem Abheben aus
+var _rel_low := NAN               # m: so weit ist die Hüfte beim Absprung noch unter der Flugbahn (NAN = noch nicht gemessen)
+var _rel_start := Vector3.ZERO    # Ort der Hüfte beim Absprung und ihr Tempo geradeaus
+var _rel_go := Vector3.ZERO
+var _hip_at := Vector3.ZERO       # Hüfte im letzten Bild (Welt)
+var _hip_seat := Vector3.ZERO     # dieselbe auf dem Wasser vom Brett aus (im Fahrer)
 var _rel_y := 0.0                 # m: Höhe der Figur über der Physik im letzten Bild
 var _rel_from := Vector3.ZERO     # Weg der Figur ohne den Seilruck beim Abheben
 var _rel_gap := Vector3.ZERO      # Abstand dieses Wegs zur Physik (waagrecht), letzter und voriger Physik-Schritt
@@ -2210,7 +2212,7 @@ func _pop() -> void:
 		_rel_gap = Vector3.ZERO
 		_rel_gap_prev = Vector3.ZERO
 		_rel_cut = 0.0
-		_rel_lift = 0.0
+		_rel_low = NAN
 		_rel_y = 0.0
 	jumped.emit({"raley": fast, "tension": tension_smooth, "speed": horizontal_speed(), "load": _load, "vy": vel.y})
 
@@ -2588,7 +2590,7 @@ func _rel_weight() -> float:
 	if not _rel_on or mode != Mode.AIR:
 		return 0.0
 	var end := 1.0 - smoothstep(0.55, 0.75, _air_phase())         # kurzer Flug: zur Landung sicher auf der Flugbahn
-	return end * (1.0 - smoothstep(0.0, 1.0, pow(clampf((_rel_time() - REL_HOLD) / REL_UP, 0.0, 1.0), 0.65)))      # reißt gleich kräftig los, läuft weich aus
+	return end * (1.0 - smoothstep(0.0, 1.0, pow(clampf((_rel_time() - REL_WATER) / REL_UP, 0.0, 1.0), 0.5)))      # reißt gleich kräftig los, läuft weich aus
 
 
 ## Optischer Versatz beim Lösen (Welt): Höhe bis aufs Wasser zurück, waagrecht ohne den Seilruck beim Abheben.
@@ -2599,29 +2601,8 @@ func _rel_offset() -> Vector3:
 	var frac := Engine.get_physics_interpolation_fraction()
 	var at := _prev_pos.lerp(pos, frac)
 	var o := _rel_gap_prev.lerp(_rel_gap, frac) * w
-	o.y = _rel_height(at + o) - at.y
-	if _air_phase() > 0.5:                 # springt die Landestelle (Feature unter einem), gleitet die Figur nur hinüber
-		var most := 4.0 * get_process_delta_time()
-		o.y = clampf(o.y, _rel_y - most, _rel_y + most)
+	o.y = (water.height_at(at.x + o.x, at.z + o.z, 1.0) - at.y) * w      # ohne die eigene frische Heckwelle, wie in der Fahrphysik
 	return o
-
-
-## Sichtbare Flughöhe beim Raley: erst auf dem Wasser, dann schnell hoch und mit gleichmäßiger Beschleunigung wieder herunter (gleicher höchster
-## Punkt und gleiche Landung wie die Physik, nur dass die Figur später abhebt).
-func _rel_height(at: Vector3) -> float:
-	var floor_y := maxf(_board_surface(), 0.0)
-	var lake := water.height_at(at.x, at.z, 1.0)      # ohne die eigene frische Heckwelle, wie in der Fahrphysik
-	var t := _rel_time()
-	var all := air_time + (vel.y + sqrt(vel.y * vel.y + 2.0 * GRAVITY * maxf(pos.y - floor_y, 0.0))) / GRAVITY
-	var top := maxf(_air_top, pos.y + maxf(vel.y, 0.0) * vel.y * 0.5 / GRAVITY)
-	if t < REL_HOLD:
-		return lake
-	var up := maxf(all - REL_HOLD, 0.2) * REL_TOP
-	if t < REL_HOLD + up:
-		var s := (t - REL_HOLD) / up
-		return lerpf(lake, top, (1.0 - (1.0 - s) * (1.0 - s)) * smoothstep(-0.1, 0.3, s))
-	var f := (t - REL_HOLD - up) / maxf(all - REL_HOLD - up, 0.1)
-	return lerpf(top, floor_y, clampf(f * f, 0.0, 1.0))
 
 
 ## Optischer Versatz der Figur beim Hineingleiten (Welt), läuft zur Slide-Linie aus.
@@ -2871,8 +2852,7 @@ func _process(delta: float) -> void:
 				# gestreckt durch die Luft, zur Landung wieder Knie ran
 				# Knie gebeugt, damit das Brett flach über dem Kopf liegt; zur Landung wieder ran
 				var s := _air_phase()
-				# beim Lösen bleiben die Beine lang, die Knie beugen sich erst, wenn das Brett oben ankommt
-				target_crouch = lerpf(0.55, 0.5, smoothstep(0.7, 0.95, s)) * (smoothstep(0.3, 0.52, s) if _rel_on else smoothstep(0.0, 0.25, s))
+				target_crouch = lerpf(0.55, 0.5, smoothstep(0.7, 0.95, s)) * smoothstep(0.0, 0.25, s)
 		Mode.WATER:
 			# Körper lehnt sich gegen den Seilzug, beim Carven zusätzlich in die Kurve
 			# Kante belastet: tiefer in die Knie, stärker gegen das Seil gelehnt.
@@ -2977,10 +2957,7 @@ func _process(delta: float) -> void:
 		var x := _rel_time() / REL_HOLD
 		if _raley_cut:
 			_rel_cut = move_toward(_rel_cut, 1.0, delta / 0.25)
-		_rel_mix = smoothstep(0.0, 0.3, x) * (1.0 - smoothstep(1.5, 2.4, x)) * (1.0 - smoothstep(0.0, 1.0, _rel_cut))
-		_raley_ang *= smoothstep(0.9, 1.9, x)
-		if _invert == "":                  # nach dem höchsten Punkt richtet man sich nach und nach auf, statt spät herumzuschnellen
-			_raley_ang = minf(_raley_ang, RALEY_MAX * (1.0 - smoothstep(REL_BACK, 0.93, _air_phase())))
+		_rel_mix = maxf(smoothstep(0.0, 0.3, x), 0.001) * (1.0 - smoothstep(1.2, 2.5, x)) * (1.0 - smoothstep(0.0, 1.0, _rel_cut))
 	else:
 		_rel_mix = 0.0
 	# Invert-Backroll: Clip ein- und ausblenden (aus, sobald er durch ist oder man nicht mehr fliegt)
@@ -3031,24 +3008,25 @@ func _process(delta: float) -> void:
 	_body_pivot.scale = Vector3(1.0, 1.0 - 0.5 * minf(_crouch, 1.0) * (1.0 - _raley_ang / RALEY_MAX), 1.0)   # beim Raley nicht stauchen
 	_body_pivot.position.y = -0.3 if mode == Mode.CRASHED else 0.06
 	if _rel_on and mode == Mode.AIR and _rig and _invert != "backroll":
+		# eine einzige Bewegung: die Hüfte startet, wo sie beim Loslassen ist, und gleitet weich auf die Flugbahn der Physik; das Brett folgt den Beinen
+		# (bleibt dadurch von selbst noch einen Augenblick im Wasser). Eine Sekunde lang ausklingend, weil der Schwung um den Griff den Körper sonst ungleichmäßig hebt.
 		var lt := _rel_time()
-		if lt < REL_HOLD:
-			# beim Lösen bleibt der tiefste Punkt des Bretts im Wasser, auch wenn es schon nach außen zieht
-			var bx := _board_stand_xf()
-			var low := INF
-			for e: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1), Vector2(-1.3, 0), Vector2(1.3, 0)]:
-				low = minf(low, (bx * Vector3(e.x * Wakeboard.HALF_W * 0.75, 0.0, e.y * Wakeboard.LENGTH * 0.42)).y)
-			var lake := water.height_at(bx.origin.x, bx.origin.z, 1.0) + water.wave_lift(bx.origin.x, bx.origin.z)      # ohne die eigene frische Heckwelle
-			_rel_lift = (lake - REL_DEEP - low) * smoothstep(0.0, 0.1, lt)
-		# danach folgt das Becken der Flugbahn, nicht der Punkt unter dem Brett: der Schwung um den Griff hob und senkte den Körper sonst ungleichmäßig
 		var hip := 0.84 - 0.36 * _crouch
 		var up := _pose_frame().basis.orthonormalized() * Vector3(0.0, hip, 0.0)
-		var hang := hip - (_rel_pelvis(_board_stand_xf(), up) - global_position).y
-		hang *= 1.0 - smoothstep(0.8, 0.97, _air_phase())
-		var fly := smoothstep(0.0, 0.3, lt - REL_HOLD)
-		var add := (_rel_lift * (1.0 - fly) + hang * fly) * (1.0 - smoothstep(0.0, 1.0, own_vis))
-		position.y += add
-		vpos.y += add
+		var path := pos.y - vel.y * (air_time - lt) + hip + _wave_lift      # nicht zwischen den Schritten gemischt: beim Absprung hebt die Physik in einem Schritt um 0,5 m
+		if is_nan(_rel_low):
+			_rel_low = path - vel.y * lt - _hip_at.y
+			_rel_go = Vector3(vel.x, 0.0, vel.z)
+			_rel_start = _hip_at - _rel_go * lt
+		var w := smoothstep(0.0, REL_UP, lt)
+		var now := _rel_pelvis(_board_stand_xf(), up)
+		var goal := (_rel_start + _rel_go * lt).lerp(now, w)       # seitlich zuerst geradeaus weiter
+		goal.y = path - _rel_low * (1.0 - w)
+		var add := goal - now
+		add.y *= (1.0 - smoothstep(0.3, 1.0, lt)) * (1.0 - smoothstep(0.55, 0.75, _air_phase()))      # kurzer Flug: zur Landung sicher auf der Flugbahn
+		add *= 1.0 - smoothstep(0.0, 1.0, own_vis)
+		position += add
+		vpos += add
 	if _rig:
 		_pose_human()
 	if _ragdoll and _ragdoll.active:
@@ -3651,35 +3629,42 @@ func _rel_pelvis(board: Transform3D, up: Vector3) -> Vector3:
 		return board * ankle + up
 	var rel := _rel_pose()
 	var a := up + _rel_board.basis * (Basis(Vector3.UP, PI) * ankle if goofy else ankle)
+	if _rel_time() < REL_HOLD:             # anfangs aus der Haltung heraus, in der man beim Laden saß
+		a = global_transform.basis.orthonormalized() * _hip_seat
 	var b: Vector3 = rel[1] - (rel[0] as Transform3D).origin
 	return board.origin + a.normalized().slerp(b.normalized(), _rel_mix) * lerpf(a.length(), b.length(), _rel_mix)
+
+
+## Kein Bein ganz durchgedrückt (sonst rastet das Knie ein und knickt danach hart ein): so weit rückt das Becken weich zum Brett hin.
+func _soft_reach(board: Transform3D) -> Vector3:
+	var skel := _rig.skeleton.global_transform
+	var move := Vector3.ZERO
+	for s: String in ["l", "r"]:
+		var hip_at := _rig.global_pose("thigh_" + s).origin
+		var knee_at := _rig.global_pose("calf_" + s).origin
+		var a := hip_at.distance_to(knee_at)
+		var b := knee_at.distance_to(_rig.global_pose("foot_" + s).origin)
+		var most := sqrt(a * a + b * b - 2.0 * a * b * cos(deg_to_rad(REL_KNEE)))
+		var d := board * Wakeboard.ankle_local(s == "l") - (skel * hip_at + move)
+		move += d.normalized() * 0.015 * log(1.0 + exp((d.length() - most) / 0.015))
+	return move
 
 
 ## Haltung beim Lösen aus ReleasePose (Welt): [Brett, Becken, Drehung des Oberkörpers].
 func _rel_pose() -> Array:
 	var x := _rel_time() / REL_HOLD
-	var out := -Vector3(rope_dir.x, 0.0, rope_dir.z)
 	var nose := forward() * _raley_lead
 	nose = Vector3(nose.x, 0.0, nose.z).normalized()
-	out = out.normalized() if out.length() > 0.05 else nose.cross(Vector3.UP) * _raley_side
-	var ahead := (nose - out * nose.dot(out)).normalized()               # Fahrtrichtung quer zum Seil
+	var out := nose.cross(Vector3.UP) * _raley_side * _raley_lead        # quer zum Brett wie der Raley-Schwung: am Seil ausgerichtet stellten sich Brett und Körper schräg
 	var legs := deg_to_rad(SBendPose.at(ReleasePose.LEGS, x))
 	var reach := SBendPose.at(ReleasePose.REACH, x)
 	var down := (Vector3.DOWN * cos(legs) + out * sin(legs))             # Becken -> Brett
 	var pelvis := global_position + out * SBendPose.at(ReleasePose.HIP, x) + Vector3.UP * (cos(legs) * reach + BOARD_Y)
 	var lead := SBendPose.at(ReleasePose.AHEAD, x)
-	var at := pelvis + down * sqrt(maxf(reach * reach - lead * lead, 0.01)) + ahead * lead
-	var turn := signf(nose.cross(out).y) * deg_to_rad(SBendPose.at(ReleasePose.YAW, x))
-	var tip := deg_to_rad(SBendPose.at(ReleasePose.TIP, x))
-	var along := nose.rotated(Vector3.UP, turn)
-	var deck := -down
-	along = (along - deck * along.dot(deck)).normalized()                # Brett quer zu den Beinen
-	along = along.rotated(along.cross(Vector3.UP).normalized(), tip)     # vorderes Ende hoch
-	deck = (deck - along * deck.dot(along)).normalized()
-	var z := -along * _raley_lead
-	var body := Basis(Vector3.UP.cross(-out), deg_to_rad(SBendPose.at(ReleasePose.TORSO, x))) \
-		* Basis(Vector3.UP.cross(-ahead), deg_to_rad(SBendPose.at(ReleasePose.BACK, x))) * Basis(Vector3.UP, turn * 0.4)
-	return [Transform3D(Basis(deck.cross(z), deck, z), at), pelvis, body]
+	var at := pelvis + down * sqrt(maxf(reach * reach - lead * lead, 0.01)) + nose * lead
+	var z := -nose * _raley_lead
+	var body := Basis(Vector3.UP.cross(-out), deg_to_rad(SBendPose.at(ReleasePose.TORSO, x)))
+	return [Transform3D(Basis((-down).cross(z), -down, z), at), pelvis, body]      # Brett quer zu den Beinen
 
 
 ## Bezugsrahmen nur mit dem Raley-Schwung (ohne Überschlag).
@@ -3944,8 +3929,13 @@ func _pose_stand() -> void:
 	if _rel_mix > 0.0:
 		pelvis_world = _rel_pelvis(board, pelvis_world - mid)
 		_rig.set_pelvis(skel_inv * pelvis_world, to_skel.call(hip_w * lean_w))
+		pelvis_world += _soft_reach(board) * smoothstep(0.0, 0.3, _rel_mix)
+		_rig.set_pelvis(skel_inv * pelvis_world, to_skel.call(hip_w * lean_w))
 	_rig.bend_spine(to_skel.call(spine_w * hip_w.inverse()).get_rotation_quaternion())
 	_pose_legs(board, pelvis_world)
+	_hip_at = pelvis_world
+	if mode == Mode.WATER:
+		_hip_seat = global_transform.basis.orthonormalized().inverse() * (pelvis_world - board.origin)
 	# Kopf: in Fahrtrichtung bzw. zum Seil
 	var look_dir := Vector3(vel.x, 0.0, vel.z)
 	if look_dir.length() < 1.0:
@@ -4221,11 +4211,10 @@ func _pose_drift_press_arms(handle_pos: Vector3, bar_axis: Vector3) -> Vector3:
 	return skel * _rig.held_point(hold) + (handle_pos - was).lerp(to_c * 0.1, w)      # bleibt auch beim Überblenden in der Hand
 
 
-## Pol für ein Knie, das nach oben und zur Brust zeigt, ohne Anteil zu den Brettenden (`along` = Brettlängsachse).
-func _knee_up(hip: Vector3, ankle: Vector3, chest: Vector3, along: Vector3) -> Vector3:
-	var leg := (hip - ankle).slide(along).normalized()
-	var dir := (chest + Vector3.UP * HEEL_KNEE_UP).slide(along).slide(leg).normalized()
-	return (hip + ankle) * 0.5 + dir
+## Pol für ein Knie, das vor dem Bein zur Brustseite zeigt (sitzend also nach oben), ohne Anteil zu den Brettenden (`along` = Brettlängsachse).
+## Quer zum Bein gerechnet statt aus einer festen Richtung: beim Raley schwingt das Bein durch jede feste Richtung hindurch, das Knie klappte dort in einem Bild um.
+func _knee_up(hip: Vector3, ankle: Vector3, along: Vector3) -> Vector3:
+	return (hip + ankle) * 0.5 + (hip - ankle).cross(along).normalized() * _facing()
 
 
 ## Beine per IK in die Bindungen: Knie Richtung Brust/Zehen, leicht nach außen; Füße kippen mit
@@ -4251,13 +4240,14 @@ func _pose_legs(board: Transform3D, pelvis_world: Vector3, frame := Basis.IDENTI
 		var knees := (pelvis_world + foot_mid) * 0.5 + fwd * 1.0
 		pole_l = pole_l.lerp(knees + rb * Vector3(0, 0, -sz * TOE_KNEES), edged)
 		pole_r = pole_r.lerp(knees + rb * Vector3(0, 0, sz * TOE_KNEES), edged)
-	if _heel_hold > 0.001 and frame == Basis.IDENTITY:
+	var own_side := maxf(_heel_hold, smoothstep(0.0, 0.6, _rel_mix))      # auch beim Lösen, bis der Körper im Raley-Schwung liegt
+	if own_side > 0.001 and frame == Basis.IDENTITY:
 		# Sprung gedrückt: das Becken sitzt weit hinten, jedes Knie zeigt von seinem eigenen Bein aus nach oben, nie zur Seite (Nutzervorgabe)
 		var skel := _rig.skeleton.global_transform
 		var hip_l := skel * _rig.global_pose("thigh_l").origin
 		var hip_r := skel * _rig.global_pose("thigh_r").origin
-		pole_l = pole_l.lerp(_knee_up(hip_l, ank_l, chest, rb.z), _heel_hold)
-		pole_r = pole_r.lerp(_knee_up(hip_r, ank_r, chest, rb.z), _heel_hold)
+		pole_l = pole_l.lerp(_knee_up(hip_l, ank_l, rb.z), own_side)
+		pole_r = pole_r.lerp(_knee_up(hip_r, ank_r, rb.z), own_side)
 	_rig.leg("l", skel_inv * ank_l, skel_inv * pole_l)
 	_rig.leg("r", skel_inv * ank_r, skel_inv * pole_r)
 	var bb := board.basis.orthonormalized()
@@ -4990,9 +4980,10 @@ func _step_one_hand(delta: float) -> void:
 	_heel = lerpf(_heel, heel * (1.0 - _toe_on), 1.0 - exp(-delta * 9.0))
 	# gestreckt, bevor die Ladung für den Raley reicht (RALEY_LOAD); nur leicht gekantet bleibt es beim In-die-Knie-Gehen
 	var push := smoothstep(0.0, 0.7, _load) * smoothstep(0.5, 0.95, _heel) if mode == Mode.WATER else 0.0
-	if mode == Mode.AIR and _raley:
-		_heel_push = minf(_heel_push, 1.0 - smoothstep(0.28, 0.5, _air_phase()))      # vorderes Knie beugt sich erst beim Durchschwingen
-		_heel_hold = minf(_heel_hold, 1.0 - smoothstep(0.28, 0.5, _air_phase()))
+	if mode == Mode.AIR and _rel_on and _invert != "backroll":
+		var gone := 1.0 - smoothstep(0.9, 2.2, _rel_time() / REL_HOLD)      # die Handle bleibt vor der Brust, bis der Körper durchschwingt
+		_heel_push = minf(_heel_push, gone)
+		_heel_hold = minf(_heel_hold, gone)
 	else:
 		_heel_push = lerpf(_heel_push, push, 1.0 - exp(-delta * 12.0))
 		_heel_hold = _heel_push if push > 0.0 else minf(_heel_hold, _heel_push)
