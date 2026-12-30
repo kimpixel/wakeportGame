@@ -1,6 +1,6 @@
 # CLAUDE.md – WakeTheHack
 
-**WakeTheHack** (Titel im Spiel „WAKE THE HACK“, darunter „Wakeport Raunheim“): Wakeboard-Spiel in **Godot 4.7.2** (GDScript), das den **Wakeport Raunheim** nachbaut: Waldsee bei
+**WakeTheHack** (Titel im Spiel „WAKE THE HACK“, darunter „Wakeport Raunheim“): Wakeboard-Spiel in **Godot 4.8** (GDScript), das den **Wakeport Raunheim** nachbaut: Waldsee bei
 Frankfurt mit zwei 2-Mast-Seilanlagen (T1, T2). Web-Version auf GitHub Pages:
 https://kimpixel.github.io/wakeportGame/ (Repo `kimpixel/wakeportGame`, Build per
 `.github/workflows/web.yml` bei jedem Push auf `main`, dauert ca. 1 min).
@@ -60,7 +60,7 @@ Ledge, „cheesewedge“ = Cheese Wedge, „Transitionrail“ = Transition Rail.
   Commit-Nachricht auf Deutsch, endet mit `Co-Authored-By: Claude …`.
 - **Prüfung macht der Nutzer selbst** (visuell und funktional): er startet das Spiel über den Button
   „▶ Spiel starten“ im Band über dem Prompt (Claude-Mod `wakeport-start`, startet im Worktree der Session,
-  sonst im Haupt-Checkout; importiert vorher, falls `.godot` fehlt; liegt außerhalb des Repos in
+  sonst im Haupt-Checkout; nimmt die Godot-Version aus `config/features` in `project.godot`, neue Versionen im Mod in `GODOT` eintragen; importiert vorher, falls `.godot` fehlt; liegt außerhalb des Repos in
   `C:/Users/kim/.claude/mods/wakeport-start`, geladen in jeder Session über `CLAUDE_CODE_PLUGIN_DIRS` in
   `~/.claude/settings.json`, Band erscheint nur, wenn der Git-Remote `kimpixel/wakeportGame` ist). Deshalb:
   - **Keine Screenshots für den Nutzer** erstellen oder schicken.
@@ -102,16 +102,16 @@ Ledge, „cheesewedge“ = Cheese Wedge, „Transitionrail“ = Transition Rail.
 
 ## Testen
 
-Godot liegt im Repo-Root: `./Godot_v4.7.2-stable_win64_console.exe`. Kein ffmpeg/python, aber node.
+Godot liegt im Repo-Root: `./Godot_v4.8-stable_win64_console.exe`. Kein ffmpeg/python, aber node.
 
 ```bash
 # Headless-Smoke-Test (Autopilot, Log mit TRICK:/CRASH:/t=… Zeilen)
-./Godot_v4.7.2-stable_win64_console.exe --headless --path . --fixed-fps 120 -- --autotest --quit=30
+./Godot_v4.8-stable_win64_console.exe --headless --path . --fixed-fps 120 -- --autotest --quit=30
 # Screenshot (mit Fenster, nur zur eigenen Selbstkontrolle; Fenster läuft automatisch unsichtbar im Hintergrund,
 # außerhalb des Bildschirms ohne Fokus; --fg zeigt es), z. B. Nahaufnahme am Fahrer
-./Godot_v4.7.2-stable_win64_console.exe --path . --fixed-fps 120 -- --autotest --jump-at=12 --closeup=0,1.2,4.5,0,1.0,0 --shot=PFAD.png --shot-time=12.4
+./Godot_v4.8-stable_win64_console.exe --path . --fixed-fps 120 -- --autotest --jump-at=12 --closeup=0,1.2,4.5,0,1.0,0 --shot=PFAD.png --shot-time=12.4
 # Handy nachstellen
-./Godot_v4.7.2-stable_win64_console.exe --path . --resolution 540x1170 -- --mobile --tilt=0
+./Godot_v4.8-stable_win64_console.exe --path . --resolution 540x1170 -- --mobile --tilt=0
 ```
 
 Wichtige Test-Argumente (vollständig im Kopf von `scripts/main.gd`): `--autotest`, `--quit=S`,
@@ -152,6 +152,8 @@ Fallstricke:
   **vor dem Commit zurücksetzen**.
 - Mehrzeilige GDScript-Änderungen mit Edit/Write statt bash-heredoc/`node -e`: `\\` am Zeilenende
   wird dort leicht zu einem wörtlichen `\n` oder verschluckt.
+- **Reflection Probes dämpfen nur über `Util.probe_dim`** (Features: `FeatureSet.dim_probe`), nie über `intensity`: seit Godot 4.8 mischt
+  `intensity` unter 1 den Himmel dazu und schwächt auch das Umgebungslicht (Metall im Shop blau, Features nachts schwarz).
 - „ERROR: BUG: Unreferenced static string“ beim Beenden ist Engine-Rauschen.
 - **Audio-Busse nur in `default_bus_layout.tres`** anlegen – zur Laufzeit angelegte Busse sind in der
   Web-Version stumm (Ton am Handy war komplett weg). Web-Probleme zeigen Headless-Tests nicht.

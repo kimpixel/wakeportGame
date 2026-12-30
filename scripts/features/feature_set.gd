@@ -25,6 +25,12 @@ const PROBE_GAP := 3.0          # Teile mit weniger Abstand teilen sich eine Ref
 const REFLECT_LAYER := 1 << 10   # Sichtbarkeits-Ebene der Features: nur sie bekommen die Probe-Spiegelung (nicht der See)
 
 
+## Helligkeit der Spiegelung einer Feature-Probe (Desktop über die Probe, im Web über den Shader).
+static func dim_probe(p: ReflectionProbe, v: float) -> void:
+	Util.probe_dim(p, v)
+	RenderingServer.global_shader_parameter_set("feature_reflect", v)
+
+
 ## Nasse Features spiegeln die Umgebung wie ein nasser Boden: je Feature eine Reflection Probe, die beim Laden
 ## einmal Himmel, Wald, Ufer und Nachbar-Features aufnimmt (UPDATE_ONCE, kein Schatten). Wirkt nur auf die
 ## Features (reflection_mask), sonst bekäme der See eckige Spiegel-Flecken. Aus = nur Himmelsspiegelung.
@@ -34,6 +40,7 @@ func update_reflections() -> void:
 	for p in _probes:
 		p.queue_free()
 	_probes.clear()
+	RenderingServer.global_shader_parameter_set("feature_reflect", 1.0)      # ohne Probe volle Himmelsspiegelung
 	for part in parts:
 		for c in part.get_children():
 			if c is MeshInstance3D:
@@ -80,15 +87,15 @@ func update_reflections() -> void:
 		probe.max_distance = 400.0
 		probe.enable_shadows = false
 		probe.reflection_mask = 0                        # erst nach der Aufnahme wirksam (siehe unten)
-		probe.intensity = 0.0
 		probe.add_to_group("feature_probe")              # Weather.apply dimmt sie nachts
 		add_child(probe)
 		var c := r.get_center()
 		probe.global_transform = cable.transform * Transform3D(Basis.IDENTITY, Vector3(c.x, 1.6, c.y))   # etwa Augenhöhe
+		Util.probe_dim(probe, 0.0)
 		_probes.append(probe)
 	# Die Probes werden über mehrere Bilder nacheinander aufgenommen; währenddessen würde die Spiegelung auf den
 	# Features flackern. Darum unsichtbar aufnehmen und danach weich einblenden.
-	for _i in _probes.size() * PROBE_FRAMES + 15:
+	for _i in _probes.size() * 2 * PROBE_FRAMES + 15:      # × 2: je Probe die schwarze aus Util.probe_dim
 		if not is_inside_tree():
 			return                                       # Szene neu aufgebaut (z. B. Sprachwechsel)
 		await get_tree().process_frame
@@ -96,7 +103,7 @@ func update_reflections() -> void:
 			return                                       # inzwischen neu geladen
 	for p in _probes:
 		p.reflection_mask = REFLECT_LAYER
-		create_tween().tween_property(p, "intensity", FeaturePart.REFLECT * Weather.reflect, 0.8)   # nachts gedämpft
+		create_tween().tween_method(func(v: float) -> void: dim_probe(p, v), 0.0, FeaturePart.REFLECT * Weather.reflect, 0.8)   # nachts gedämpft
 	print("SPIEGELUNG ein: %d Probes nach %.1f s" % [_probes.size(), Time.get_ticks_msec() / 1000.0])
 
 

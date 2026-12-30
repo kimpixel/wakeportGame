@@ -29,12 +29,12 @@ git clone https://github.com/kimpixel/wakeportGame.git
 cd wakeportGame
 ```
 
-- **Godot 4.7.2** (genau diese Version, Standard-Variante, nicht .NET): https://godotengine.org/download/archive/
-  Für die Test-Befehle unten die Datei `Godot_v4.7.2-stable_win64_console.exe` ins Repo-Root legen
+- **Godot 4.8** (genau diese Version, Standard-Variante, nicht .NET): https://godotengine.org/download/archive/
+  Für die Test-Befehle unten die Datei `Godot_v4.8-stable_win64_console.exe` ins Repo-Root legen
   (`*.exe` ist in `.gitignore`, wird also nicht eingecheckt). Auf Linux/macOS den Pfad entsprechend anpassen.
 - Einmal importieren, sonst fehlen Klassen („Could not find type“):
   ```bash
-  ./Godot_v4.7.2-stable_win64_console.exe --headless --path . --import
+  ./Godot_v4.8-stable_win64_console.exe --headless --path . --import
   ```
 - Projekt im Godot-Editor öffnen (`project.godot`) und mit F5 starten.
 - Optional **Blender 5.2**, nur für Posen (`blender/`, Export mit `tools/export_poses.ps1`).
@@ -65,11 +65,11 @@ Dann auf GitHub „Compare & pull request“ klicken (oder `gh pr create`).
 
 ```bash
 # Headless-Smoke-Test (Autopilot fährt 30 s; Log mit TRICK:/CRASH:-Zeilen, darf keine Script-Fehler zeigen)
-./Godot_v4.7.2-stable_win64_console.exe --headless --path . --fixed-fps 120 -- --autotest --quit=30
+./Godot_v4.8-stable_win64_console.exe --headless --path . --fixed-fps 120 -- --autotest --quit=30
 # Screenshot mit Fenster
-./Godot_v4.7.2-stable_win64_console.exe --path . --fixed-fps 120 -- --autotest --jump-at=12 --shot=test.png --shot-time=12.4
+./Godot_v4.8-stable_win64_console.exe --path . --fixed-fps 120 -- --autotest --jump-at=12 --shot=test.png --shot-time=12.4
 # Handy nachstellen
-./Godot_v4.7.2-stable_win64_console.exe --path . --resolution 540x1170 -- --mobile --tilt=0
+./Godot_v4.8-stable_win64_console.exe --path . --resolution 540x1170 -- --mobile --tilt=0
 ```
 
 Alle Test-Argumente stehen im Kopf von `scripts/main.gd` und in `CLAUDE.md`.

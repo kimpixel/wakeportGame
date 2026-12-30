@@ -1,7 +1,7 @@
 # Referenz-Szene für Blender neu erzeugen: Spielwelt als glTF exportieren (ohne Features; mit --export-setups=all alle Setups) und daraus
 # blender/referenz/referenz_szene.blend bauen (tools/import_reference.py).
 $root = Split-Path $PSScriptRoot -Parent
-$godot = Join-Path $root "Godot_v4.7.2-stable_win64_console.exe"
+$godot = Join-Path $root "Godot_v4.8-stable_win64_console.exe"
 $blender = "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe"
 $dir = Join-Path $root "blender\referenz"
 New-Item -ItemType Directory -Force $dir | Out-Null

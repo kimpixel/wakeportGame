@@ -13,6 +13,7 @@ uniform bool gebacken = false;
 uniform vec3 licht_von;              // u, Höhe, w
 uniform float licht_zelle = 0.12;
 uniform float lampen = 1.0;
+uniform float spiegel = 1.0;         // Helligkeit der Spiegelung, nur im Web gebraucht (ShopInside.REFLECT)
 uniform vec3 tag = vec3(1.0);        // Farbe und Stärke des Himmels, setzt ShopInside nach Wetter und Uhrzeit
 
 const vec2 ATLAS = vec2(1024.0, 2048.0);
@@ -190,6 +191,9 @@ void fragment() {
 			vec3 neu = NORMAL - g / max(abs(det), 1e-12);
 			NORMAL = dot(neu, neu) < 100.0 ? normalize(neu) : NORMAL;      // auch bei NaN die alte
 		}
+	}
+	if (CURRENT_RENDERER == RENDERER_COMPATIBILITY) {
+		RADIANCE = vec4(0.0, 0.0, 0.0, 1.0 - spiegel);      // Web: Spiegelung dämpfen (Desktop: Util.probe_dim)
 	}
 	if (gebacken) {
 		mat3 zu_haus = transpose(mat3(MODEL_MATRIX)) * mat3(INV_VIEW_MATRIX);

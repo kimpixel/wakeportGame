@@ -49,7 +49,7 @@ npx wrangler dev --local --port 8787
 Spiel dagegen (Kommandozeile, speichert nichts):
 
 ```bash
-./Godot_v4.7.2-stable_win64_console.exe --headless --path . --fixed-fps 120 -- --autotest --mode=wende:1 --go=0.5 --mode-auto --lb-url=http://127.0.0.1:8787 --lb-name=Test --quit=40
+./Godot_v4.8-stable_win64_console.exe --headless --path . --fixed-fps 120 -- --autotest --mode=wende:1 --go=0.5 --mode-auto --lb-url=http://127.0.0.1:8787 --lb-name=Test --quit=40
 ```
 
 `127.0.0.1` statt `localhost` (Godot versucht sonst IPv6 und wartet bis zum Timeout).

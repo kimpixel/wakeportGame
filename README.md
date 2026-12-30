@@ -1,8 +1,8 @@
 # WakeTheHack
 
-**Wake the Hack** ist ein kleines 3D-Wakeboard-Spiel in **Godot 4.7**: Wakeboarden an einer **2-Mast-Seilbahn** auf einem See, wie man sie in Europa oft findet. Es geht also nicht ums Fahren hinter einem Boot.
+**Wake the Hack** ist ein kleines 3D-Wakeboard-Spiel in **Godot 4.8**: Wakeboarden an einer **2-Mast-Seilbahn** auf einem See, wie man sie in Europa oft findet. Es geht also nicht ums Fahren hinter einem Boot.
 
-![Godot 4.7](https://img.shields.io/badge/Godot-4.7-478cbf) [![Ko-fi](https://img.shields.io/badge/Ko--fi-Kaffee_spendieren-ff5e5b?logo=ko-fi&logoColor=white)](https://ko-fi.com/kimpixel)
+![Godot 4.8](https://img.shields.io/badge/Godot-4.8-478cbf) [![Ko-fi](https://img.shields.io/badge/Ko--fi-Kaffee_spendieren-ff5e5b?logo=ko-fi&logoColor=white)](https://ko-fi.com/kimpixel)
 
 ## Die Anlage
 
@@ -186,7 +186,7 @@ godot --headless --path . --script tools/board/make_texture.gd -- foto.png 1 ass
 
 ## Lokal starten
 
-1. [Godot 4.7.2](https://godotengine.org/download/archive/) herunterladen (genau diese Version, siehe [CONTRIBUTING.md](CONTRIBUTING.md)).
+1. [Godot 4.8](https://godotengine.org/download/archive/) herunterladen (genau diese Version, siehe [CONTRIBUTING.md](CONTRIBUTING.md)).
 2. Im Projektmanager diesen Ordner importieren (`project.godot`).
 3. Mit **F5** starten.
 
