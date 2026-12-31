@@ -12,7 +12,7 @@ const STERN := Vector3(0.0, 0.14, 1.48)      # Ring am Heck, im Brett
 static var water: Water
 static var _buoys: Array[Vector2] = []
 
-var _sups: Array[Dictionary] = []  # {node, rest, mat}
+var _sups: Array[Dictionary] = []  # {node, rest, home, mat, line, taken}: rest = wo es liegt, home = Platz am Steg, taken = jemand fährt damit (BeachSupRide)
 
 
 func add(mesh: Mesh, xf: Transform3D) -> void:
@@ -23,7 +23,7 @@ func add(mesh: Mesh, xf: Transform3D) -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF     # auf dem Wasser nicht zu sehen, spart Zeichenaufrufe
 	mi.set_meta(BeachProps.NO_COLLIDE, true)
 	add_child(mi)
-	_sups.append({"node": mi, "rest": xf, "mat": null})
+	_sups.append({"node": mi, "rest": xf, "home": xf, "mat": null, "line": null, "taken": false})
 
 
 ## Festmacher zum Brett an derselben Stelle.
@@ -43,14 +43,44 @@ func add_line(mesh: Mesh, xf: Transform3D) -> void:
 	for s in _sups:
 		if (s["rest"] as Transform3D).origin.distance_to(xf.origin) < 0.05:
 			s["mat"] = m
+			s["line"] = mi
+
+
+func all() -> Array[Dictionary]:
+	return _sups
+
+
+## Losgemacht: ab jetzt setzt BeachSupRide die Lage.
+func take(s: Dictionary) -> void:
+	s["taken"] = true
+	if s["line"]:
+		(s["line"] as Node3D).visible = false
+
+
+## Irgendwo abgestellt (Lage bei glattem Wasser), dort schaukelt es ohne Festmacher weiter.
+func park(s: Dictionary, rest: Transform3D) -> void:
+	s["rest"] = rest
+	s["taken"] = false
+
+
+## Alle wieder festgemacht am Steg.
+func all_home() -> void:
+	for s in _sups:
+		s["rest"] = s["home"]
+		s["taken"] = false
+		(s["node"] as Node3D).transform = s["home"]
+		if s["line"]:
+			(s["line"] as Node3D).visible = true
 
 
 func _process(_delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if water == null or cam == null or _sups.is_empty() \
-			or cam.global_position.distance_to((_sups[0]["node"] as Node3D).position) > BOB_RANGE:
+			or cam.global_position.distance_to((_sups[0]["home"] as Transform3D).origin) > BOB_RANGE:
 		return
 	for s in _sups:
+		if s["taken"]:
+			continue
 		var rest: Transform3D = s["rest"]
 		var now := float_on(rest)
 		(s["node"] as Node3D).transform = now

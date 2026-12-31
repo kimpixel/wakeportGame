@@ -40,7 +40,7 @@ def stoff(name, im=None):
         t.links.new(ton.outputs[0], b.inputs["Base Color"])
         return m
     x, mal, ab = t.nodes.new("ShaderNodeTexImage"), t.nodes.new("ShaderNodeVectorMath"), t.nodes.new("ShaderNodeMath")
-    x.image = im
+    x.image, x.extension = im, "EXTEND"                         # sonst Striche über den Spitzen
     mal.operation = "MULTIPLY"
     ab.operation = "GREATER_THAN"
     ab.inputs[1].default_value = 0.4
@@ -56,6 +56,7 @@ HUELLE = stoff("Pflanze_Huelle")
 LAUB = stoff("Pflanze_Laub", bild("Pflanze_Laub", os.path.join(QUELLE, "blatt.png")))
 NADEL = stoff("Pflanze_Nadel", bild("Pflanze_Nadel", os.path.join(QUELLE, "nadel.png")))
 SCHILF = stoff("Pflanze_Schilf", bild("Pflanze_Schilf", os.path.join(QUELLE, "schilf.png")))
+SCHILF_BRAUN = stoff("Pflanze_Schilf_braun", bild("Pflanze_Schilf_braun", os.path.join(QUELLE, "schilf_braun.png")))
 GRAS = stoff("Pflanze_Gras", bild("Pflanze_Gras", os.path.join(os.environ["WAKEPORT_ROOT"], "assets", "grass", "grassbushcc008.png")))
 
 
@@ -105,6 +106,9 @@ def ablegen(name, me, art):
         for x in [x for x in bpy.data.objects if x.data == alt]:
             x.data = me
         bpy.data.objects.remove(o)
+        if alt.users == 0:
+            bpy.data.meshes.remove(alt)
+    me.name = "Vorlage_" + name
     o = bpy.data.objects.new("Vorlage_" + name, me)
     o["modell"], o["art"] = name, art
     lib.objects.link(o)
@@ -114,14 +118,14 @@ def ablegen(name, me, art):
 def baum(name, h, netz, anteil, radius, farbe, rinde, blatt, stamm_bis):
     ch, cr = h * anteil, h * radius
     s, d = (cr, cr, ch), (0, 0, h - ch / 2)
-    bauen(name, h, [(D[netz][0], s, d, HUELLE, [c * 0.92 for c in farbe]), (D[netz][1], s, d, blatt, [min(c * 1.15, 1) for c in farbe]),
+    bauen(name, h, [(D[netz][0], s, d, blatt, [c * 0.6 for c in farbe]), (D[netz][1], s, d, blatt, [min(c * 1.15, 1) for c in farbe]),
                     stamm(0.12 + h * 0.009, h - ch / 2 + ch * stamm_bis, rinde)])
 
 
 baum("laubbaum", 9.0, "laub", 0.78, 0.36, (0.30, 0.42, 0.18), (0.33, 0.31, 0.28), LAUB, 0.0)
 baum("kiefer", 12.0, "kiefer", 0.56, 0.25, (0.17, 0.28, 0.14), (0.24, 0.2, 0.17), NADEL, 0.2)
 h = 1.9
-bauen("strauch", h, [(D["laub"][k], (h * 0.6, h * 0.6, h), (0, 0, h * 0.45), m, (0.27, 0.4, 0.17)) for k, m in ((0, HUELLE), (1, LAUB))])
+bauen("strauch", h, [(D["laub"][k], (h * 0.6, h * 0.6, h), (0, 0, h * 0.45), m, (0.27, 0.4, 0.17)) for k, m in ((0, LAUB), (1, LAUB))])
 
 
 def dreh(fl, w):
@@ -132,8 +136,9 @@ def dreh(fl, w):
 h = 3.0         # Teile wie BUSH_PARTS in scripts/terrain.gd
 bauen("busch", h, [(dreh(D["laub"][k], w), (r * h, r * h, hh * h), (math.cos(w) * d * h, math.sin(w) * d * h, m * h), mat, (0.48, 0.56, 0.17))
                    for w, d, m, r, hh in ((0.0, 0.0, 0.54, 0.48, 0.92), (0.4, 0.27, 0.32, 0.36, 0.66), (2.5, 0.27, 0.34, 0.36, 0.7), (4.6, 0.25, 0.3, 0.38, 0.62))
-                   for k, mat in ((0, HUELLE), (1, LAUB))])
+                   for k, mat in ((0, LAUB), (1, LAUB))])
 bauen("schilf", 1.8, [(D["schilf"][0], (0.63, 0.63, 1.8), (0, 0, -0.03), SCHILF, (0.85, 0.85, 0.8))])
+bauen("schilf_braun", 1.8, [(D["schilf"][0], (0.63, 0.63, 1.8), (0, 0, -0.03), SCHILF_BRAUN, (0.95, 0.93, 0.9))])
 bauen("ufergras", 0.9, [(D["gras"][0], (1.17, 1.17, 0.9), (0, 0, -0.03), GRAS, (0.62, 0.66, 0.42))])
 bauen("gras", 0.6, [(D["gras"][0], (1.05, 1.05, 0.6), (0, 0, -0.03), GRAS, (0.7, 0.74, 0.55))])
 bpy.context.view_layer.update()

@@ -181,7 +181,7 @@ func _layout() -> void:
 
 
 ## ☰ links direkt unter der HUD-Leiste (nie darin), bündig mit ihrer linken Kante. Jedes Bild, die Leiste wächst mit
-## dem Bildschirm. Was links darunter kommt (Livebild), rückt unter hud.left_reserved; Texte unter der Leiste
+## dem Bildschirm. Texte unter der Leiste
 ## (Aufgabenzeile, Punkte-Zuwachs) rücken rechts neben hud.left_right.
 func _place_menu_button() -> void:
 	var menu: PadButton = _buttons[3]
@@ -189,7 +189,6 @@ func _place_menu_button() -> void:
 	if hud:
 		var bar := hud.bar_rect()
 		menu.position = Vector2(maxf(m, bar.position.x), bar.end.y + 6.0)
-		hud.left_reserved = menu.position.y + menu.size.y
 		hud.left_right = menu.position.x + menu.size.x
 	else:
 		menu.position = Vector2(m, m)

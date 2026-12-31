@@ -41,6 +41,8 @@ void fragment() {
 	// Längsstreifen der Rinde (um den Stamm herum)
 	float n = noise(vec2(UV.x * 18.0, v_world.y * 1.2));
 	c *= mix(0.7, 1.1, n) * mix(0.75, 1.0, smoothstep(0.0, 0.25, v_h));
+	c *= mix(0.5, 1.0, max(pine, smoothstep(0.75, 0.4, v_h)));   // oben im Schatten der Krone
+	c *= vec3(1.12, 1.03, 0.82);                                  // Himmelslicht macht Rinde sonst lila
 	ALBEDO = c * brightness;
 	ROUGHNESS = 1.0;
 }
