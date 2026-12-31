@@ -24,6 +24,8 @@ var task: Dictionary = {}
 var active := false             # eine Aufgabe ist gewählt (Spielmodus läuft)
 var running := false            # ein Versuch läuft (wird gemessen)
 var attempt := 0
+var counting := false          # Fahrer steht am Start, Countdown läuft (Spiel steht bis GO)
+var _run_id := 0               # zählt Starts: ein überholter Countdown (R, nächste Challenge, Startseite) hört damit auf
 
 var _t := 0.0
 var _value := 0.0               # Messwert des laufenden Versuchs
@@ -110,9 +112,7 @@ func begin(mode: String, idx: int) -> void:
 	game.pc.max_speed = Training.SPEED / 3.6
 	game.hud.time_title = "VERSUCH"  # i18n
 	game.film.start(int(game.settings.get_v("film")))
-	await _place_and_freeze()
-	if not active:
-		get_tree().paused = false
+	if not await _place_and_freeze():
 		return
 	panel.show_intro(_mode_name(), task_idx, list.size(), task, _best(), task_idx + 1 < list.size(), game.rider.goofy)
 	_update_hud()
@@ -122,6 +122,11 @@ func begin(mode: String, idx: int) -> void:
 func stop() -> void:
 	active = false
 	running = false
+	counting = false
+	_run_id += 1
+	game.rider.input_locked = false
+	get_tree().paused = false
+	game.hud.clear_run()
 	panel.close()
 	game.film.stop()
 	game.hud.show_count("")
@@ -129,22 +134,30 @@ func stop() -> void:
 	game.hud.time_title = "ZEIT"  # i18n
 
 
-## Neuer Versuch: Fahrer an den Start der Aufgabe, Countdown, los.
-func start_attempt() -> void:
+## Neuer Versuch: Fahrer an den Start der Aufgabe, Countdown, los. why: warum der letzte nicht zählte (steht bis GO).
+func start_attempt(why := "") -> void:
 	panel.close()
 	game.hud.mini_rank.clear_record()
 	attempt += 1
 	running = false
-	await _place_and_freeze()
-	if not active:
-		get_tree().paused = false
+	game.film.cam.stop_recording()
+	_reset_measure()
+	if not await _place_and_freeze():
 		return
 	_reset_measure()
 	_update_hud()
-	await countdown(game.hud, get_tree(), true, game.sfx)
-	if not active:
+	if why != "":
+		game.hud.show_trick(why)
+	counting = true
+	var id := _run_id
+	if not await countdown(game.hud, get_tree(), true, game.sfx, func() -> bool: return id == _run_id):
 		return
+	counting = false
+	game.hud.hide_trick()
+	game.rider.input_locked = false
 	game.rider.block_jump()
+	if game.start_screen.visible or game.touch_pad and game.touch_pad.is_menu_open():
+		get_tree().paused = true           # Handy: ☰ bzw. Einstellungen noch offen, weiter geht es erst danach
 	if task.get("start", {}).has("dock"):
 		game.pc.start()                    # Start vom Steg: die Anlage fährt bei GO los
 	running = true
@@ -153,7 +166,8 @@ func start_attempt() -> void:
 
 ## Countdown 3 – 2 – 1 – GO. freeze: Spiel steht bis GO (Spielmodi); sonst läuft die Szene weiter.
 ## sfx: spricht die Zahlen (englisch: three, two, one, go).
-static func countdown(hud: Hud, tree: SceneTree, freeze: bool, sfx: Sfx = null) -> void:
+## valid: gilt dieser Countdown noch? Sonst hört er auf, ohne etwas anzufassen (false zurück).
+static func countdown(hud: Hud, tree: SceneTree, freeze: bool, sfx: Sfx = null, valid := Callable()) -> bool:
 	if freeze:
 		tree.paused = true
 	for n: String in ["3", "2", "1"]:
@@ -161,6 +175,8 @@ static func countdown(hud: Hud, tree: SceneTree, freeze: bool, sfx: Sfx = null) 
 		if sfx:
 			sfx.say_count(n)
 		await tree.create_timer(0.8, true).timeout
+		if valid.is_valid() and not valid.call():
+			return false
 	hud.show_count("GO")
 	if sfx:
 		sfx.say_count("GO")
@@ -169,27 +185,73 @@ static func countdown(hud: Hud, tree: SceneTree, freeze: bool, sfx: Sfx = null) 
 	tree.create_timer(0.7, true).timeout.connect(func() -> void:
 		if hud._count.text == "GO":
 			hud.show_count(""))
+	return true
 
 
 ## Fahrer und Carrier in Fahrt an den Start der Aufgabe; ein Bild laufen lassen (Figur und
-## Kamera folgen), dann anhalten.
-func _place_and_freeze() -> void:
+## Kamera folgen), dann anhalten. Tasten wirken ab hier erst wieder bei GO. false = inzwischen überholt (neuer Start
+## oder Startseite), dann nichts mehr tun.
+func _place_and_freeze() -> bool:
+	_run_id += 1
+	var id := _run_id
+	counting = false
+	game.hud.show_count("")
+	game.rider.score = 0
+	game.hud.clear_run()
+	game.rider.input_locked = true
 	var tree := get_tree()
 	if game.replay.active():
 		await game.replay.align()
-		if not active:
-			return
+		if not active or id != _run_id:
+			return false
 	tree.paused = false
 	game.pause_menu.set_paused(false)
+	game.water.clear_wake()              # vor dem Absetzen: sonst steht er noch auf der alten Heckwelle
 	_place()
-	game.water.clear_wake()
+	if game._test_log:
+		_placed = game.rider.run_state()
+		_placed.erase("pos")                 # Höhe = Welle, die gerade da ist
+		_placed.erase("_prev_pos")
 	game.cam.snap()
 	await tree.physics_frame
 	await tree.process_frame
+	if id != _run_id:
+		return false
+	game.rider.settle_pose()
 	game.cam.snap()
 	await tree.process_frame
 	await tree.process_frame
+	if id != _run_id:
+		return false
 	tree.paused = true
+	if game._test_log:
+		_check_clean()
+	return true
+
+
+## Test: Neustart sauber? Verglichen mit dem Stand vor dem ersten Versuch: alle Werte des Fahrers gleich nach dem Absetzen
+## (genau) und die Haltung beim Anhalten (die Wellen bewegen sie etwas). Log NEUSTART … sauber bzw. was übrig blieb.
+const POSE_TOL := 0.35                   # Radiant je Gelenk
+var _placed := {}
+var _first := {}
+
+func _check_clean() -> void:
+	var skel: Skeleton3D = game.rider._rig.skeleton
+	for b in skel.get_bone_count():
+		_placed["Knochen " + skel.get_bone_name(b)] = skel.get_bone_pose_rotation(b)
+	if attempt == 0:
+		_first = _placed
+		return
+	var rest := PackedStringArray()
+	for n: String in _placed:
+		var was: Variant = _first[n]
+		var now: Variant = _placed[n]
+		if n.begins_with("Knochen "):
+			if 2.0 * acos(minf(absf(was.dot(now)), 1.0)) > POSE_TOL:
+				rest.append("%s: %.2f rad anders" % [n, 2.0 * acos(minf(absf(was.dot(now)), 1.0))])
+		elif var_to_str(was) != var_to_str(now):      # als Text: NAN ist sonst nie gleich
+			rest.append("%s: %s statt %s" % [n, str(now).left(40), str(was).left(40)])
+	print("NEUSTART Versuch %d: %s" % [attempt, "sauber" if rest.is_empty() else "%d Reste\n  %s" % [rest.size(), "\n  ".join(rest)]])
 
 
 func _place() -> void:
@@ -879,9 +941,7 @@ func _finish(ok: bool) -> void:
 		# Sturz, Seil verloren, verpasst …: kein Fenster, gleich der nächste Versuch (mit Countdown)
 		if game._test_log:
 			print("CHALLENGE %s/%s Versuch %d: %s – kein Wert" % [mode_id, task["id"], attempt, text])
-		game.hud.show_trick(text)
-		game.film.cam.stop_recording()
-		start_attempt()
+		start_attempt(text)
 		return
 	var shots: Array[Texture2D] = game.film.cam.finish()
 	# erst noch ein Stück ausfahren lassen, dann anhalten und das Ergebnis zeigen

@@ -26,5 +26,13 @@
   {"model": "helm_6_shop", "x": 31.243, "z": 20.959, "rot": -26.0, "scale": 1.0, "y": 6.9, "note": "aus dem Blender-Master"},
   {"model": "helm_2_shop", "x": 31.631, "z": 21.056, "rot": -14.0, "scale": 1.0, "y": 6.9, "note": "aus dem Blender-Master"},
   {"model": "helm_7_shop", "x": 32.019, "z": 21.153, "rot": -2.0, "scale": 1.0, "y": 6.9, "note": "aus dem Blender-Master"},
-  {"model": "helm_5_shop", "x": 32.407, "z": 21.249, "rot": -20.0, "scale": 1.0, "y": 6.9, "note": "aus dem Blender-Master"}
+  {"model": "helm_5_shop", "x": 32.407, "z": 21.249, "rot": -20.0, "scale": 1.0, "y": 6.9, "note": "aus dem Blender-Master"},
+  {"model": "brett_3_shop", "x": 38.755, "z": 22.729, "rot": 76.0, "scale": 1.0, "y": 5.621, "q": [0.5996, 0.3995, -0.4685, 0.5113], "note": "aus dem Blender-Master"},
+  {"model": "brett_0_shop", "x": 38.674, "z": 23.054, "rot": -104.0, "scale": 1.0, "y": 5.621, "q": [0.3995, -0.5996, 0.5113, 0.4685], "note": "aus dem Blender-Master"},
+  {"model": "brett_4_shop", "x": 38.593, "z": 23.379, "rot": -104.0, "scale": 1.0, "y": 5.621, "q": [0.3995, -0.5996, 0.5113, 0.4685], "note": "aus dem Blender-Master"},
+  {"model": "brett_1_shop", "x": 38.512, "z": 23.704, "rot": 76.0, "scale": 1.0, "y": 5.621, "q": [0.5996, 0.3995, -0.4685, 0.5113], "note": "aus dem Blender-Master"},
+  {"model": "brett_2_shop", "x": 38.431, "z": 24.029, "rot": -104.0, "scale": 1.0, "y": 5.621, "q": [0.3995, -0.5996, 0.5113, 0.4685], "note": "aus dem Blender-Master"},
+  {"model": "brett_0_shop", "x": 38.35, "z": 24.354, "rot": -104.0, "scale": 1.0, "y": 5.621, "q": [0.3995, -0.5996, 0.5113, 0.4685], "note": "aus dem Blender-Master"},
+  {"model": "brett_3_shop", "x": 38.269, "z": 24.68, "rot": 76.0, "scale": 1.0, "y": 5.621, "q": [0.5996, 0.3995, -0.4685, 0.5113], "note": "aus dem Blender-Master"},
+  {"model": "brett_4_shop", "x": 38.188, "z": 25.005, "rot": -104.0, "scale": 1.0, "y": 5.621, "q": [0.3995, -0.5996, 0.5113, 0.4685], "note": "aus dem Blender-Master"}
 ]}

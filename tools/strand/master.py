@@ -1,6 +1,6 @@
 # Blender-Master des Strands -> Spiel. Der Master (blender/master/strand_master.blend) ist die Vorlage: dort wird
 # verschoben, kopiert, gelöscht und umgebaut, dieses Skript übernimmt es ins Spiel. Aufruf: tools\export_strand.ps1
-#   blender -b strand_master.blend --python tools/strand/master.py -- PROJEKTORDNER [nur-pruefen]
+#   blender -b strand_master.blend --python tools/strand/master.py -- PROJEKTORDNER [nur-pruefen] [nur=ART]
 #
 # Übernommen wird:
 #   Collection Strand_Objekte/Neu_ART  -> assets/buildings/strand/ART.json (Standorte) und, nur wenn ein Modell geändert
@@ -87,11 +87,14 @@ def yaw(m):
     return math.degrees(math.atan2(ax.y, ax.x))
 
 
-def export(dest, dry):
+def export(dest, dry, nur=None):
+    """nur = eine Art: allein diese übernehmen, alles andere (Gebäude, Boden, Spuren) bleibt, wie es ist"""
     out = os.path.join(dest, "assets", "buildings", "strand")
     ground = Ground()
     lib = {o["modell"]: o for o in bpy.data.collections[LIB].objects}
     for kind, col in kinds():
+        if nur and kind != nur:
+            continue
         obs = [o for o in col.all_objects if o.type == "MESH" and not o.hide_get()]
         if kind == "pflanze":
             pflanzen(obs, dest, dry)
@@ -115,7 +118,7 @@ def export(dest, dry):
                     write_glb(os.path.join(out, kind + ".glb"), {**{o["modell"]: o.data for o in lib.values() if o["art"] == kind}, **neu})
             continue
         # Modelle: unverändert = Name der Vorlage, verändert/neu = eigener Name und neues glb
-        names, models, changed = {}, {}, False
+        names, models, changed = {}, {}, kind not in SPIEL and not os.path.exists(path[:-5] + ".glb")
         originals = {o.data["modell"] for o in obs if "modell" in o.data and mesh_hash(o.data) == o.data.get("hash")}
         for o in obs:
             me = o.data
@@ -177,6 +180,9 @@ def export(dest, dry):
                     print(f"MASTER WARNUNG {n}: grobe Fern-Fassung ist noch die alte")
             keep.update(models)
             write_glb(os.path.join(out, kind + ".glb"), keep)
+    if nur:
+        print("MASTER fertig, nur " + nur + (" (nur geprüft)" if dry else ""))
+        return
     # Stand der zuletzt übernommenen Gebäude, neben der exportierten Datei
     stamp = os.path.join(dest, "assets", "buildings", "strand_gebaeude.stand")
     old = open(stamp, encoding="ascii").read().strip() if os.path.exists(stamp) else ""
@@ -184,6 +190,7 @@ def export(dest, dry):
     if now != old:
         print("MASTER Gebäude geändert")
         if not dry:
+            glatt_fuer_export()
             os.environ["WAKEPORT_OUT"] = os.path.join(dest, "assets", "buildings", "strand_gebaeude.glb")
             src = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "export_buildings.py")
             exec(compile(open(src, encoding="utf-8").read(), src, "exec"), {"__name__": "export_buildings"})
@@ -318,9 +325,16 @@ def spuren(dest, dry):
     schreibe(os.path.join(dest, "assets", "geo", "strand_spuren.json"), '{"rect": %s, "lines": [\n%s\n]}\n' % (json.dumps(rect), ",\n".join(zeilen)), "Reifenspuren: %d Linien" % len(zeilen), dry)
 
 
+GEMEINSAM = ("Strand_Holz", "ShopN_Wand", "Strand_Bambus", "Strand_Riffel", "ShopN_Riffel")      # gleich in scripts/wood.gd
+
+
 def glatt_fuer_export():
     """Materialien mit "farbbild" zeigen in Blender mehr (Relief, Umgebungsschatten, Zink), ins glb geht nur das Farbbild:
     die Karten legt das Spiel selbst darüber (BeachProps.set_relief). Der Export speichert den Master nicht."""
+    src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "strand_panel.py")
+    g = {"__name__": "nur_funktionen"}
+    exec(compile(open(src, encoding="utf-8").read(), src, "exec"), g)
+    g["holz_look"](g["HOLZ"][0])                      # egal, welcher Look in Blender gerade zu sehen ist
     for ma in bpy.data.materials:
         if "farbbild" not in ma:
             continue
@@ -330,6 +344,11 @@ def glatt_fuer_export():
             for l in list(b.inputs[k].links):
                 nt.links.remove(l)
         nt.links.new(nt.nodes[ma["farbbild"]].outputs["Color"], b.inputs["Base Color"])
+    for name in GEMEINSAM:                            # diese Bilder hat das Spiel nur einmal (scripts/wood.gd): ins glb geht nur der Materialname
+        ma = bpy.data.materials.get(name)
+        if ma:
+            for l in list(next(n for n in ma.node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs["Base Color"].links):
+                ma.node_tree.links.remove(l)
 
 
 def write_glb(path, models):
@@ -349,6 +368,8 @@ def write_glb(path, models):
                 me.materials[i] = base
         o = bpy.data.objects.new(n, me)
         tmp.objects.link(o)
+        if me.shape_keys:                             # Vorführung in der Zeitleiste (Wasserpark: Luft raus) bleibt in Blender
+            o.shape_key_clear()
         o.select_set(True)
     bpy.context.view_layer.objects.active = tmp.objects[0]
     bpy.ops.export_scene.gltf(filepath=path, use_selection=True, export_format="GLB", export_yup=True, export_apply=True,
@@ -401,4 +422,4 @@ def prepare(src):
 
 if __name__ == "__main__" and "--" in sys.argv:
     a = sys.argv[sys.argv.index("--") + 1:]
-    export(os.path.abspath(a[0]), "nur-pruefen" in a)
+    export(os.path.abspath(a[0]), "nur-pruefen" in a, next((q[4:] for q in a if q.startswith("nur=")), None))

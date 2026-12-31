@@ -123,10 +123,11 @@ Im Projektordner (auch im Worktree, das Skript findet den Master im Haupt-Checko
 .\tools\export_strand.ps1
 ```
 
+- `-Nur ART` (z. B. `-Nur wasserpark`) übernimmt nur diese eine Art; alles andere im Master bleibt unberührt.
 - `-Pruefen` zeigt nur, was sich ändern würde. Tauchen Objekte auf, die niemand angefasst hat: nachfragen, nicht übernehmen.
 - Jede Zeile `MASTER WARNUNG` klären. „`mast_t2` wurde verschoben“ heißt meist: alter Stand nach Strg+Z.
 - „`absperrung_seile` ist neu oder umgebaut“ steht immer da und ist harmlos.
-- Danach `Godot --headless --path . --import`.
+- Danach `node tools/godot.js --headless --import`.
 - Bekommt ein Bild einen neuen Namen, bleibt die alte Datei in `assets/buildings/strand/` liegen: löschen, wenn nichts mehr darauf zeigt.
 
 ## Wind
@@ -157,6 +158,42 @@ Jedes neue oder geänderte Objekt braucht ein vollständiges Material und muss a
 4. **Stoff** ist Netz mit Falten plus Wind: Material `Stoff_NAME`, UV-Ebene „Wind“ (0, Beweglichkeit), Vorlage `build_torbanner.py`.
 5. Neben dem Farbbild steht kein Licht: keine gemalten Schatten, das macht das Relief.
 
+## Holz: ein Material für alles (`build_holz.py`)
+
+Alle glatten Bretter und Balken (Shop, Schuppen, T1, T2-Starthaus, Holzsteg, Holzstühle) nutzen **ein** Material `Strand_Holz`, die Shop-Wände
+`ShopN_Wand` aus denselben Brettern. Keine eigenen Holzbilder mehr je Objekt.
+
+- **Zwei Looks, gleiche Bretter an gleichen Stellen**: `holz_verwittert` (Standard, wie am See) und `holz_neu` (gepflegt). Umschalten in der Leiste
+  „Strand“ → „Holz“; es werden nur die Bilder getauscht. Der Export nimmt immer den Standard, egal was in Blender gerade zu sehen ist.
+- **Shop ist anders als T1, T2 und Schuppen** (Nutzer, nach Fotos): ein einziger Holzton statt grau und braun gemischt. Wand mit Brettern abwechselnd
+  vorne und hinten, gebeizt, vorne ausgegraut, hinten und an den Fugen noch warmbraun; Balken und Leisten nur graue Bretter (`shop_grau()`).
+  Duschen: Bambus `Strand_Bambus` (am See längst grau), Podest aus Riffeldielen (`dusche()`; nach einem Neubau der Dusche `auf_master` erneut).
+- **Im Spiel** (`scripts/wood.gd`, Einstellung „Holz am Strand“): Bilder liegen einmal in `assets/buildings/holz`, Relief und Rauheit in
+  `assets/buildings/relief`. Der Export lässt die Bilder der Materialien in `GEMEINSAM` (`master.py`) weg, das Spiel setzt sie nach dem Materialnamen ein.
+  Neu gerechnete Bilder dorthin kopieren (`*_relief`/`*_rau` nach `relief`), dann `--import`. Tiefe der Shop-Wand: `wand_tiefe()` in `build_relief.py`.
+- **Neues Objekt**: mit `legen(ob, "altes Material", material(ORDNER))` auflegen (echte Meter, jedes Brett ein eigenes Stück Holz, Schnittflächen mit
+  Hirnholz). Bilder liegen im Master und in `blender/modelle/holz` (nur lokal), neu rechnen: Aufruf im Kopf des Skripts.
+- **Nach einem Neubau** von Shop, Schuppen, T1 oder T2 mit den alten Bauskripten kommt das alte Holz zurück (`ShopN_Holz`, `StartT2_Holz`, `Strandholz`,
+  nur dafür noch im Master): danach `auf_master(ORDNER)` ausführen, es ersetzt alles Verbliebene.
+
+## Dächer am Shop und Lager dahinter (`build_dach.py`)
+
+Nach zwei Luftbildern des Nutzers, Unklares ist angenommen. Zwei Objekte in `Shop_Neu`: `Shop_Daecher` (Bahnen, Blechkanten, Rinnen, dazu das
+Gangdach bis hinter das Lager) und `Shop_Lager` (Lager hinter dem Shop mit Abstand, darüber die selbstgebaute Überdachung aus Wellplatten; sein Dach
+endet am First des Gangdachs). **Kein Gerümpel** auf den Dächern oder im Lager (lose Bretter, Platten, Paletten; Vorgabe des Nutzers, die Fotos sind alt),
+auch keine Kamine, Lüftungsrohre und Klimageräte.
+Die Umkleide reicht bis w 9,40 (`UMKLEIDE`, gleich in `WAENDE` von `build_bretter.py`). Vor dem Obergeschoss steht die Liege `Neu_liegestuhl`
+(`build_liegestuhl.py`; weitere einfach kopieren, WAKEPORT statt der fremden Marke vom Foto).
+
+- Bilder rechnen: `blender -b --factory-startup --python tools/strand/build_dach.py -- blender/modelle/dach` (drei Bilder, 4 x 4 m, mit Relief und Rauheit),
+  dann im offenen Master `auf_master(ORDNER)`; wiederholbar, ersetzt beide Objekte.
+- Hinein geht es durch den Durchgang hinten links im Shop (`build_shop_innen.py`, `D_U0`/`D_U1`, dort **nichts hinstellen**) und die Öffnung in der
+  Rückwand (`OEFFNUNG`, gleich in `WAENDE` von `build_bretter.py`). Die Bretter im Ständer sind Spiel-Modelle (Merkmal `lager` am Objekt).
+- Nach einem Umbau: die drei Bilder als `assets/buildings/relief/strand_gebaeude_dach_FARBE_relief.jpg`/`_rau.jpg` nachziehen, Shop-Innenlicht neu
+  backen, Grundriss in `Terrain.SHOP_RECTS` und Raum `ShopInside.STORE` anpassen, Durchgang mit `--strand=1.23,5.4 --strand-weg=…` ablaufen.
+- Liegestuhl: Tuch `Stoff_Liege` bewegt `BeachProps._build_lounger` (`shaders/liege.gdshader`). Kopien müssen in der Collection
+  `Neu_liegestuhl` liegen, sonst übersieht sie der Export.
+
 ## Relief auf Holz und Beton
 
 Maserung, Fugen und Poren (Normalen und Rauheit) leitet `tools/strand/build_relief.py` aus den Farbbildern ab, sie stecken nicht im glb.
@@ -182,9 +219,9 @@ nicht im Browser-Paket). Bei sehr feinen Netzen, die `BeachProps` zusammenfasst,
 
 ```bash
 # Laufen: erreicht die Figur die Punkte? (Log WEG erreicht / HÄNGT vor)
-Godot --headless --path . --fixed-fps 120 -- --strand --strand-weg="x,z;x,z" --set=music=false --quit=30
+node tools/godot.js --headless --fixed-fps 120 -- --strand --strand-weg="x,z;x,z" --set=music=false --quit=30
 # Ansehen (nur zur eigenen Kontrolle), Kamera und Ziel in Spielkoordinaten
-Godot --path . --rendering-method gl_compatibility --resolution 640x480 --fixed-fps 30 -- --autotest --set=music=false --view=x,y,z,lx,ly,lz --shot=BILD.png --shot-time=1.5
+node tools/godot.js --rendering-method gl_compatibility --resolution 640x480 --fixed-fps 30 -- --autotest --set=music=false --view=x,y,z,lx,ly,lz --shot=BILD.png --shot-time=1.5
 ```
 
 Dazu ein kurzer Fahr-Test (`--autotest --quit=20`). Den Nutzer selbst testen lassen und **erst nach „passt so“** committen und pushen: das

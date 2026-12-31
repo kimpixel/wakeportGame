@@ -498,6 +498,11 @@ func pike_now() -> void:
 	_start_pike(true)
 
 
+## Die Leute auf den SUPs (für das eigene SUP im Strand-Modus: nicht hindurchfahren).
+func sup_nodes() -> Array:
+	return _sups.map(func(s: Dictionary) -> Node3D: return s["person"])
+
+
 func _splash_at(p: Vector3) -> void:
 	_splash.global_position = Vector3(p.x, water.visible_height_at(p.x, p.z), p.z)
 	_splash.restart()

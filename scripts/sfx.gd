@@ -158,11 +158,17 @@ func stop_all() -> void:
 		v.stop()
 	if _timeout_player:
 		_timeout_player.stop()             # Signal „Zeit um“ der letzten Runde
+	if _count_player:
+		_count_player.stop()               # Countdown eines abgebrochenen Starts
 	for p in get_tree().get_nodes_in_group("sfx_oneshot"):
 		p.queue_free()                     # Platscher (splash_at) der letzten Runde
 	Music.duck_until = 0.0
 	_water.volume_db = -80.0
 	_grind.volume_db = -80.0
+	for p: AudioStreamPlayer in [_water, _grind]:
+		p.stop()
+		p.set_meta("loop_on", false)
+	_last_cheer = -100.0                   # der Ruf davor ist abgebrochen: im neuen Versuch darf wieder gejubelt werden
 	_prev_mode = Rider.Mode.WATER
 	_prev_vy = 0.0
 	_prev_sliding = false
@@ -304,6 +310,7 @@ func near_miss() -> void:
 	var p := _player(3.0)
 	p.bus = BUS_CHEER
 	p.stream = load(NEG_DIR + "/sturz_2.wav") as AudioStream
+	p.add_to_group("sfx_oneshot")          # beim Neustart weg (stop_all)
 	p.pitch_scale = _rng.randf_range(0.97, 1.04)
 	p.finished.connect(p.queue_free)
 	get_tree().create_timer(0.45, false).timeout.connect(p.play)
@@ -311,8 +318,9 @@ func near_miss() -> void:
 
 
 ## Kurzes Platschen an einer Stelle im See (z. B. Hecht taucht auf/ab).
-func splash_at(pos: Vector3, pitch := 1.4) -> void:
+func splash_at(pos: Vector3, pitch := 1.4, db := 0.0) -> void:
 	var p := AudioStreamPlayer3D.new()
+	p.volume_db = db
 	p.bus = BUS_FX
 	p.stream = _splash
 	p.pitch_scale = pitch * _rng.randf_range(0.9, 1.1)

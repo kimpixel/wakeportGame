@@ -40,7 +40,7 @@ var game: Node                 # main.gd
 signal sup_chased(person: Node3D)   # Patrouille: Boot ist beim Paddler angekommen
 
 var mode := ""                 # "", "boat", "drone", "patrol"
-var cam: FilmCam               # Livebild links und Fotos (siehe FilmCam)
+var cam: FilmCam               # Fotos fürs Ergebnis (siehe FilmCam)
 
 var boat: Node3D
 var _driver: Person
@@ -196,6 +196,7 @@ func snap() -> void:
 		_bv = clampf(absf(_local_dir(r.vel).z), 0.0, BOAT_MAX)
 		_bturn = 0.0
 		_place_boat(0.0)
+		Spray.clear(_spray)               # keine Gischt vom letzten Versuch
 	elif mode == "drone":
 		var h := Vector3(r.vel.x, 0.0, r.vel.z)
 		if h.length() > 0.5:
