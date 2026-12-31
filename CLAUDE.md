@@ -200,7 +200,7 @@ bei Suche oder Änderung per Shell und nicht nach dem Kürzen des Gesprächs**. 
 | Datei | Themen |
 |---|---|
 | `.claude/rules/strand.md` | Strand, Shop, T1/T2-Gebäude, Schuppen, Stege, Lampen, Wasserpark, Holz, Blender-Master, Export, Strand-Paket fürs Web |
-| `.claude/rules/strand-leute.md` | Badegäste, Ava, Romy, Schnelli …, Feier, E-Bikes, Schuhe, Aktionen (Setzen, Türen, Bestellen), SUP fahren, Fistbump |
+| `.claude/rules/strand-leute.md` | Badegäste, Ava, Romy, Schnelli …, Feier, E-Bikes, Schuhe, Aktionen (Setzen, Türen, Bestellen), SUP und Boot fahren, Fistbump |
 | `.claude/rules/tricks.md` | Tricks, Haltungen, Raley/Inverts, Handle Pass, Press, Drehen, Sprunghöhe, Rail to Rail, Anprall, Sturz, Schwimmen, Kamera |
 | `.claude/rules/wetter-wasser.md` | Szenarien (Optik), Himmel, Wolken, Gewitter, Wind, Wasser, Spur, Gischt, Gelände, Bäume, Schilf, Tiere, Umgebungs-NPCs |
 | `.claude/rules/spielmodi.md` | Challenges, Competition, Szenario-Auswahl, Filmteam, Neustart, Punkte, Kombination, Erfolge |

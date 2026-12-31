@@ -121,6 +121,10 @@ msgid "Absteigen"
 msgstr ""
 
 #: scripts/beach_actions.gd
+msgid "Aussteigen"
+msgstr ""
+
+#: scripts/beach_actions.gd
 msgid "Tür schließen"
 msgstr ""
 
@@ -189,6 +193,10 @@ msgid "SUP fahren"
 msgstr ""
 
 #: scripts/beach_actions.gd
+msgid "Boot fahren"
+msgstr ""
+
+#: scripts/beach_actions.gd
 msgid "An die Kante setzen"
 msgstr ""
 
@@ -232,6 +240,14 @@ msgstr ""
 msgid "Hugo"
 msgstr ""
 
+#: scripts/beach_boat_ride.gd
+msgid "Pfeile: Gas geben, bremsen, lenken     RENNEN: Vollgas     am Steg oder Ufer AKTION: aussteigen"
+msgstr ""
+
+#: scripts/beach_boat_ride.gd
+msgid "↑: Gas     ↓: bremsen, rückwärts     ← / →: lenken     Umschalt: Vollgas     am Steg oder Ufer Alt: aussteigen"
+msgstr ""
+
 #: scripts/beach_pack.gd
 msgid "Nochmal versuchen"
 msgstr ""
@@ -267,11 +283,11 @@ msgid "↑ / ↓: paddeln     ← / →: drehen     Umschalt: kräftiger     am 
 msgstr ""
 
 #: scripts/beach_walk.gd
-msgid "Pfeile: laufen     Finger ziehen: umsehen     AKTION: setzen, Tür, Brett, SUP     Menü oben links: zurück zur Startseite"
+msgid "Pfeile: laufen     Finger ziehen: umsehen     AKTION: setzen, Tür, Brett, SUP, Boot     Menü oben links: zurück zur Startseite"
 msgstr ""
 
 #: scripts/beach_walk.gd
-msgid "Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Alt: Aktion (setzen, bestellen, Brett, SUP …)     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite     K: Outfit würfeln     Z / 1 – 9: Szenario"
+msgid "Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Alt: Aktion (setzen, bestellen, Brett, SUP, Boot …)     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite     K: Outfit würfeln     Z / 1 – 9: Szenario"
 msgstr ""
 
 #: scripts/beach_walk.gd

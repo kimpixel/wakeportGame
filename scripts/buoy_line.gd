@@ -9,8 +9,9 @@ const NEAR := 90.0                 # m: bis hierher in jedem Bild, dahinter reih
 const DIVE := 0.36                 # m: so tief drückt das eigene SUP eine Boje unter sich
 const FAR_STEP := 6                # weiter weg jede Boje nur in jedem n-ten Bild
 
-## Das SUP, mit dem der Spieler gerade fährt (BeachSupRide): Bug und Heck (x, z); leer = keins. Bojen darunter tauchen weg.
+## Das SUP oder Boot, mit dem der Spieler gerade fährt (LakeRide): Bug und Heck (x, z); leer = keins. Bojen darunter tauchen weg.
 static var sup := PackedVector2Array()
+static var wide := 0.0             # m: um so viel breiter als ein SUP
 
 var _rest: Array[Transform3D] = []      # Lage bei glattem Wasser, Länge entlang lokal z
 var _half := 1.95
@@ -87,14 +88,14 @@ func _process(_delta: float) -> void:
 			_place(i, Water.ambient(a.x, a.z, water.sim_time) + water.wave_lift(a.x, a.z), Water.ambient(b.x, b.z, water.sim_time) + water.wave_lift(b.x, b.z))
 
 
-## So weit drückt das SUP die beiden Enden unter Wasser: an der Stelle, über die es fährt, DIVE.
+## So weit drückt das SUP bzw. Boot die beiden Enden unter Wasser: an der Stelle, über die es fährt, DIVE.
 static func _pressed(a: Vector3, b: Vector3) -> Vector2:
 	if sup.size() < 2:
 		return Vector2.ZERO
 	var p := Vector2(a.x, a.z)
 	var q := Vector2(b.x, b.z)
 	var near := Geometry2D.get_closest_points_between_segments(sup[0], sup[1], p, q)
-	var d := DIVE * (1.0 - smoothstep(0.45, 0.85, near[0].distance_to(near[1])))
+	var d := DIVE * (1.0 - smoothstep(0.45, 0.85, near[0].distance_to(near[1]) - wide))
 	if d <= 0.0:
 		return Vector2.ZERO
 	var t := near[1].distance_to(q) / p.distance_to(q)       # 1 = Ende a
