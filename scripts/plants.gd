@@ -36,6 +36,8 @@ const SPECIES := [
 		"ground": [0.2, 30.0], "r": 0.22, "color": Color(0.12, 0.38, 0.2)},
 	{"id": "busch", "name": "Großer Busch", "layer": "gehoelz", "spacing": 3.0, "h": [2.4, 4.0],  # i18n
 		"ground": [-0.2, 20.0], "r": 0.6, "color": Color(0.55, 0.65, 0.15)},
+	{"id": "schilf_braun", "name": "Schilf braun", "layer": "boden", "spacing": 0.5, "h": [1.2, 2.4],  # i18n
+		"ground": [-1.1, 6.0], "r": 0.12, "color": Color(0.6, 0.42, 0.22)},
 ]
 
 # Automatik am Ufer

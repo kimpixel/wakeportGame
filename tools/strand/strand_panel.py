@@ -391,7 +391,7 @@ class STRAND_OT_fertig(bpy.types.Operator):
         return {"FINISHED"}
 
 
-PFLANZEN = (("schilf", "Schilf"), ("ufergras", "Ufergras"), ("gras", "Wiesengras"), ("strauch", "Strauch"), ("busch", "Busch groß"), ("laubbaum", "Laubbaum"),
+PFLANZEN = (("schilf", "Schilf"), ("schilf_braun", "Schilf braun"), ("ufergras", "Ufergras"), ("gras", "Wiesengras"), ("strauch", "Strauch"), ("busch", "Busch groß"), ("laubbaum", "Laubbaum"),
             ("kiefer", "Kiefer"), ("stein_platte", "Steinplatte"), ("stein_mittel", "Stein klein"), ("stein_gross", "Stein groß"))
 # Bretter, Helme und Westen aus dem Spiel (Vorlagen: wear_vorlagen.py); auch auf Bänke, Tische und Stege
 WEAR = (("brett_0", "Brett Zeitung"), ("brett_1", "Brett Sunset"), ("brett_2", "Brett Ice"), ("brett_3", "Brett Topo"), ("brett_4", "Brett Dots"),
