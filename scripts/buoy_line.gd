@@ -6,7 +6,11 @@ extends Node3D
 
 const FULL := 28.0                 # m: bis hierher mit allen Kreiswellen
 const NEAR := 90.0                 # m: bis hierher in jedem Bild, dahinter reihum
+const DIVE := 0.36                 # m: so tief drückt das eigene SUP eine Boje unter sich
 const FAR_STEP := 6                # weiter weg jede Boje nur in jedem n-ten Bild
+
+## Das SUP, mit dem der Spieler gerade fährt (BeachSupRide): Bug und Heck (x, z); leer = keins. Bojen darunter tauchen weg.
+static var sup := PackedVector2Array()
 
 var _rest: Array[Transform3D] = []      # Lage bei glattem Wasser, Länge entlang lokal z
 var _half := 1.95
@@ -77,9 +81,24 @@ func _process(_delta: float) -> void:
 		var a := _end(_rest[i], 1.0)
 		var b := _end(_rest[i], -1.0)
 		if dist < FULL:
-			_place(i, water.visible_height_at(a.x, a.z), water.visible_height_at(b.x, b.z))
+			var down := _pressed(a, b)
+			_place(i, water.visible_height_at(a.x, a.z) - down.x, water.visible_height_at(b.x, b.z) - down.y)
 		else:
 			_place(i, Water.ambient(a.x, a.z, water.sim_time) + water.wave_lift(a.x, a.z), Water.ambient(b.x, b.z, water.sim_time) + water.wave_lift(b.x, b.z))
+
+
+## So weit drückt das SUP die beiden Enden unter Wasser: an der Stelle, über die es fährt, DIVE.
+static func _pressed(a: Vector3, b: Vector3) -> Vector2:
+	if sup.size() < 2:
+		return Vector2.ZERO
+	var p := Vector2(a.x, a.z)
+	var q := Vector2(b.x, b.z)
+	var near := Geometry2D.get_closest_points_between_segments(sup[0], sup[1], p, q)
+	var d := DIVE * (1.0 - smoothstep(0.45, 0.85, near[0].distance_to(near[1])))
+	if d <= 0.0:
+		return Vector2.ZERO
+	var t := near[1].distance_to(q) / p.distance_to(q)       # 1 = Ende a
+	return Vector2(t, 1.0 - t) * d / (t * t + (1.0 - t) * (1.0 - t))
 
 
 ## Zerlegt fertige Netze (Abschnitte aus dem Blender-Master) in ihre einzelnen Bojen: [Lagen, Netz einer Boje um ihre Mitte].

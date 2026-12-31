@@ -316,8 +316,9 @@ func near_miss() -> void:
 
 
 ## Kurzes Platschen an einer Stelle im See (z. B. Hecht taucht auf/ab).
-func splash_at(pos: Vector3, pitch := 1.4) -> void:
+func splash_at(pos: Vector3, pitch := 1.4, db := 0.0) -> void:
 	var p := AudioStreamPlayer3D.new()
+	p.volume_db = db
 	p.bus = BUS_FX
 	p.stream = _splash
 	p.pitch_scale = pitch * randf_range(0.9, 1.1)

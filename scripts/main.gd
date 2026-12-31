@@ -1522,8 +1522,8 @@ func _physics_process(delta: float) -> void:
 			_fake_touch(false)
 	for h: Array in _hold:
 		if _elapsed >= h[1] and _elapsed < h[2]:
-			if h[0] in ["reset", "start", "outfit"] and _elapsed - delta < h[1]:
-				# Tasten, die als Ereignis wirken (R, Start, K): einmal als Tastendruck schicken
+			if h[0] in ["reset", "start", "outfit", "overview"] and _elapsed - delta < h[1]:
+				# Tasten, die als Ereignis wirken (R, Start, K, Tab): einmal als Tastendruck schicken
 				var ev := InputEventAction.new()
 				ev.action = h[0]
 				ev.pressed = true

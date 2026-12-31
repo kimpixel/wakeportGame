@@ -11,6 +11,7 @@ extends Node
 ##  * an die Kante der Stege setzen (_edge findet jede Kante über Wasser), auf ein freies Handtuch legen, den Hund streicheln
 ##  * Helme und Westen, die am Strand liegen, anziehen; in der Umkleide im Shop (CABIN) die eigene Ausrüstung an- und ausziehen
 ##  * Duschen neben dem Shop
+##  * auf ein Leih-SUP steigen und über den See paddeln (BeachSupRide)
 ## Die Haltungen kommen von den Badegästen (BeachGuest: _sit_chair, _act("brett")). Test: --hold=use@3-3.2, --strand-sitze (Liste).
 
 const REACH := 1.25                  # m bis zum Sitz
@@ -79,6 +80,7 @@ var _showers: Array[Dictionary] = [] # {head, stand, water, drops, sound, t}
 var _wash := 0.0
 var _fade: ColorRect
 var _hinted := false
+var sup: BeachSupRide
 
 
 func setup(walk: BeachWalk, doors: BeachDoors, shapes: Dictionary) -> void:
@@ -91,6 +93,9 @@ func setup(walk: BeachWalk, doors: BeachDoors, shapes: Dictionary) -> void:
 		for c in root.get_children():
 			if c is Wakeboard:
 				_home[c] = (c as Wakeboard).transform
+	sup = BeachSupRide.new()
+	add_child(sup)
+	sup.setup(walk)
 	_collect_seats()
 	for it: Dictionary in BeachProps.items("dusche"):
 		var xf := BeachProps.place(it)
@@ -103,6 +108,7 @@ func setup(walk: BeachWalk, doors: BeachDoors, shapes: Dictionary) -> void:
 
 ## Strand verlassen: alle Bretter wieder an ihren Platz.
 func restore() -> void:
+	sup.reset()
 	for b: Variant in _home:
 		if is_instance_valid(b):
 			(b as Wakeboard).transform = _home[b]
@@ -118,11 +124,12 @@ func restore() -> void:
 
 ## Sitzt man oder ist auf dem Weg dahin bzw. davon weg? Dann steht die normale Bewegung still.
 func busy() -> bool:
-	return state != FREE
+	return state != FREE or sup.active()
 
 
 ## Sofort wieder normal stehen (R).
 func cancel() -> void:
+	sup.reset()
 	if state != FREE:
 		_walk._dist = _dist0
 		_leave_seat()
@@ -249,6 +256,8 @@ func _find() -> Dictionary:
 		if not _order.is_empty() and not _waiting and _snack.is_empty() and _ava() and _ava().offen():
 			return {"kind": "bestellen", "text": tr("Bei Ava bestellen")}
 		return {"kind": "auf", "text": tr("Aufstehen")}
+	if sup.active():
+		return {"kind": "absteigen", "text": tr("Absteigen")} if sup.can_land() else {}
 	if state != FREE or _walk._air > 0.0 or _walk._prep >= 0.0:
 		return {}
 	var me := _walk._body.global_position
@@ -328,6 +337,10 @@ func _find() -> Dictionary:
 		if r < rank and _open_way(p.lerp(me, 0.3)):
 			rank = r
 			best = {"kind": "brett", "brett": b, "text": tr("Brett nehmen")}
+	if best.is_empty():
+		var s := sup.near(me)
+		if not s.is_empty():
+			best = {"kind": "sup", "sup": s, "text": tr("SUP fahren")}
 	if best.is_empty():
 		var s := _edge(me)
 		if not s.is_empty() and not _taken(s):
@@ -448,6 +461,7 @@ func _input(event: InputEvent) -> void:
 
 ## Einmal je Bild, vor der Haltung. Ausgelöst wird beim Loslassen, damit Alt+Tab nichts tut.
 func step(delta: float) -> void:
+	sup.step(delta)
 	_look_t -= delta
 	if _look_t <= 0.0:
 		_look_t = 0.1
@@ -510,6 +524,10 @@ func _do(a: Dictionary) -> void:
 		"helm", "weste":
 			if not _walk.game.costume_locked():
 				_put_on(a["kind"], a["teil"])
+		"sup":
+			sup.mount(a["sup"])
+		"absteigen":
+			sup.dismount()
 		"umziehen":
 			if not _walk.game.costume_locked():
 				_change()
@@ -663,6 +681,9 @@ func _fits(p: Vector3) -> bool:
 ## Statt der normalen Bewegung (Physik-Schritt), solange busy().
 func move(delta: float, stick: Vector2) -> void:
 	var body := _walk._body
+	if sup.active():                                 # das Brett bewegt sich in step(), je Bild
+		body.velocity = Vector3.ZERO
+		return
 	var fig := _walk._fig
 	var pos: Vector3 = _seat["pos"]
 	_t += delta
@@ -1076,6 +1097,9 @@ func pose(delta: float) -> void:
 		_poser._u = rig.rest_global("pelvis").origin.y
 		_poser._a = rig.rest_global("upperarm_l").origin.distance_to(rig.rest_global("lowerarm_l").origin) \
 			+ rig.rest_global("lowerarm_l").origin.distance_to(rig.rest_global("hand_l").origin)
+	if sup.active():
+		sup.pose(rig, delta)
+		return
 	if _w <= 0.0 and _wb <= 0.0 and _wash <= 0.0:
 		return
 	var relax := rig.relax
