@@ -18,7 +18,7 @@ const TRUNKS := 100      # Stämme: Schlüssel TRUNKS + Kronenart (gleiche Reihe
 
 const NEAR_DIR := "res://assets/buildings/relief/"     # nur am Desktop (nicht im Web-Paket)
 const PLANT_CHUNK := 64.0    # Kacheln der Uferpflanzen (Schilf, Ufergras)
-const SHORE_RANGE := {"schilf": 150.0, "ufergras": 110.0}   # Sichtweite (Shader lässt es vorher wegschrumpfen)
+const SHORE_RANGE := {"schilf": 150.0, "ufergras": 110.0, "schilf_braun": 150.0}   # Sichtweite (Shader lässt es vorher wegschrumpfen)
 
 const STAIN_COLOR := Color(0.93, 0.85, 0.74)      # Verfärbung im Sand (Faktor auf die Sandfarbe)
 const HOLLOW_COLOR := Color(0.95, 0.90, 0.84)     # dunkle Mulden im Sand sind etwas wärmer
@@ -1146,26 +1146,8 @@ func _build_grass() -> void:
 ## Eigene Kacheln je Art (PLANT_CHUNK), Gras-Shader mit Wind und Wegschrumpfen in der Ferne.
 func _build_shore() -> void:
 	var rng := RandomNumberGenerator.new()
-	var meshes := {}
-	for id: String in SHORE_RANGE:
-		var mat := ShaderMaterial.new()
-		mat.shader = preload("res://shaders/grass.gdshader")
-		var range_m: float = SHORE_RANGE[id]
-		mat.set_shader_parameter("fade_end", range_m - 20.0)
-		mat.set_shader_parameter("fade_begin", range_m - 50.0)
-		var mesh: ArrayMesh
-		if id == "schilf":
-			rng.seed = 41
-			mat.set_shader_parameter("texture_albedo", _reed_texture(rng))
-			mat.set_shader_parameter("wind_strength", 0.16)
-			mat.set_shader_parameter("alpha_boost", 0.6)
-			mesh = _reed_mesh()
-		else:
-			mat.set_shader_parameter("texture_albedo", preload("res://assets/grass/grassbushcc008.png"))
-			mesh = _grass_mesh()
-		mesh.surface_set_material(0, mat)
-		meshes[id] = mesh
-	var chunks := {}   # Vector3i(cx, cz, 0 Schilf / 1 Ufergras) -> [Transforms, Farben]
+	var chunks := {}   # Vector3i(cx, cz, Nummer der Art in SHORE_RANGE) -> [Transforms, Farben]
+	var kinds: Array = SHORE_RANGE.keys()
 	var all := []
 	for e: Array in Plants.auto_shore(_dop_color_fine):
 		if SHORE_RANGE.has(e[0]) and not Plants.is_managed("boden", e[1], e[2]):
@@ -1174,6 +1156,28 @@ func _build_shore() -> void:
 		if SHORE_RANGE.has(e[0]):
 			rng.seed = Plants.mix(int(e[1] * 100.0), int(e[2] * 100.0), 5)
 			all.append([e[0], e[1], e[2], e[3], e[4], rng.randf_range(0.8, 1.1)])
+	var used := {}
+	for e: Array in all:
+		used[e[0]] = true
+	var meshes := {}
+	for id: String in used:   # nur Arten, die es auch gibt
+		var mat := ShaderMaterial.new()
+		mat.shader = preload("res://shaders/grass.gdshader")
+		var range_m: float = SHORE_RANGE[id]
+		mat.set_shader_parameter("fade_end", range_m - 20.0)
+		mat.set_shader_parameter("fade_begin", range_m - 50.0)
+		var mesh: ArrayMesh
+		if id.begins_with("schilf"):
+			rng.seed = 41
+			mat.set_shader_parameter("texture_albedo", _dry_reed_texture(rng) if id == "schilf_braun" else _reed_texture(rng))
+			mat.set_shader_parameter("wind_strength", 0.16)
+			mat.set_shader_parameter("alpha_boost", 0.08 if id == "schilf_braun" else 0.6)   # das braune ist dichter
+			mesh = _reed_mesh()
+		else:
+			mat.set_shader_parameter("texture_albedo", preload("res://assets/grass/grassbushcc008.png"))
+			mesh = _grass_mesh()
+		mesh.surface_set_material(0, mat)
+		meshes[id] = mesh
 	for e: Array in all:
 		var x: float = e[1]
 		var z: float = e[2]
@@ -1181,23 +1185,22 @@ func _build_shore() -> void:
 		var h: float = e[3]
 		var tint: Color
 		var w: float
-		if e[0] == "schilf":
-			# Fuß am Seegrund: sichtbare Höhe über dem Wasser bleibt h
+		if (e[0] as String).begins_with("schilf"):
+			# im Wasser Fuß am Seegrund: sichtbare Höhe über dem Wasser bleibt h; an Land steht es auf dem Boden
 			w = 0.45 + h * 0.1
-			ground = minf(ground, 0.0)
-			h -= ground
-			tint = Color(0.85, 0.85, 0.8) * float(e[5])
+			h -= minf(ground, 0.0)
+			tint = (Color(1.18, 1.2, 1.06) if e[0] == "schilf_braun" else Color(0.85, 0.85, 0.8)) * float(e[5])
 		else:
 			w = h * 1.3
 			tint = Color(0.62, 0.66, 0.42) * float(e[5])
 		var basis := Basis.from_scale(Vector3(w, h, w)).rotated(Vector3.UP, e[4])
-		var key := Vector3i(floori(x / PLANT_CHUNK), floori(z / PLANT_CHUNK), 0 if e[0] == "schilf" else 1)
+		var key := Vector3i(floori(x / PLANT_CHUNK), floori(z / PLANT_CHUNK), kinds.find(e[0]))
 		if not chunks.has(key):
 			chunks[key] = [[], []]
 		chunks[key][0].append(Transform3D(basis, Vector3(x, ground - 0.05, z)))
 		chunks[key][1].append(tint)
 	for key: Vector3i in chunks:
-		var id := "schilf" if key.z == 0 else "ufergras"
+		var id: String = kinds[key.z]
 		_shuffle(chunks[key], Plants.mix(key.x, key.y, 1000 + key.z))
 		var mmi := _add_multimesh(meshes[id], chunks[key][0], chunks[key][1], 0.0, SHORE_RANGE[id])
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1268,6 +1271,63 @@ func _reed_texture(rng: RandomNumberGenerator) -> ImageTexture:
 					img.set_pixel(px, py, pc)
 	img.generate_mipmaps()
 	return ImageTexture.create_from_image(img)
+
+
+## Braunes, trockenes Schilf (Vorjahr): strohfarbene Halme mit hängenden dürren Blättern, die meisten mit buschiger, zur Seite
+## hängender Rispe. Doppelt so fein wie das grüne, weil man am Strand davorsteht. Gleiches Netz, gleiche Kosten.
+func _dry_reed_texture(rng: RandomNumberGenerator) -> ImageTexture:
+	const W := 256
+	const H := 512
+	var img := Image.create(W, H, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0.55, 0.43, 0.27, 0.0))
+	for k in 24:
+		var x0 := rng.randf_range(26.0, W - 26.0)
+		var top := rng.randf_range(14.0, H * 0.55) if k > 5 else rng.randf_range(14.0, H * 0.2)
+		var bend := clampf(rng.randf_range(-34.0, 34.0), 22.0 - x0, W - 22.0 - x0)
+		var width := rng.randf_range(1.6, 2.9)
+		var straw := Color(0.5, 0.36, 0.21).lerp(Color(0.77, 0.64, 0.43), rng.randf()) * rng.randf_range(0.8, 1.08)
+		var foot := H - 1.0 - rng.randf_range(0.0, 20.0)   # ungleich lang, sonst sieht man die Unterkante der Flächen
+		# dürre Blätter: setzen am Halm an, steigen kurz und hängen dann schlaff über
+		for b in rng.randi_range(2, 4):
+			var f := rng.randf_range(0.2, 0.8)
+			var from := Vector2(x0 + bend * f * f, lerpf(foot, top, f))
+			var dir := -1.0 if rng.randf() < 0.5 else 1.0
+			var length := rng.randf_range(34.0, 78.0)
+			var rise := rng.randf_range(0.3, 1.1)
+			var leaf := straw.lerp(Color(0.6, 0.47, 0.29), 0.5) * rng.randf_range(0.7, 1.05)
+			for i in int(length * 1.6):
+				var t := i / (length * 1.6)
+				_dab(img, from + Vector2(dir * t * length * 0.62, (t * t * 1.5 - t * rise) * length), 2.3 * (1.0 - t) + 0.5, leaf * (0.8 + 0.25 * t))
+		for y in range(int(top), int(foot) + 1):
+			var f := (foot - y) / (foot - top)          # 0 unten, 1 oben
+			var knot := 0.72 if absf(fposmod(f * 7.0 + x0, 1.0) - 0.5) < 0.025 else 1.0   # Knoten am Halm
+			_dab(img, Vector2(x0 + bend * f * f, y), width * (1.0 - f * 0.6), straw * (0.62 + 0.38 * f) * knot)
+		if rng.randf() < 0.75:
+			# Rispe: viele feine Strähnen, die alle zur selben Seite überhängen
+			var lean := signf(bend) if absf(bend) > 4.0 else 1.0
+			var plume := Color(0.36, 0.24, 0.16).lerp(Color(0.56, 0.41, 0.28), rng.randf())
+			var size := rng.randf_range(34.0, 54.0)
+			for s in 34:
+				var at := rng.randf()
+				var p := Vector2(x0 + bend + lean * at * at * 9.0, top + size * (0.75 - at * 0.95))
+				var out := (lean * rng.randf_range(0.1, 1.0) if rng.randf() < 0.8 else -lean * rng.randf_range(0.1, 0.5)) * (1.1 - at) * 15.0
+				var fall := rng.randf_range(6.0, 19.0)
+				var col := plume * rng.randf_range(0.72, 1.3)
+				for i in 16:
+					var t := i / 15.0
+					_dab(img, p + Vector2(out * t, fall * t * t - 5.0 * t), 1.5 - 0.9 * t, col)
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+
+## Kleiner Farbtupfer (waagrechter Strich der halben Breite r) in ein Pflanzenbild.
+func _dab(img: Image, at: Vector2, r: float, color: Color) -> void:
+	var y := int(at.y)
+	if y < 0 or y >= img.get_height():
+		return
+	color.a = 1.0
+	for x in range(maxi(int(at.x - r + 0.5), 0), mini(int(at.x + r + 0.5), img.get_width() - 1) + 1):
+		img.set_pixel(x, y, color)
 
 
 ## Zwei gekreuzte Flächen, 1 m breit und hoch, Fuß bei y = 0 (wie das Standard-Mesh von SimpleGrassTextured).

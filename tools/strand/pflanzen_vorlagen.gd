@@ -20,6 +20,8 @@ func _init() -> void:
 	var leafy: Mesh = t._leafy_mesh(rng, ball)[0]
 	rng.seed = 41
 	t._reed_texture(rng).get_image().save_png(out + "/schilf.png")
+	rng.seed = 41
+	t._dry_reed_texture(rng).get_image().save_png(out + "/schilf_braun.png")
 	var data := {"kiefer": _dump(pine), "laub": _dump(leafy), "schilf": _dump(t._reed_mesh()), "gras": _dump(t._grass_mesh())}
 	var f := FileAccess.open(out + "/pflanzen.json", FileAccess.WRITE)
 	f.store_string(JSON.stringify(data))
