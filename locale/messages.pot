@@ -499,16 +499,16 @@ msgid "als %s"
 msgstr ""
 
 #: scripts/challenge.gd:979
-#: scripts/main.gd:1691
 #: scripts/main.gd:1696
-#: scripts/main.gd:1697
+#: scripts/main.gd:1701
+#: scripts/main.gd:1702
 msgid "Rangliste: %s"
 msgstr ""
 
 #: scripts/challenge.gd:979
 #: scripts/ui/name_field.gd:79
-#: scripts/ui/start_screen.gd:1269
-#: scripts/ui/start_screen.gd:1468
+#: scripts/ui/start_screen.gd:1270
+#: scripts/ui/start_screen.gd:1469
 msgid "Fehler"
 msgstr ""
 
@@ -557,13 +557,13 @@ msgid "Bestwert %s"
 msgstr ""
 
 #: scripts/challenge.gd:113
-#: scripts/main.gd:1851
+#: scripts/main.gd:1856
 msgid "VERSUCH"
 msgstr ""
 
 #: scripts/challenge.gd:134
 #: scripts/hud.gd:262
-#: scripts/main.gd:1851
+#: scripts/main.gd:1856
 msgid "ZEIT"
 msgstr ""
 
@@ -576,17 +576,17 @@ msgid "Transfer verpasst"
 msgstr ""
 
 #: scripts/chase_camera.gd:13
-#: scripts/ui/start_screen.gd:916
+#: scripts/ui/start_screen.gd:917
 msgid "Verfolger"
 msgstr ""
 
 #: scripts/chase_camera.gd:13
-#: scripts/ui/start_screen.gd:916
+#: scripts/ui/start_screen.gd:917
 msgid "Orbit"
 msgstr ""
 
 #: scripts/chase_camera.gd:13
-#: scripts/ui/start_screen.gd:916
+#: scripts/ui/start_screen.gd:917
 msgid "Ufer"
 msgstr ""
 
@@ -611,7 +611,7 @@ msgid "Niedrig"
 msgstr ""
 
 #: scripts/game_settings.gd:35
-#: scripts/ui/start_screen.gd:920
+#: scripts/ui/start_screen.gd:921
 msgid "Mittel"
 msgstr ""
 
@@ -671,7 +671,7 @@ msgid ""
 msgstr ""
 
 #: scripts/leaderboard.gd:165
-#: scripts/ui/start_screen.gd:1342
+#: scripts/ui/start_screen.gd:1343
 msgid "Runde %s"
 msgstr ""
 
@@ -822,144 +822,144 @@ msgstr ""
 msgid "Steg-Landung!"
 msgstr ""
 
-#: scripts/main.gd:838
+#: scripts/main.gd:840
 msgid "Ho ho ho! Das Kostüm bleibt an."
 msgstr ""
 
-#: scripts/main.gd:1259
+#: scripts/main.gd:1264
 msgid "Seil reißt ab: an"
 msgstr ""
 
-#: scripts/main.gd:1259
+#: scripts/main.gd:1264
 msgid "Seil reißt ab: aus – keine Rangliste"
 msgstr ""
 
-#: scripts/main.gd:1376
+#: scripts/main.gd:1381
 msgid "Setup: %s"
 msgstr ""
 
-#: scripts/main.gd:1630
+#: scripts/main.gd:1635
 msgid "Strafzeit −%d:%02d"
 msgstr ""
 
-#: scripts/main.gd:1644
+#: scripts/main.gd:1649
 msgid "Zeit um!  %d Punkte"
 msgstr ""
 
-#: scripts/main.gd:1653
-#: scripts/main.gd:1690
+#: scripts/main.gd:1658
+#: scripts/main.gd:1695
 msgid "Letzte Runde: %d Punkte"
 msgstr ""
 
-#: scripts/main.gd:1683
+#: scripts/main.gd:1688
 msgid "Rangliste …"
 msgstr ""
 
-#: scripts/main.gd:1689
+#: scripts/main.gd:1694
 msgid "Platz %d von %d"
 msgstr ""
 
-#: scripts/main.gd:1691
-#: scripts/main.gd:1694
+#: scripts/main.gd:1696
+#: scripts/main.gd:1699
 msgid "Dein Bestwert: %s"
 msgstr ""
 
-#: scripts/main.gd:1692
+#: scripts/main.gd:1697
 msgid "PLATZ %d von %d"
 msgstr ""
 
-#: scripts/main.gd:1849
+#: scripts/main.gd:1854
 msgid "FREI"
 msgstr ""
 
-#: scripts/main.gd:1855
+#: scripts/main.gd:1860
 msgid ""
 "Fahrer %d km/h   ·   Anlage %s: %s (Tempo %d km/h)\n"
 "Wenden %d   ·   Kamera: %s%s"
 msgstr ""
 
-#: scripts/main.gd:1885
+#: scripts/main.gd:1890
 msgid "STURZ  –  der Operator bringt dir die Handle"
 msgstr ""
 
-#: scripts/main.gd:1886
+#: scripts/main.gd:1891
 msgid "STURZ  –  die Handle liegt bereit"
 msgstr ""
 
-#: scripts/main.gd:1888
+#: scripts/main.gd:1893
 msgid "ca. %d s"
 msgstr ""
 
-#: scripts/main.gd:1890
+#: scripts/main.gd:1895
 msgid "SCHWIMMEN halten"
 msgstr ""
 
-#: scripts/main.gd:1890
-#: scripts/main.gd:1894
+#: scripts/main.gd:1895
+#: scripts/main.gd:1899
 msgid "Zur Handle schwimmen"
 msgstr ""
 
-#: scripts/main.gd:1891
+#: scripts/main.gd:1896
 #: scripts/ui/touch_pad.gd:251
 msgid "SKIP"
 msgstr ""
 
-#: scripts/main.gd:1891
-#: scripts/main.gd:1895
+#: scripts/main.gd:1896
+#: scripts/main.gd:1900
 msgid "Sofort weiterfahren"
 msgstr ""
 
-#: scripts/main.gd:1891
-#: scripts/main.gd:1892
-#: scripts/main.gd:1895
 #: scripts/main.gd:1896
+#: scripts/main.gd:1897
+#: scripts/main.gd:1900
+#: scripts/main.gd:1901
 msgid "keine Strafzeit"
 msgstr ""
 
-#: scripts/main.gd:1892
-#: scripts/main.gd:1896
+#: scripts/main.gd:1897
+#: scripts/main.gd:1901
 msgid "Zurück zum Steg"
 msgstr ""
 
-#: scripts/main.gd:1894
+#: scripts/main.gd:1899
 msgid "LEERTASTE halten"
 msgstr ""
 
-#: scripts/main.gd:1895
+#: scripts/main.gd:1900
 msgid "STRG"
 msgstr ""
 
-#: scripts/main.gd:1907
+#: scripts/main.gd:1912
 msgid ""
 "Neigungssensor nicht verfügbar –\n"
 "Bewegungssensoren im Browser erlauben"
 msgstr ""
 
-#: scripts/main.gd:1912
+#: scripts/main.gd:1917
 msgid "SPRUNG-START  %d %%"
 msgstr ""
 
-#: scripts/main.gd:1998
+#: scripts/main.gd:2003
 msgid "Hitboxen an"
 msgstr ""
 
-#: scripts/main.gd:1998
+#: scripts/main.gd:2003
 msgid "Hitboxen aus"
 msgstr ""
 
-#: scripts/main.gd:2041
+#: scripts/main.gd:2046
 msgid "Wende um die Boje"
 msgstr ""
 
-#: scripts/main.gd:2041
+#: scripts/main.gd:2046
 msgid "Saubere Wende"
 msgstr ""
 
-#: scripts/main.gd:2206
+#: scripts/main.gd:2211
 msgid "Ins Boot gefahren!"
 msgstr ""
 
-#: scripts/main.gd:2207
+#: scripts/main.gd:2212
 msgid "Boot crash!"
 msgstr ""
 
@@ -971,7 +971,7 @@ msgstr ""
 msgid "Terminal 2"
 msgstr ""
 
-#: scripts/main.gd:1851
+#: scripts/main.gd:1856
 msgid "MODUS"
 msgstr ""
 
@@ -1248,7 +1248,7 @@ msgid "Der Press braucht knapp eine Sekunde, bis er ganz drin ist – nicht zu h
 msgstr ""
 
 #: scripts/training.gd:65
-#: scripts/ui/start_screen.gd:1380
+#: scripts/ui/start_screen.gd:1381
 msgid "Competition"
 msgstr ""
 
@@ -2544,7 +2544,7 @@ msgid "DU"
 msgstr ""
 
 #: scripts/ui/mini_rank.gd:265
-#: scripts/ui/start_screen.gd:1182
+#: scripts/ui/start_screen.gd:1183
 msgid "RANGLISTE"
 msgstr ""
 
@@ -2581,12 +2581,12 @@ msgid "dein Name"
 msgstr ""
 
 #: scripts/ui/name_field.gd:44
-#: scripts/ui/start_screen.gd:1247
+#: scripts/ui/start_screen.gd:1248
 msgid "Dein Name für die Rangliste (2 bis 16 Zeichen)"
 msgstr ""
 
 #: scripts/ui/name_field.gd:73
-#: scripts/ui/start_screen.gd:1531
+#: scripts/ui/start_screen.gd:1532
 msgid "Wird gespeichert …"
 msgstr ""
 
@@ -2612,7 +2612,7 @@ msgstr ""
 
 #: scripts/ui/pause_menu.gd:71
 #: scripts/ui/pause_menu.gd:95
-#: scripts/ui/start_screen.gd:966
+#: scripts/ui/start_screen.gd:967
 msgid "Nächster Titel"
 msgstr ""
 
@@ -2918,7 +2918,7 @@ msgid "Modul: %s"
 msgstr ""
 
 #: scripts/ui/setup_editor.gd:1867
-#: scripts/ui/start_screen.gd:1667
+#: scripts/ui/start_screen.gd:1668
 msgid "%s   %.1f × %.1f m, Höhe %.2f m"
 msgstr ""
 
@@ -3307,308 +3307,317 @@ msgid "Verwittert"
 msgstr ""
 
 #: scripts/ui/start_screen.gd:906
+#: scripts/ui/start_screen.gd:907
 msgid "Neu"
 msgstr ""
 
 #: scripts/ui/start_screen.gd:907
+msgid "BÄUME"
+msgstr ""
+
+#: scripts/ui/start_screen.gd:907
+msgid "Klassisch"
+msgstr ""
+
+#: scripts/ui/start_screen.gd:908
 msgid "CHALLENGE: FILMTEAM"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:907
+#: scripts/ui/start_screen.gd:908
 msgid "Zufall"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:907
+#: scripts/ui/start_screen.gd:908
 msgid "Boot"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:907
+#: scripts/ui/start_screen.gd:908
 msgid "Drohne"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:913
+#: scripts/ui/start_screen.gd:914
 msgid "LAUTSTÄRKE EFFEKTE"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:914
+#: scripts/ui/start_screen.gd:915
 msgid "LAUTSTÄRKE JUBEL"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:915
+#: scripts/ui/start_screen.gd:916
 msgid "LAUTSTÄRKE FLUGZEUGE"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:916
+#: scripts/ui/start_screen.gd:917
 msgid "KAMERA"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:917
+#: scripts/ui/start_screen.gd:918
 msgid "KAMERA-ABSTAND"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:919
+#: scripts/ui/start_screen.gd:920
 msgid "LENKUNG"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:919
+#: scripts/ui/start_screen.gd:920
 msgid "Gyro (Handy neigen)"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:919
+#: scripts/ui/start_screen.gd:920
 msgid "Tasten (Steuerkreuz)"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:920
+#: scripts/ui/start_screen.gd:921
 msgid "NEIGUNG ZUM LENKEN"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:920
+#: scripts/ui/start_screen.gd:921
 msgid "Wenig empfindlich"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:920
+#: scripts/ui/start_screen.gd:921
 msgid "Sehr empfindlich"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:921
+#: scripts/ui/start_screen.gd:922
 msgid "NEIGUNG UMKEHREN"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:921
+#: scripts/ui/start_screen.gd:922
 msgid "Nein"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:921
+#: scripts/ui/start_screen.gd:922
 msgid "Ja"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:926
+#: scripts/ui/start_screen.gd:927
 msgid "Die Grafikstufe stellt alle Wasser-Effekte passend ein. Einzelne Effekte lassen sich hier an- und ausschalten (wirkt sofort) – weicht etwas von der Stufe ab, steht die Grafik auf „Custom“."
 msgstr ""
 
-#: scripts/ui/start_screen.gd:932
+#: scripts/ui/start_screen.gd:933
 msgid "WASSERFARBE"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:932
+#: scripts/ui/start_screen.gd:933
 msgid "Je nach Szenario"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:932
+#: scripts/ui/start_screen.gd:933
 msgid "Seeblau"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:932
+#: scripts/ui/start_screen.gd:933
 msgid "Türkis  (bisher)"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:933
+#: scripts/ui/start_screen.gd:934
 msgid "OBERFLÄCHENSTRUKTUR   (gleitende Kräuselung statt Sinus)"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:934
+#: scripts/ui/start_screen.gd:935
 msgid "SPIEGELUNG JE NACH BLICKWINKEL   (flach: Himmel, von oben: ins Wasser)"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:935
+#: scripts/ui/start_screen.gd:936
 msgid "SONNENGLITZERN"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:936
+#: scripts/ui/start_screen.gd:937
 msgid "LICHT DURCH DIE WELLENKÄMME"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:937
+#: scripts/ui/start_screen.gd:938
 msgid "SCHAUM MIT STRUKTUR   (fleckig, reißt auf)"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:938
+#: scripts/ui/start_screen.gd:939
 msgid "SPITZE WELLEN   (auch für die Physik)"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:939
+#: scripts/ui/start_screen.gd:940
 msgid "MIT WASSERTIEFE   (etwas teurer; Wasser wird dafür transparent gezeichnet)"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:940
+#: scripts/ui/start_screen.gd:941
 msgid "DURCHSICHT IM FLACHEN"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:942
+#: scripts/ui/start_screen.gd:943
 msgid "SPIEGELBILDER   (Wald, Himmel und Features im See; nur Desktop)"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:948
+#: scripts/ui/start_screen.gd:949
 msgid "Spiel-Musik: lizenzfreie Titel von Pixabay. Dazu kannst du eigene Titel wählen (MP3, OGG, WAV) – sie bleiben auf diesem Gerät bzw. in diesem Browser gespeichert. Alles läuft gemischt im Hintergrund."
 msgstr ""
 
-#: scripts/ui/start_screen.gd:952
+#: scripts/ui/start_screen.gd:953
 msgid "MUSIK"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:953
+#: scripts/ui/start_screen.gd:954
 msgid "QUELLE"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:953
+#: scripts/ui/start_screen.gd:954
 msgid "Spiel-Musik"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:953
+#: scripts/ui/start_screen.gd:954
 msgid "Eigene Titel"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:953
+#: scripts/ui/start_screen.gd:954
 msgid "Beides"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:955
+#: scripts/ui/start_screen.gd:956
 msgid "LAUTSTÄRKE MUSIK"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:964
+#: scripts/ui/start_screen.gd:965
 msgid "Titel hinzufügen"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:968
+#: scripts/ui/start_screen.gd:969
 msgid "Eigene entfernen"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:978
+#: scripts/ui/start_screen.gd:979
 msgid "%d Spiel-Musik, %d eigene"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:982
+#: scripts/ui/start_screen.gd:983
 msgid "lädt: %s"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:986
+#: scripts/ui/start_screen.gd:987
 msgid "Danke für die Spiel-Musik (Pixabay): %s"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:991
+#: scripts/ui/start_screen.gd:992
 msgid "ODER NEBENHER HÖREN, z. B. mit Spotify (dann hier Musik aus)"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:994
+#: scripts/ui/start_screen.gd:995
 msgid "Skate-Punk bei Spotify"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1044
+#: scripts/ui/start_screen.gd:1045
 msgid "GRAFIK   (niedrig = flüssiger, schont den Akku; stellt auch das Wasser ein)"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1060
+#: scripts/ui/start_screen.gd:1061
 msgid "Nr. %d"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1114
+#: scripts/ui/start_screen.gd:1115
 msgid "FEATURES & HACKS"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1149
+#: scripts/ui/start_screen.gd:1150
 msgid "GEHEIME ERFOLGE"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1168
+#: scripts/ui/start_screen.gd:1169
 msgid "%d von %d entdeckt – was es gibt, siehst du erst, wenn du es geschafft hast."
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1220
+#: scripts/ui/start_screen.gd:1221
 msgid "IN DER RANGLISTE ERSCHEINEN"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1232
+#: scripts/ui/start_screen.gd:1233
 #: scripts/ui/task_panel.gd:115
 msgid "DEIN NAME"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1236
+#: scripts/ui/start_screen.gd:1237
 msgid "ohne Namen: anonym"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1253
+#: scripts/ui/start_screen.gd:1254
 #: scripts/ui/task_panel.gd:112
 msgid "Speichern"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1264
+#: scripts/ui/start_screen.gd:1265
 msgid "Wird gelöscht …"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1271
+#: scripts/ui/start_screen.gd:1272
 msgid "Gelöscht: Name und alle deine Einträge."
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1298
+#: scripts/ui/start_screen.gd:1299
 msgid "Heads up! Das Game ist noch mitten im Shape – Physik und Punkte werden ständig nachgeschliffen. Darum wird die Rangliste ab und zu gewiped. Kein Stress: einfach neu droppen und wieder ganz nach oben shredden."
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1318
-#: scripts/ui/start_screen.gd:1463
+#: scripts/ui/start_screen.gd:1319
+#: scripts/ui/start_screen.gd:1464
 msgid "Lädt …"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1380
+#: scripts/ui/start_screen.gd:1381
 msgid "Challenge"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1383
+#: scripts/ui/start_screen.gd:1384
 msgid "Noch keine Einträge"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1453
+#: scripts/ui/start_screen.gd:1454
 msgid "Noch niemand in der Rangliste – fahr den ersten Eintrag!"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1454
-#: scripts/ui/start_screen.gd:1492
+#: scripts/ui/start_screen.gd:1455
+#: scripts/ui/start_screen.gd:1493
 msgid "Test-Version: eigene Test-Rangliste"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1484
+#: scripts/ui/start_screen.gd:1485
 msgid "Noch kein Eintrag – fahr den ersten!"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1486
+#: scripts/ui/start_screen.gd:1487
 msgid "%d Fahrer"
 msgid_plural "%d Fahrer"
 msgstr[0] ""
 msgstr[1] ""
 
-#: scripts/ui/start_screen.gd:1488
+#: scripts/ui/start_screen.gd:1489
 msgid "Wertung geändert: ältere Ergebnisse stehen in einer früheren Rangliste"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1528
+#: scripts/ui/start_screen.gd:1529
 msgid "Der Name bleibt. Ganz raus: Schalter oben auf Aus (löscht alles)."
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1534
+#: scripts/ui/start_screen.gd:1535
 msgid "Gespeichert. Deine Einträge stehen jetzt unter diesem Namen."
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1547
+#: scripts/ui/start_screen.gd:1548
 msgid "Deine Bestwerte erscheinen öffentlich in der Rangliste – ohne Namen als „Anonym #…“. Gespeichert werden nur Name (falls angegeben), Bestwerte und Datum, dazu eine zufällige Geräte-Nummer als Prüfsumme. Aus = alles löschen."
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1550
+#: scripts/ui/start_screen.gd:1551
 msgid "Du erscheinst nicht in der Rangliste, es wird nichts gesendet."
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1582
+#: scripts/ui/start_screen.gd:1583
 msgid "erreicht am %s"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1584
+#: scripts/ui/start_screen.gd:1585
 msgid "Geheim"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1585
+#: scripts/ui/start_screen.gd:1586
 msgid "Noch nicht entdeckt"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1669
+#: scripts/ui/start_screen.gd:1670
 msgid "Im Setup: %s"
 msgstr ""
 

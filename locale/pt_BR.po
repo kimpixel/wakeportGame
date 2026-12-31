@@ -2431,6 +2431,12 @@ msgstr "Envelhecida"
 msgid "Neu"
 msgstr "Nova"
 
+msgid "BÄUME"
+msgstr "ÁRVORES"
+
+msgid "Klassisch"
+msgstr "Clássico"
+
 msgid "CHALLENGE: FILMTEAM"
 msgstr "CHALLENGE: EQUIPE DE FILMAGEM"
 

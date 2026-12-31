@@ -508,6 +508,8 @@ func _ready() -> void:
 			settings.values["lang"] = _lang_web
 			settings.save_file()
 	Wood.set_look(int(settings.get_v("wood")))
+	Terrain.OLD_TREES = int(settings.get_v("trees")) == 1
+	Terrain.debug_changed()
 	if OS.get_cmdline_user_args().is_empty() and str(settings.get_v("scenario")) != "":
 		weather.set_scenario(str(settings.get_v("scenario")))   # fest gewähltes Szenario
 	# eigene Musik des Spielers (an/aus kommt mit den Einstellungen)
@@ -1219,6 +1221,9 @@ func _apply_setting(key: String) -> void:
 		"wood":
 			Wood.set_look(int(v))
 			walk.refresh_relief()
+		"trees":
+			Terrain.OLD_TREES = int(v) == 1
+			Terrain.debug_changed()
 		"vol_fx":
 			Sfx.set_volume(Sfx.BUS_FX, float(v))
 		"vol_cheer":

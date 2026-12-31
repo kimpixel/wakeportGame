@@ -2431,6 +2431,12 @@ msgstr "Weathered"
 msgid "Neu"
 msgstr "New"
 
+msgid "BÄUME"
+msgstr "TREES"
+
+msgid "Klassisch"
+msgstr "Classic"
+
 msgid "CHALLENGE: FILMTEAM"
 msgstr "CHALLENGE: FILM CREW"
 
