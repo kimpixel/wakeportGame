@@ -85,6 +85,8 @@ static func _build_kind(parent: Node3D, kind: String, flags: bool) -> void:
 	if kind == WaterPark.KIND and flags:   # baut sich selbst zu einem Netz zusammen
 		parent.add_child(WaterPark.new())
 		return
+	if kind == "schwimmsteg" and not FloatDock.docks.is_empty():      # schaukeln einzeln, schon gebaut (FloatDock)
+		return
 	var opt: Dictionary = KINDS.get(kind, {"range": 130.0})
 	var meshes := load_meshes(kind)
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(DIR + kind + ".json"))
@@ -100,6 +102,7 @@ static func _build_kind(parent: Node3D, kind: String, flags: bool) -> void:
 	var near := {}                     # Material -> SurfaceTool
 	var far := {}
 	var way := {}                      # Lampen am Zugang: nur im Strand-Modus
+	var afloat := {}                   # Startdock -> Material -> SurfaceTool: was darauf steht, schaukelt mit
 	for it: Dictionary in data["items"]:
 		var model: String = it["model"]
 		if model == "mast_rolle":
@@ -122,7 +125,20 @@ static func _build_kind(parent: Node3D, kind: String, flags: bool) -> void:
 			_add(near, _build_parasol(parent, meshes[model], xf), xf)
 			continue
 		if model == "liegestuhl" and flags:
-			_add(near, _build_lounger(parent, meshes[model], xf), xf)
+			var under := FloatDock.of(xf.origin)      # der auf dem Holzsteg schaukelt mit
+			if under and not afloat.has(under):
+				afloat[under] = {}
+			_add(afloat[under] if under else near, _build_lounger(under if under else parent, meshes[model], xf), xf)
+			continue
+		if kind == "holzsteg" and not FloatDock.docks.is_empty():      # schaukelt, der Steg selbst ist schon gebaut (FloatDock)
+			if model == "trittbrett":
+				_build_plank(meshes[model], xf)
+			continue
+		var dock := FloatDock.of(xf.origin + Vector3.UP * (Lake.DOCK_Y if kind == "startsteg" else 0.0)) if not opt.has("near") else null
+		if dock:
+			if not afloat.has(dock):
+				afloat[dock] = {}
+			_add(afloat[dock], meshes[model], xf)
 			continue
 		if kind == "lampe" and flags and at_way(it):
 			_add(way, meshes[model], xf)
@@ -156,6 +172,17 @@ static func _build_kind(parent: Node3D, kind: String, flags: bool) -> void:
 				mi.set_meta(COLLIDE, true)       # gegen die feinen Seile (161000 Dreiecke) rechnet die Kollision nicht
 	if not way.is_empty():
 		_commit(walk_node(parent), way, kind + "_zugang")
+	for dock: FloatDock in afloat:
+		for mi in _commit(dock, afloat[dock], kind, false):
+			mi.visibility_range_end = float(opt.get("range", 0.0))
+
+
+## Trittbrett zwischen Holzsteg und T2-Startdock: jedes Ende geht mit dem mit, worauf es liegt.
+static func _build_plank(mesh: Mesh, xf: Transform3D) -> void:
+	var dock := FloatDock.docks[0]
+	var groups := {}
+	_add(groups, mesh, xf)
+	_commit(dock.add_plank(xf * Vector3(-0.94, Lake.DOCK_Y, 0.0), xf * Vector3(0.94, Lake.DOCK_Y, 0.0)), groups, "trittbrett", false)
 
 
 ## Steht am Zugang (Weg vom blauen Tor)? Den gibt es nur im Strand-Modus.
@@ -982,14 +1009,14 @@ static func _plain_mat(matt: bool) -> StandardMaterial3D:
 	return _plain[matt]
 
 
-static func _commit(parent: Node3D, groups: Dictionary, label: String) -> Array[MeshInstance3D]:
+static func _commit(parent: Node3D, groups: Dictionary, label: String, lamp_shadow := true) -> Array[MeshInstance3D]:
 	var out: Array[MeshInstance3D] = []
 	for mat: StandardMaterial3D in groups:
 		var mi := MeshInstance3D.new()
 		mi.name = "Strand_" + label
 		mi.mesh = (groups[mat] as SurfaceTool).commit()
 		mi.material_override = mat
-		if not label.begins_with("lampe") and mat.resource_name != ROPE_MAT:
+		if lamp_shadow and not label.begins_with("lampe") and mat.resource_name != ROPE_MAT:
 			mi.layers |= BeachLamps.CASTER       # Schatten im Lampenlicht, auch für später Gebautes (vor dem Einhängen: siehe ShopInside.set_layers)
 		parent.add_child(mi)
 		out.append(mi)

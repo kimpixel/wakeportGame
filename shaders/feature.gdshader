@@ -15,6 +15,7 @@ uniform float wet_dark = 0.052;      // so viel dunkler wird der nasse Kunststof
 uniform float wet_fresnel = 0.82;    // flach geschaut tritt das Weiß so weit zugunsten der Spiegelung zurück
 uniform float wet_coat = 0.396;       // Stärke der Klarlack-Schicht (zweiter, glatter Glanz)
 
+uniform vec3 schwimm = vec3(0.0);     // schwimmendes Feature (FeatureRaft): Hebung bei x = z = 0 und Neigung, der Schmutzrand geht mit
 global uniform float feature_light;  // Dämmerung/Nacht: helles Weiß abdunkeln (Weather, project.godot [shader_globals])
 global uniform float feature_reflect; // Helligkeit der Spiegelung, nur im Web gebraucht (FeatureSet.dim_probe)
 varying vec3 lp;                     // lokale Position (Teil-Koordinaten)
@@ -87,7 +88,7 @@ void fragment() {
 	float tone = 1.0 - slope * 0.22 - wall * mix(0.1, 0.2, abs(n.x));
 	col *= mix(1.0, tone, tone_k);
 	// Verschmutzung vom Wasser aus (Seiten und besonders die Auffahrten)
-	col = water_dirt(col, wp.y, lp, sd, wear, rough);
+	col = water_dirt(col, wp.y - schwimm.x - dot(schwimm.yz, wp.xz), lp, sd, wear, rough);
 	// Nass glänzend wie Wasser: dünner Wasserfilm (Klarlack-Schicht, fast glatt) über dem Kunststoff.
 	// Fresnel wie beim See: flach geschaut spiegelt die Fläche stark und das Weiß tritt zurück,
 	// von oben sieht man den Kunststoff. Kratzer und Dreck sind matt (kein Film).

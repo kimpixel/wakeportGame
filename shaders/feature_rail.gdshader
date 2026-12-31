@@ -15,6 +15,7 @@ varying vec3 wp;                     // Weltposition
 varying vec3 wn;                     // Welt-Normale
 varying float axis_len;              // Streckung der Rohrachse
 
+uniform vec3 schwimm = vec3(0.0);     // schwimmendes Feature (FeatureRaft): Hebung bei x = z = 0 und Neigung, der Schmutzrand geht mit
 global uniform float feature_light;  // Dämmerung/Nacht: helles Weiß abdunkeln (Weather, project.godot [shader_globals])
 global uniform float feature_reflect; // Helligkeit der Spiegelung, nur im Web gebraucht (FeatureSet.dim_probe)
 #include "res://shaders/feature_common.gdshaderinc"
@@ -62,7 +63,7 @@ void fragment() {
 	// abgeriebene, etwas glattere Laufspur oben in der Mitte
 	float wear = smoothstep(0.85, 1.0, normalize(wn).y) * smoothstep(0.35, 0.7, noise(vec3(c.x * 30.0, c.y * 0.3, sd + 2.0)));
 	rough = mix(rough, 0.6, wear * 0.5);
-	col = water_dirt(col, wp.y, vec3(c.x, mp.y, c.y), sd, 1.0, rough);
+	col = water_dirt(col, wp.y - schwimm.x - dot(schwimm.yz, wp.xz), vec3(c.x, mp.y, c.y), sd, 1.0, rough);
 	ALBEDO = col * feature_light;
 	ROUGHNESS = clamp(rough, 0.0, 1.0);
 	SPECULAR = 0.3 * feature_light;

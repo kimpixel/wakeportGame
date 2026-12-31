@@ -1857,7 +1857,7 @@ func _step_water(delta: float, rope: Vector3) -> void:
 		var lip := _lip_slope(delta)
 		if lip > 0.05:
 			# über die Kante: die Schräge wirft proportional zu ihrer (gemittelten) Steigung und dem Tempo
-			vel.y = _kick_vy(lip)
+			vel.y = _kick_vy(lip) + (_ground_feat.rise(pos) if _ground_feat else 0.0)
 		elif vel.y > 0.0:
 			vel.y *= 0.85                 # Rampe wirft etwas flacher ab
 		_enter_air()
@@ -2158,15 +2158,16 @@ func _pop() -> void:
 	# Auf der Schräge (Kicker, Wedge, Safety, Bump): Höhen addieren – Wurfhöhe der Kante, anteilig wie weit
 	# oben man abspringt (stufenlos: ganz vorne kaum, an der Kante voll), plus die Sprunghöhe (Ladung + Tempo)
 	var lip := _ramp_lip() if _slope_here() > 0.05 else []
+	var rise := _ground_feat.rise(pos) if is_instance_valid(_ground_feat) else 0.0      # das Feature schwimmt: steigt es gerade, wirft es mit
 	if not lip.is_empty():
 		var kick := _kick_vy(float(lip[1]))
 		var part_up := clampf(pos.y / maxf(float(lip[0]), 0.1), 0.0, 1.0)
 		var jump := POP_ON_KICK * lift * maxf(1.0, horizontal_speed() / KICK_POP_SPEED)
 		# nie schwächer als ein Ollie
-		vel.y = maxf(sqrt(part_up * kick * kick + jump * jump), lift)
+		vel.y = maxf(sqrt(part_up * kick * kick + jump * jump), lift) + rise
 	else:
-		var up := maxf(vel.y, 0.0)
-		vel.y = maxf(up, lift) + POP_ON_RAMP * minf(up, lift)
+		var up := maxf(vel.y - rise, 0.0)
+		vel.y = maxf(up, lift) + POP_ON_RAMP * minf(up, lift) + rise
 	_enter_air()
 	_popped = true
 	_spin_lead = _lead_foot()
@@ -2549,6 +2550,7 @@ func _catch_glide(_delta: float) -> bool:
 
 
 var _wave_lift := 0.0                # m: Figur hebt sich mit den sichtbaren Wellen (Wind, Blitzeinschläge) (nur Optik, pos bleibt)
+var _dock_ride := FloatDock.Ride.new()     # auf dem schwimmenden Startdock hebt sich die Figur mit ihm
 var _wave_on := 0.0                  # 0 in der Luft/auf Features … 1 auf dem Wasser
 
 
@@ -2564,7 +2566,7 @@ func _step_wave_lift(delta: float) -> void:
 		h = water.wave_lift(pos.x, pos.z)
 		if h != 0.0 and water.swell >= 1.0:
 			h = maxf(h, maxf(water.wave_lift(pos.x + f.x, pos.z + f.z), water.wave_lift(pos.x - f.x, pos.z - f.z)))
-	_wave_lift = h * smoothstep(0.0, 1.0, _wave_on)
+	_wave_lift = h * smoothstep(0.0, 1.0, _wave_on) + _dock_ride.step(pos, mode != Mode.AIR and mode != Mode.CRASHED, delta)
 
 
 ## Zeit seit dem Absprung, wie sie gerade zu sehen ist.

@@ -54,6 +54,7 @@ extends Node3D
 ##   --lb-url=URL      Test: Rangliste über diesen Worker (z. B. lokal http://127.0.0.1:8787), --lb-name=NAME, --lb-id=32HEX
 ##   --dpress-hold=GRAD Test: im Drift-Press den Drift-Winkel automatisch halten, Ausgabe DPRESS …
 ##   --dpress=W        Test: Drift-Press fest zeigen (-1 Tailpress … +1 Nosepress), auch ohne Drift
+##   --features-fest   Vergleich: Features schwimmen nicht (FeatureRaft); --docks-fest ebenso für Startdocks und Stege (FloatDock)
 ##   --passive         Test (mit --autotest): Fahrer ohne Autopilot und ohne Eingaben
 ##   --hop=±1[,N]      Test (mit --autotest): Autopilot springt auf jedem Slider gleich seitlich ab (Rail to Rail, +1 rechts; höchstens N-mal je Versuch)
 ##   --no-screen       ohne Startbildschirm direkt ins Spiel
@@ -299,6 +300,7 @@ func _ready() -> void:
 
 	features = FeatureSet.new()
 	features.reflections = int(settings.values["quality"]) >= 1
+	features.floating = _export_path == ""
 	add_child(features)
 	_setups = FeatureSet.list_setups()
 	_setup_idx = _initial_setup()
@@ -506,6 +508,8 @@ func _ready() -> void:
 			settings.values["lang"] = _lang_web
 			settings.save_file()
 	Wood.set_look(int(settings.get_v("wood")))
+	Terrain.OLD_TREES = int(settings.get_v("trees")) == 1
+	Terrain.debug_changed()
 	if OS.get_cmdline_user_args().is_empty() and str(settings.get_v("scenario")) != "":
 		weather.set_scenario(str(settings.get_v("scenario")))   # fest gewähltes Szenario
 	# eigene Musik des Spielers (an/aus kommt mit den Einstellungen)
@@ -1217,6 +1221,9 @@ func _apply_setting(key: String) -> void:
 		"wood":
 			Wood.set_look(int(v))
 			walk.refresh_relief()
+		"trees":
+			Terrain.OLD_TREES = int(v) == 1
+			Terrain.debug_changed()
 		"vol_fx":
 			Sfx.set_volume(Sfx.BUS_FX, float(v))
 		"vol_cheer":
@@ -1497,6 +1504,7 @@ func _step_zeit() -> void:
 
 func _physics_process(delta: float) -> void:
 	water.step(delta)
+	features.step_float(delta, water, rider.pos)
 	if not walk.active:
 		pc.step(delta, pc.local_vz(rider.vel) if rider.attached else 0.0, rider.rope_slack())
 	if _npc_on:
