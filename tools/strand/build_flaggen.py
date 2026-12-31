@@ -413,6 +413,19 @@ def schildholz():
 WEG_H = 1776       # Bildhöhe: oben fünf Rückseiten (750 Zeilen, 2 leer), darunter bilder/wegweiser.jpg (1024)
 
 
+MAST_FARBE = (.094, .054, .033)      # Mittelwert des Mastholzes (linear), gemessen gegen den Sand auf einem Foto des Nutzers bei bedecktem Himmel
+
+
+def mastfarbe(streifen):
+    """Das Mastholz stammt von einem Foto in praller Sonne (zu hell, orange): Maserung behalten, Farbe auf MAST_FARBE"""
+    import numpy as np
+    s = streifen[..., :3]
+    lin = np.where(s <= .04045, s / 12.92, ((s + .055) / 1.055) ** 2.4)
+    hell = lin @ np.array((.2126, .7152, .0722))
+    lin = np.array(MAST_FARBE) * (.7 * (hell / hell.mean())[..., None] + .3 * lin / lin.mean((0, 1)))
+    streifen[..., :3] = np.clip(np.where(lin <= .0031308, lin * 12.92, 1.055 * np.maximum(lin, 1e-9) ** (1 / 2.4) - .055), 0, 1)
+
+
 def wegweiser_bild():
     """Baut bilder/wegweiser_beidseitig.jpg: Von hinten zeigt der Pfeil zur anderen Seite, die Schrift soll aber lesbar bleiben.
     Darum je Schild: Brett mit weißem Rand gespiegelt, gespiegelte Schrift entfernt, Schrift richtig herum hineingesetzt."""
@@ -425,6 +438,7 @@ def wegweiser_bild():
     v, u = (v + 0.5) / 150, (u + 0.5) / 1024
     neu = np.ones((WEG_H, 1024, 4), np.float32)
     neu[752:] = a
+    mastfarbe(neu[752 + 750:752 + 900])
     # Zeile: Spitze links, Schrift im Bild von..bis, auf der Rückseite von..bis
     for zeile, (links, a0, a1, b0, b1) in enumerate(((True, 0.195, 0.968, 0.045, 0.818), (False, 0.045, 0.930, 0.105, 0.960),
                                                     (False, 0.055, 0.905, 0.105, 0.955), (True, 0.105, 0.935, 0.055, 0.885),

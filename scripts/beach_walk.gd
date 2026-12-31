@@ -644,9 +644,9 @@ func show_title(text: String) -> void:
 
 func show_help() -> void:
 	if mobile and mobile.active:
-		_say(tr("Pfeile: laufen     Finger ziehen: umsehen     AKTION: setzen, Tür, Brett     Menü oben links: zurück zur Startseite"), 8.0)
+		_say(tr("Pfeile: laufen     Finger ziehen: umsehen     AKTION: setzen, Tür, Brett, SUP     Menü oben links: zurück zur Startseite"), 8.0)
 	else:
-		_say(tr("Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Alt: Aktion (setzen, bestellen, Brett …)     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite     K: Outfit würfeln     Z / 1 – 9: Szenario"), 10.0)
+		_say(tr("Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Alt: Aktion (setzen, bestellen, Brett, SUP …)     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite     K: Outfit würfeln     Z / 1 – 9: Szenario"), 10.0)
 
 
 func toggle_help() -> void:

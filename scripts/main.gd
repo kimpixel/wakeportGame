@@ -353,6 +353,7 @@ func _ready() -> void:
 		if _test_log:
 			print("HANDLE GEGRIFFEN at ", rider.pos.snapped(Vector3.ONE * 0.1)))
 	rider.trick_landed.connect(_on_trick)
+	rider.restarted.connect(_forget_run)
 	rider.wall_bumped.connect(func(k: float) -> void:
 		if _test_log:
 			print("BUMP abgefangen %.2f at %s" % [k, rider.pos.snapped(Vector3.ONE * 0.1)]))
@@ -404,7 +405,7 @@ func _ready() -> void:
 		add_child(touch_pad)
 		mobile.pad = touch_pad
 		touch_pad.menu_action.connect(_on_pad_menu)
-		touch_pad.menu_toggled.connect(func(open: bool) -> void: get_tree().paused = open)
+		touch_pad.menu_toggled.connect(func(open: bool) -> void: get_tree().paused = open or challenge.counting)   # ☰ im Countdown zu: steht weiter bis GO
 	sfx = Sfx.new()
 	sfx.rider = rider
 	sfx.people = beach.people
@@ -444,6 +445,7 @@ func _ready() -> void:
 		wildlife.apply_season(weather)
 		bathers.apply_season(weather)
 		storm.apply_season(weather)
+		get_tree().call_group(WaterPark.KIND, "apply_season", weather)
 	weather.changed.connect(season)
 	weather.changed.connect(_update_costume)
 	var lampen := BeachLamps.new()
@@ -503,6 +505,7 @@ func _ready() -> void:
 		if _lang_web != "-" and settings.values["lang"] != _lang_web:   # Browser: Sprache aus dem localStorage gilt
 			settings.values["lang"] = _lang_web
 			settings.save_file()
+	Wood.set_look(int(settings.get_v("wood")))
 	if OS.get_cmdline_user_args().is_empty() and str(settings.get_v("scenario")) != "":
 		weather.set_scenario(str(settings.get_v("scenario")))   # fest gewähltes Szenario
 	# eigene Musik des Spielers (an/aus kommt mit den Einstellungen)
@@ -1211,6 +1214,9 @@ func _apply_setting(key: String) -> void:
 		"npc":
 			if not walk.active:                # am Strand fahren immer beide
 				_set_npc(bool(v))
+		"wood":
+			Wood.set_look(int(v))
+			walk.refresh_relief()
 		"vol_fx":
 			Sfx.set_volume(Sfx.BUS_FX, float(v))
 		"vol_cheer":
@@ -1525,8 +1531,8 @@ func _physics_process(delta: float) -> void:
 			_fake_touch(false)
 	for h: Array in _hold:
 		if _elapsed >= h[1] and _elapsed < h[2]:
-			if h[0] in ["reset", "start", "outfit"] and _elapsed - delta < h[1]:
-				# Tasten, die als Ereignis wirken (R, Start, K): einmal als Tastendruck schicken
+			if h[0] in ["reset", "start", "outfit", "overview"] and _elapsed - delta < h[1]:
+				# Tasten, die als Ereignis wirken (R, Start, K, Tab): einmal als Tastendruck schicken
 				var ev := InputEventAction.new()
 				ev.action = h[0]
 				ev.pressed = true
@@ -2036,13 +2042,24 @@ func _track_turn() -> void:
 			print("WENDE abgesoffen – keine Punkte")
 
 
-func _reset() -> void:
+## Neustart (Steg oder neuer Versuch einer Challenge, `Rider.restarted`): angefangene Wende und Bergung der letzten Fahrt
+## vergessen – sonst gab es im neuen Versuch gleich Punkte für die alte Wende.
+func _forget_run() -> void:
 	_turn_active = false
+	_turn_sank = false
+	_turn_around = false
+	var id := rider.get_instance_id()
+	_lost_t.erase(id)
+	_fetch_lock.erase(id)
+	_on_steg.erase(id)
+	_crash_t = 0.0
+
+
+func _reset() -> void:
 	rider.reset()
 	pc.reset()
 	water.clear_wake()
 	cam.snap()                       # Kamera gleich am Steg, nicht vom letzten Ort herüberschwenken
-	_crash_t = 0.0
 
 
 func _on_crashed(reason: String) -> void:

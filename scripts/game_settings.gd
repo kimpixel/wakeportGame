@@ -63,6 +63,7 @@ const DEFAULTS := {
 	"speed": 30.0,          # km/h Anlagen-Tempo
 	"planes": 1,            # 0 aus, 1 normal, 2 Rush Hour
 	"npc": true,            # Fahrer auf der anderen Anlage
+	"wood": 0,              # Holz am Strand: 0 verwittert (wie in echt), 1 neu (Wood.LOOKS)
 	"film": 0,              # Challenge-Filmteam: 0 Zufall, 1 Boot, 2 FPV-Drohne, 3 aus
 	"scenario": "",         # Szenario (Weather.SCENARIOS): "" = zufällig, bei jedem Spiel neu
 	"vol_fx": 1.0,          # Lautstärke Effekte (0..1)

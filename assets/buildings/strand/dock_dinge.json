@@ -1,6 +1,6 @@
 {"items": [
   {"model": "eimer", "x": 4.34, "z": -8.88, "rot": -148.0, "scale": 1.0, "y": 0.37, "note": "aus dem Blender-Master"},
   {"model": "handle", "x": 0.89, "z": -8.959, "rot": 16.0, "scale": 1.0, "y": 0.37, "note": "aus dem Blender-Master"},
-  {"model": "eimer", "x": 32.506, "z": -17.59, "rot": -159.5, "scale": 1.0, "y": 0.318, "note": "aus dem Blender-Master"},
-  {"model": "handle", "x": 33.671, "z": -21.297, "rot": 87.1, "scale": 1.0, "y": 0.33, "note": "aus dem Blender-Master"}
+  {"model": "eimer", "x": 31.638, "z": -19.161, "rot": -159.5, "scale": 1.0, "y": 0.318, "note": "aus dem Blender-Master"},
+  {"model": "handle", "x": 29.534, "z": -18.737, "rot": 87.1, "scale": 1.0, "y": 0.33, "note": "aus dem Blender-Master"}
 ]}

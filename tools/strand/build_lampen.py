@@ -9,6 +9,7 @@
 #   palmstrahler   Holzpfosten mit Metallkappe, daran unten ein flacher LED-Strahler, der steil nach oben scheint (Fotos des Nutzers)
 #   bodenstrahler  derselbe Strahler ohne Pfosten auf einem Fuß
 #   fluter         LED-Fluter am Bügel, 40° nach unten (Fotos vom Shop: Dachecken, Vordach)
+#   shopfluter     großer Fluter mit hellem Rahmen und offenem Spiegelkasten am Balken der Shop-Stirnwand zu den Duschen (Foto), 20° nach unten
 #   hangstrahler   Fluter oben auf einem kurzen Holzpfosten (Foto vom T2-Steg: am Hang links neben der Treppe zum T1-Startdock)
 #   deckenleuchte  runde Kellerleuchte
 #   leuchtstab     LED-Röhre 1,2 m entlang y
@@ -24,6 +25,7 @@ from mathutils import Matrix, Vector
 STEIL = 68.0                              # Grad über der Waagrechten: Strahler an der Palme
 FLACH = 40.0                              # Bodenstrahler (Schilder, Buchstaben)
 RUNTER = -40.0                            # Fluter
+SHOPFLUTER = -20.0
 SCHWARZ, HOLZ, METALL, LICHT, WEISS, GRUEN = range(6)
 
 
@@ -64,6 +66,14 @@ class Netz:
         if deckel:
             self.flaeche(A[::-1], mat)
             self.flaeche(B, mat)
+
+    def balken_schraeg(self, p, q, dick, hoch, mat):
+        """Flacheisen von p nach q, hochkant"""
+        p, q = Vector(p), Vector(q)
+        a = (q - p).normalized()
+        m = Matrix((a, Vector((0, 0, 1)).cross(a), Vector((0, 0, 1)))).transposed().to_4x4()
+        m.translation = p
+        self.kasten(m, (0, (q - p).length), (-dick / 2, dick / 2), (-hoch / 2, hoch / 2), mat)
 
     def fertig(self, name, mats):
         me = bpy.data.meshes.new(name)
@@ -134,6 +144,45 @@ def fluter():
     return n
 
 
+def shopfluter():
+    """Rahmen 30 x 24 cm: außen helles Alu, innen schwarz, dahinter ein Spiegelkasten aus vier schrägen Flächen mit der Lampe in der Mitte.
+    Spiegel und Lampe sind "Lampe_Licht": am Tag silberweiß wie auf dem Foto, im Dunkeln leuchten sie."""
+    n = Netz()
+    e = Matrix()
+    b, h, t = .30, .24, .10
+    m = Matrix.Translation((.17, 0, 0)) @ Matrix.Rotation(-math.radians(SHOPFLUTER), 4, "Y")
+    def rahmen(vorn, hinten, b, h, r, mat):
+        for y, z in (((-b / 2, b / 2), (-h / 2, -h / 2 + r)), ((-b / 2, b / 2), (h / 2 - r, h / 2)),
+                     ((-b / 2, -b / 2 + r), (-h / 2 + r, h / 2 - r)), ((b / 2 - r, b / 2), (-h / 2 + r, h / 2 - r))):
+            n.kasten(m, (hinten, vorn), y, z, mat)
+    rahmen(.0, -.030, b, h, .013, METALL)
+    rahmen(-.004, -.030, b - .026, h - .026, .017, SCHWARZ)
+    ecken = lambda x, b, h: [m @ Vector((x, y * b / 2, z * h / 2)) for y, z in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    V, H = ecken(-.008, b - .058, h - .058), ecken(-.022, .080, .058)            # flach, sonst verdecken sich die Seiten schräg gesehen
+    for i in range(4):
+        n.flaeche([V[i], V[(i + 1) % 4], H[(i + 1) % 4], H[i]], LICHT)
+    n.flaeche(H, LICHT)
+    n.kasten(m, (-.022, -.017), (-.017, .017), (-.013, .013), METALL, "x-")
+    n.flaeche([m @ Vector((-.0165, y * .013, z * .009)) for y, z in ((-1, -1), (1, -1), (1, 1), (-1, 1))], LICHT)
+    A, B = ecken(-.030, b - .012, h - .012), ecken(-t, b * .56, h * .56)         # Gehäuse, hinten schmaler
+    for i in range(4):
+        n.flaeche([A[(i + 1) % 4], A[i], B[i], B[(i + 1) % 4]], METALL)
+    n.flaeche(B[::-1], METALL)
+    for i in range(6):                                                           # Kühlrippen
+        y = -b * .24 + b * .48 * i / 5
+        n.kasten(m, (-t - .016, -t), (y - .003, y + .003), (-h * .24, h * .24), METALL, "x+")
+    n.kasten(e, (0, .010), (-.09, .09), (-.035, .035), METALL)                   # Bügel: Platte am Balken, zwei Arme, Schrauben
+    for s in (-1, 1):
+        n.balken_schraeg((.008, s * .085, 0), (.125, s * (b / 2 + .008), .0), .006, .030, METALL)
+        n.rohr((.125, s * (b / 2 + .001), .0), (.125, s * (b / 2 + .020), .0), .012, SCHWARZ, 8)
+    # Kabel: kurze durchhängende Schlaufe hinter dem Gehäuse in die Wand (keine lange gerade Leitung, sah wie eine Stange aus; Nutzer)
+    a, b = Vector((.062, .02, -.035)), Vector((-.004, -.035, -.105))
+    p = [a.lerp(b, i / 8) + Vector((.012, 0, -.030)) * math.sin(math.pi * i / 8) for i in range(9)]
+    for q, r in zip(p, p[1:]):
+        n.rohr(q, r, .0045, SCHWARZ, 6, False)
+    return n
+
+
 def hangstrahler():
     n = Netz()
     e = Matrix()
@@ -180,7 +229,7 @@ def mastglas():
     return n
 
 
-MODELLE = {"palmstrahler": palmstrahler, "bodenstrahler": bodenstrahler, "fluter": fluter, "hangstrahler": hangstrahler, "deckenleuchte": deckenleuchte,
+MODELLE = {"palmstrahler": palmstrahler, "bodenstrahler": bodenstrahler, "fluter": fluter, "shopfluter": shopfluter, "hangstrahler": hangstrahler, "deckenleuchte": deckenleuchte,
            "leuchtstab": leuchtstab, "mastglas": mastglas}
 
 
@@ -282,6 +331,14 @@ def dachkante(namen, p, grad):
     return ("fluter", p[0], p[1], t.z + .03, grad)
 
 
+def stirnwand():
+    """shopfluter am oberen Balken der Stirnwand zu den Duschen, dicht an der Ecke zum Strand"""
+    p, r = haus(-16, 3.86), haus(-14, 3.86) - haus(-16, 3.86)
+    oben = treffer(["Reihe_links"], (*haus(-14.41, 3.86), 25), (0, 0, -1)).z
+    t = treffer(["Reihe_links"], (p.x, p.y, oben - .10), (r.x, r.y, 0))
+    return ("shopfluter", t.x, t.y, oben - .10, math.degrees(math.atan2(-r.y, -r.x)))
+
+
 def lokal(name, x, y):
     return (bpy.data.objects[name].matrix_world @ Vector((x, y, 0))).to_2d()
 
@@ -358,6 +415,7 @@ def lagen():
         out.append(decke("deckenleuchte", ["Vordaecher"], (x, y), 6.5))
     for u, w in ((8.7, 1.2), (8.7, 4.2)):
         out.append(decke("leuchtstab", ["Seitendach"], haus(u, w), 6.2, 14))
+    out += [decke("deckenleuchte", ["Shop_Lager"], haus(u, w), 6.2) for u, w in ((1.23, 9.1), (6.01, 9.1))]      # Lager hinter dem Shop, am Sparren
     # 3. T1 und T2: Raum, Veranda, Fluter an der Dachkante auf den Startsteg
     out += [decke("deckenleuchte", ["T1_Huette"], p, 5.6) for p in ((33.4, 5.2), (34.6, 7.6), (31.4, 6.2))]
     out.append(dachkante(["T1_Huette"], (33.6, 8.75), 105))
@@ -381,8 +439,7 @@ def lagen():
     t = treffer(["Schuppen"], (p.x + n.x, p.y + n.y, 3.25), (-n.x, -n.y, 0))
     out.append(("fluter", t.x, t.y, t.z, 80))
     # 7. Ende der Shop-Holzwand: der helle warme Fluter, den man vom Eingang aus am Ende des Wegs sieht (Foto)
-    q = haus(-14.2, 3.62)
-    out.append(dachkante(["Reihe_links"], q, 50))
+    out.append(stirnwand())
     # 8. Zugang: Gläser im Lichtmast (Foto), Strahler vor WAKE (PORT strahlt der Mast grün an) und am Fuß des Wegweisers (Foto)
     for o in bpy.data.collections["Neu_zugang"].objects:
         l, g = o.matrix_world.translation, math.degrees(o.matrix_world.to_euler().z)
@@ -433,7 +490,7 @@ if __name__ == "__main__":
     mats = materialien()
     for i, (name, bau) in enumerate(MODELLE.items()):
         o = bpy.data.objects.new(name, bau().fertig(name, mats))
-        o.location = (0, i * .75 - 1.6, {"fluter": .4, "deckenleuchte": .5, "leuchtstab": .9, "mastglas": -1.4}.get(name, 0))
+        o.location = (0, i * .75 - 1.6, {"fluter": .4, "shopfluter": .5, "deckenleuchte": .5, "leuchtstab": .9, "mastglas": -1.4}.get(name, 0))
         if name == "leuchtstab":
             o.rotation_euler.z = math.pi / 2
         sc.collection.objects.link(o)

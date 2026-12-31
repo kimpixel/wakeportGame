@@ -410,6 +410,18 @@ func wave_lift(x: float, z: float) -> float:
 	return h
 
 
+## Sichtbare Wellen für Schwimmendes, das sich im Shader bewegt (wasserpark.gdshader): dieselben Werte wie im Wasser.
+func float_params(m: ShaderMaterial) -> void:
+	m.set_shader_parameter("sim_time", sim_time)
+	m.set_shader_parameter("spitz", sharp)
+	m.set_shader_parameter("swell", swell)
+	m.set_shader_parameter("sea", sea)
+	m.set_shader_parameter("sea_k", _sea_k)
+	m.set_shader_parameter("hole_center", Vector2(_patch.position.x, _patch.position.z))
+	m.set_shader_parameter("strike_count", _strike_count)
+	m.set_shader_parameter("strikes", _strikes)
+
+
 ## Wellen der Blitzeinschläge an (x, z), 0 ohne Gewitter und im Pool-Becken.
 func strike_wave(x: float, z: float) -> float:
 	if _strike_count == 0 or pool_level(x, z) > FeaturePart.NONE:

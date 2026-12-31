@@ -111,6 +111,22 @@ static func debug_changed() -> void:
 	set_quality(quality)
 
 
+## Alles, was noch in der Luft ist, sofort weg (Neustart) – auch Tropfen und Schleier, die eigene Emitter sind.
+static func clear(p: CPUParticles3D) -> void:
+	p.restart()
+	p.emitting = false
+	var m := p.get_node_or_null(MIST_NAME) as Mist
+	if m:
+		m.restart()
+		m.emitting = false
+		m._was = false
+	var d := p.get_node_or_null(DROPS_NAME) as Drops
+	if d:
+		d.restart()
+		d.emitting = false
+		d._was = false
+
+
 ## Tropfen auf der Grafikkarte? Nicht im Browser-Renderer.
 static func on_gpu() -> bool:
 	return RenderingServer.get_current_rendering_method() != "gl_compatibility"
