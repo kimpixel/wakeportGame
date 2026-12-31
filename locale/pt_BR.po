@@ -501,16 +501,16 @@ msgid "als %s"
 msgstr "como %s"
 
 #: scripts/challenge.gd:979
-#: scripts/main.gd:1679
-#: scripts/main.gd:1684
-#: scripts/main.gd:1685
+#: scripts/main.gd:1683
+#: scripts/main.gd:1688
+#: scripts/main.gd:1689
 msgid "Rangliste: %s"
 msgstr "Ranking: %s"
 
 #: scripts/challenge.gd:979
 #: scripts/ui/name_field.gd:79
-#: scripts/ui/start_screen.gd:1268
-#: scripts/ui/start_screen.gd:1467
+#: scripts/ui/start_screen.gd:1269
+#: scripts/ui/start_screen.gd:1468
 msgid "Fehler"
 msgstr "Erro"
 
@@ -559,13 +559,13 @@ msgid "Bestwert %s"
 msgstr "Recorde %s"
 
 #: scripts/challenge.gd:113
-#: scripts/main.gd:1839
+#: scripts/main.gd:1843
 msgid "VERSUCH"
 msgstr "TENTATIVA"
 
 #: scripts/challenge.gd:134
 #: scripts/hud.gd:262
-#: scripts/main.gd:1839
+#: scripts/main.gd:1843
 msgid "ZEIT"
 msgstr "TEMPO"
 
@@ -578,17 +578,17 @@ msgid "Transfer verpasst"
 msgstr "Transfer perdido"
 
 #: scripts/chase_camera.gd:13
-#: scripts/ui/start_screen.gd:915
+#: scripts/ui/start_screen.gd:916
 msgid "Verfolger"
 msgstr "Perseguição"
 
 #: scripts/chase_camera.gd:13
-#: scripts/ui/start_screen.gd:915
+#: scripts/ui/start_screen.gd:916
 msgid "Orbit"
 msgstr "Órbita"
 
 #: scripts/chase_camera.gd:13
-#: scripts/ui/start_screen.gd:915
+#: scripts/ui/start_screen.gd:916
 msgid "Ufer"
 msgstr "Margem"
 
@@ -613,7 +613,7 @@ msgid "Niedrig"
 msgstr "Baixo"
 
 #: scripts/game_settings.gd:35
-#: scripts/ui/start_screen.gd:919
+#: scripts/ui/start_screen.gd:920
 msgid "Mittel"
 msgstr "Médio"
 
@@ -688,7 +688,7 @@ msgstr ""
 "☰   Menu (pausado): configurações, ajuda, voltar ao deck (modos: nova tentativa), tela inicial, som, próximo cenário, arrancar o cabo liga/desliga (desligado: sem ranking)"
 
 #: scripts/leaderboard.gd:165
-#: scripts/ui/start_screen.gd:1341
+#: scripts/ui/start_screen.gd:1342
 msgid "Runde %s"
 msgstr "Rodada %s"
 
@@ -839,57 +839,57 @@ msgstr "Bomba!"
 msgid "Steg-Landung!"
 msgstr "Pouso no deck!"
 
-#: scripts/main.gd:834
+#: scripts/main.gd:835
 msgid "Ho ho ho! Das Kostüm bleibt an."
 msgstr "Ho ho ho! A fantasia fica."
 
-#: scripts/main.gd:1252
+#: scripts/main.gd:1256
 msgid "Seil reißt ab: an"
 msgstr "Arrancar o cabo: on"
 
-#: scripts/main.gd:1252
+#: scripts/main.gd:1256
 msgid "Seil reißt ab: aus – keine Rangliste"
 msgstr "Arrancar o cabo: off – sem ranking"
 
-#: scripts/main.gd:1369
+#: scripts/main.gd:1373
 msgid "Setup: %s"
 msgstr "Setup: %s"
 
-#: scripts/main.gd:1618
+#: scripts/main.gd:1622
 msgid "Strafzeit −%d:%02d"
 msgstr "Penalidade −%d:%02d"
 
-#: scripts/main.gd:1632
+#: scripts/main.gd:1636
 msgid "Zeit um!  %d Punkte"
 msgstr "Acabou o tempo!  %d pontos"
 
-#: scripts/main.gd:1641
-#: scripts/main.gd:1678
+#: scripts/main.gd:1645
+#: scripts/main.gd:1682
 msgid "Letzte Runde: %d Punkte"
 msgstr "Última rodada: %d pontos"
 
-#: scripts/main.gd:1671
+#: scripts/main.gd:1675
 msgid "Rangliste …"
 msgstr "Ranking …"
 
-#: scripts/main.gd:1677
+#: scripts/main.gd:1681
 msgid "Platz %d von %d"
 msgstr "Posição %d de %d"
 
-#: scripts/main.gd:1679
-#: scripts/main.gd:1682
+#: scripts/main.gd:1683
+#: scripts/main.gd:1686
 msgid "Dein Bestwert: %s"
 msgstr "Seu recorde: %s"
 
-#: scripts/main.gd:1680
+#: scripts/main.gd:1684
 msgid "PLATZ %d von %d"
 msgstr "POSIÇÃO %d DE %d"
 
-#: scripts/main.gd:1837
+#: scripts/main.gd:1841
 msgid "FREI"
 msgstr "LIVRE"
 
-#: scripts/main.gd:1843
+#: scripts/main.gd:1847
 msgid ""
 "Fahrer %d km/h   ·   Anlage %s: %s (Tempo %d km/h)\n"
 "Wenden %d   ·   Kamera: %s%s"
@@ -897,58 +897,58 @@ msgstr ""
 "Rider %d km/h   ·   Cabo %s: %s (velocidade %d km/h)\n"
 "Viradas %d   ·   Câmera: %s%s"
 
-#: scripts/main.gd:1873
+#: scripts/main.gd:1877
 msgid "STURZ  –  der Operator bringt dir die Handle"
 msgstr "QUEDA  –  o operador está trazendo o manete"
 
-#: scripts/main.gd:1874
+#: scripts/main.gd:1878
 msgid "STURZ  –  die Handle liegt bereit"
 msgstr "QUEDA  –  o manete está pronto"
 
-#: scripts/main.gd:1876
+#: scripts/main.gd:1880
 msgid "ca. %d s"
 msgstr "aprox. %d s"
 
-#: scripts/main.gd:1878
+#: scripts/main.gd:1882
 msgid "SCHWIMMEN halten"
 msgstr "Segurar NADAR"
 
-#: scripts/main.gd:1878
 #: scripts/main.gd:1882
+#: scripts/main.gd:1886
 msgid "Zur Handle schwimmen"
 msgstr "Nadar até o manete"
 
-#: scripts/main.gd:1879
+#: scripts/main.gd:1883
 #: scripts/ui/touch_pad.gd:251
 msgid "SKIP"
 msgstr "SKIP"
 
-#: scripts/main.gd:1879
 #: scripts/main.gd:1883
+#: scripts/main.gd:1887
 msgid "Sofort weiterfahren"
 msgstr "Seguir na hora"
 
-#: scripts/main.gd:1879
-#: scripts/main.gd:1880
 #: scripts/main.gd:1883
 #: scripts/main.gd:1884
+#: scripts/main.gd:1887
+#: scripts/main.gd:1888
 msgid "keine Strafzeit"
 msgstr "sem penalidade"
 
-#: scripts/main.gd:1880
 #: scripts/main.gd:1884
+#: scripts/main.gd:1888
 msgid "Zurück zum Steg"
 msgstr "Voltar ao deck"
 
-#: scripts/main.gd:1882
+#: scripts/main.gd:1886
 msgid "LEERTASTE halten"
 msgstr "Segurar ESPAÇO"
 
-#: scripts/main.gd:1883
+#: scripts/main.gd:1887
 msgid "STRG"
 msgstr "CTRL"
 
-#: scripts/main.gd:1895
+#: scripts/main.gd:1899
 msgid ""
 "Neigungssensor nicht verfügbar –\n"
 "Bewegungssensoren im Browser erlauben"
@@ -956,31 +956,31 @@ msgstr ""
 "Sensor de inclinação indisponível –\n"
 "permita os sensores de movimento no navegador"
 
-#: scripts/main.gd:1900
+#: scripts/main.gd:1904
 msgid "SPRUNG-START  %d %%"
 msgstr "LARGADA DO DECK  %d %%"
 
-#: scripts/main.gd:1986
+#: scripts/main.gd:1990
 msgid "Hitboxen an"
 msgstr "Hitboxes on"
 
-#: scripts/main.gd:1986
+#: scripts/main.gd:1990
 msgid "Hitboxen aus"
 msgstr "Hitboxes off"
 
-#: scripts/main.gd:2029
+#: scripts/main.gd:2033
 msgid "Wende um die Boje"
 msgstr "Virada em volta da boia"
 
-#: scripts/main.gd:2029
+#: scripts/main.gd:2033
 msgid "Saubere Wende"
 msgstr "Virada limpa"
 
-#: scripts/main.gd:2194
+#: scripts/main.gd:2198
 msgid "Ins Boot gefahren!"
 msgstr "Bateu no barco!"
 
-#: scripts/main.gd:2195
+#: scripts/main.gd:2199
 msgid "Boot crash!"
 msgstr "Batida no barco!"
 
@@ -992,7 +992,7 @@ msgstr "Terminal 1"
 msgid "Terminal 2"
 msgstr "Terminal 2"
 
-#: scripts/main.gd:1839
+#: scripts/main.gd:1843
 msgid "MODUS"
 msgstr "MODO"
 
@@ -1265,7 +1265,7 @@ msgid "Der Press braucht knapp eine Sekunde, bis er ganz drin ist – nicht zu h
 msgstr "O press precisa de quase um segundo para entrar por completo – não troque rápido demais."
 
 #: scripts/training.gd:65
-#: scripts/ui/start_screen.gd:1379
+#: scripts/ui/start_screen.gd:1380
 msgid "Competition"
 msgstr "Competition"
 
@@ -2564,7 +2564,7 @@ msgid "DU"
 msgstr "VOCÊ"
 
 #: scripts/ui/mini_rank.gd:265
-#: scripts/ui/start_screen.gd:1181
+#: scripts/ui/start_screen.gd:1182
 msgid "RANGLISTE"
 msgstr "RANKING"
 
@@ -2601,12 +2601,12 @@ msgid "dein Name"
 msgstr "seu nome"
 
 #: scripts/ui/name_field.gd:44
-#: scripts/ui/start_screen.gd:1246
+#: scripts/ui/start_screen.gd:1247
 msgid "Dein Name für die Rangliste (2 bis 16 Zeichen)"
 msgstr "Seu nome para o ranking (de 2 a 16 caracteres)"
 
 #: scripts/ui/name_field.gd:73
-#: scripts/ui/start_screen.gd:1530
+#: scripts/ui/start_screen.gd:1531
 msgid "Wird gespeichert …"
 msgstr "Salvando …"
 
@@ -2632,7 +2632,7 @@ msgstr "Ajuda liga/desliga"
 
 #: scripts/ui/pause_menu.gd:71
 #: scripts/ui/pause_menu.gd:95
-#: scripts/ui/start_screen.gd:965
+#: scripts/ui/start_screen.gd:966
 msgid "Nächster Titel"
 msgstr "Próxima música"
 
@@ -2943,7 +2943,7 @@ msgid "Modul: %s"
 msgstr "Módulo: %s"
 
 #: scripts/ui/setup_editor.gd:1867
-#: scripts/ui/start_screen.gd:1666
+#: scripts/ui/start_screen.gd:1667
 msgid "%s   %.1f × %.1f m, Höhe %.2f m"
 msgstr "%s   %.1f × %.1f m, altura %.2f m"
 
@@ -3324,304 +3324,316 @@ msgid "FAHRER AUF DER ANDEREN ANLAGE"
 msgstr "RIDER NO OUTRO CABO"
 
 #: scripts/ui/start_screen.gd:906
+msgid "HOLZ AM STRAND"
+msgstr "MADEIRA DA PRAIA"
+
+#: scripts/ui/start_screen.gd:906
+msgid "Verwittert"
+msgstr "Envelhecida"
+
+#: scripts/ui/start_screen.gd:906
+msgid "Neu"
+msgstr "Nova"
+
+#: scripts/ui/start_screen.gd:907
 msgid "CHALLENGE: FILMTEAM"
 msgstr "CHALLENGE: EQUIPE DE FILMAGEM"
 
-#: scripts/ui/start_screen.gd:906
+#: scripts/ui/start_screen.gd:907
 msgid "Zufall"
 msgstr "Aleatório"
 
-#: scripts/ui/start_screen.gd:906
+#: scripts/ui/start_screen.gd:907
 msgid "Boot"
 msgstr "Barco"
 
-#: scripts/ui/start_screen.gd:906
+#: scripts/ui/start_screen.gd:907
 msgid "Drohne"
 msgstr "Drone"
 
-#: scripts/ui/start_screen.gd:912
+#: scripts/ui/start_screen.gd:913
 msgid "LAUTSTÄRKE EFFEKTE"
 msgstr "VOLUME EFEITOS"
 
-#: scripts/ui/start_screen.gd:913
+#: scripts/ui/start_screen.gd:914
 msgid "LAUTSTÄRKE JUBEL"
 msgstr "VOLUME TORCIDA"
 
-#: scripts/ui/start_screen.gd:914
+#: scripts/ui/start_screen.gd:915
 msgid "LAUTSTÄRKE FLUGZEUGE"
 msgstr "VOLUME AVIÕES"
 
-#: scripts/ui/start_screen.gd:915
+#: scripts/ui/start_screen.gd:916
 msgid "KAMERA"
 msgstr "CÂMERA"
 
-#: scripts/ui/start_screen.gd:916
+#: scripts/ui/start_screen.gd:917
 msgid "KAMERA-ABSTAND"
 msgstr "DISTÂNCIA DA CÂMERA"
 
-#: scripts/ui/start_screen.gd:918
+#: scripts/ui/start_screen.gd:919
 msgid "LENKUNG"
 msgstr "DIREÇÃO"
 
-#: scripts/ui/start_screen.gd:918
+#: scripts/ui/start_screen.gd:919
 msgid "Gyro (Handy neigen)"
 msgstr "Gyro (inclinar o celular)"
 
-#: scripts/ui/start_screen.gd:918
+#: scripts/ui/start_screen.gd:919
 msgid "Tasten (Steuerkreuz)"
 msgstr "Botões (direcional)"
 
-#: scripts/ui/start_screen.gd:919
+#: scripts/ui/start_screen.gd:920
 msgid "NEIGUNG ZUM LENKEN"
 msgstr "INCLINAR PARA VIRAR"
 
-#: scripts/ui/start_screen.gd:919
+#: scripts/ui/start_screen.gd:920
 msgid "Wenig empfindlich"
 msgstr "Pouco sensível"
 
-#: scripts/ui/start_screen.gd:919
+#: scripts/ui/start_screen.gd:920
 msgid "Sehr empfindlich"
 msgstr "Muito sensível"
 
-#: scripts/ui/start_screen.gd:920
+#: scripts/ui/start_screen.gd:921
 msgid "NEIGUNG UMKEHREN"
 msgstr "INVERTER INCLINAÇÃO"
 
-#: scripts/ui/start_screen.gd:920
+#: scripts/ui/start_screen.gd:921
 msgid "Nein"
 msgstr "Não"
 
-#: scripts/ui/start_screen.gd:920
+#: scripts/ui/start_screen.gd:921
 msgid "Ja"
 msgstr "Sim"
 
-#: scripts/ui/start_screen.gd:925
+#: scripts/ui/start_screen.gd:926
 msgid "Die Grafikstufe stellt alle Wasser-Effekte passend ein. Einzelne Effekte lassen sich hier an- und ausschalten (wirkt sofort) – weicht etwas von der Stufe ab, steht die Grafik auf „Custom“."
 msgstr "O nível gráfico ajusta todos os efeitos de água. Aqui dá para ligar e desligar cada efeito (na hora) – se algo diferir do nível, os gráficos mostram “Custom”."
 
-#: scripts/ui/start_screen.gd:931
+#: scripts/ui/start_screen.gd:932
 msgid "WASSERFARBE"
 msgstr "COR DA ÁGUA"
 
-#: scripts/ui/start_screen.gd:931
+#: scripts/ui/start_screen.gd:932
 msgid "Je nach Szenario"
 msgstr "Conforme o cenário"
 
-#: scripts/ui/start_screen.gd:931
+#: scripts/ui/start_screen.gd:932
 msgid "Seeblau"
 msgstr "Azul lago"
 
-#: scripts/ui/start_screen.gd:931
+#: scripts/ui/start_screen.gd:932
 msgid "Türkis  (bisher)"
 msgstr "Turquesa  (anterior)"
 
-#: scripts/ui/start_screen.gd:932
+#: scripts/ui/start_screen.gd:933
 msgid "OBERFLÄCHENSTRUKTUR   (gleitende Kräuselung statt Sinus)"
 msgstr "TEXTURA DA SUPERFÍCIE   (ondulação deslizante em vez de seno)"
 
-#: scripts/ui/start_screen.gd:933
+#: scripts/ui/start_screen.gd:934
 msgid "SPIEGELUNG JE NACH BLICKWINKEL   (flach: Himmel, von oben: ins Wasser)"
 msgstr "REFLEXO CONFORME O ÂNGULO   (rasante: céu, de cima: dentro da água)"
 
-#: scripts/ui/start_screen.gd:934
+#: scripts/ui/start_screen.gd:935
 msgid "SONNENGLITZERN"
 msgstr "BRILHO DO SOL"
 
-#: scripts/ui/start_screen.gd:935
+#: scripts/ui/start_screen.gd:936
 msgid "LICHT DURCH DIE WELLENKÄMME"
 msgstr "LUZ ATRAVÉS DAS CRISTAS"
 
-#: scripts/ui/start_screen.gd:936
+#: scripts/ui/start_screen.gd:937
 msgid "SCHAUM MIT STRUKTUR   (fleckig, reißt auf)"
 msgstr "ESPUMA COM TEXTURA   (manchada, se rompe)"
 
-#: scripts/ui/start_screen.gd:937
+#: scripts/ui/start_screen.gd:938
 msgid "SPITZE WELLEN   (auch für die Physik)"
 msgstr "ONDAS PONTIAGUDAS   (também para a física)"
 
-#: scripts/ui/start_screen.gd:938
+#: scripts/ui/start_screen.gd:939
 msgid "MIT WASSERTIEFE   (etwas teurer; Wasser wird dafür transparent gezeichnet)"
 msgstr "COM PROFUNDIDADE DA ÁGUA   (um pouco mais pesado; a água é desenhada transparente)"
 
-#: scripts/ui/start_screen.gd:939
+#: scripts/ui/start_screen.gd:940
 msgid "DURCHSICHT IM FLACHEN"
 msgstr "TRANSPARÊNCIA NO RASO"
 
-#: scripts/ui/start_screen.gd:941
+#: scripts/ui/start_screen.gd:942
 msgid "SPIEGELBILDER   (Wald, Himmel und Features im See; nur Desktop)"
 msgstr "REFLEXOS   (floresta, céu e features no lago; só no computador)"
 
-#: scripts/ui/start_screen.gd:947
+#: scripts/ui/start_screen.gd:948
 msgid "Spiel-Musik: lizenzfreie Titel von Pixabay. Dazu kannst du eigene Titel wählen (MP3, OGG, WAV) – sie bleiben auf diesem Gerät bzw. in diesem Browser gespeichert. Alles läuft gemischt im Hintergrund."
 msgstr "Música do jogo: faixas livres de royalties do Pixabay. Além disso você pode escolher suas próprias faixas (MP3, OGG, WAV) – elas ficam salvas neste aparelho ou neste navegador. Tudo toca misturado ao fundo."
 
-#: scripts/ui/start_screen.gd:951
+#: scripts/ui/start_screen.gd:952
 msgid "MUSIK"
 msgstr "MÚSICA"
 
-#: scripts/ui/start_screen.gd:952
+#: scripts/ui/start_screen.gd:953
 msgid "QUELLE"
 msgstr "FONTE"
 
-#: scripts/ui/start_screen.gd:952
+#: scripts/ui/start_screen.gd:953
 msgid "Spiel-Musik"
 msgstr "Música do jogo"
 
-#: scripts/ui/start_screen.gd:952
+#: scripts/ui/start_screen.gd:953
 msgid "Eigene Titel"
 msgstr "Minhas faixas"
 
-#: scripts/ui/start_screen.gd:952
+#: scripts/ui/start_screen.gd:953
 msgid "Beides"
 msgstr "Ambas"
 
-#: scripts/ui/start_screen.gd:954
+#: scripts/ui/start_screen.gd:955
 msgid "LAUTSTÄRKE MUSIK"
 msgstr "VOLUME MÚSICA"
 
-#: scripts/ui/start_screen.gd:963
+#: scripts/ui/start_screen.gd:964
 msgid "Titel hinzufügen"
 msgstr "Adicionar faixas"
 
-#: scripts/ui/start_screen.gd:967
+#: scripts/ui/start_screen.gd:968
 msgid "Eigene entfernen"
 msgstr "Remover as minhas"
 
-#: scripts/ui/start_screen.gd:977
+#: scripts/ui/start_screen.gd:978
 msgid "%d Spiel-Musik, %d eigene"
 msgstr "%d música do jogo, %d minhas"
 
-#: scripts/ui/start_screen.gd:981
+#: scripts/ui/start_screen.gd:982
 msgid "lädt: %s"
 msgstr "carregando: %s"
 
-#: scripts/ui/start_screen.gd:985
+#: scripts/ui/start_screen.gd:986
 msgid "Danke für die Spiel-Musik (Pixabay): %s"
 msgstr "Obrigado pela música do jogo (Pixabay): %s"
 
-#: scripts/ui/start_screen.gd:990
+#: scripts/ui/start_screen.gd:991
 msgid "ODER NEBENHER HÖREN, z. B. mit Spotify (dann hier Musik aus)"
 msgstr "OU OUÇA À PARTE, p. ex. no Spotify (então desligue a música aqui)"
 
-#: scripts/ui/start_screen.gd:993
+#: scripts/ui/start_screen.gd:994
 msgid "Skate-Punk bei Spotify"
 msgstr "Skate punk no Spotify"
 
-#: scripts/ui/start_screen.gd:1043
+#: scripts/ui/start_screen.gd:1044
 msgid "GRAFIK   (niedrig = flüssiger, schont den Akku; stellt auch das Wasser ein)"
 msgstr "GRÁFICOS   (baixo = mais fluido, poupa bateria; também ajusta a água)"
 
-#: scripts/ui/start_screen.gd:1059
+#: scripts/ui/start_screen.gd:1060
 msgid "Nr. %d"
 msgstr "N.º %d"
 
-#: scripts/ui/start_screen.gd:1113
+#: scripts/ui/start_screen.gd:1114
 msgid "FEATURES & HACKS"
 msgstr "FEATURES & HACKS"
 
-#: scripts/ui/start_screen.gd:1148
+#: scripts/ui/start_screen.gd:1149
 msgid "GEHEIME ERFOLGE"
 msgstr "CONQUISTAS SECRETAS"
 
-#: scripts/ui/start_screen.gd:1167
+#: scripts/ui/start_screen.gd:1168
 msgid "%d von %d entdeckt – was es gibt, siehst du erst, wenn du es geschafft hast."
 msgstr "%d de %d descobertas – você só vê o que existe depois de conseguir."
 
-#: scripts/ui/start_screen.gd:1219
+#: scripts/ui/start_screen.gd:1220
 msgid "IN DER RANGLISTE ERSCHEINEN"
 msgstr "APARECER NO RANKING"
 
-#: scripts/ui/start_screen.gd:1231
+#: scripts/ui/start_screen.gd:1232
 #: scripts/ui/task_panel.gd:115
 msgid "DEIN NAME"
 msgstr "SEU NOME"
 
-#: scripts/ui/start_screen.gd:1235
+#: scripts/ui/start_screen.gd:1236
 msgid "ohne Namen: anonym"
 msgstr "sem nome: anônimo"
 
-#: scripts/ui/start_screen.gd:1252
+#: scripts/ui/start_screen.gd:1253
 #: scripts/ui/task_panel.gd:112
 msgid "Speichern"
 msgstr "Salvar"
 
-#: scripts/ui/start_screen.gd:1263
+#: scripts/ui/start_screen.gd:1264
 msgid "Wird gelöscht …"
 msgstr "Excluindo …"
 
-#: scripts/ui/start_screen.gd:1270
+#: scripts/ui/start_screen.gd:1271
 msgid "Gelöscht: Name und alle deine Einträge."
 msgstr "Excluído: nome e todas as suas entradas."
 
-#: scripts/ui/start_screen.gd:1297
+#: scripts/ui/start_screen.gd:1298
 msgid "Heads up! Das Game ist noch mitten im Shape – Physik und Punkte werden ständig nachgeschliffen. Darum wird die Rangliste ab und zu gewiped. Kein Stress: einfach neu droppen und wieder ganz nach oben shredden."
 msgstr "Heads up! O jogo ainda está em pleno shape – física e pontos são ajustados o tempo todo. Por isso o ranking é zerado de vez em quando. Sem estresse: é só dropar de novo e shredar de volta até o topo."
 
-#: scripts/ui/start_screen.gd:1317
-#: scripts/ui/start_screen.gd:1462
+#: scripts/ui/start_screen.gd:1318
+#: scripts/ui/start_screen.gd:1463
 msgid "Lädt …"
 msgstr "Carregando …"
 
-#: scripts/ui/start_screen.gd:1379
+#: scripts/ui/start_screen.gd:1380
 msgid "Challenge"
 msgstr "Challenge"
 
-#: scripts/ui/start_screen.gd:1382
+#: scripts/ui/start_screen.gd:1383
 msgid "Noch keine Einträge"
 msgstr "Ainda sem entradas"
 
-#: scripts/ui/start_screen.gd:1452
+#: scripts/ui/start_screen.gd:1453
 msgid "Noch niemand in der Rangliste – fahr den ersten Eintrag!"
 msgstr "Ninguém no ranking ainda – faça a primeira entrada!"
 
-#: scripts/ui/start_screen.gd:1453
-#: scripts/ui/start_screen.gd:1491
+#: scripts/ui/start_screen.gd:1454
+#: scripts/ui/start_screen.gd:1492
 msgid "Test-Version: eigene Test-Rangliste"
 msgstr "Versão de teste: ranking de teste separado"
 
-#: scripts/ui/start_screen.gd:1483
+#: scripts/ui/start_screen.gd:1484
 msgid "Noch kein Eintrag – fahr den ersten!"
 msgstr "Ainda sem entrada – faça a primeira!"
 
-#: scripts/ui/start_screen.gd:1485
+#: scripts/ui/start_screen.gd:1486
 msgid "%d Fahrer"
 msgid_plural "%d Fahrer"
 msgstr[0] "%d rider"
 msgstr[1] "%d riders"
 
-#: scripts/ui/start_screen.gd:1487
+#: scripts/ui/start_screen.gd:1488
 msgid "Wertung geändert: ältere Ergebnisse stehen in einer früheren Rangliste"
 msgstr "Pontuação alterada: resultados antigos estão num ranking anterior"
 
-#: scripts/ui/start_screen.gd:1527
+#: scripts/ui/start_screen.gd:1528
 msgid "Der Name bleibt. Ganz raus: Schalter oben auf Aus (löscht alles)."
 msgstr "O nome fica. Para sair de vez: chave acima em Off (exclui tudo)."
 
-#: scripts/ui/start_screen.gd:1533
+#: scripts/ui/start_screen.gd:1534
 msgid "Gespeichert. Deine Einträge stehen jetzt unter diesem Namen."
 msgstr "Salvo. Suas entradas agora aparecem com este nome."
 
-#: scripts/ui/start_screen.gd:1546
+#: scripts/ui/start_screen.gd:1547
 msgid "Deine Bestwerte erscheinen öffentlich in der Rangliste – ohne Namen als „Anonym #…“. Gespeichert werden nur Name (falls angegeben), Bestwerte und Datum, dazu eine zufällige Geräte-Nummer als Prüfsumme. Aus = alles löschen."
 msgstr "Seus recordes aparecem publicamente no ranking – sem nome como “Anonym #…”. Só são salvos o nome (se informado), recordes e data, mais um número de aparelho aleatório como soma de verificação. Off = excluir tudo."
 
-#: scripts/ui/start_screen.gd:1549
+#: scripts/ui/start_screen.gd:1550
 msgid "Du erscheinst nicht in der Rangliste, es wird nichts gesendet."
 msgstr "Você não aparece no ranking, nada é enviado."
 
-#: scripts/ui/start_screen.gd:1581
+#: scripts/ui/start_screen.gd:1582
 msgid "erreicht am %s"
 msgstr "conquistado em %s"
 
-#: scripts/ui/start_screen.gd:1583
+#: scripts/ui/start_screen.gd:1584
 msgid "Geheim"
 msgstr "Secreto"
 
-#: scripts/ui/start_screen.gd:1584
+#: scripts/ui/start_screen.gd:1585
 msgid "Noch nicht entdeckt"
 msgstr "Ainda não descoberto"
 
-#: scripts/ui/start_screen.gd:1668
+#: scripts/ui/start_screen.gd:1669
 msgid "Im Setup: %s"
 msgstr "No setup: %s"
 

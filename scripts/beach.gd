@@ -269,7 +269,10 @@ const MODELS := "res://assets/buildings/strand_gebaeude.glb"
 func _build_models() -> void:
 	if not ResourceLoader.exists(MODELS):
 		return
-	add_child((load(MODELS) as PackedScene).instantiate())
+	var scene := (load(MODELS) as PackedScene).instantiate()
+	for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
+		Wood.dress(mi.mesh)
+	add_child(scene)
 
 
 # ---------------------------------------------------------------- Wasser

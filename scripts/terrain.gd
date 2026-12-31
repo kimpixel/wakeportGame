@@ -937,7 +937,7 @@ func _at_beach(x: float, z: float) -> bool:
 const SHOP_CORNER := Vector2(29.36, 20.16)
 const SHOP_YAW := deg_to_rad(14.0)
 const SHOP_RECTS: Array[Rect2] = [Rect2(-5.5, -3.6, 15.1, 11.3), Rect2(-14.5, 3.5, 9.1, 2.8), Rect2(-7.6, 2.1, 2.2, 1.5),
-	Rect2(9.6, 1.9, 5.1, 6.2)]
+	Rect2(9.6, 1.9, 5.1, 7.6), Rect2(-2.6, 7.6, 12.3, 2.42)]        # Umkleide, Lager hinter dem Shop
 
 
 func _on_shop(x: float, z: float, margin: float) -> bool:
