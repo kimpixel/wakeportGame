@@ -3,7 +3,7 @@
 # Alle Teile: Meter, Ursprung = Mitte auf der Wasserlinie (z = 0, schwimmt), "vorne" = -Y. Maße aus den Fotos geschätzt.
 # 1) blender -b --factory-startup --python tools/strand/build_wasserpark.py -- ZIEL.blend
 #    ansehen: … -- ansehen ZIEL.blend PRÄFIX vorne|hinten [luft=Luft_50] [TEIL …]
-# 2) im offenen Master: Skript laden (__name__ nicht "__main__"), in_master(ZIEL.blend) -> Collection Abnahme/Abnahme_Wasserpark
+# 2) im offenen Master: Skript laden (__name__ nicht "__main__"), in_master(ZIEL.blend) -> der ganze Park in Abnahme/Abnahme_Wasserpark
 import math
 import os
 import sys
@@ -21,9 +21,9 @@ except (NameError, ImportError):
 
 KACHEL = 4.0                               # m je Bild (2048 Pixel = 5,1 Pixel je cm)
 PX = 2048
-MAT = ["Park_Rot", "Park_Weiss", "Park_Blau", "Park_Deck", "Park_Motiv"]
-ROT, WEISS, BLAU, DECK, MOTIV = range(5)
-TON = {ROT: (.80, .15, .085), WEISS: (.90, .90, .885), BLAU: (.055, .175, .46), DECK: (.79, .81, .82)}
+MAT = ["Park_Rot", "Park_Weiss", "Park_Blau", "Park_Deck", "Park_Motiv", "Park_Gelb"]
+ROT, WEISS, BLAU, DECK, MOTIV, GELB = range(6)
+TON = {ROT: (.80, .15, .085), WEISS: (.90, .90, .885), BLAU: (.055, .175, .46), DECK: (.79, .81, .82), GELB: (.88, .68, .07)}
 # Motive: Lage im Bild in m (x, y von oben, Breite, Höhe), Grundfarbe
 MOTIVE = {"logo_rot": (0, 0, 1.6, .52, ROT), "logo_blau": (0, .6, 1.6, .52, BLAU), "logo_weiss": (0, 1.2, 1.6, .52, WEISS),
           "wache": (1.7, 0, 1.5, .28, ROT), "kreuz": (1.7, .4, .7, .7, ROT), "pfeil": (2.6, .4, 1.2, .42, WEISS)}
@@ -97,7 +97,7 @@ def bilder(ordner):
         a = a * (1 - d) + np.array((.42, .40, .30), np.float32) * d
         return a * (1 - .05 * kratz[s, t, None]) + kratz[s, t, None] * .05
     aus = {}
-    for k in (ROT, WEISS, BLAU):
+    for k in (ROT, WEISS, BLAU, GELB):
         aus[k] = (bild(MAT[k], plane(TON[k]), os.path.join(ordner, MAT[k] + ".jpg"), True), relief, rauh)
     # Trittfläche: Schaumstoffmatte mit geprägten Noppen im Raster, matt
     g = np.mgrid[0:PX, 0:PX].astype(np.float32)
@@ -522,11 +522,84 @@ def knoten(t):
     t.scheibe((0, 0, .24), (0, 0, 1), .42, ROT, 20, .03)
 
 
-def einstieg(t):
+def einstieg(t, seite=BLAU, oben=DECK):
     """Kamm aus drei Trittbrettern: hier klettert man aus dem Wasser"""
-    t.platte(rechteck(2.3, .55, .10, mitte=(0, .75)), -.06, .16, BLAU, rand=.07)
+    t.platte(rechteck(2.3, .55, .10, mitte=(0, .75)), -.06, .16, seite, oben, rand=.07)
     for x in (-.85, 0, .85):
-        t.platte(rechteck(.52, 1.35, .10, mitte=(x, -.20)), -.07, .15, BLAU, rand=.06)
+        t.platte(rechteck(.52, 1.35, .10, mitte=(x, -.20)), -.07, .15, seite, oben, rand=.06)
+
+
+# Verbindungsstücke, Maße aus dem Luftbild
+def einstieg_gelb(t):
+    einstieg(t, GELB, GELB)
+
+
+def steg_breit(t):
+    t.platte(rechteck(4.6, 2.6, .16), -.07, .30, ROT, rand=.16)
+
+
+def steg_schmal(t):
+    t.platte(rechteck(3.2, 1.6, .14), -.07, .28, ROT, rand=.14)
+
+
+def keil(t):
+    """Trapez für die Kurven, lange Seite vorne"""
+    t.platte([(-2.3, -1.25), (2.3, -1.25), (1.1, 1.25), (-1.1, 1.25)], -.07, .30, ROT, rand=.16)
+
+
+def rahmen_gross(t):
+    t.platte(rechteck(4.6, 4.8, .16), -.07, .30, BLAU, loch=rechteck(2.2, 2.2, .16), rand=.16)
+
+
+def _bogen(t, r, breit):
+    """Viertelkreis um den Ursprung (Mitte vorne): Lauffläche, außen hoher weißer Schlauch mit blauem Fuß, innen rot"""
+    kreis = lambda q, z, n=12, a=225, b=315: [(q * math.cos(math.radians(a + (b - a) * i / n)), q * math.sin(math.radians(a + (b - a) * i / n)), z) for i in range(n + 1)]
+    a, i = r + breit / 2, r - breit / 2
+    t.platte([q[:2] for q in kreis(a - .3, 0)] + [q[:2] for q in reversed(kreis(i + .25, 0))], -.06, .26, BLAU, rand=.10)
+    t.rohr(kreis(a - .28, .52, a=228, b=312), .30, WEISS, 14)
+    t.rohr(kreis(a - .05, .12), .26, BLAU, 12)
+    t.rohr(kreis(i + .25, .20), .26, ROT, 14)
+
+
+def bogen(t):
+    _bogen(t, 4.0, 3.2)
+
+
+def bogen_klein(t):
+    _bogen(t, 2.4, 2.6)
+
+
+def balken(t):
+    """weißer Balken zum Hinüberbalancieren, an einem Ende ein blauer Querschlauch"""
+    t.rohr([(-2.3, 0, .20), (2.3, 0, .20)], .32, WEISS, 18)
+    t.rohr([(-2.25, -1.2, .13), (-2.25, 1.2, .13)], .24, BLAU, 14)
+    t.rohr([(2.25, -.8, .13), (2.25, .8, .13)], .24, ROT, 14)
+
+
+def verbinder_rot(t, farbe=ROT, l=1.4):
+    t.rohr([(-l, 0, .10), (l, 0, .10)], .17, farbe, 12)
+
+
+def verbinder_weiss(t):
+    verbinder_rot(t, WEISS, 2.3)
+
+
+def rohrbruecke(t):
+    """zwei weiße Schläuche, dazwischen über dem Wasser ein roter zum Balancieren"""
+    for y in (-1.15, 1.15):
+        t.rohr([(-2.35, y, .15), (2.35, y, .15)], .29, WEISS, 16)
+    for x in (-2.3, 2.3):
+        t.rohr([(x, -1.15, .13), (x, 1.15, .13)], .24, ROT, 14)
+    t.rohr([(-2.3, 0, .30), (2.3, 0, .30)], .27, ROT, 16, zu=(False, False))
+
+
+def sprungnetz(t):
+    """rotes Sechseck mit blauem Sprungtuch"""
+    t.platte(vieleck(6, 2.75), -.08, .42, ROT, WEISS, loch=vieleck(6, 1.62), rand=.70)
+    e = vieleck(6, 1.66)
+    t.feld([(x, y, .20) for x, y in e], BLAU)
+    t.feld([(x, y, .17) for x, y in e][::-1], BLAU)
+    t.ringrohr([(x * 1.5, y * 1.5, .40) for x, y in vieleck(6, 1.66)], .20, ROT, 12)
 
 
 def rampe(t):
@@ -904,15 +977,75 @@ def luft_abspielen(o, start, dauer=100):
 
 
 TEILE = [schlauch, boje, steg, rahmen, knoten, einstieg, rampe, rutschberg, kletterwand, bogentunnel, huerden, stangen, turm,
-         grosse_rutsche, pendel, balancebalken, rutschrohr, katapult, trampolin, sprungturm]
+         grosse_rutsche, pendel, balancebalken, rutschrohr, katapult, trampolin, sprungturm,
+         steg_breit, steg_schmal, keil, rahmen_gross, bogen, bogen_klein, balken, verbinder_rot, verbinder_weiss, rohrbruecke, sprungnetz, einstieg_gelb]
+
+# ------------------------------------------------------------------ Aufstellung
+# (Teil, x, y, Drehung in Grad) in Blender-Koordinaten des Masters, abgelesen im Hessen-Luftbild (DOP20, 20 cm je Pixel).
+# Alles liegt auf einem Raster aus 60-Grad-Winkeln, gedreht um -25 Grad. Was ein Teil genau ist, zeigt das Bild von oben nicht immer,
+# dort sind die Teile aus den Fotos so gewählt, dass Größe, Farbe und Lage passen.
+PARK = [
+    # Ring oben links
+    ("steg_breit", -68.4, -1.4, 62), ("bogentunnel", -66.0, -2.6, -118), ("stangen", -62.9, -4.3, -28), ("steg_schmal", -60.5, -5.6, 62),
+    ("steg_schmal", -63.1, -1.9, -28), ("rutschrohr", -60.8, 1.95, -34),
+    ("steg_breit", -66.5, -7.4, 62), ("einstieg", -68.5, -6.4, 242), ("einstieg", -64.6, -8.5, 62), ("bogen", -64.25, -11.3, 280),
+    ("stangen", -64.3, -15.9, -32), ("steg_breit", -61.2, -18.6, -75), ("balancebalken", -57.2, -16.6, 8), ("balancebalken", -57.5, -18.9, 18),
+    ("steg_breit", -57.9, -7.1, -25), ("einstieg", -57.0, -4.8, 155), ("einstieg", -58.9, -9.4, -25), ("keil", -54.1, -8.5, -20),
+    ("verbinder_weiss", -53.6, -12.2, -78), ("rahmen_gross", -52.8, -16.9, 8),
+    # Ring oben rechts
+    ("sprungnetz", -51.1, -5.75, 0), ("keil", -48.1, -3.4, 191), ("einstieg_gelb", -48.3, -1.0, 185), ("steg_breit", -44.0, -4.6, -28),
+    ("einstieg", -45.2, -6.8, -28), ("steg", -42.8, -2.3, -28), ("einstieg", -45.0, -1.1, 242), ("pendel", -40.4, .3, 60), ("keil", -41.4, -7.7, 97),
+    ("grosse_rutsche", -37.9, -7.3, -80), ("turm", -42.9, -11.5, 230), ("huerden", -48.0, -15.7, 8), ("steg_breit", -44.75, -15.6, -76),
+    # Ring unten rechts
+    ("steg_breit", -41.5, -17.9, -28), ("keil", -39.0, -21.3, 102), ("einstieg", -37.0, -20.9, 102), ("turm", -40.3, -25.0, 245),
+    ("einstieg_gelb", -37.1, -27.4, 55), ("keil", -43.8, -27.9, -10), ("einstieg", -43.5, -30.1, 0), ("rohrbruecke", -47.3, -26.5, -30),
+    ("keil", -51.5, -25.3, 197), ("sprungturm", -52.1, -21.7, -165),
+    # Ring unten links
+    ("balken", -62.65, -22.85, 66), ("keil", -63.8, -27.0, 286), ("turm", -67.3, -27.5, 190), ("steg_breit", -60.8, -29.7, -25),
+    ("einstieg", -59.8, -27.5, 155), ("keil", -56.8, -30.9, -5), ("stangen", -54.2, -28.5, 65), ("steg", -56.5, -33.0, 17), ("rampe", -55.6, -36.0, 18),
+    ("steg_breit", -62.9, -32.8, 65), ("einstieg", -60.8, -34.0, 65), ("steg_breit", -64.9, -37.0, 65), ("einstieg", -66.4, -40.0, -25), ("einstieg", -67.0, -37.2, 245),
+    # kleiner Park
+    ("sprungturm", -43.0, -39.3, 70), ("rahmen", -40.1, -40.9, -18), ("katapult", -38.9, -38.2, -15), ("trampolin", -41.8, -43.9, -18),
+    ("steg_schmal", -42.9, -46.3, -23), ("einstieg", -45.0, -45.4, 247), ("einstieg", -40.8, -47.2, 67), ("bogen_klein", -41.3, -48.2, 292),
+    ("knoten", -41.6, -50.7, -20), ("stangen", -39.3, -51.6, -20), ("steg_schmal", -37.0, -52.5, 72), ("einstieg", -36.3, -50.3, 162),
+    ("einstieg", -37.7, -54.7, -18), ("steg", -34.6, -53.2, -18), ("steg_schmal", -32.3, -54.4, 72), ("kletterwand", -30.0, -51.9, -18),
+    ("steg_schmal", -28.9, -49.7, -20), ("einstieg", -31.0, -48.5, 250), ("einstieg", -26.7, -50.1, 70), ("rutschberg", -27.5, -45.6, 73),
+    ("steg_schmal", -30.5, -45.1, 72), ("verbinder_rot", -32.2, -44.4, -14), ("steg_schmal", -34.5, -43.6, 72), ("einstieg", -33.8, -41.4, 162),
+    ("einstieg", -35.2, -45.8, -18), ("bogentunnel", -36.9, -42.4, -110),
+    # Bojen der Begrenzung
+    ("boje", -72.1, 3.4, 0), ("boje", -39.6, 16.2, 0), ("boje", -70.1, -37.1, 0), ("boje", -61.3, -41.8, 0), ("boje", -51.6, -47.0, 0), ("boje", -42.8, -55.4, 0)]
+# Begrenzung aus Schläuchen: Anfang und Ende, Anzahl
+LEINE = [(-70.9, 3.6, -66.2, 4.9, 1), (-62.5, 6.2, -57.8, 8.0, 1), (-54.2, 9.8, -49.5, 12.1, 1), (-47.5, 12.9, -42.8, 14.7, 1),
+         (-72.1, 1.9, -72.2, -3.2, 1), (-72.6, -7.5, -73.1, -12.7, 1), (-73.8, -16.4, -72.6, -21.1, 1), (-71.7, -25.6, -70.9, -30.5, 1),
+         (-61.2, -41.9, -51.7, -46.9, 2), (-50.8, -48.0, -42.8, -55.2, 2)]
 
 
-# Aufstellung zur Abnahme: Reihen mit Abstand (x, y ab der Ecke), Kleines vorne
+def lagen():
+    aus = [(n, x, y, w, 0.) for n, x, y, w in PARK]
+    for x0, y0, x1, y1, n in LEINE:
+        for i in range(n):
+            f = (i + .5) / n
+            aus.append(("schlauch", x0 + (x1 - x0) * f, y0 + (y1 - y0) * f, math.degrees(math.atan2(y1 - y0, x1 - x0)), 0.))
+    return [(n, x, y, w, (i * 7 % 5) * .007) for i, (n, x, y, w, _) in enumerate(aus)]     # Trittflächen überlappen: nie genau gleich hoch
+
+
+def zusammenstellen(netze, sammlung):
+    """ein Objekt je Eintrag, gleiche Teile teilen sich das Netz"""
+    for i, (n, x, y, w, z) in enumerate(lagen()):
+        o = bpy.data.objects.new(f"wasserpark_{i:03d}_{n}", netze[n])
+        o["teil"] = n
+        o.location, o.rotation_euler = (x, y, z), (0, 0, math.radians(w))
+        sammlung.objects.link(o)
+
+
+# Alle Teile einzeln nebeneinander, Kleines vorne
 def reihen():
     plan = [["schlauch", "boje", "steg", "rahmen", "knoten", "einstieg", "balancebalken"],
             ["huerden", "stangen", "bogentunnel", "trampolin", "pendel", "rutschrohr"],
             ["rampe", "rutschberg", "kletterwand", "katapult"],
-            ["sprungturm", "turm", "grosse_rutsche"]]
+            ["sprungturm", "turm", "grosse_rutsche"],
+            ["steg_breit", "steg_schmal", "keil", "rahmen_gross", "bogen", "bogen_klein"],
+            ["balken", "verbinder_rot", "verbinder_weiss", "rohrbruecke", "sprungnetz", "einstieg_gelb"]]
     return plan
 
 
@@ -930,37 +1063,39 @@ def aufstellen(obs, ecke=(0., 0.)):
         y += tief + 2.2
 
 
-def in_master(ziel, ecke):
-    """Im offenen Master nur zum Ansehen: Collection Abnahme/Abnahme_Wasserpark (wird nicht exportiert). Zweiter Lauf tauscht nur die Netze."""
+def in_master(ziel):
+    """Im offenen Master zur Abnahme: der ganze Park in Abnahme/Abnahme_Wasserpark (wird nicht exportiert). Zweiter Lauf tauscht nur die Netze."""
     assert bpy.data.filepath.endswith("strand_master.blend") and bpy.context.mode == "OBJECT"
     assert not any(len(w.modal_operators) for w in bpy.context.window_manager.windows)
-    for liste in (bpy.data.meshes, bpy.data.materials, bpy.data.images):
-        for b in liste:
-            if b.name.startswith(("Park_", "park_")):
-                b.name = "alt_" + b.name
+    listen = (bpy.data.meshes, bpy.data.materials, bpy.data.images)
+    for b in [b for l in listen for b in l if b.name.startswith(("Park_", "park_"))]:
+        b.name = "alt_" + b.name
     with bpy.data.libraries.load(ziel) as (da, nimm):
-        nimm.objects = [n for n in da.objects if n.startswith("park_")]
-    neu = {o.name.split(".")[0]: o for o in nimm.objects}
+        nimm.meshes = [n for n in da.meshes if n.startswith("park_")]
+    netze = {m.name[5:]: m for m in nimm.meshes}
     c = bpy.data.collections.get("Abnahme_Wasserpark")
     if not c:
         c = bpy.data.collections.new("Abnahme_Wasserpark")
         bpy.data.collections["Abnahme"].children.link(c)
-    da = {o.get("teil"): o for o in c.objects}
-    for i, (n, o) in enumerate(neu.items()):
-        o.data["bauskript"] = "build_wasserpark"
-        luft_abspielen(o, 6 + (i * 7) % 23)                             # Zeitleiste 1-250: Leertaste spielt "Luft raus" und "Luft rein"
-        if n in da:                                                     # Lage des Nutzers bleibt
-            da[n].data = o.data
+    if any(o.name.startswith("wasserpark_") for o in c.objects):                   # Lage des Nutzers bleibt
+        for o in c.objects:
+            if o.get("teil") in netze:
+                o.data = netze[o["teil"]]
+    else:
+        for o in [o for o in c.objects if o.name.startswith("park_") and o.get("teil")]:    # die einzelnen Teile der ersten Abnahme
             bpy.data.objects.remove(o)
-        else:
-            c.objects.link(o)
-            o["teil"] = n
-            o.location.x += ecke[0]
-            o.location.y += ecke[1]
-    for liste in (bpy.data.meshes, bpy.data.materials, bpy.data.images):
-        for b in [b for b in liste if b.name.startswith(("alt_Park_", "alt_park_")) and not b.users]:
-            liste.remove(b)
-    return len(neu)
+        zusammenstellen(netze, c)
+    erst = {}
+    for o in c.objects:
+        erst.setdefault(o.get("teil"), o)
+    for i, n in enumerate(netze):                                       # Zeitleiste 1-250: Leertaste spielt "Luft raus" und "Luft rein"
+        netze[n]["bauskript"] = "build_wasserpark"
+        if n in erst:
+            luft_abspielen(erst[n], 6 + (i * 7) % 23)
+    for l in listen:
+        for b in [b for b in l if b.name.startswith(("alt_Park_", "alt_park_")) and not b.users]:
+            l.remove(b)
+    return len(c.objects)
 
 
 # ------------------------------------------------------------------ Vorschau
@@ -1025,7 +1160,7 @@ def main():
         bpy.data.objects.remove(o)
     ziel = os.path.abspath(arg[0])
     bi = bilder(os.path.dirname(ziel))
-    mats = [material(k, bi[k]) for k in range(5)]
+    mats = [material(k, bi[k]) for k in range(len(MAT))]
     obs = {}
     summe = 0
     for f in TEILE:
