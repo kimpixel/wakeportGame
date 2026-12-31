@@ -17,8 +17,7 @@ static func group(parts: Array, cable: CableSystem) -> Array:
 		return i
 	var grown: Array[PackedVector2Array] = []
 	for p: FeaturePart in parts:
-		# Pipes stehen in den Setups nach dem alten Maß (1,2 m breit): was damals zusammenstand, bleibt ein Hack
-		grown.append(footprint(p, cable, GAP * 0.5, 1.2 if p.type == "pipe" else 0.0))
+		grown.append(footprint(p, cable, GAP * 0.5))
 	for i in n:
 		for j in range(i + 1, n):
 			if _overlap(grown[i], grown[j]):
@@ -82,8 +81,8 @@ static func is_standard(hack: Array) -> bool:
 
 
 ## Grundriss eines Teils in Anlagenkoordinaten (s, x), um margin vergrößert.
-static func footprint(p: FeaturePart, cable: CableSystem, margin: float, min_width := 0.0) -> PackedVector2Array:
-	var hw := maxf(p.width, min_width) * 0.5 + margin
+static func footprint(p: FeaturePart, cable: CableSystem, margin: float) -> PackedVector2Array:
+	var hw := p.width * 0.5 + margin
 	var hl := p.length * 0.5 + margin
 	var out := PackedVector2Array()
 	var inv := cable.transform.affine_inverse()
