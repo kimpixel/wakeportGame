@@ -267,6 +267,11 @@ func step_ride(delta: float, flow: Vector3, pull: Array) -> void:
 	step(delta, 0.0)
 
 
+## Beim nächsten Schritt neu aus der Haltung beginnen.
+func settle() -> void:
+	_live = false
+
+
 func _show(on: bool) -> void:
 	_mat.set_shader_parameter("sim", on)
 	if _trim:
