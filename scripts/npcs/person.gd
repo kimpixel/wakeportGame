@@ -150,7 +150,20 @@ func setup(model: String) -> bool:
 	return true
 
 
+var _dock_ride := FloatDock.Ride.new()
+var _lift := 0.0                     # auf dem schwimmenden Startdock: so weit ist die Figur gerade gehoben
+
 func _process(delta: float) -> void:
+	if kind in ["operator", "wait_stand", "wait_sit", "pilot"]:
+		global_position.y -= _lift       # gerechnet wird mit der Ruhelage (Laufweg)
+		_step(delta)
+		_lift = _dock_ride.step(global_position, true, delta)
+		global_position.y += _lift
+	else:
+		_step(delta)
+
+
+func _step(delta: float) -> void:
 	if _rig == null:
 		return
 	_t += delta

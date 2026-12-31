@@ -2549,6 +2549,7 @@ func _catch_glide(_delta: float) -> bool:
 
 
 var _wave_lift := 0.0                # m: Figur hebt sich mit den sichtbaren Wellen (Wind, Blitzeinschläge) (nur Optik, pos bleibt)
+var _dock_ride := FloatDock.Ride.new()     # auf dem schwimmenden Startdock hebt sich die Figur mit ihm
 var _wave_on := 0.0                  # 0 in der Luft/auf Features … 1 auf dem Wasser
 
 
@@ -2564,7 +2565,7 @@ func _step_wave_lift(delta: float) -> void:
 		h = water.wave_lift(pos.x, pos.z)
 		if h != 0.0 and water.swell >= 1.0:
 			h = maxf(h, maxf(water.wave_lift(pos.x + f.x, pos.z + f.z), water.wave_lift(pos.x - f.x, pos.z - f.z)))
-	_wave_lift = h * smoothstep(0.0, 1.0, _wave_on)
+	_wave_lift = h * smoothstep(0.0, 1.0, _wave_on) + _dock_ride.step(pos, mode != Mode.AIR and mode != Mode.CRASHED, delta)
 
 
 ## Zeit seit dem Absprung, wie sie gerade zu sehen ist.

@@ -31,6 +31,7 @@ const RADIUS := 0.24
 const TALL := 1.8
 const AREA := Rect2(-21.0, -34.0, 69.0, 102.0)   # hier (Spiel-x/z) darf man laufen
 const WAY := Rect2(44.0, -50.0, 53.0, 43.1)       # … und hier: der Weg zum blauen Tor (Wald daneben: Zaun)
+const GAP := 0.35                    # m: so schmale Spalten zwischen Stegen übersteigt man einfach (Weg T2 – T1 am Wasser)
 const SHORE := 0.05                  # tiefer liegendes Gelände = Wasser, dort ist Schluss
 const START := Vector2(2.2, -9.5)    # Hauskoordinaten: auf dem Sand vor der Terrasse
 const EYE := 1.42
@@ -85,6 +86,9 @@ var _vy := 0.0                       # senkrechtes Tempo im letzten Schritt
 var _leap := 0.0                     # 0 Sprung aus dem Stand mit beiden Beinen .. 1 Satz im Rennen
 var _lead := "l"                     # vorderes Bein beim Satz
 var _jw := 0.0                       # Anteil der Sprunghaltung
+var _dock_ride := FloatDock.Ride.new()
+var _lift := 0.0                     # auf dem schwimmenden Startdock heben sich Figur und Blick (die Kollision bleibt)
+var _safe := Vector3.ZERO            # letzte Stelle mit festem Boden
 var _key := 0.0                      # Stelle in den Sprunghaltungen (JUMP_STAND/JUMP_RUN)
 var _land_t := 9.0                   # s seit der Landung
 var _land_k := 0.0                   # Wucht der Landung 0..1
@@ -237,6 +241,7 @@ func respawn(at := START) -> void:
 # ---------------------------------------------------------------- Aufbau
 
 func _build_collision() -> void:
+	FloatDock.still()
 	var solid := StaticBody3D.new()
 	solid.collision_layer = LAYER
 	solid.collision_mask = 0
@@ -737,14 +742,19 @@ func _physics_process(delta: float) -> void:
 		_fig.rotation.y = lerp_angle(_fig.rotation.y, atan2(h.x, h.z), 1.0 - exp(-TURN * delta))
 	elif _bump and not is_nan(_bump.my_yaw()):         # im Stehen zu dem drehen, der die Faust hinhält
 		_fig.rotation.y = lerp_angle(_fig.rotation.y, _bump.my_yaw(), 1.0 - exp(-8.0 * delta))
+	if ground and _body.position.y > SHORE and _solid(_body.position):
+		_safe = _body.position
+	elif _body.position.y < -0.4 and _safe != Vector3.ZERO:      # doch in einen Spalt gerutscht: zurück auf den Steg
+		_body.position = _safe
+		_body.velocity = Vector3.ZERO
 	if _body.position.y < Geo.height(_body.position.x, _body.position.z) - 1.0:
 		respawn()                            # durch den Boden gefallen (sollte nicht vorkommen)
 	_log += delta
 	if _log >= 0.5 and game._quit_after > 0.0:
 		_log = 0.0
 		var d := Vector2(_body.position.x, _body.position.z) - Terrain.SHOP_CORNER
-		print("STRAND x=%.2f z=%.2f u=%.2f w=%.2f y=%.2f v=%.1f boden=%s" % [_body.position.x, _body.position.z, d.dot(Vector2(-sin(Terrain.SHOP_YAW), cos(Terrain.SHOP_YAW))),
-			d.dot(Vector2(cos(Terrain.SHOP_YAW), sin(Terrain.SHOP_YAW))), _body.position.y, _speed, ground])
+		print("STRAND x=%.2f z=%.2f u=%.2f w=%.2f y=%.2f v=%.1f boden=%s dock=%.3f" % [_body.position.x, _body.position.z, d.dot(Vector2(-sin(Terrain.SHOP_YAW), cos(Terrain.SHOP_YAW))),
+			d.dot(Vector2(cos(Terrain.SHOP_YAW), sin(Terrain.SHOP_YAW))), _body.position.y, _speed, ground, _lift])
 		for r: Rider in [game.npc, game.beach_npc]:
 			print("  FAHRER %s x=%.1f z=%.1f %s %.1f km/h" % ["Terminal 2" if r.cable == game.cable else "Terminal 1", r.pos.x, r.pos.z, Rider.Mode.keys()[r.mode], r.horizontal_speed() * 3.6])
 
@@ -822,17 +832,28 @@ func _allowed(x: float, z: float) -> bool:
 	return AREA.grow(-1.0).has_point(Vector2(x, z)) or WAY.grow(-1.0).has_point(Vector2(x, z))
 
 
-## Ist in dieser Richtung gleich noch Land oder ein Steg?
+## Ist in dieser Richtung gleich noch Land oder ein Steg (auch hinter einem Spalt bis GAP)?
 func _dry(p: Vector3, v: Vector3, delta: float) -> bool:
-	var at := p + v.normalized() * maxf(0.3, v.length() * delta)
+	var reach := maxf(0.3, v.length() * delta)
+	var at := p + v.normalized() * reach
+	if _solid(at):
+		return true
+	var side := v.normalized().cross(Vector3.UP) * 0.2
+	for more: float in [GAP * 0.5, GAP]:        # drüben muss Platz für beide Füße sein, sonst rutscht man an Ecken ab
+		var over := at + v.normalized() * more
+		if _solid(over) and _solid(over + side) and _solid(over - side):
+			return true
 	var h := Geo.height(at.x, at.z)
-	if h >= SHORE:
-		return true
-	var ray := PhysicsRayQueryParameters3D.create(Vector3(at.x, p.y + STEP_UP + 0.1, at.z), Vector3(at.x, SHORE, at.z), LAYER)
-	ray.hit_back_faces = true
-	if not get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
-		return true
 	return h > Geo.height(p.x, p.z) and Geo.height(p.x, p.z) < SHORE and p.y < SHORE     # im Flachen: zurück an Land
+
+
+## Land oder Steg an dieser Stelle (höchstens eine Stufe höher als at)?
+func _solid(at: Vector3) -> bool:
+	if Geo.height(at.x, at.z) >= SHORE:
+		return true
+	var ray := PhysicsRayQueryParameters3D.create(Vector3(at.x, at.y + STEP_UP + 0.1, at.z), Vector3(at.x, SHORE, at.z), LAYER)
+	ray.hit_back_faces = true
+	return not get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 
 
 ## Niedrige Stufe voraus: Körper hinaufheben, wenn oben Platz und wieder Boden ist.
@@ -900,6 +921,8 @@ func _process(delta: float) -> void:
 		if absf(off) < 2.4:
 			_yaw += off * (1.0 - exp(-delta * 1.1))
 	acts.step(delta)
+	_lift = _dock_ride.step(_body.position, not acts.sup.active(), delta)
+	_fig.position.y = _lift
 	_place_cam(delta)
 	if _bump and _rig:
 		_bump.step(delta)
@@ -912,7 +935,7 @@ func _process(delta: float) -> void:
 
 
 func _place_cam(delta: float) -> void:
-	var foot_y := _body.global_position.y     # beim Springen und auf Stufen zieht die Kamera weich nach, sonst hüpft das ganze Bild mit
+	var foot_y := _body.global_position.y + _lift     # beim Springen und auf Stufen zieht die Kamera weich nach, sonst hüpft das ganze Bild mit
 	_eye_y = foot_y if is_nan(_eye_y) or absf(foot_y - _eye_y) > 1.2 else lerpf(_eye_y, foot_y, 1.0 - exp(-(6.0 if _air > 0.0 else 11.0) * delta))
 	var eye := Vector3(_body.global_position.x, _eye_y + acts.eye(), _body.global_position.z)
 	var view := Vector3(sin(_yaw) * cos(_pitch), sin(_pitch), cos(_yaw) * cos(_pitch))

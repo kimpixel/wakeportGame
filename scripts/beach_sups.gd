@@ -23,7 +23,7 @@ func add(mesh: Mesh, xf: Transform3D) -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF     # auf dem Wasser nicht zu sehen, spart Zeichenaufrufe
 	mi.set_meta(BeachProps.NO_COLLIDE, true)
 	add_child(mi)
-	_sups.append({"node": mi, "rest": xf, "home": xf, "mat": null, "line": null, "taken": false})
+	_sups.append({"node": mi, "rest": xf, "home": xf, "mat": null, "line": null, "taken": false, "dock": null, "ring": Vector3.ZERO})
 
 
 ## Festmacher zum Brett an derselben Stelle.
@@ -44,6 +44,22 @@ func add_line(mesh: Mesh, xf: Transform3D) -> void:
 		if (s["rest"] as Transform3D).origin.distance_to(xf.origin) < 0.05:
 			s["mat"] = m
 			s["line"] = mi
+			s["ring"] = xf * _dock_end(mesh)
+			for d in FloatDock.docks:
+				if d.over(s["ring"].x, s["ring"].z, 0.3):
+					s["dock"] = d
+
+
+## Ende des Festmachers am Steg (UV2.y = 1) im Netz.
+static func _dock_end(mesh: Mesh) -> Vector3:
+	var arr := mesh.surface_get_arrays(0)
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV2]
+	var best := 0
+	for i in v.size():
+		if uv[i].y > uv[best].y:
+			best = i
+	return v[best]
 
 
 func all() -> Array[Dictionary]:
@@ -86,6 +102,9 @@ func _process(_delta: float) -> void:
 		(s["node"] as Node3D).transform = now
 		if s["mat"]:
 			(s["mat"] as ShaderMaterial).set_shader_parameter("versatz", rest.affine_inverse() * (now * STERN) - STERN)
+			if s["dock"]:
+				var up: float = (s["dock"] as FloatDock).lift(s["ring"].x, s["ring"].z)
+				(s["mat"] as ShaderMaterial).set_shader_parameter("steg", rest.basis.inverse() * Vector3(0.0, up, 0.0))
 
 
 ## Lage eines Bretts, das auf der sichtbaren Wasserfläche schwimmt (rest = Lage bei glattem Wasser, Nase nach lokal -Z).
