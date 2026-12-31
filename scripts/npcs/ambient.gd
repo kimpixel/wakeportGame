@@ -50,6 +50,7 @@ const SUP_EXTRA := [1, 2, 4]        # so viele zusätzliche Paddler an Hitzetage
 var _operators := {}                # "T1"/"T2" -> Person
 var _sups: Array[Dictionary] = []   # {person, path: Array[Vector3], s, speed}
 var _pike: Node3D
+var _pike_mats: Array[StandardMaterial3D] = []
 var _pike_t := -1.0                 # < 0: unter Wasser
 var _pike_next := 12.0
 var _pike_from := Vector3.ZERO
@@ -124,9 +125,12 @@ func apply_season(w: Weather) -> void:
 	var m := w.month()
 	_pike_on = m >= 4 and m <= 10
 	_pike_rate = 0.6 if m in [4, 5, 9, 10] else 1.0
+	# Lava: der Hecht glüht (Feuerfisch), Paddler gibt es keine
+	for pm in _pike_mats:
+		pm.emission_enabled = w.lava > 0.0
 	# SUPs: Winter/Regen/Nacht keine, Übergangszeit wenige, Sommer alle, Hitzetag noch mehr
 	var n := 0
-	if w.rain_now < 0.3 and w.snow_now == 0.0 and w.daylight > 0.5:
+	if w.rain_now < 0.3 and w.snow_now == 0.0 and w.daylight > 0.5 and w.lava == 0.0:
 		if w.warm > 0.75:
 			n = 4
 		elif w.warm > 0.55:
@@ -425,7 +429,13 @@ func _build_pike() -> void:
 	_pike.add_child(mi)
 	var belly := MeshInstance3D.new()
 	belly.mesh = body
-	belly.material_override = Util.mat(Color(0.82, 0.8, 0.62), 0.4)
+	var hell := Util.mat(Color(0.82, 0.8, 0.62), 0.4)
+	belly.material_override = hell
+	olive.emission = Color(1.0, 0.16, 0.02)
+	olive.emission_energy_multiplier = 1.6
+	hell.emission = Color(1.0, 0.45, 0.06)
+	hell.emission_energy_multiplier = 3.0
+	_pike_mats = [olive, hell]
 	belly.scale = Vector3(0.095, 0.08, PIKE_LEN * 0.85)
 	belly.position = Vector3(0, -0.03, 0.02)
 	_pike.add_child(belly)

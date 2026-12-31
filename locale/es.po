@@ -2874,6 +2874,9 @@ msgstr "Octubre dorado"
 msgid "Nikolaus-Session"
 msgstr "Sesión de San Nicolás"
 
+msgid "Der Boden ist Lava"
+msgstr "El suelo es lava"
+
 msgid "2026 September"
 msgstr "Septiembre 2026"
 

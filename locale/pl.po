@@ -2880,6 +2880,9 @@ msgstr "Złoty październik"
 msgid "Nikolaus-Session"
 msgstr "Sesja mikołajkowa"
 
+msgid "Der Boden ist Lava"
+msgstr "Podłoga to lawa"
+
 msgid "2026 September"
 msgstr "Wrzesień 2026"
 

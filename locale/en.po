@@ -2874,6 +2874,9 @@ msgstr "Golden October"
 msgid "Nikolaus-Session"
 msgstr "St. Nicholas Session"
 
+msgid "Der Boden ist Lava"
+msgstr "The Floor Is Lava"
+
 msgid "2026 September"
 msgstr "2026 September"
 

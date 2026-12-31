@@ -61,6 +61,7 @@ var _bats: Array[Dictionary] = []
 var _fireflies: Array[CPUParticles3D] = []
 var _ice: MultiMeshInstance3D
 var _grebes_on := true
+var _lava := false                  # Szenario „Lava“: keine Tiere auf und am See
 var _flies_on := false
 var _bats_on := false
 
@@ -80,7 +81,13 @@ func build() -> void:
 func apply_season(w: Weather) -> void:
 	var m := w.month()
 	var night := w.daylight < 0.3
-	_grebes_on = m >= 3 and m <= 11
+	_lava = w.lava > 0.0
+	_swans.visible = not _lava
+	if _lava:
+		_heron.visible = false
+	elif not _heron_spots.is_empty():
+		_heron.visible = true
+	_grebes_on = m >= 3 and m <= 11 and not _lava
 	for g in _grebes:
 		(g["node"] as Node3D).visible = _grebes_on and g["state"] != "dive"
 	_cygnets_on = m >= 5 and m <= 9
@@ -88,6 +95,8 @@ func apply_season(w: Weather) -> void:
 		if s["cygnet"]:
 			(s["node"] as Node3D).visible = _cygnets_on
 	_crane_season = 1 if m in [2, 3] else (-1 if m in [10, 11] else 0)
+	if _lava:
+		_crane_season = 0
 	if _crane_season == 0 or night:
 		_crane_t = -1.0
 		_cranes.visible = false
@@ -651,8 +660,9 @@ func _ellipsoid(parent: Node3D, size: Vector3, pos: Vector3, mat: Material) -> M
 func _process(delta: float) -> void:
 	_t += delta
 	_move_grebes(delta)
-	_move_swans(delta)
-	_move_heron(delta)
+	if not _lava:
+		_move_swans(delta)
+		_move_heron(delta)
 	_move_cranes(delta)
 	_move_flies(delta)
 	_move_bats(delta)

@@ -64,7 +64,7 @@ msgid "Ein Haubentaucher ist direkt unter dir durchgetaucht."
 msgstr ""
 
 #: scripts/achievements.gd:19
-#: scripts/main.gd:461
+#: scripts/main.gd:470
 msgid "Schwanenliebe"
 msgstr ""
 
@@ -499,9 +499,9 @@ msgid "als %s"
 msgstr ""
 
 #: scripts/challenge.gd:979
-#: scripts/main.gd:1696
-#: scripts/main.gd:1701
-#: scripts/main.gd:1702
+#: scripts/main.gd:1707
+#: scripts/main.gd:1712
+#: scripts/main.gd:1713
 msgid "Rangliste: %s"
 msgstr ""
 
@@ -557,13 +557,13 @@ msgid "Bestwert %s"
 msgstr ""
 
 #: scripts/challenge.gd:113
-#: scripts/main.gd:1856
+#: scripts/main.gd:1867
 msgid "VERSUCH"
 msgstr ""
 
 #: scripts/challenge.gd:134
 #: scripts/hud.gd:262
-#: scripts/main.gd:1856
+#: scripts/main.gd:1867
 msgid "ZEIT"
 msgstr ""
 
@@ -786,180 +786,180 @@ msgstr ""
 msgid "Diesen Namen bitte nicht"
 msgstr ""
 
-#: scripts/main.gd:367
+#: scripts/main.gd:368
 msgid "Abgesoffen!"
 msgstr ""
 
-#: scripts/main.gd:458
+#: scripts/main.gd:467
 msgid "Was ein Frechdachs!"
 msgstr ""
 
-#: scripts/main.gd:466
+#: scripts/main.gd:475
 msgid "Badegast nass gespritzt!"
 msgstr ""
 
-#: scripts/main.gd:470
+#: scripts/main.gd:479
 msgid "Zugvogel!"
 msgstr ""
 
-#: scripts/main.gd:484
+#: scripts/main.gd:493
 msgid "Hecht erwischt!"
 msgstr ""
 
-#: scripts/main.gd:490
+#: scripts/main.gd:499
 msgid "SUP nass gespritzt!"
 msgstr ""
 
-#: scripts/main.gd:493
+#: scripts/main.gd:502
 msgid "Igitt – Insekt verschluckt!"
 msgstr ""
 
-#: scripts/main.gd:499
+#: scripts/main.gd:508
 msgid "Arschbombe!"
 msgstr ""
 
-#: scripts/main.gd:502
+#: scripts/main.gd:511
 msgid "Steg-Landung!"
 msgstr ""
 
-#: scripts/main.gd:840
+#: scripts/main.gd:849
 msgid "Ho ho ho! Das Kostüm bleibt an."
 msgstr ""
 
-#: scripts/main.gd:1264
+#: scripts/main.gd:1273
 msgid "Seil reißt ab: an"
 msgstr ""
 
-#: scripts/main.gd:1264
+#: scripts/main.gd:1273
 msgid "Seil reißt ab: aus – keine Rangliste"
 msgstr ""
 
-#: scripts/main.gd:1381
+#: scripts/main.gd:1392
 msgid "Setup: %s"
 msgstr ""
 
-#: scripts/main.gd:1635
+#: scripts/main.gd:1646
 msgid "Strafzeit −%d:%02d"
 msgstr ""
 
-#: scripts/main.gd:1649
+#: scripts/main.gd:1660
 msgid "Zeit um!  %d Punkte"
 msgstr ""
 
-#: scripts/main.gd:1658
-#: scripts/main.gd:1695
+#: scripts/main.gd:1669
+#: scripts/main.gd:1706
 msgid "Letzte Runde: %d Punkte"
 msgstr ""
 
-#: scripts/main.gd:1688
+#: scripts/main.gd:1699
 msgid "Rangliste …"
 msgstr ""
 
-#: scripts/main.gd:1694
+#: scripts/main.gd:1705
 msgid "Platz %d von %d"
 msgstr ""
 
-#: scripts/main.gd:1696
-#: scripts/main.gd:1699
+#: scripts/main.gd:1707
+#: scripts/main.gd:1710
 msgid "Dein Bestwert: %s"
 msgstr ""
 
-#: scripts/main.gd:1697
+#: scripts/main.gd:1708
 msgid "PLATZ %d von %d"
 msgstr ""
 
-#: scripts/main.gd:1854
+#: scripts/main.gd:1865
 msgid "FREI"
 msgstr ""
 
-#: scripts/main.gd:1860
+#: scripts/main.gd:1871
 msgid ""
 "Fahrer %d km/h   ·   Anlage %s: %s (Tempo %d km/h)\n"
 "Wenden %d   ·   Kamera: %s%s"
 msgstr ""
 
-#: scripts/main.gd:1890
+#: scripts/main.gd:1901
 msgid "STURZ  –  der Operator bringt dir die Handle"
 msgstr ""
 
-#: scripts/main.gd:1891
+#: scripts/main.gd:1902
 msgid "STURZ  –  die Handle liegt bereit"
 msgstr ""
 
-#: scripts/main.gd:1893
+#: scripts/main.gd:1904
 msgid "ca. %d s"
 msgstr ""
 
-#: scripts/main.gd:1895
+#: scripts/main.gd:1906
 msgid "SCHWIMMEN halten"
 msgstr ""
 
-#: scripts/main.gd:1895
-#: scripts/main.gd:1899
+#: scripts/main.gd:1906
+#: scripts/main.gd:1910
 msgid "Zur Handle schwimmen"
 msgstr ""
 
-#: scripts/main.gd:1896
+#: scripts/main.gd:1907
 #: scripts/ui/touch_pad.gd:251
 msgid "SKIP"
 msgstr ""
 
-#: scripts/main.gd:1896
-#: scripts/main.gd:1900
+#: scripts/main.gd:1907
+#: scripts/main.gd:1911
 msgid "Sofort weiterfahren"
 msgstr ""
 
-#: scripts/main.gd:1896
-#: scripts/main.gd:1897
-#: scripts/main.gd:1900
-#: scripts/main.gd:1901
+#: scripts/main.gd:1907
+#: scripts/main.gd:1908
+#: scripts/main.gd:1911
+#: scripts/main.gd:1912
 msgid "keine Strafzeit"
 msgstr ""
 
-#: scripts/main.gd:1897
-#: scripts/main.gd:1901
+#: scripts/main.gd:1908
+#: scripts/main.gd:1912
 msgid "Zurück zum Steg"
 msgstr ""
 
-#: scripts/main.gd:1899
+#: scripts/main.gd:1910
 msgid "LEERTASTE halten"
 msgstr ""
 
-#: scripts/main.gd:1900
+#: scripts/main.gd:1911
 msgid "STRG"
 msgstr ""
 
-#: scripts/main.gd:1912
+#: scripts/main.gd:1923
 msgid ""
 "Neigungssensor nicht verfügbar –\n"
 "Bewegungssensoren im Browser erlauben"
 msgstr ""
 
-#: scripts/main.gd:1917
+#: scripts/main.gd:1928
 msgid "SPRUNG-START  %d %%"
 msgstr ""
 
-#: scripts/main.gd:2003
+#: scripts/main.gd:2014
 msgid "Hitboxen an"
 msgstr ""
 
-#: scripts/main.gd:2003
+#: scripts/main.gd:2014
 msgid "Hitboxen aus"
 msgstr ""
 
-#: scripts/main.gd:2046
+#: scripts/main.gd:2057
 msgid "Wende um die Boje"
 msgstr ""
 
-#: scripts/main.gd:2046
+#: scripts/main.gd:2057
 msgid "Saubere Wende"
 msgstr ""
 
-#: scripts/main.gd:2211
+#: scripts/main.gd:2222
 msgid "Ins Boot gefahren!"
 msgstr ""
 
-#: scripts/main.gd:2212
+#: scripts/main.gd:2223
 msgid "Boot crash!"
 msgstr ""
 
@@ -971,7 +971,7 @@ msgstr ""
 msgid "Terminal 2"
 msgstr ""
 
-#: scripts/main.gd:1856
+#: scripts/main.gd:1867
 msgid "MODUS"
 msgstr ""
 
@@ -3911,6 +3911,10 @@ msgstr ""
 
 #: scripts/weather.gd:55
 msgid "Nikolaus-Session"
+msgstr ""
+
+#: scripts/weather.gd:57
+msgid "Der Boden ist Lava"
 msgstr ""
 
 #: setups/index.json

@@ -151,6 +151,7 @@ var ambient: Ambient
 var wildlife: Wildlife
 var bathers: Bathers
 var storm: Storm
+var lava_fx: LavaFx
 var film: FilmCrew                 # Filmteam der Challenges (rotes Boot oder FPV-Drohne)
 var weather: Weather
 var airplanes: Airplanes
@@ -442,11 +443,19 @@ func _ready() -> void:
 	storm.walk = walk
 	storm.cables = [cable, cable_t1]
 	add_child(storm)
+	lava_fx = LavaFx.new()                    # Szenario Lava: Flammen, Glut, Qualm (entsteht erst bei Bedarf)
+	lava_fx.weather = weather
+	lava_fx.water = water
+	lava_fx.terrain = terrain
+	lava_fx.sfx = sfx
+	lava_fx.riders = [rider, npc]
+	add_child(lava_fx)
 	var season := func() -> void:
 		ambient.apply_season(weather)
 		wildlife.apply_season(weather)
 		bathers.apply_season(weather)
 		storm.apply_season(weather)
+		lava_fx.apply_season(weather)
 		get_tree().call_group(WaterPark.KIND, "apply_season", weather)
 	weather.changed.connect(season)
 	weather.changed.connect(_update_costume)
@@ -1285,6 +1294,8 @@ func _apply_quality(q: int) -> void:
 	Spray.set_quality(q)
 	SpraySheet.set_quality(q)
 	StrikeFx.quality = q
+	if lava_fx:
+		lava_fx.set_quality(q)
 	var vp := get_viewport()
 	vp.scaling_3d_scale = [0.6, 0.8, 1.0][q]
 	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_DISABLED, _msaa_default][q]

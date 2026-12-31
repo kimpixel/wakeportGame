@@ -2874,6 +2874,9 @@ msgstr "Gouden oktober"
 msgid "Nikolaus-Session"
 msgstr "Sinterklaas-sessie"
 
+msgid "Der Boden ist Lava"
+msgstr "De vloer is lava"
+
 msgid "2026 September"
 msgstr "September 2026"
 

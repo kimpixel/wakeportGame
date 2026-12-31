@@ -2880,6 +2880,9 @@ msgstr "Zlatý říjen"
 msgid "Nikolaus-Session"
 msgstr "Mikulášská session"
 
+msgid "Der Boden ist Lava"
+msgstr "Podlaha je láva"
+
 msgid "2026 September"
 msgstr "Září 2026"
 
