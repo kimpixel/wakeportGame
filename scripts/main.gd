@@ -443,6 +443,7 @@ func _ready() -> void:
 		wildlife.apply_season(weather)
 		bathers.apply_season(weather)
 		storm.apply_season(weather)
+		get_tree().call_group(WaterPark.KIND, "apply_season", weather)
 	weather.changed.connect(season)
 	weather.changed.connect(_update_costume)
 	var lampen := BeachLamps.new()

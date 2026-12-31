@@ -45,6 +45,7 @@ const KINDS := {
 	"tonnentisch": {"range": 50.0},
 	"ebike": {"near": COARSE, "range": 45.0},     # E-Bikes am Radständer und vor T1 (build_ebike.py), nur im Strand-Modus (WALK_ONLY)
 	"sitzbank": {"range": 40.0},        # links und rechts neben der Shoptür
+	"wasserpark": {},                   # aufblasbarer Park auf dem Badesee, nur im Sommer (WaterPark)
 	"aussenbar": {},                    # Wimpel, Lichterketten und Pflanzen bewegt der Wind (_build_bar)
 }
 const GAME_MODELS := ["wakeboard", "helm", "weste", "leihweste", "shop_innen", "feier"]    # stellt Beach._boards_and_helmets hin (Leihwesten: Modell aus dem glb, pendeln einzeln), shop_innen: ShopInside, feier: BeachParty, beide nur im Strand-Modus
@@ -78,6 +79,9 @@ static func build(parent: Node3D) -> void:
 
 
 static func _build_kind(parent: Node3D, kind: String, flags: bool) -> void:
+	if kind == WaterPark.KIND and flags:   # baut sich selbst zu einem Netz zusammen
+		parent.add_child(WaterPark.new())
+		return
 	var opt: Dictionary = KINDS.get(kind, {"range": 130.0})
 	var meshes := load_meshes(kind)
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(DIR + kind + ".json"))
@@ -1028,6 +1032,7 @@ static func set_relief(beach: Node, on: bool) -> void:
 		sm.uv2_triplanar = false
 		sm.uv2_world_triplanar = false
 	_raised.clear()
+	beach.get_tree().call_group(WaterPark.KIND, "set_relief", false)
 	if not on or OS.has_feature("web") or RenderingServer.get_current_rendering_method() == "gl_compatibility" \
 			or "--ohne-relief" in OS.get_cmdline_user_args():
 		return
@@ -1036,6 +1041,7 @@ static func set_relief(beach: Node, on: bool) -> void:
 			continue
 		for s in mi.mesh.get_surface_count():
 			_raise(mi.get_active_material(s))
+	beach.get_tree().call_group(WaterPark.KIND, "set_relief", true)
 	print("RELIEF an: %d Materialien" % _raised.size())
 
 

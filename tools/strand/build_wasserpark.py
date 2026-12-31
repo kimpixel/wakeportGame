@@ -3,7 +3,8 @@
 # Alle Teile: Meter, Ursprung = Mitte auf der Wasserlinie (z = 0, schwimmt), "vorne" = -Y. Maße aus den Fotos geschätzt.
 # 1) blender -b --factory-startup --python tools/strand/build_wasserpark.py -- ZIEL.blend
 #    ansehen: … -- ansehen ZIEL.blend PRÄFIX vorne|hinten [luft=Luft_50] [TEIL …]
-# 2) im offenen Master: Skript laden (__name__ nicht "__main__"), in_master(ZIEL.blend) -> der ganze Park in Abnahme/Abnahme_Wasserpark
+# 2) im offenen Master: Skript laden (__name__ nicht "__main__"), in_master(ZIEL.blend) -> der ganze Park in Strand_Objekte/Neu_wasserpark
+# 3) Export: tools\export_strand.ps1 -Nur wasserpark, danach im Master stempeln()
 import math
 import os
 import sys
@@ -459,6 +460,7 @@ class Teil:
         bm.from_mesh(me)
         bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=2e-4)
         bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=1e-5)
+        nach_aussen(bm)
         bm.to_mesh(me)
         bm.free()
         me.validate()
@@ -466,6 +468,23 @@ class Teil:
         o = bpy.data.objects.new(name, me)
         bpy.context.scene.collection.objects.link(o)
         return o
+
+
+def nach_aussen(bm):
+    """Jeder zusammenhängende Körper zeigt nach außen (Blender zeigt beide Seiten, das Spiel lässt Rückseiten sonst dunkel)"""
+    offen = set(bm.faces)
+    while offen:
+        stapel, insel = [offen.pop()], []
+        while stapel:
+            f = stapel.pop()
+            insel.append(f)
+            for g in {g for e in f.edges for g in e.link_faces} & offen:
+                offen.discard(g)
+                stapel.append(g)
+        ecken = {v for f in insel for v in f.verts}
+        mitte = sum((v.co for v in ecken), Vector()) / len(ecken)
+        if sum((f.calc_center_median() - mitte).dot(f.normal) * f.calc_area() for f in insel) < 0:
+            bmesh.ops.reverse_faces(bm, faces=insel)
 
 
 def rechteck(b, l, r=.12, k=4, mitte=(0, 0)):
@@ -923,7 +942,7 @@ def sprungturm(t):
 # Nur im Sommer liegt der Park auf dem See (Nutzervorgabe): im Herbst geht langsam die Luft raus, alles wird flach und versinkt.
 # luft: 1 = prall, 0 = leer und flach auf dem Wasser, bis -1 = untergegangen. Dieselbe Formel rechnet im Spiel der Shader.
 STUFEN = [("Luft_75", .75), ("Luft_50", .5), ("Luft_25", .25), ("Luft_leer", 0.), ("Versinkt", -.4), ("Versunken", -1.)]
-TIEFE = 1.7
+TIEFE = 1.7                                                           # nur Ansicht in Blender; im Spiel sinkt er 5 m (wasserpark.gdshader, tiefe)
 
 
 def luft_weg(p, luft, hoch, zufall):
@@ -1033,7 +1052,7 @@ def zusammenstellen(netze, sammlung):
     """ein Objekt je Eintrag, gleiche Teile teilen sich das Netz"""
     for i, (n, x, y, w, z) in enumerate(lagen()):
         o = bpy.data.objects.new(f"wasserpark_{i:03d}_{n}", netze[n])
-        o["teil"] = n
+        o["teil"], o["boden"] = n, False                                # schwimmt: Höhe immer aus Blender
         o.location, o.rotation_euler = (x, y, z), (0, 0, math.radians(w))
         sammlung.objects.link(o)
 
@@ -1064,7 +1083,7 @@ def aufstellen(obs, ecke=(0., 0.)):
 
 
 def in_master(ziel):
-    """Im offenen Master zur Abnahme: der ganze Park in Abnahme/Abnahme_Wasserpark (wird nicht exportiert). Zweiter Lauf tauscht nur die Netze."""
+    """Im offenen Master: der ganze Park in Strand_Objekte/Neu_wasserpark. Zweiter Lauf tauscht nur die Netze."""
     assert bpy.data.filepath.endswith("strand_master.blend") and bpy.context.mode == "OBJECT"
     assert not any(len(w.modal_operators) for w in bpy.context.window_manager.windows)
     listen = (bpy.data.meshes, bpy.data.materials, bpy.data.images)
@@ -1073,17 +1092,15 @@ def in_master(ziel):
     with bpy.data.libraries.load(ziel) as (da, nimm):
         nimm.meshes = [n for n in da.meshes if n.startswith("park_")]
     netze = {m.name[5:]: m for m in nimm.meshes}
-    c = bpy.data.collections.get("Abnahme_Wasserpark")
+    c = bpy.data.collections.get("Neu_wasserpark")
     if not c:
-        c = bpy.data.collections.new("Abnahme_Wasserpark")
-        bpy.data.collections["Abnahme"].children.link(c)
+        c = bpy.data.collections.new("Neu_wasserpark")
+        bpy.data.collections["Strand_Objekte"].children.link(c)
     if any(o.name.startswith("wasserpark_") for o in c.objects):                   # Lage des Nutzers bleibt
         for o in c.objects:
             if o.get("teil") in netze:
                 o.data = netze[o["teil"]]
     else:
-        for o in [o for o in c.objects if o.name.startswith("park_") and o.get("teil")]:    # die einzelnen Teile der ersten Abnahme
-            bpy.data.objects.remove(o)
         zusammenstellen(netze, c)
     erst = {}
     for o in c.objects:
@@ -1096,6 +1113,27 @@ def in_master(ziel):
         for b in [b for b in l if b.name.startswith(("alt_Park_", "alt_park_")) and not b.users]:
             l.remove(b)
     return len(c.objects)
+
+
+def stempeln(master_py):
+    """Nach dem Export: Stand merken, damit der nächste Export die Netze nicht neu schreibt. Die Vorlagen hebt master.py für ein
+    neues glb auf, wenn nur ein Teil umgebaut wird."""
+    src = {"__name__": "nur_funktionen"}
+    exec(compile(open(master_py, encoding="utf-8").read(), "master.py", "exec"), src)
+    lib = bpy.data.collections["_Vorlagen"]
+    for me in {o.data for o in bpy.data.collections["Neu_wasserpark"].objects}:
+        me["modell"], me["hash"] = me.name, src["mesh_hash"](me)
+        v = bpy.data.objects.get("Vorlage_" + me.name)
+        if v:
+            alt = v.data
+            bpy.data.objects.remove(v)
+            if not alt.users:
+                bpy.data.meshes.remove(alt)
+        v = bpy.data.objects.new("Vorlage_" + me.name, me.copy())
+        lib.objects.link(v)
+        v.shape_key_clear()
+        v.data.name = v.name
+        v["modell"], v["art"] = me.name, "wasserpark"
 
 
 # ------------------------------------------------------------------ Vorschau
