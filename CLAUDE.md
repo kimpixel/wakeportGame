@@ -102,16 +102,23 @@ Ledge, „cheesewedge“ = Cheese Wedge, „Transitionrail“ = Transition Rail.
 
 ## Testen
 
-Godot liegt im Repo-Root: `./Godot_v4.8-stable_win64_console.exe`. Kein ffmpeg/python, aber node.
+**Godot nie direkt starten, immer über `node tools/godot.js`** (Nutzervorgabe: der PC wurde langsam, viele Sessions testen gleichzeitig). Aufruf wie
+Godot selbst, `--path` und die Godot-Version (liegt im Haupt-Checkout) ergänzt das Skript, geht auch im Worktree. Kein ffmpeg/python, aber node.
+- Niedrige Priorität für Prozessor und Grafikkarte (`tools/prio_niedrig.ps1`), gemeinsame Warteschlange über alle Sessions: 6 Läufe headless,
+  1 mit Fenster (Grafikspeicher), 1 Import gleichzeitig; sonst Zeile `WARTET …`, dann von selbst weiter. **Wartezeit einplanen**: `run_in_background` oder
+  großes `timeout`, bei `WARTET` nicht abbrechen und nicht daran vorbei starten. Was läuft: `node tools/godot.js --status`.
+- `--messen` (vor dem `--`; bei `--zeit` von selbst) wartet, bis kein anderer Test läuft, und startet allein mit normaler Priorität: für
+  alle Leistungsmessungen. `--max=SEK` begrenzt die Laufzeit (Exit-Code 124). Lädt `main.gd` nicht, endet der Lauf sofort (Exit-Code 3), meist fehlt der Import.
+- Eigene Skripte: `require('…/tools/godot.js').starte(args, opt)` (Vorlage `tools/animation/aufnehmen.js`). Neue Godot-Version: `GODOT` im Skript.
 
 ```bash
 # Headless-Smoke-Test (Autopilot, Log mit TRICK:/CRASH:/t=… Zeilen)
-./Godot_v4.8-stable_win64_console.exe --headless --path . --fixed-fps 120 -- --autotest --quit=30
+node tools/godot.js --headless --fixed-fps 120 -- --autotest --quit=30
 # Screenshot (mit Fenster, nur zur eigenen Selbstkontrolle; Fenster läuft automatisch unsichtbar im Hintergrund,
 # außerhalb des Bildschirms ohne Fokus; --fg zeigt es), z. B. Nahaufnahme am Fahrer
-./Godot_v4.8-stable_win64_console.exe --path . --fixed-fps 120 -- --autotest --jump-at=12 --closeup=0,1.2,4.5,0,1.0,0 --shot=PFAD.png --shot-time=12.4
+node tools/godot.js --fixed-fps 120 -- --autotest --jump-at=12 --closeup=0,1.2,4.5,0,1.0,0 --shot=PFAD.png --shot-time=12.4
 # Handy nachstellen
-./Godot_v4.8-stable_win64_console.exe --path . --resolution 540x1170 -- --mobile --tilt=0
+node tools/godot.js --resolution 540x1170 -- --mobile --tilt=0
 ```
 
 Wichtige Test-Argumente (vollständig im Kopf von `scripts/main.gd`): `--autotest`, `--quit=S`,
@@ -129,7 +136,7 @@ neue Gamepad-Abfragen über `TestRun.pads()`.
 **Schnell testen** (gemessen, 10 s Spielzeit): der Start allein kostet ca. 9–12 s, also lieber mehrere Prüfungen in einen Lauf legen.
 Headless 10,5 s, mit Fenster ca. 18 s (mit VSync 22 s). `--fixed-fps 60` statt 120 spart headless ca. 3 s, für Fahrphysik und Vergleiche
 mit alten Werten aber bei 120 bleiben; für Bilder reicht `--fixed-fps 30`. Kleineres Fenster und niedrige Grafik bringen kaum etwas
-und verfälschen das Bild. Höchstens zwei Läufe mit Fenster gleichzeitig.
+und verfälschen das Bild.
 Video zur Kontrolle (z. B. für den Nutzer Bild für Bild): `--write-movie PFAD.avi --fixed-fps 60` (MJPEG); Einzelbilder aus Videos
 zieht Blender im Hintergrund (VSE-Filmstreifen rendern), auch aus MP4.
 
@@ -144,7 +151,7 @@ Fallstricke:
   (`draw_line`/`draw_colored_polygon`, z. B. `TouchPad.PadButton` ☰, `StartScreen._popup_frame` ✕, `MiniRank.Mark`,
   `Trophy`). Verdächtig, im Web noch nicht geprüft: ▲ ▼ ◀ ▶ ● ♪ ⎇ ↺ (Pfeile ← → ↑ ↓ und Satzzeichen – · … „“ stehen in vielen
   Texten, bisher ohne Beschwerde). Neue Symbole im Zweifel zeichnen.
-- **Neue `class_name`** → erst `--headless --import` laufen lassen, sonst „Could not find type“.
+- **Neue `class_name`** → erst `node tools/godot.js --headless --import` laufen lassen, sonst „Could not find type“.
 - **`layers` eines sichtbaren Netzes nie direkt ändern, immer über `ShopInside.set_layers(netz, ebenen)`**: Godot 4.7 (Forward+) löst ein Netz dabei nicht von den Lichtern, die es gerade erfassen (behoben erst in 4.8, godotengine/godot#122064). Passt die neue Ebene nicht mehr zur `light_cull_mask` eines Lichts (Shop-Lichter: `VISUAL`/`MOVING`), bleibt der Eintrag für immer stehen: beim Beenden „BUG, indexing did not unpair geometries from light“ und ein Absturz. Trat auf, sobald Ava oder die Kundin den Shop verließen, während das Shop-Innere zu sehen war (Kamera bis 32 m vor der Front). Eingebaute Namen wie `free` oder `_set` nicht als eigene Funktionsnamen nehmen (Parse-Fehler).
 - Screenshots mit Fenster brauchen bei `--fixed-fps 120` lange (Spielzeit wird voll gerendert).
   Früh testen: der Fahrer ist ab ca. 3 s auf dem Wasser, `--jump-at=12` reicht.
