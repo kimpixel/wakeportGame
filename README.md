@@ -230,7 +230,7 @@ node fetch_geodata.mjs
 | `scripts/leaderboard.gd`, `server/` | Online-Rangliste (Spiel) und Cloudflare Worker + D1 (Server) |
 | `scripts/loc.gd`, `locale/*.po`, `tools/i18n.js` | Sprachen (gettext): Texte im Code mit `tr()`, Übersetzungen je Sprache in `locale/`, Abgleich mit `node tools/i18n.js extract` |
 
-Ausführlich (alle Dateien, Regeln und Entscheidungen): [CLAUDE.md](CLAUDE.md).
+Ausführlich (alle Dateien, Regeln und Entscheidungen): [CLAUDE.md](CLAUDE.md) und je Thema [.claude/rules/](.claude/rules/).
 
 Testlauf ohne Fenster:
 

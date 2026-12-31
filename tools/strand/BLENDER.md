@@ -1,7 +1,7 @@
 # Arbeiten mit Blender: Anleitung für Sessions
 
 Der Strand wird **in Blender gebaut und positioniert**, nicht in Godot (Entscheidung des Nutzers). Diese Datei beschreibt den Ablauf.
-Was der Master im Einzelnen enthält (Boden, Spuren, Pflanzen, Ausrüstung …), steht in `CLAUDE.md` in der Zeile `strand_master.blend`.
+Was der Master im Einzelnen enthält (Boden, Spuren, Pflanzen, Ausrüstung …), steht in `.claude/rules/strand.md`, Abschnitt `strand_master.blend`.
 
 ```
 strand_master.blend ── speichern ── export_strand.ps1 ── assets/, setups/ ── --import ── testen ── „passt so“ ── main
@@ -47,7 +47,7 @@ Master, `blender/modelle/` und Fotos liegen zusätzlich im **privaten** Repo `ki
 3. **Nichts zurücksetzen, was der Nutzer verschoben oder gemalt hat.** Bauskripte ersetzen Netze, die Lage vorhandener Objekte bleibt.
 4. Masten, Seilrollen, Betonblöcke und T2-Startsteg sind fest (Seil und Physik hängen daran).
 5. Das Google-Bild ist nur Vorlage zum Malen und Ausrichten.
-6. Beim Fahren darf der Strand kaum etwas kosten (Budget in `CLAUDE.md`, Zeile `scripts/beach.gd`).
+6. Beim Fahren darf der Strand kaum etwas kosten (Budget in `.claude/rules/strand.md`, Abschnitt `scripts/beach.gd`).
 7. `tools/export_reference.ps1` nur auf Wunsch ausführen (überschreibt die Referenz-Szene).
 
 ## Ändern im offenen Master (Blender-MCP)
@@ -93,7 +93,7 @@ Es gibt nur ein offenes Blender mit einem Master. Damit sich Sessions nicht stö
 - In den Master nur **kurz** einsetzen: Prüfen, Einsetzen, `undo_push` und Speichern in **einem** `execute_blender_code`-Aufruf, wenige
   Sekunden, keine Renderings und keine Simulation darin. Die Lage der Nachbarn dabei frisch auslesen, nie aus dem Gedächtnis.
 - Nur die **eigenen** Objekte anfassen. Kein Strg+Z/`undo`, kein Neuladen der Datei: das nimmt den anderen ihre Arbeit weg.
-- Gemeinsame Dateien (`beach_props.gd`, `build_relief.py`, `CLAUDE.md`) ändert nur die Haupt-Session; die anderen schreiben auf, was dort
+- Gemeinsame Dateien (`beach_props.gd`, `build_relief.py`, `CLAUDE.md`, `.claude/rules/`) ändert nur die Haupt-Session; die anderen schreiben auf, was dort
   hinein muss. Export, `--import` und Test macht ebenfalls nur die Haupt-Session, einmal für alle.
 
 ## Neues Objekt
