@@ -287,11 +287,33 @@ msgid "Pfeile: laufen     Finger ziehen: umsehen     AKTION: setzen, Tür, Brett
 msgstr ""
 
 #: scripts/beach_walk.gd
-msgid "Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Alt: Aktion (setzen, bestellen, Brett, SUP, Boot …)     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite     K: Outfit würfeln     Z / 1 – 9: Szenario"
+msgid "Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Alt: Aktion (setzen, bestellen, Brett, SUP, Boot …)     Maus (Klick): umsehen     R: zurück zum Startpunkt     Bild auf / ab: Startpunkt wechseln     Tab: Startseite     K: Outfit würfeln     Z / 1 – 9: Szenario"
 msgstr ""
 
 #: scripts/beach_walk.gd
 msgid "Weiter geht es hier noch nicht."
+msgstr ""
+
+#: scripts/beach_walk.gd
+msgid "Blaues Tor"
+msgstr ""
+
+#: scripts/beach_walk.gd
+#: scripts/main.gd
+msgid "Terminal 1"
+msgstr ""
+
+#: scripts/beach_walk.gd
+#: scripts/main.gd
+msgid "Terminal 2"
+msgstr ""
+
+#: scripts/beach_walk.gd
+msgid "SUP-Steg"
+msgstr ""
+
+#: scripts/beach_walk.gd
+msgid "Strand"
 msgstr ""
 
 #: scripts/board_library.gd
@@ -955,14 +977,6 @@ msgstr ""
 
 #: scripts/main.gd
 msgid "Boot crash!"
-msgstr ""
-
-#: scripts/main.gd
-msgid "Terminal 1"
-msgstr ""
-
-#: scripts/main.gd
-msgid "Terminal 2"
 msgstr ""
 
 #: scripts/main.gd

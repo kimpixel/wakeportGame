@@ -6,6 +6,7 @@ extends Node3D
 ##  * Details, die man nur aus der Nähe sieht, gehören in _build_details() (nicht in Beach)
 ##  * Figur: der eigene Fahrer mit seinem Aussehen, Gehen/Rennen per IK
 ## Steuerung: ←↑↓→ / linker Stick laufen (relativ zur Kamera), Leertaste springen, Umschalt/Strg (Handy: RENNEN) rennen,
+## Bild auf / ab bzw. L2 / R2 = Startpunkt wechseln (SPAWNS), R = zurück dorthin,
 ## Maus / rechter Stick / Finger ziehen = umsehen, Mausrad = Abstand. Die Kamera zieht beim Laufen von selbst nach.
 ## Test: --strand[=u,w[,GRAD[,NEIGUNG[,ABSTAND]]]] (Hauskoordinaten, siehe house(); Blickrichtung 0 = +z an Land, 90 = +x, 180 = zum See)
 ## oder --strand-weg=x,z;x,z;… (Spielkoordinaten ablaufen, Ausgabe WEG), dazu --hold=pitch_front@1-3; Ausgabe STRAND.
@@ -33,7 +34,18 @@ const AREA := Rect2(-21.0, -34.0, 69.0, 102.0)   # hier (Spiel-x/z) darf man lau
 const WAY := Rect2(44.0, -50.0, 53.0, 43.1)       # … und hier: der Weg zum blauen Tor (Wald daneben: Zaun)
 const GAP := 0.35                    # m: so schmale Spalten zwischen Stegen übersteigt man einfach (Weg T2 – T1 am Wasser)
 const SHORE := 0.05                  # tiefer liegendes Gelände = Wasser, dort ist Schluss
-const START := Vector2(2.2, -9.5)    # Hauskoordinaten: auf dem Sand vor der Terrasse
+## Startpunkte (R2 / Bild ab = nächster, L2 / Bild auf = voriger; R = zurück zum zuletzt gewählten): Stelle und Blickziel in Spiel-x/z,
+## y = Höhe des Stegs (nur wo Wasser darunter ist). Nach einem Umbau im Blender-Master prüfen, dass die Stelle frei bleibt.
+const SPAWNS := [
+	{"name": "Blaues Tor", "at": Vector2(91.0, -31.4), "look": Vector2(80.0, -32.0)},                            # i18n
+	{"name": "Terminal 1", "at": Vector2(31.0, -19.2), "look": Vector2(31.0, -60.0), "y": Lake.DOCK_T1_Y},       # i18n
+	{"name": "Terminal 2", "at": Vector2(3.9, -9.6), "look": Vector2(3.0, -60.0), "y": Lake.DOCK_Y},             # i18n
+	{"name": "SUP-Steg", "at": Vector2(-10.0, 8.95), "look": Vector2(-20.0, 6.9), "y": 0.6},                     # i18n
+	{"name": "Strand", "at": Vector2(18.6, 18.8), "look": Vector2(29.0, 21.4)},                                  # i18n
+]
+const SPAWN_DEFAULT := 4               # Strandmitte am Tonnentisch: hier kommt man bei „Strand erkunden“ an
+const SPAWN_GAP := 0.25                # s: so lange zählt kein zweites Umschalten (Zittern des Schultertasters)
+const AT_SPAWN := Vector2(-INF, -INF)  # enter()/respawn() ohne Stelle: am gewählten Startpunkt
 const EYE := 1.42
 const BODY := 0.95                   # Figur nur hier etwas kleiner: 1,76 m statt 1,85 m (wirkte neben den Möbeln zu groß)
 const FOV := 50.0                    # eng und dafür weiter weg: sonst wirkt alles hinter der Figur zu klein
@@ -42,6 +54,8 @@ const CAM_MAX := 8.0
 const CAM_BACK := 1.2                # s nach dem Umsehen, bis die Kamera wieder nachzieht
 
 var active := false
+var _spawn := SPAWN_DEFAULT           # gewählter Startpunkt (SPAWNS)
+var _spawn_t := 0.0
 var game: Node3D                     # main.gd
 var mobile: MobileInput
 
@@ -122,9 +136,10 @@ static func house_dir(u: float, w: float) -> Vector3:
 	return Vector3(d.x, 0.0, d.y).normalized()
 
 
-func enter(at := START) -> void:
+func enter(at := AT_SPAWN) -> void:
 	leave()
 	active = true
+	_spawn = SPAWN_DEFAULT
 	add_to_group("strand_modus")
 	BeachProps.build_near(game.beach)        # vor der Kollision: feine Pfosten, E-Bikes
 	ShopInside.hide_from_collision(game.beach)
@@ -221,13 +236,34 @@ func refresh_relief() -> void:
 		BeachProps.set_relief(game.beach, BeachProps.RELIEF_ON)
 
 
-## Zurück an den Startplatz (Blick auf den Shop).
-func respawn(at := START) -> void:
+## Nächster bzw. voriger Startpunkt, der Name steht kurz im Bild.
+func _step_spawn(delta: float) -> void:
+	_spawn_t -= delta
+	var step := int(Input.is_action_just_pressed("spawn_next")) - int(Input.is_action_just_pressed("spawn_prev"))
+	if step == 0 or _spawn_t > 0.0:
+		return
+	_spawn_t = SPAWN_GAP
+	_spawn = posmod(_spawn + step, SPAWNS.size())
+	respawn()
+	show_title(tr(SPAWNS[_spawn]["name"]))
+	if game._quit_after > 0.0:
+		print("STARTPUNKT ", SPAWNS[_spawn]["name"])
+
+
+## Zurück an den gewählten Startpunkt; mit Stelle (Hauskoordinaten, nur Test --strand=u,w) dorthin, Blick auf den Shop.
+func respawn(at := AT_SPAWN) -> void:
 	acts.cancel()
-	var p := house(at.x, at.y)
-	_body.position = Vector3(p.x, _floor_at(p.x, p.y) + 0.05, p.y)
+	var s: Dictionary = SPAWNS[_spawn]
+	var p: Vector2 = s["at"]
+	var y := maxf(_floor_at(p.x, p.y), float(s.get("y", -INF)))
+	var d := Vector3(s["look"].x - p.x, 0.0, s["look"].y - p.y)
+	if at != AT_SPAWN:
+		p = house(at.x, at.y)
+		y = _floor_at(p.x, p.y)
+		d = house_dir(0.0, 1.0)
+	_body.position = Vector3(p.x, y + 0.05, p.y)
 	_body.velocity = Vector3.ZERO
-	var d := house_dir(0.0, 1.0)
+	_shove = Vector3.ZERO
 	_yaw = atan2(d.x, d.z)
 	_fig.rotation.y = _yaw
 	_pitch = -0.16
@@ -655,7 +691,7 @@ func show_help() -> void:
 	if mobile and mobile.active:
 		_say(tr("Pfeile: laufen     Finger ziehen: umsehen     AKTION: setzen, Tür, Brett, SUP, Boot     Menü oben links: zurück zur Startseite"), 8.0)
 	else:
-		_say(tr("Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Alt: Aktion (setzen, bestellen, Brett, SUP, Boot …)     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite     K: Outfit würfeln     Z / 1 – 9: Szenario"), 10.0)
+		_say(tr("Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Alt: Aktion (setzen, bestellen, Brett, SUP, Boot …)     Maus (Klick): umsehen     R: zurück zum Startpunkt     Bild auf / ab: Startpunkt wechseln     Tab: Startseite     K: Outfit würfeln     Z / 1 – 9: Szenario"), 10.0)
 
 
 func toggle_help() -> void:
@@ -697,7 +733,8 @@ func _physics_process(delta: float) -> void:
 		_shove = Vector3.ZERO
 		_scare = 0.0
 		return
-	var run := (Input.is_action_pressed("release") and not Input.is_physical_key_pressed(KEY_ALT)) or Input.is_physical_key_pressed(KEY_SHIFT)
+	# L2 liegt auch auf „release“ (Driften), wechselt am Strand aber den Startpunkt
+	var run := (Input.is_action_pressed("release") and not Input.is_physical_key_pressed(KEY_ALT) and not Input.is_action_pressed("spawn_prev")) or Input.is_physical_key_pressed(KEY_SHIFT)
 	var want := _bounded(dir * (RUN if run else WALK) + _shove, delta)
 	_shove *= exp(-5.0 * delta)
 	var v := _body.velocity
@@ -915,6 +952,7 @@ func _process(delta: float) -> void:
 	if not active:
 		return
 	_t += delta
+	_step_spawn(delta)
 	var look := Input.get_vector("cam_left", "cam_right", "cam_up", "cam_down")
 	if look.length() > 0.1:
 		_turn_view(look.x * 2.5 * delta, look.y * 1.5 * delta)

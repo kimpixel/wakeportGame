@@ -216,11 +216,26 @@ msgstr "↑ / ↓: peddelen     ← / →: draaien     Shift: krachtiger     bij
 msgid "Pfeile: laufen     Finger ziehen: umsehen     AKTION: setzen, Tür, Brett, SUP, Boot     Menü oben links: zurück zur Startseite"
 msgstr "Pijlen: lopen     Vinger slepen: rondkijken     ACTIE: zitten, deur, board, SUP, boot     Menu linksboven: terug naar het startscherm"
 
-msgid "Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Alt: Aktion (setzen, bestellen, Brett, SUP, Boot …)     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite     K: Outfit würfeln     Z / 1 – 9: Szenario"
-msgstr "Pijlen / WASD: lopen     Shift: rennen     Spatie: springen     Alt: actie (zitten, bestellen, board, SUP, boot …)     Muis (klik): rondkijken     R: terug naar het begin     Tab: startscherm     K: outfit dobbelen     Z / 1 – 9: scenario"
+msgid "Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Alt: Aktion (setzen, bestellen, Brett, SUP, Boot …)     Maus (Klick): umsehen     R: zurück zum Startpunkt     Bild auf / ab: Startpunkt wechseln     Tab: Startseite     K: Outfit würfeln     Z / 1 – 9: Szenario"
+msgstr "Pijlen / WASD: lopen     Shift: rennen     Spatie: springen     Alt: actie (zitten, bestellen, board, SUP, boot …)     Muis (klik): rondkijken     R: terug naar het startpunt     Page Up / Down: ander startpunt     Tab: startscherm     K: outfit dobbelen     Z / 1 – 9: scenario"
 
 msgid "Weiter geht es hier noch nicht."
 msgstr "Verder kun je hier nog niet."
+
+msgid "Blaues Tor"
+msgstr "Blauwe poort"
+
+msgid "Terminal 1"
+msgstr "Terminal 1"
+
+msgid "Terminal 2"
+msgstr "Terminal 2"
+
+msgid "SUP-Steg"
+msgstr "SUP-steiger"
+
+msgid "Strand"
+msgstr "Strand"
 
 msgid "Zeitung"
 msgstr "Krant"
@@ -729,12 +744,6 @@ msgstr "In de boot gereden!"
 
 msgid "Boot crash!"
 msgstr "Bootcrash!"
-
-msgid "Terminal 1"
-msgstr "Terminal 1"
-
-msgid "Terminal 2"
-msgstr "Terminal 2"
 
 msgid "MODUS"
 msgstr "MODUS"
