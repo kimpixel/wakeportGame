@@ -144,6 +144,14 @@ func _sent_name(n: String) -> String:
 	return n if not dev else n.substr(0, NAME_MAX - 4) + " dev"
 
 
+## Bauteile, deren Form korrigiert wurde, ohne dass die Ranglisten neu beginnen sollen (Entscheidung des Nutzers): in die
+## Wertungs-Version geht weiter der alte Eintrag aus parts.json ein. Soll ein Teil doch neu gewertet werden: Zeile entfernen.
+const KEEP_RANKING := {
+	# 31.12.2026: Pipe 93 cm statt 1,2 m dick, gerade Auffahrt
+	"pipe_half": {"name": "Pipe 1/2", "type": "pipe", "body": 6.5, "radius": 0.6, "center_y": 0.45, "ramp_in": 2.2, "ramp_out": 2.2},
+}
+
+
 # ---------------------------------------------------------------- Ranglisten
 
 ## Rangliste einer Challenge: {board, ver, lower, task}.
@@ -219,6 +227,7 @@ func setup_fp(file: String, terminal: String) -> String:
 	var parts: Variant = JSON.parse_string(FileAccess.get_file_as_string(FeatureSet.PARTS_FILE))
 	var used := {}
 	if parts is Dictionary:
+		(parts as Dictionary).merge(KEEP_RANKING, true)
 		_collect_parts(feats, parts, used)
 	var fp := _hash({"f": feats, "p": used})
 	_fp_cache[key] = fp

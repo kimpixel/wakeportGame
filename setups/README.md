@@ -18,7 +18,7 @@ Bequemer geht es mit dem **Setup-Editor** im Spiel (Startseite): Er speichert ei
 
 | Modul | Aufbau |
 |---|---|
-| **Pipe** | `pipe_half` = halbe Pipe (6,5 m Rohr). Die Auffahrten vorne (`ramp_in`) und hinten (`ramp_out`) steckst du einzeln an (2,2) oder ab (0). `s` meint immer die Rohrmitte. `pipe_long` = zwei Hälften ohne Auffahrten in der Mitte; `ramp_in`/`ramp_out` der Zeile gelten für die Enden. |
+| **Pipe** | `pipe_half` = halbe Pipe (6,5 m Rohr, 93 cm dick, 13 cm im Wasser, Oberkante 80 cm). Die Auffahrten vorne (`ramp_in`) und hinten (`ramp_out`) steckst du einzeln an (2,2) oder ab (0). `s` meint immer die Rohrmitte. `pipe_long` = zwei Hälften ohne Auffahrten in der Mitte; `ramp_in`/`ramp_out` der Zeile gelten für die Enden. |
 | **Port Plaza** | `port_plaza` = **ein Modul** (Port Plaza Uprail), 13,9 m, Maße nach dem Plan „Juli & August“ (Maßstab Cheese Wedge 4 m): schmaler Slider (13,55 m, endet auf der Kicker-Schräge der Box, halbrunde Oberkante `top_rail`, steigt von 0,9 auf 1,55 m) mit steiler gerader Safety vorne (aus dem Wasser) und hinten (von der Box, `safety_back_h`, `safety_back_slope`), die ins Halbrund schneiden wie beim A-Frame Rail; darunter hinten der breite Teil (3 m): kurze Safety (1,2 m, auf 0,3 m) und Kicker-Schräge (2,35 m, auf 1,1 m) bis zur senkrechten Hinterkante. Es gibt keinen eigenen Plaza Kicker. Hinten steht meist ein normaler `cheese_wedge` (1,1 m wie die Hinterkante, keine eigene Höhe), Gegenrichtung, Mitte 8,95 m hinter der Plaza-Mitte) als Abfahrt – Plaza + Wedge gilt nicht als Hack. Auf den Plänen Richtung Startsteg (`dir: in`). |
 | **Spine Kicker** | `spine_kicker` = zwei `kicker_m` Rücken an Rücken. Einzeln stellst du sie als `kicker_m` auf. |
 | **1/2 Transition Rail** | `transition_rail_half` (11 m, eine Auffahrt). Für zwei gespiegelt nebeneinander legst du mit `inner_v` (+1/−1) fest, auf welcher Seite die Transition liegt. |
@@ -63,7 +63,7 @@ Einzelne Maße kannst du pro Zeile überschreiben, ohne den Katalog zu ändern, 
 | `stairs` | Treppe: `steps` Stufen von `height` bis zum See; die Physik liegt auf den Stufenkanten (eine Schräge), nur im Drift befahrbar | `length`, `width`, `height`, `steps` |
 | `group` | Mehrere Teile als ein Feature, z. B. die Pyramid Series (A-Frame Rail + Pyramid). Gruppen dürfen Gruppen enthalten (Ausgänge des Pools); `"@left"`/`"@right"` als `part` = gewählter Ausgang, `mirror_x` spiegelt eine Teilgruppe seitlich | `parts`: Liste mit `part`, `s`, `x` (relativ zur Gruppe) |
 
-Bei `block`, `rail` und `pipe` legt `ramp_curve` die Form der Auffahrten fest: `1` = gerade (A-Frame), `2` = konkav (Transition). Mit `color` (`grey`) färbst du ein Teil grau.
+Bei `block` und `rail` legt `ramp_curve` die Form der Auffahrten fest (die Auffahrt der `pipe` ist immer eine gerade Platte, `lip` = Höhe ihrer Vorderkante unter Wasser): `1` = gerade (A-Frame), `2` = konkav (Transition). Mit `color` (`grey`) färbst du ein Teil grau.
 
 Mit `side_ramp` (Meter) bekommt ein `block` auf der Seilseite eine geschwungene seitliche Auffahrt. Dort kann man von der Seite hochfahren, ohne zu stürzen; ohne `side_ramp` ist die Seite eine senkrechte Wand. Die Pyramid der Pyramid Series hat 2 m. `lip` = Höhe, auf der die Auffahrten vorne/hinten beginnen (Standard knapp unter Wasser), `side_lip` dasselbe für die seitliche Auffahrt (Pyramid: 0,12 m). Das Transition Rail hat diese Seite immer.
 

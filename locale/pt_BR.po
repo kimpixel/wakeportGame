@@ -66,7 +66,7 @@ msgid "Ein Haubentaucher ist direkt unter dir durchgetaucht."
 msgstr "Um mergulhão-de-crista mergulhou bem debaixo de você."
 
 #: scripts/achievements.gd:19
-#: scripts/main.gd:456
+#: scripts/main.gd:458
 msgid "Schwanenliebe"
 msgstr "Amor de cisnes"
 
@@ -284,222 +284,222 @@ msgstr "Topo"
 msgid "Dots"
 msgstr "Dots"
 
-#: scripts/cable_system.gd:351
+#: scripts/cable_system.gd:353
 msgid "Bereit"
 msgstr "Pronto"
 
-#: scripts/cable_system.gd:352
+#: scripts/cable_system.gd:354
 msgid "Anfahren"
 msgstr "Arrancando"
 
-#: scripts/cable_system.gd:353
+#: scripts/cable_system.gd:355
 msgid "Fahrt → Mast 2"
 msgstr "Em movimento → Torre 2"
 
-#: scripts/cable_system.gd:353
+#: scripts/cable_system.gd:355
 msgid "Fahrt → Ufer"
 msgstr "Em movimento → Margem"
 
-#: scripts/cable_system.gd:354
+#: scripts/cable_system.gd:356
 msgid "Bremst zur Wende"
 msgstr "Freando para a virada"
 
-#: scripts/cable_system.gd:355
+#: scripts/cable_system.gd:357
 #: scripts/ui/setup_editor.gd:1798
 #: scripts/ui/setup_editor.gd:1799
 msgid "Wende"
 msgstr "Virada"
 
-#: scripts/cable_system.gd:356
+#: scripts/cable_system.gd:358
 msgid "Operator bringt die Handle"
 msgstr "O operador traz o manete"
 
-#: scripts/cable_system.gd:357
+#: scripts/cable_system.gd:359
 msgid "Wartet auf den Fahrer"
 msgstr "Esperando o rider"
 
-#: scripts/cable_system.gd:358
+#: scripts/cable_system.gd:360
 msgid "Ende – zurück am Start"
 msgstr "Fim – de volta à largada"
 
-#: scripts/challenge.gd:84
+#: scripts/challenge.gd:86
 msgid "Abgesoffen"
 msgstr "Afundou"
 
-#: scripts/challenge.gd:316
+#: scripts/challenge.gd:378
 msgid "Gestürzt"
 msgstr "Queda"
 
-#: scripts/challenge.gd:316
+#: scripts/challenge.gd:378
 msgid "Seil verloren"
 msgstr "Cabo perdido"
 
-#: scripts/challenge.gd:330
+#: scripts/challenge.gd:392
 msgid "Nicht um die weiße Boje"
 msgstr "Não contornou a boia branca"
 
-#: scripts/challenge.gd:348
+#: scripts/challenge.gd:410
 msgid "Ohne Absprung fahren"
 msgstr "Passar sem pular"
 
-#: scripts/challenge.gd:355
+#: scripts/challenge.gd:417
 msgid "Kicker verpasst"
 msgstr "Kicker perdido"
 
-#: scripts/challenge.gd:366
+#: scripts/challenge.gd:428
 msgid "Slider verpasst"
 msgstr "Slider perdido"
 
-#: scripts/challenge.gd:372
+#: scripts/challenge.gd:434
 msgid "Ins Wasser – Transfer verpasst"
 msgstr "Na água – transfer perdido"
 
-#: scripts/challenge.gd:375
+#: scripts/challenge.gd:437
 msgid "Pipe verpasst"
 msgstr "Pipe perdido"
 
-#: scripts/challenge.gd:386
+#: scripts/challenge.gd:448
 msgid "Keine Kombination geschafft"
 msgstr "Nenhuma combinação feita"
 
-#: scripts/challenge.gd:404
+#: scripts/challenge.gd:466
 msgid "Kein Drift nach einem Feature"
 msgstr "Sem drift depois de um feature"
 
-#: scripts/challenge.gd:418
+#: scripts/challenge.gd:480
 msgid "Kein Sprung-Start – auf dem Steg ↓ halten, bis das Seil losreißt"
 msgstr "Sem largada do deck – segure ↓ no deck até o cabo te arrancar"
 
-#: scripts/challenge.gd:434
+#: scripts/challenge.gd:496
 msgid "Kein Raley – mehr Seilzug: weit raus, dann hart zur Mitte kanten (Marke RALEY)"
 msgstr "Sem Raley – mais tensão: vá bem para fora, depois cante forte para o meio (marca RALEY)"
 
-#: scripts/challenge.gd:444
+#: scripts/challenge.gd:506
 msgid "Zeit abgelaufen"
 msgstr "Tempo esgotado"
 
-#: scripts/challenge.gd:478
+#: scripts/challenge.gd:540
 msgid "Das war kein Raley Start – Brett quer zum Seil stellen"
 msgstr "Isso não foi um Raley Start – coloque a prancha atravessada ao cabo"
 
-#: scripts/challenge.gd:479
+#: scripts/challenge.gd:541
 msgid "Das war kein Nolli – Brett längs zum Seil lassen"
 msgstr "Isso não foi um Nolli – deixe a prancha alinhada com o cabo"
 
-#: scripts/challenge.gd:499
+#: scripts/challenge.gd:561
 msgid "Junge mach mal langsam! (%s)"
 msgstr "Calma aí, parceiro! (%s)"
 
-#: scripts/challenge.gd:501
+#: scripts/challenge.gd:563
 msgid "Das war %s – gefordert: %s"
 msgstr "Isso foi %s – pedido: %s"
 
-#: scripts/challenge.gd:571
+#: scripts/challenge.gd:633
 msgid "360 links im Drift!  (%d / %d)"
 msgstr "360 para a esquerda no drift!  (%d / %d)"
 
-#: scripts/challenge.gd:571
+#: scripts/challenge.gd:633
 msgid "360 rechts im Drift!  (%d / %d)"
 msgstr "360 para a direita no drift!  (%d / %d)"
 
-#: scripts/challenge.gd:582
+#: scripts/challenge.gd:644
 msgid "Kein 360 im Drift"
 msgstr "Nenhum 360 no drift"
 
-#: scripts/challenge.gd:620
+#: scripts/challenge.gd:682
 msgid "%s im Drift!  (%d Wechsel)"
 msgstr "%s no drift!  (%d trocas)"
 
-#: scripts/challenge.gd:642
+#: scripts/challenge.gd:704
 msgid "Kein Press im Drift"
 msgstr "Nenhum press no drift"
 
-#: scripts/challenge.gd:670
+#: scripts/challenge.gd:732
 msgid "%s Drift"
 msgstr "%s de drift"
 
-#: scripts/challenge.gd:686
+#: scripts/challenge.gd:748
 msgid "ausgelassen"
 msgstr "pulado"
 
-#: scripts/challenge.gd:693
+#: scripts/challenge.gd:755
 msgid "zu kurz auf dem Slider"
 msgstr "curto demais no slider"
 
-#: scripts/challenge.gd:715
+#: scripts/challenge.gd:777
 msgid "kein Ollie on (über die Auffahrt)"
 msgstr "sem ollie on (subiu pela rampa)"
 
-#: scripts/challenge.gd:717
+#: scripts/challenge.gd:779
 msgid "Aufspringen: %s statt %s"
 msgstr "Subida: %s em vez de %s"
 
-#: scripts/challenge.gd:719
-#: scripts/challenge.gd:721
+#: scripts/challenge.gd:781
+#: scripts/challenge.gd:783
 msgid "%s statt %s"
 msgstr "%s em vez de %s"
 
-#: scripts/challenge.gd:721
+#: scripts/challenge.gd:783
 msgid "kein Press"
 msgstr "sem press"
 
-#: scripts/challenge.gd:724
+#: scripts/challenge.gd:786
 msgid "Abgang: %s statt %s"
 msgstr "Saída: %s em vez de %s"
 
-#: scripts/challenge.gd:752
+#: scripts/challenge.gd:814
 msgid "gerade"
 msgstr "reto"
 
-#: scripts/challenge.gd:762
+#: scripts/challenge.gd:824
 msgid "%s geschafft!"
 msgstr "%s concluído!"
 
-#: scripts/challenge.gd:856
+#: scripts/challenge.gd:918
 msgid "Gerade abgefahren – hier quer mit Drift abgehen"
 msgstr "Saiu reto – aqui saia de lado com drift"
 
-#: scripts/challenge.gd:867
+#: scripts/challenge.gd:929
 msgid "noch keine Medaille"
 msgstr "ainda sem medalha"
 
-#: scripts/challenge.gd:900
-#: scripts/leaderboard.gd:178
+#: scripts/challenge.gd:960
+#: scripts/leaderboard.gd:186
 msgid "Rangliste nicht mit Seilzug-Grenze „Aus“"
 msgstr "Sem ranking com o limite de tensão “Off”"
 
-#: scripts/challenge.gd:902
+#: scripts/challenge.gd:962
 msgid "Rangliste: wird gesendet …"
 msgstr "Ranking: enviando …"
 
-#: scripts/challenge.gd:910
+#: scripts/challenge.gd:970
 msgid "Rangliste: Platz %d von %d"
 msgstr "Ranking: posição %d de %d"
 
-#: scripts/challenge.gd:911
+#: scripts/challenge.gd:971
 msgid "Rangliste: Platz %d von %d mit deinem Bestwert %s"
 msgstr "Ranking: posição %d de %d com seu recorde %s"
 
-#: scripts/challenge.gd:914
+#: scripts/challenge.gd:974
 msgid "als %s"
 msgstr "como %s"
 
-#: scripts/challenge.gd:919
-#: scripts/main.gd:1677
-#: scripts/main.gd:1682
-#: scripts/main.gd:1683
+#: scripts/challenge.gd:979
+#: scripts/main.gd:1679
+#: scripts/main.gd:1684
+#: scripts/main.gd:1685
 msgid "Rangliste: %s"
 msgstr "Ranking: %s"
 
-#: scripts/challenge.gd:919
+#: scripts/challenge.gd:979
 #: scripts/ui/name_field.gd:79
 #: scripts/ui/start_screen.gd:1268
 #: scripts/ui/start_screen.gd:1467
 msgid "Fehler"
 msgstr "Erro"
 
-#: scripts/challenge.gd:944
-#: scripts/leaderboard.gd:245
+#: scripts/challenge.gd:1004
+#: scripts/leaderboard.gd:254
 #: scripts/training.gd:554
 #: scripts/ui/task_panel.gd:240
 msgid "%d Punkt"
@@ -507,57 +507,57 @@ msgid_plural "%d Punkte"
 msgstr[0] "%d ponto"
 msgstr[1] "%d pontos"
 
-#: scripts/challenge.gd:946
-#: scripts/challenge.gd:951
-#: scripts/challenge.gd:960
+#: scripts/challenge.gd:1006
+#: scripts/challenge.gd:1011
+#: scripts/challenge.gd:1020
 msgid "Höhe %s"
 msgstr "Altura %s"
 
-#: scripts/challenge.gd:953
+#: scripts/challenge.gd:1013
 msgid "Weite %s"
 msgstr "Distância %s"
 
-#: scripts/challenge.gd:962
+#: scripts/challenge.gd:1022
 msgid "links %d / %d   rechts %d / %d"
 msgstr "esquerda %d / %d   direita %d / %d"
 
-#: scripts/challenge.gd:967
+#: scripts/challenge.gd:1027
 msgid "Bester Drift %s"
 msgstr "Melhor drift %s"
 
-#: scripts/challenge.gd:970
+#: scripts/challenge.gd:1030
 msgid "%d Wechsel   Bester %s"
 msgstr "%d trocas   melhor %s"
 
-#: scripts/challenge.gd:972
-#: scripts/challenge.gd:974
+#: scripts/challenge.gd:1032
+#: scripts/challenge.gd:1034
 msgid "Press am Stück %s"
 msgstr "Press seguido %s"
 
-#: scripts/challenge.gd:979
+#: scripts/challenge.gd:1039
 msgid "%d geschafft"
 msgstr "%d concluídos"
 
-#: scripts/challenge.gd:984
+#: scripts/challenge.gd:1044
 msgid "Bestwert %s"
 msgstr "Recorde %s"
 
-#: scripts/challenge.gd:111
-#: scripts/main.gd:1837
+#: scripts/challenge.gd:113
+#: scripts/main.gd:1839
 msgid "VERSUCH"
 msgstr "TENTATIVA"
 
-#: scripts/challenge.gd:129
+#: scripts/challenge.gd:134
 #: scripts/hud.gd:262
-#: scripts/main.gd:1837
+#: scripts/main.gd:1839
 msgid "ZEIT"
 msgstr "TEMPO"
 
-#: scripts/challenge.gd:410
+#: scripts/challenge.gd:472
 msgid "Verpasst"
 msgstr "Perdido"
 
-#: scripts/challenge.gd:823
+#: scripts/challenge.gd:885
 msgid "Transfer verpasst"
 msgstr "Transfer perdido"
 
@@ -621,15 +621,15 @@ msgstr "PONTOS"
 msgid "ZEIT UM"
 msgstr "ACABOU O TEMPO"
 
-#: scripts/hud.gd:458
+#: scripts/hud.gd:476
 msgid "GEHEIMER ERFOLG FREIGESCHALTET"
 msgstr "CONQUISTA SECRETA DESBLOQUEADA"
 
-#: scripts/hud.gd:692
+#: scripts/hud.gd:710
 msgid "TEMPO"
 msgstr "VELOCIDADE"
 
-#: scripts/hud.gd:736
+#: scripts/hud.gd:758
 msgid "SEILZUG"
 msgstr "TENSÃO"
 
@@ -671,71 +671,71 @@ msgstr ""
 "DRIFT (à esquerda, acima de PULO)   soltar a borda (escada do pool só no drift)        Depois de uma queda: segurar NADAR = nadar, SKIP = seguir na hora (−1:00)\n"
 "☰   Menu (pausado): configurações, ajuda, voltar ao deck (modos: nova tentativa), tela inicial, som, próximo cenário, arrancar o cabo liga/desliga (desligado: sem ranking)"
 
-#: scripts/leaderboard.gd:165
+#: scripts/leaderboard.gd:173
 #: scripts/ui/start_screen.gd:1341
 msgid "Runde %s"
 msgstr "Rodada %s"
 
-#: scripts/leaderboard.gd:171
-#: scripts/leaderboard.gd:194
+#: scripts/leaderboard.gd:179
+#: scripts/leaderboard.gd:202
 msgid "Freies Fahren hat keine Rangliste"
 msgstr "Ride livre não tem ranking"
 
-#: scripts/leaderboard.gd:173
-#: scripts/leaderboard.gd:196
+#: scripts/leaderboard.gd:181
+#: scripts/leaderboard.gd:204
 msgid "Eigene Setups haben keine Rangliste"
 msgstr "Setups próprios não têm ranking"
 
-#: scripts/leaderboard.gd:176
+#: scripts/leaderboard.gd:184
 msgid "Rangliste nur mit %d km/h und %d m Seil"
 msgstr "Ranking só com %d km/h e %d m de cabo"
 
-#: scripts/leaderboard.gd:188
+#: scripts/leaderboard.gd:196
 msgid "Du erscheinst nicht in der Rangliste (Startseite → Rangliste)"
 msgstr "Você não aparece no ranking (tela inicial → Ranking)"
 
-#: scripts/leaderboard.gd:188
+#: scripts/leaderboard.gd:196
 #: scripts/ui/start_screen.gd:799
 #: scripts/ui/start_screen.gd:800
 #: scripts/ui/start_screen.gd:802
 msgid "Aus"
 msgstr "Off"
 
-#: scripts/leaderboard.gd:190
+#: scripts/leaderboard.gd:198
 msgid "Keine Rangliste mit Seilzug-Grenze „Aus“"
 msgstr "Sem ranking com o limite de tensão “Off”"
 
-#: scripts/leaderboard.gd:190
+#: scripts/leaderboard.gd:198
 msgid "Seilzug aus"
 msgstr "Limite de tensão off"
 
-#: scripts/leaderboard.gd:194
+#: scripts/leaderboard.gd:202
 msgid "Frei"
 msgstr "Livre"
 
-#: scripts/leaderboard.gd:196
+#: scripts/leaderboard.gd:204
 msgid "Eigenes Setup"
 msgstr "Setup próprio"
 
-#: scripts/leaderboard.gd:199
+#: scripts/leaderboard.gd:207
 msgid "Tempo / Seil"
 msgstr "Velocidade / cabo"
 
-#: scripts/leaderboard.gd:267
+#: scripts/leaderboard.gd:276
 msgid "{t}.{m}.{j}"
 msgstr "{t}/{m}/{j}"
 
-#: scripts/leaderboard.gd:289
-#: scripts/leaderboard.gd:312
+#: scripts/leaderboard.gd:298
+#: scripts/leaderboard.gd:321
 msgid "Rangliste noch nicht eingerichtet"
 msgstr "Ranking ainda não configurado"
 
-#: scripts/leaderboard.gd:340
-#: scripts/leaderboard.gd:344
+#: scripts/leaderboard.gd:349
+#: scripts/leaderboard.gd:353
 msgid "Keine Verbindung"
 msgstr "Sem conexão"
 
-#: scripts/leaderboard.gd:347
+#: scripts/leaderboard.gd:356
 msgid "Serverfehler (%d)"
 msgstr "Erro do servidor (%d)"
 
@@ -787,93 +787,93 @@ msgstr "Nome: só letras, números, espaços, . _ -"
 msgid "Diesen Namen bitte nicht"
 msgstr "Esse nome não, por favor"
 
-#: scripts/main.gd:363
+#: scripts/main.gd:364
 msgid "Abgesoffen!"
 msgstr "Afundou!"
 
-#: scripts/main.gd:453
+#: scripts/main.gd:455
 msgid "Was ein Frechdachs!"
 msgstr "Que danadinho!"
 
-#: scripts/main.gd:461
+#: scripts/main.gd:463
 msgid "Badegast nass gespritzt!"
 msgstr "Banhista molhado!"
 
-#: scripts/main.gd:465
+#: scripts/main.gd:467
 msgid "Zugvogel!"
 msgstr "Ave migratória!"
 
-#: scripts/main.gd:479
+#: scripts/main.gd:481
 msgid "Hecht erwischt!"
 msgstr "Acertou um lúcio!"
 
-#: scripts/main.gd:485
+#: scripts/main.gd:487
 msgid "SUP nass gespritzt!"
 msgstr "SUP molhado!"
 
-#: scripts/main.gd:488
+#: scripts/main.gd:490
 msgid "Igitt – Insekt verschluckt!"
 msgstr "Eca – engoliu um inseto!"
 
-#: scripts/main.gd:494
+#: scripts/main.gd:496
 msgid "Arschbombe!"
 msgstr "Bomba!"
 
-#: scripts/main.gd:497
+#: scripts/main.gd:499
 msgid "Steg-Landung!"
 msgstr "Pouso no deck!"
 
-#: scripts/main.gd:832
+#: scripts/main.gd:834
 msgid "Ho ho ho! Das Kostüm bleibt an."
 msgstr "Ho ho ho! A fantasia fica."
 
-#: scripts/main.gd:1250
+#: scripts/main.gd:1252
 msgid "Seil reißt ab: an"
 msgstr "Arrancar o cabo: on"
 
-#: scripts/main.gd:1250
+#: scripts/main.gd:1252
 msgid "Seil reißt ab: aus – keine Rangliste"
 msgstr "Arrancar o cabo: off – sem ranking"
 
-#: scripts/main.gd:1367
+#: scripts/main.gd:1369
 msgid "Setup: %s"
 msgstr "Setup: %s"
 
-#: scripts/main.gd:1616
+#: scripts/main.gd:1618
 msgid "Strafzeit −%d:%02d"
 msgstr "Penalidade −%d:%02d"
 
-#: scripts/main.gd:1630
+#: scripts/main.gd:1632
 msgid "Zeit um!  %d Punkte"
 msgstr "Acabou o tempo!  %d pontos"
 
-#: scripts/main.gd:1639
-#: scripts/main.gd:1676
+#: scripts/main.gd:1641
+#: scripts/main.gd:1678
 msgid "Letzte Runde: %d Punkte"
 msgstr "Última rodada: %d pontos"
 
-#: scripts/main.gd:1669
+#: scripts/main.gd:1671
 msgid "Rangliste …"
 msgstr "Ranking …"
 
-#: scripts/main.gd:1675
+#: scripts/main.gd:1677
 msgid "Platz %d von %d"
 msgstr "Posição %d de %d"
 
-#: scripts/main.gd:1677
-#: scripts/main.gd:1680
+#: scripts/main.gd:1679
+#: scripts/main.gd:1682
 msgid "Dein Bestwert: %s"
 msgstr "Seu recorde: %s"
 
-#: scripts/main.gd:1678
+#: scripts/main.gd:1680
 msgid "PLATZ %d von %d"
 msgstr "POSIÇÃO %d DE %d"
 
-#: scripts/main.gd:1835
+#: scripts/main.gd:1837
 msgid "FREI"
 msgstr "LIVRE"
 
-#: scripts/main.gd:1841
+#: scripts/main.gd:1843
 msgid ""
 "Fahrer %d km/h   ·   Anlage %s: %s (Tempo %d km/h)\n"
 "Wenden %d   ·   Kamera: %s%s"
@@ -881,58 +881,58 @@ msgstr ""
 "Rider %d km/h   ·   Cabo %s: %s (velocidade %d km/h)\n"
 "Viradas %d   ·   Câmera: %s%s"
 
-#: scripts/main.gd:1871
+#: scripts/main.gd:1873
 msgid "STURZ  –  der Operator bringt dir die Handle"
 msgstr "QUEDA  –  o operador está trazendo o manete"
 
-#: scripts/main.gd:1872
+#: scripts/main.gd:1874
 msgid "STURZ  –  die Handle liegt bereit"
 msgstr "QUEDA  –  o manete está pronto"
 
-#: scripts/main.gd:1874
+#: scripts/main.gd:1876
 msgid "ca. %d s"
 msgstr "aprox. %d s"
 
-#: scripts/main.gd:1876
+#: scripts/main.gd:1878
 msgid "SCHWIMMEN halten"
 msgstr "Segurar NADAR"
 
-#: scripts/main.gd:1876
-#: scripts/main.gd:1880
+#: scripts/main.gd:1878
+#: scripts/main.gd:1882
 msgid "Zur Handle schwimmen"
 msgstr "Nadar até o manete"
 
-#: scripts/main.gd:1877
+#: scripts/main.gd:1879
 #: scripts/ui/touch_pad.gd:251
 msgid "SKIP"
 msgstr "SKIP"
 
-#: scripts/main.gd:1877
-#: scripts/main.gd:1881
+#: scripts/main.gd:1879
+#: scripts/main.gd:1883
 msgid "Sofort weiterfahren"
 msgstr "Seguir na hora"
 
-#: scripts/main.gd:1877
-#: scripts/main.gd:1878
-#: scripts/main.gd:1881
-#: scripts/main.gd:1882
+#: scripts/main.gd:1879
+#: scripts/main.gd:1880
+#: scripts/main.gd:1883
+#: scripts/main.gd:1884
 msgid "keine Strafzeit"
 msgstr "sem penalidade"
 
-#: scripts/main.gd:1878
-#: scripts/main.gd:1882
+#: scripts/main.gd:1880
+#: scripts/main.gd:1884
 msgid "Zurück zum Steg"
 msgstr "Voltar ao deck"
 
-#: scripts/main.gd:1880
+#: scripts/main.gd:1882
 msgid "LEERTASTE halten"
 msgstr "Segurar ESPAÇO"
 
-#: scripts/main.gd:1881
+#: scripts/main.gd:1883
 msgid "STRG"
 msgstr "CTRL"
 
-#: scripts/main.gd:1893
+#: scripts/main.gd:1895
 msgid ""
 "Neigungssensor nicht verfügbar –\n"
 "Bewegungssensoren im Browser erlauben"
@@ -940,31 +940,31 @@ msgstr ""
 "Sensor de inclinação indisponível –\n"
 "permita os sensores de movimento no navegador"
 
-#: scripts/main.gd:1898
+#: scripts/main.gd:1900
 msgid "SPRUNG-START  %d %%"
 msgstr "LARGADA DO DECK  %d %%"
 
-#: scripts/main.gd:1984
+#: scripts/main.gd:1986
 msgid "Hitboxen an"
 msgstr "Hitboxes on"
 
-#: scripts/main.gd:1984
+#: scripts/main.gd:1986
 msgid "Hitboxen aus"
 msgstr "Hitboxes off"
 
-#: scripts/main.gd:2027
+#: scripts/main.gd:2029
 msgid "Wende um die Boje"
 msgstr "Virada em volta da boia"
 
-#: scripts/main.gd:2027
+#: scripts/main.gd:2029
 msgid "Saubere Wende"
 msgstr "Virada limpa"
 
-#: scripts/main.gd:2181
+#: scripts/main.gd:2194
 msgid "Ins Boot gefahren!"
 msgstr "Bateu no barco!"
 
-#: scripts/main.gd:2182
+#: scripts/main.gd:2195
 msgid "Boot crash!"
 msgstr "Batida no barco!"
 
@@ -976,7 +976,7 @@ msgstr "Terminal 1"
 msgid "Terminal 2"
 msgstr "Terminal 2"
 
-#: scripts/main.gd:1837
+#: scripts/main.gd:1839
 msgid "MODUS"
 msgstr "MODO"
 
@@ -1029,68 +1029,68 @@ msgstr "Pinheiro"
 msgid "Großer Busch"
 msgstr "Arbusto grande"
 
-#: scripts/rider.gd:1142
+#: scripts/rider.gd:1106
 msgid "Seil aus der Hand gerissen!"
 msgstr "Cabo arrancado das mãos!"
 
-#: scripts/rider.gd:1753
+#: scripts/rider.gd:1726
 msgid "Quer abgefahren – Brett gerade stellen oder driften!"
 msgstr "Saiu de lado – endireite a prancha ou faça drift!"
 
-#: scripts/rider.gd:1788
+#: scripts/rider.gd:1761
 msgid "Treppe nur im Drift!"
 msgstr "Escada só no drift!"
 
-#: scripts/rider.gd:1814
+#: scripts/rider.gd:1787
 msgid "Drift-Press zu quer gedriftet!"
 msgstr "Drift press – atravessado demais!"
 
-#: scripts/rider.gd:1866
+#: scripts/rider.gd:1839
 msgid "Gegen den Steg!"
 msgstr "No deck!"
 
-#: scripts/rider.gd:1869
-#: scripts/rider.gd:2441
+#: scripts/rider.gd:1842
+#: scripts/rider.gd:2414
 msgid "Gegen %s gefahren!"
 msgstr "Bateu em %s!"
 
-#: scripts/rider.gd:2157
+#: scripts/rider.gd:2130
 msgid "das Hindernis"
 msgstr "o obstáculo"
 
-#: scripts/rider.gd:2645
+#: scripts/rider.gd:2618
 msgid "Verkantet gelandet!"
 msgstr "Pousou na borda!"
 
-#: scripts/rider.gd:2649
+#: scripts/rider.gd:2622
 msgid "Auf dem Ball gelandet!"
 msgstr "Pousou na bola!"
 
-#: scripts/rider.gd:2652
+#: scripts/rider.gd:2625
 msgid "Zu harte Landung!"
 msgstr "Pouso duro demais!"
 
-#: scripts/rider.gd:2655
+#: scripts/rider.gd:2628
 msgid "Überschlag nicht geschafft!"
 msgstr "Giro não completado!"
 
-#: scripts/rider.gd:2658
+#: scripts/rider.gd:2631
 msgid "Backroll nicht geschafft!"
 msgstr "Backroll não concluído!"
 
-#: scripts/rider.gd:2825
+#: scripts/rider.gd:2798
 msgid "Ab ans Ufer!"
 msgstr "Para a margem!"
 
-#: scripts/rider.gd:2828
+#: scripts/rider.gd:2801
 msgid "Gegen den Mast!"
 msgstr "Na torre!"
 
-#: scripts/rider.gd:3391
+#: scripts/rider.gd:3376
 msgid "%s – Drift-Winkel %d°  (erlaubt bis %d°)"
 msgstr "%s – ângulo de drift %d°  (permitido até %d°)"
 
-#: scripts/rider.gd:3393
+#: scripts/rider.gd:3378
 msgid "DRIFT – Kante gelöst, Brett rutscht quer (%.1f m/s)"
 msgstr "DRIFT – borda solta, prancha desliza de lado (%.1f m/s)"
 
@@ -2491,8 +2491,8 @@ msgid "Pipe to Pipe"
 msgstr "Pipe to Pipe"
 
 #: scripts/training.gd:478
-msgid "Rechts stehen zwei Pipes nebeneinander (0,8 m Lücke). Über die Auffahrt auf die äußere, kurze Pipe, dann seitlich auf die innere, lange Pipe hinüberspringen. Gemessen: gerutschte Meter auf der zweiten Pipe – je früher der Transfer, desto mehr."
-msgstr "À direita há dois pipes lado a lado (0,8 m de vão). Suba pela rampa no pipe de fora, curto, depois pule de lado para o pipe de dentro, longo. Medido: metros deslizados no segundo pipe – quanto mais cedo o transfer, mais."
+msgid "Rechts stehen zwei Pipes nebeneinander (1 m Lücke). Über die Auffahrt auf die äußere, kurze Pipe, dann seitlich auf die innere, lange Pipe hinüberspringen. Gemessen: gerutschte Meter auf der zweiten Pipe – je früher der Transfer, desto mehr."
+msgstr "À direita há dois pipes lado a lado (1 m de vão). Suba pela rampa no pipe de fora, curto, depois pule de lado para o pipe de dentro, longo. Medido: metros deslizados no segundo pipe – quanto mais cedo o transfer, mais."
 
 #: scripts/training.gd:479
 msgid "Auf der Pipe Leertaste halten, dabei ← (Seite), Leertaste loslassen = Hop"
