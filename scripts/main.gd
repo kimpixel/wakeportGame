@@ -62,7 +62,7 @@ extends Node3D
 ##   --debug-params[=BEREICH]  Debug-Overlay (Parameter-Regler, im Spiel F4) gleich offen, z. B. =Strand-Licht
 ##   --anim-record=KATALOG.json,ID,ZIEL.json  Trick für den Animations-Katalog aufnehmen und beenden (AnimRecorder, tools/animation/ANLEITUNG.md)
 ##   --hitbox          Fangzonen der Slider zeigen (im Spiel: F3)
-##   --zeit            Bildzeiten messen (ohne --fixed-fps starten): alle 2 s Log „ZEIT t=… Bild X ms (Y FPS)“
+##   --zeit            Bildzeiten messen (ohne --fixed-fps starten): alle 2 s Log „ZEIT t=… Bild X ms (Y FPS), GPU Z ms“
 ##   --tropfen=N       Menge der Tropfen (Spray.DROPS), zum Messen
 ##   --spur=aus|karte  Spur auf dem Wasser (WakeTrail): ohne Spurkarte (alte Schaumspur, zum Vergleich) bzw. Karte unten links einblenden
 ##   --set=NAME=WERT   Test: Einstellung setzen (ohne zu speichern), z. B. --set=goofy=true
@@ -225,6 +225,7 @@ var _hitbox_arg := false        # Test: Fangzonen der Slider zeigen
 var _zeit := false              # Test --zeit: Bildzeiten ins Log (ZEIT …)
 var _zeit_t := 0                # µs: Beginn des Messfensters
 var _zeit_n := 0
+var _zeit_gpu := 0.0            # Summe der Rechenzeit der Grafikkarte (ms)
 var _set_args: Array[String] = []   # Test: --set=NAME=WERT
 var _music_args := PackedStringArray()   # Test: --music=DATEI[,DATEI]
 var _hold: Array = []           # Test: [Aktion, von, bis] (--hold)
@@ -504,6 +505,7 @@ func _ready() -> void:
 		if _lang_web != "-" and settings.values["lang"] != _lang_web:   # Browser: Sprache aus dem localStorage gilt
 			settings.values["lang"] = _lang_web
 			settings.save_file()
+	Wood.set_look(int(settings.get_v("wood")))
 	if OS.get_cmdline_user_args().is_empty() and str(settings.get_v("scenario")) != "":
 		weather.set_scenario(str(settings.get_v("scenario")))   # fest gewähltes Szenario
 	# eigene Musik des Spielers (an/aus kommt mit den Einstellungen)
@@ -1212,6 +1214,9 @@ func _apply_setting(key: String) -> void:
 		"npc":
 			if not walk.active:                # am Strand fahren immer beide
 				_set_npc(bool(v))
+		"wood":
+			Wood.set_look(int(v))
+			walk.refresh_relief()
 		"vol_fx":
 			Sfx.set_volume(Sfx.BUS_FX, float(v))
 		"vol_cheer":
@@ -1474,16 +1479,20 @@ func _check_buoy(r: Rider) -> void:
 ## von Lauf zu Lauf um ca. 0,5 ms.
 func _step_zeit() -> void:
 	var now := Time.get_ticks_usec()
+	var vp := get_viewport().get_viewport_rid()
 	if _zeit_t == 0:
 		_zeit_t = now
 		return
 	_zeit_n += 1
+	_zeit_gpu += RenderingServer.viewport_get_measured_render_time_gpu(vp)
 	if now - _zeit_t < 2000000:
 		return
 	var ms := (now - _zeit_t) / 1000.0 / _zeit_n
-	print("ZEIT t=%.0f Bild %.2f ms (%d FPS)" % [_elapsed, ms, roundi(1000.0 / ms)])
+	print("ZEIT t=%.0f Bild %.2f ms (%d FPS), GPU %.2f ms" % [_elapsed, ms, roundi(1000.0 / ms), _zeit_gpu / _zeit_n])
 	_zeit_t = now
 	_zeit_n = 0
+	_zeit_gpu = 0.0
+	RenderingServer.viewport_set_measure_render_time(vp, true)   # je Fenster: das F4-Overlay schaltet es beim Start ab
 
 
 func _physics_process(delta: float) -> void:
@@ -1522,8 +1531,8 @@ func _physics_process(delta: float) -> void:
 			_fake_touch(false)
 	for h: Array in _hold:
 		if _elapsed >= h[1] and _elapsed < h[2]:
-			if h[0] in ["reset", "start", "outfit"] and _elapsed - delta < h[1]:
-				# Tasten, die als Ereignis wirken (R, Start, K): einmal als Tastendruck schicken
+			if h[0] in ["reset", "start", "outfit", "overview"] and _elapsed - delta < h[1]:
+				# Tasten, die als Ereignis wirken (R, Start, K, Tab): einmal als Tastendruck schicken
 				var ev := InputEventAction.new()
 				ev.action = h[0]
 				ev.pressed = true

@@ -14,7 +14,8 @@ func _init() -> void:
 	ball.radial_segments = 5
 	ball.rings = 2
 	for needles: bool in [true, false]:
-		t._foliage_texture(needles, rng).get_image().save_png(out + ("/nadel.png" if needles else "/blatt.png"))
+		var img := t._foliage_texture(needles).get_image()
+		img.get_region(Rect2i(0, 0, img.get_width(), img.get_width())).save_png(out + ("/nadel.png" if needles else "/blatt.png"))
 	var pine: Mesh = t._pine_mesh(rng, ball)[0]
 	var leafy: Mesh = t._leafy_mesh(rng, ball)[0]
 	rng.seed = 41

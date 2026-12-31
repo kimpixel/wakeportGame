@@ -118,7 +118,7 @@ def export(dest, dry, nur=None):
                     write_glb(os.path.join(out, kind + ".glb"), {**{o["modell"]: o.data for o in lib.values() if o["art"] == kind}, **neu})
             continue
         # Modelle: unverändert = Name der Vorlage, verändert/neu = eigener Name und neues glb
-        names, models, changed = {}, {}, not os.path.exists(path[:-5] + ".glb")
+        names, models, changed = {}, {}, kind not in SPIEL and not os.path.exists(path[:-5] + ".glb")
         originals = {o.data["modell"] for o in obs if "modell" in o.data and mesh_hash(o.data) == o.data.get("hash")}
         for o in obs:
             me = o.data
@@ -190,6 +190,7 @@ def export(dest, dry, nur=None):
     if now != old:
         print("MASTER Gebäude geändert")
         if not dry:
+            glatt_fuer_export()
             os.environ["WAKEPORT_OUT"] = os.path.join(dest, "assets", "buildings", "strand_gebaeude.glb")
             src = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "export_buildings.py")
             exec(compile(open(src, encoding="utf-8").read(), src, "exec"), {"__name__": "export_buildings"})
@@ -324,9 +325,16 @@ def spuren(dest, dry):
     schreibe(os.path.join(dest, "assets", "geo", "strand_spuren.json"), '{"rect": %s, "lines": [\n%s\n]}\n' % (json.dumps(rect), ",\n".join(zeilen)), "Reifenspuren: %d Linien" % len(zeilen), dry)
 
 
+GEMEINSAM = ("Strand_Holz", "ShopN_Wand", "Strand_Bambus", "Strand_Riffel", "ShopN_Riffel")      # gleich in scripts/wood.gd
+
+
 def glatt_fuer_export():
     """Materialien mit "farbbild" zeigen in Blender mehr (Relief, Umgebungsschatten, Zink), ins glb geht nur das Farbbild:
     die Karten legt das Spiel selbst darüber (BeachProps.set_relief). Der Export speichert den Master nicht."""
+    src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "strand_panel.py")
+    g = {"__name__": "nur_funktionen"}
+    exec(compile(open(src, encoding="utf-8").read(), src, "exec"), g)
+    g["holz_look"](g["HOLZ"][0])                      # egal, welcher Look in Blender gerade zu sehen ist
     for ma in bpy.data.materials:
         if "farbbild" not in ma:
             continue
@@ -336,6 +344,11 @@ def glatt_fuer_export():
             for l in list(b.inputs[k].links):
                 nt.links.remove(l)
         nt.links.new(nt.nodes[ma["farbbild"]].outputs["Color"], b.inputs["Base Color"])
+    for name in GEMEINSAM:                            # diese Bilder hat das Spiel nur einmal (scripts/wood.gd): ins glb geht nur der Materialname
+        ma = bpy.data.materials.get(name)
+        if ma:
+            for l in list(next(n for n in ma.node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs["Base Color"].links):
+                ma.node_tree.links.remove(l)
 
 
 def write_glb(path, models):
