@@ -485,16 +485,16 @@ msgid "als %s"
 msgstr "jako %s"
 
 #: scripts/challenge.gd:919
-#: scripts/main.gd:1677
-#: scripts/main.gd:1682
-#: scripts/main.gd:1683
+#: scripts/main.gd:1681
+#: scripts/main.gd:1686
+#: scripts/main.gd:1687
 msgid "Rangliste: %s"
 msgstr "Žebříček: %s"
 
 #: scripts/challenge.gd:919
 #: scripts/ui/name_field.gd:79
-#: scripts/ui/start_screen.gd:1268
-#: scripts/ui/start_screen.gd:1467
+#: scripts/ui/start_screen.gd:1269
+#: scripts/ui/start_screen.gd:1468
 msgid "Fehler"
 msgstr "Chyba"
 
@@ -544,13 +544,13 @@ msgid "Bestwert %s"
 msgstr "Rekord %s"
 
 #: scripts/challenge.gd:111
-#: scripts/main.gd:1837
+#: scripts/main.gd:1841
 msgid "VERSUCH"
 msgstr "POKUS"
 
 #: scripts/challenge.gd:129
 #: scripts/hud.gd:262
-#: scripts/main.gd:1837
+#: scripts/main.gd:1841
 msgid "ZEIT"
 msgstr "ČAS"
 
@@ -563,17 +563,17 @@ msgid "Transfer verpasst"
 msgstr "Transfer minut"
 
 #: scripts/chase_camera.gd:13
-#: scripts/ui/start_screen.gd:915
+#: scripts/ui/start_screen.gd:916
 msgid "Verfolger"
 msgstr "Sledování"
 
 #: scripts/chase_camera.gd:13
-#: scripts/ui/start_screen.gd:915
+#: scripts/ui/start_screen.gd:916
 msgid "Orbit"
 msgstr "Orbit"
 
 #: scripts/chase_camera.gd:13
-#: scripts/ui/start_screen.gd:915
+#: scripts/ui/start_screen.gd:916
 msgid "Ufer"
 msgstr "Břeh"
 
@@ -598,7 +598,7 @@ msgid "Niedrig"
 msgstr "Nízká"
 
 #: scripts/game_settings.gd:35
-#: scripts/ui/start_screen.gd:919
+#: scripts/ui/start_screen.gd:920
 msgid "Mittel"
 msgstr "Střední"
 
@@ -673,7 +673,7 @@ msgstr ""
 "☰   Menu (pauza): nastavení, nápověda, zpět na molo (módy: nový pokus), úvodní obrazovka, zvuk, další scénář, vytržení lana zap./vyp. (vyp.: bez žebříčku)"
 
 #: scripts/leaderboard.gd:165
-#: scripts/ui/start_screen.gd:1341
+#: scripts/ui/start_screen.gd:1342
 msgid "Runde %s"
 msgstr "Kolo %s"
 
@@ -824,57 +824,57 @@ msgstr "Bomba!"
 msgid "Steg-Landung!"
 msgstr "Přistání na molu!"
 
-#: scripts/main.gd:832
+#: scripts/main.gd:833
 msgid "Ho ho ho! Das Kostüm bleibt an."
 msgstr "Ho ho ho! Kostým zůstává na tobě."
 
-#: scripts/main.gd:1250
+#: scripts/main.gd:1254
 msgid "Seil reißt ab: an"
 msgstr "Vytržení lana: zap."
 
-#: scripts/main.gd:1250
+#: scripts/main.gd:1254
 msgid "Seil reißt ab: aus – keine Rangliste"
 msgstr "Vytržení lana: vyp. – bez žebříčku"
 
-#: scripts/main.gd:1367
+#: scripts/main.gd:1371
 msgid "Setup: %s"
 msgstr "Setup: %s"
 
-#: scripts/main.gd:1616
+#: scripts/main.gd:1620
 msgid "Strafzeit −%d:%02d"
 msgstr "Trest −%d:%02d"
 
-#: scripts/main.gd:1630
+#: scripts/main.gd:1634
 msgid "Zeit um!  %d Punkte"
 msgstr "Čas vypršel!  %d b."
 
-#: scripts/main.gd:1639
-#: scripts/main.gd:1676
+#: scripts/main.gd:1643
+#: scripts/main.gd:1680
 msgid "Letzte Runde: %d Punkte"
 msgstr "Poslední kolo: %d b."
 
-#: scripts/main.gd:1669
+#: scripts/main.gd:1673
 msgid "Rangliste …"
 msgstr "Žebříček …"
 
-#: scripts/main.gd:1675
+#: scripts/main.gd:1679
 msgid "Platz %d von %d"
 msgstr "Místo %d z %d"
 
-#: scripts/main.gd:1677
-#: scripts/main.gd:1680
+#: scripts/main.gd:1681
+#: scripts/main.gd:1684
 msgid "Dein Bestwert: %s"
 msgstr "Tvůj rekord: %s"
 
-#: scripts/main.gd:1678
+#: scripts/main.gd:1682
 msgid "PLATZ %d von %d"
 msgstr "MÍSTO %d Z %d"
 
-#: scripts/main.gd:1835
+#: scripts/main.gd:1839
 msgid "FREI"
 msgstr "VOLNĚ"
 
-#: scripts/main.gd:1841
+#: scripts/main.gd:1845
 msgid ""
 "Fahrer %d km/h   ·   Anlage %s: %s (Tempo %d km/h)\n"
 "Wenden %d   ·   Kamera: %s%s"
@@ -882,58 +882,58 @@ msgstr ""
 "Jezdec %d km/h   ·   Vlek %s: %s (rychlost %d km/h)\n"
 "Otočky %d   ·   Kamera: %s%s"
 
-#: scripts/main.gd:1871
+#: scripts/main.gd:1875
 msgid "STURZ  –  der Operator bringt dir die Handle"
 msgstr "PÁD  –  operátor ti nese hrazdu"
 
-#: scripts/main.gd:1872
+#: scripts/main.gd:1876
 msgid "STURZ  –  die Handle liegt bereit"
 msgstr "PÁD  –  hrazda je připravená"
 
-#: scripts/main.gd:1874
+#: scripts/main.gd:1878
 msgid "ca. %d s"
 msgstr "cca %d s"
 
-#: scripts/main.gd:1876
+#: scripts/main.gd:1880
 msgid "SCHWIMMEN halten"
 msgstr "Drž PLAVAT"
 
-#: scripts/main.gd:1876
 #: scripts/main.gd:1880
+#: scripts/main.gd:1884
 msgid "Zur Handle schwimmen"
 msgstr "Plavat k hrazdě"
 
-#: scripts/main.gd:1877
+#: scripts/main.gd:1881
 #: scripts/ui/touch_pad.gd:251
 msgid "SKIP"
 msgstr "SKIP"
 
-#: scripts/main.gd:1877
 #: scripts/main.gd:1881
+#: scripts/main.gd:1885
 msgid "Sofort weiterfahren"
 msgstr "Hned jet dál"
 
-#: scripts/main.gd:1877
-#: scripts/main.gd:1878
 #: scripts/main.gd:1881
 #: scripts/main.gd:1882
+#: scripts/main.gd:1885
+#: scripts/main.gd:1886
 msgid "keine Strafzeit"
 msgstr "bez trestu"
 
-#: scripts/main.gd:1878
 #: scripts/main.gd:1882
+#: scripts/main.gd:1886
 msgid "Zurück zum Steg"
 msgstr "Zpět na molo"
 
-#: scripts/main.gd:1880
+#: scripts/main.gd:1884
 msgid "LEERTASTE halten"
 msgstr "Drž MEZERNÍK"
 
-#: scripts/main.gd:1881
+#: scripts/main.gd:1885
 msgid "STRG"
 msgstr "CTRL"
 
-#: scripts/main.gd:1893
+#: scripts/main.gd:1897
 msgid ""
 "Neigungssensor nicht verfügbar –\n"
 "Bewegungssensoren im Browser erlauben"
@@ -941,31 +941,31 @@ msgstr ""
 "Senzor náklonu není k dispozici –\n"
 "povol senzory pohybu v prohlížeči"
 
-#: scripts/main.gd:1898
+#: scripts/main.gd:1902
 msgid "SPRUNG-START  %d %%"
 msgstr "START Z MOLA  %d %%"
 
-#: scripts/main.gd:1984
+#: scripts/main.gd:1988
 msgid "Hitboxen an"
 msgstr "Hitboxy zap."
 
-#: scripts/main.gd:1984
+#: scripts/main.gd:1988
 msgid "Hitboxen aus"
 msgstr "Hitboxy vyp."
 
-#: scripts/main.gd:2027
+#: scripts/main.gd:2031
 msgid "Wende um die Boje"
 msgstr "Otočka kolem bóje"
 
-#: scripts/main.gd:2027
+#: scripts/main.gd:2031
 msgid "Saubere Wende"
 msgstr "Čistá otočka"
 
-#: scripts/main.gd:2181
+#: scripts/main.gd:2185
 msgid "Ins Boot gefahren!"
 msgstr "Vjel jsi do lodi!"
 
-#: scripts/main.gd:2182
+#: scripts/main.gd:2186
 msgid "Boot crash!"
 msgstr "Srážka s lodí!"
 
@@ -977,7 +977,7 @@ msgstr "Terminál 1"
 msgid "Terminal 2"
 msgstr "Terminál 2"
 
-#: scripts/main.gd:1837
+#: scripts/main.gd:1841
 msgid "MODUS"
 msgstr "REŽIM"
 
@@ -1253,7 +1253,7 @@ msgid "Der Press braucht knapp eine Sekunde, bis er ganz drin ist – nicht zu h
 msgstr "Press potřebuje skoro vteřinu, než je celý – nestřídej moc zbrkle."
 
 #: scripts/training.gd:65
-#: scripts/ui/start_screen.gd:1379
+#: scripts/ui/start_screen.gd:1380
 msgid "Competition"
 msgstr "Competition"
 
@@ -2552,7 +2552,7 @@ msgid "DU"
 msgstr "TY"
 
 #: scripts/ui/mini_rank.gd:265
-#: scripts/ui/start_screen.gd:1181
+#: scripts/ui/start_screen.gd:1182
 msgid "RANGLISTE"
 msgstr "ŽEBŘÍČEK"
 
@@ -2589,12 +2589,12 @@ msgid "dein Name"
 msgstr "tvoje jméno"
 
 #: scripts/ui/name_field.gd:44
-#: scripts/ui/start_screen.gd:1246
+#: scripts/ui/start_screen.gd:1247
 msgid "Dein Name für die Rangliste (2 bis 16 Zeichen)"
 msgstr "Tvoje jméno do žebříčku (2 až 16 znaků)"
 
 #: scripts/ui/name_field.gd:73
-#: scripts/ui/start_screen.gd:1530
+#: scripts/ui/start_screen.gd:1531
 msgid "Wird gespeichert …"
 msgstr "Ukládá se …"
 
@@ -2620,7 +2620,7 @@ msgstr "Nápověda zap./vyp."
 
 #: scripts/ui/pause_menu.gd:71
 #: scripts/ui/pause_menu.gd:95
-#: scripts/ui/start_screen.gd:965
+#: scripts/ui/start_screen.gd:966
 msgid "Nächster Titel"
 msgstr "Další skladba"
 
@@ -2932,7 +2932,7 @@ msgid "Modul: %s"
 msgstr "Modul: %s"
 
 #: scripts/ui/setup_editor.gd:1867
-#: scripts/ui/start_screen.gd:1666
+#: scripts/ui/start_screen.gd:1667
 msgid "%s   %.1f × %.1f m, Höhe %.2f m"
 msgstr "%s   %.1f × %.1f m, výška %.2f m"
 
@@ -3313,305 +3313,317 @@ msgid "FAHRER AUF DER ANDEREN ANLAGE"
 msgstr "JEZDEC NA DRUHÉM VLEKU"
 
 #: scripts/ui/start_screen.gd:906
+msgid "HOLZ AM STRAND"
+msgstr "DŘEVO NA PLÁŽI"
+
+#: scripts/ui/start_screen.gd:906
+msgid "Verwittert"
+msgstr "Zvětralé"
+
+#: scripts/ui/start_screen.gd:906
+msgid "Neu"
+msgstr "Nové"
+
+#: scripts/ui/start_screen.gd:907
 msgid "CHALLENGE: FILMTEAM"
 msgstr "CHALLENGE: FILMOVÝ ŠTÁB"
 
-#: scripts/ui/start_screen.gd:906
+#: scripts/ui/start_screen.gd:907
 msgid "Zufall"
 msgstr "Náhodně"
 
-#: scripts/ui/start_screen.gd:906
+#: scripts/ui/start_screen.gd:907
 msgid "Boot"
 msgstr "Loď"
 
-#: scripts/ui/start_screen.gd:906
+#: scripts/ui/start_screen.gd:907
 msgid "Drohne"
 msgstr "Dron"
 
-#: scripts/ui/start_screen.gd:912
+#: scripts/ui/start_screen.gd:913
 msgid "LAUTSTÄRKE EFFEKTE"
 msgstr "HLASITOST EFEKTŮ"
 
-#: scripts/ui/start_screen.gd:913
+#: scripts/ui/start_screen.gd:914
 msgid "LAUTSTÄRKE JUBEL"
 msgstr "HLASITOST FANDĚNÍ"
 
-#: scripts/ui/start_screen.gd:914
+#: scripts/ui/start_screen.gd:915
 msgid "LAUTSTÄRKE FLUGZEUGE"
 msgstr "HLASITOST LETADEL"
 
-#: scripts/ui/start_screen.gd:915
+#: scripts/ui/start_screen.gd:916
 msgid "KAMERA"
 msgstr "KAMERA"
 
-#: scripts/ui/start_screen.gd:916
+#: scripts/ui/start_screen.gd:917
 msgid "KAMERA-ABSTAND"
 msgstr "VZDÁLENOST KAMERY"
 
-#: scripts/ui/start_screen.gd:918
+#: scripts/ui/start_screen.gd:919
 msgid "LENKUNG"
 msgstr "ŘÍZENÍ"
 
-#: scripts/ui/start_screen.gd:918
+#: scripts/ui/start_screen.gd:919
 msgid "Gyro (Handy neigen)"
 msgstr "Gyro (naklánění mobilu)"
 
-#: scripts/ui/start_screen.gd:918
+#: scripts/ui/start_screen.gd:919
 msgid "Tasten (Steuerkreuz)"
 msgstr "Tlačítka (kříž)"
 
-#: scripts/ui/start_screen.gd:919
+#: scripts/ui/start_screen.gd:920
 msgid "NEIGUNG ZUM LENKEN"
 msgstr "NÁKLON PRO ŘÍZENÍ"
 
-#: scripts/ui/start_screen.gd:919
+#: scripts/ui/start_screen.gd:920
 msgid "Wenig empfindlich"
 msgstr "Málo citlivé"
 
-#: scripts/ui/start_screen.gd:919
+#: scripts/ui/start_screen.gd:920
 msgid "Sehr empfindlich"
 msgstr "Velmi citlivé"
 
-#: scripts/ui/start_screen.gd:920
+#: scripts/ui/start_screen.gd:921
 msgid "NEIGUNG UMKEHREN"
 msgstr "OBRÁTIT NÁKLON"
 
-#: scripts/ui/start_screen.gd:920
+#: scripts/ui/start_screen.gd:921
 msgid "Nein"
 msgstr "Ne"
 
-#: scripts/ui/start_screen.gd:920
+#: scripts/ui/start_screen.gd:921
 msgid "Ja"
 msgstr "Ano"
 
-#: scripts/ui/start_screen.gd:925
+#: scripts/ui/start_screen.gd:926
 msgid "Die Grafikstufe stellt alle Wasser-Effekte passend ein. Einzelne Effekte lassen sich hier an- und ausschalten (wirkt sofort) – weicht etwas von der Stufe ab, steht die Grafik auf „Custom“."
 msgstr "Úroveň grafiky nastaví všechny vodní efekty. Jednotlivé efekty tu můžeš zapnout a vypnout (projeví se hned) – když se něco liší od úrovně, grafika ukazuje „Custom“."
 
-#: scripts/ui/start_screen.gd:931
+#: scripts/ui/start_screen.gd:932
 msgid "WASSERFARBE"
 msgstr "BARVA VODY"
 
-#: scripts/ui/start_screen.gd:931
+#: scripts/ui/start_screen.gd:932
 msgid "Je nach Szenario"
 msgstr "Podle scénáře"
 
-#: scripts/ui/start_screen.gd:931
+#: scripts/ui/start_screen.gd:932
 msgid "Seeblau"
 msgstr "Jezerní modrá"
 
-#: scripts/ui/start_screen.gd:931
+#: scripts/ui/start_screen.gd:932
 msgid "Türkis  (bisher)"
 msgstr "Tyrkysová  (dřívější)"
 
-#: scripts/ui/start_screen.gd:932
+#: scripts/ui/start_screen.gd:933
 msgid "OBERFLÄCHENSTRUKTUR   (gleitende Kräuselung statt Sinus)"
 msgstr "STRUKTURA HLADINY   (klouzavé čeření místo sinusu)"
 
-#: scripts/ui/start_screen.gd:933
+#: scripts/ui/start_screen.gd:934
 msgid "SPIEGELUNG JE NACH BLICKWINKEL   (flach: Himmel, von oben: ins Wasser)"
 msgstr "ODRAZ PODLE ÚHLU POHLEDU   (naplocho: obloha, shora: do vody)"
 
-#: scripts/ui/start_screen.gd:934
+#: scripts/ui/start_screen.gd:935
 msgid "SONNENGLITZERN"
 msgstr "TŘPYTKY SLUNCE"
 
-#: scripts/ui/start_screen.gd:935
+#: scripts/ui/start_screen.gd:936
 msgid "LICHT DURCH DIE WELLENKÄMME"
 msgstr "SVĚTLO HŘEBENY VLN"
 
-#: scripts/ui/start_screen.gd:936
+#: scripts/ui/start_screen.gd:937
 msgid "SCHAUM MIT STRUKTUR   (fleckig, reißt auf)"
 msgstr "PĚNA SE STRUKTUROU   (skvrnitá, trhá se)"
 
-#: scripts/ui/start_screen.gd:937
+#: scripts/ui/start_screen.gd:938
 msgid "SPITZE WELLEN   (auch für die Physik)"
 msgstr "OSTRÉ VLNY   (i pro fyziku)"
 
-#: scripts/ui/start_screen.gd:938
+#: scripts/ui/start_screen.gd:939
 msgid "MIT WASSERTIEFE   (etwas teurer; Wasser wird dafür transparent gezeichnet)"
 msgstr "S HLOUBKOU VODY   (o něco náročnější; voda se kreslí průhledně)"
 
-#: scripts/ui/start_screen.gd:939
+#: scripts/ui/start_screen.gd:940
 msgid "DURCHSICHT IM FLACHEN"
 msgstr "PRŮHLEDNOST NA MĚLČINĚ"
 
-#: scripts/ui/start_screen.gd:941
+#: scripts/ui/start_screen.gd:942
 msgid "SPIEGELBILDER   (Wald, Himmel und Features im See; nur Desktop)"
 msgstr "ODRAZY   (les, obloha a překážky v jezeře; jen počítač)"
 
-#: scripts/ui/start_screen.gd:947
+#: scripts/ui/start_screen.gd:948
 msgid "Spiel-Musik: lizenzfreie Titel von Pixabay. Dazu kannst du eigene Titel wählen (MP3, OGG, WAV) – sie bleiben auf diesem Gerät bzw. in diesem Browser gespeichert. Alles läuft gemischt im Hintergrund."
 msgstr "Herní hudba: skladby bez licenčních poplatků z Pixabay. K tomu si můžeš vybrat vlastní skladby (MP3, OGG, WAV) – zůstanou uložené v tomto zařízení nebo prohlížeči. Vše hraje zamíchané na pozadí."
 
-#: scripts/ui/start_screen.gd:951
+#: scripts/ui/start_screen.gd:952
 msgid "MUSIK"
 msgstr "HUDBA"
 
-#: scripts/ui/start_screen.gd:952
+#: scripts/ui/start_screen.gd:953
 msgid "QUELLE"
 msgstr "ZDROJ"
 
-#: scripts/ui/start_screen.gd:952
+#: scripts/ui/start_screen.gd:953
 msgid "Spiel-Musik"
 msgstr "Herní hudba"
 
-#: scripts/ui/start_screen.gd:952
+#: scripts/ui/start_screen.gd:953
 msgid "Eigene Titel"
 msgstr "Vlastní skladby"
 
-#: scripts/ui/start_screen.gd:952
+#: scripts/ui/start_screen.gd:953
 msgid "Beides"
 msgstr "Obojí"
 
-#: scripts/ui/start_screen.gd:954
+#: scripts/ui/start_screen.gd:955
 msgid "LAUTSTÄRKE MUSIK"
 msgstr "HLASITOST HUDBY"
 
-#: scripts/ui/start_screen.gd:963
+#: scripts/ui/start_screen.gd:964
 msgid "Titel hinzufügen"
 msgstr "Přidat skladby"
 
-#: scripts/ui/start_screen.gd:967
+#: scripts/ui/start_screen.gd:968
 msgid "Eigene entfernen"
 msgstr "Odstranit vlastní"
 
-#: scripts/ui/start_screen.gd:977
+#: scripts/ui/start_screen.gd:978
 msgid "%d Spiel-Musik, %d eigene"
 msgstr "Herní hudba: %d, vlastní: %d"
 
-#: scripts/ui/start_screen.gd:981
+#: scripts/ui/start_screen.gd:982
 msgid "lädt: %s"
 msgstr "načítá se: %s"
 
-#: scripts/ui/start_screen.gd:985
+#: scripts/ui/start_screen.gd:986
 msgid "Danke für die Spiel-Musik (Pixabay): %s"
 msgstr "Díky za herní hudbu (Pixabay): %s"
 
-#: scripts/ui/start_screen.gd:990
+#: scripts/ui/start_screen.gd:991
 msgid "ODER NEBENHER HÖREN, z. B. mit Spotify (dann hier Musik aus)"
 msgstr "NEBO POSLOUCHEJ BOKEM, např. přes Spotify (pak tady hudbu vypni)"
 
-#: scripts/ui/start_screen.gd:993
+#: scripts/ui/start_screen.gd:994
 msgid "Skate-Punk bei Spotify"
 msgstr "Skate punk na Spotify"
 
-#: scripts/ui/start_screen.gd:1043
+#: scripts/ui/start_screen.gd:1044
 msgid "GRAFIK   (niedrig = flüssiger, schont den Akku; stellt auch das Wasser ein)"
 msgstr "GRAFIKA   (nízká = plynulejší, šetří baterii; nastaví i vodu)"
 
-#: scripts/ui/start_screen.gd:1059
+#: scripts/ui/start_screen.gd:1060
 msgid "Nr. %d"
 msgstr "Č. %d"
 
-#: scripts/ui/start_screen.gd:1113
+#: scripts/ui/start_screen.gd:1114
 msgid "FEATURES & HACKS"
 msgstr "FEATURY A HACKY"
 
-#: scripts/ui/start_screen.gd:1148
+#: scripts/ui/start_screen.gd:1149
 msgid "GEHEIME ERFOLGE"
 msgstr "TAJNÉ ÚSPĚCHY"
 
-#: scripts/ui/start_screen.gd:1167
+#: scripts/ui/start_screen.gd:1168
 msgid "%d von %d entdeckt – was es gibt, siehst du erst, wenn du es geschafft hast."
 msgstr "Objeveno %d z %d – co existuje, uvidíš, až to dokážeš."
 
-#: scripts/ui/start_screen.gd:1219
+#: scripts/ui/start_screen.gd:1220
 msgid "IN DER RANGLISTE ERSCHEINEN"
 msgstr "ZOBRAZOVAT MĚ V ŽEBŘÍČKU"
 
-#: scripts/ui/start_screen.gd:1231
+#: scripts/ui/start_screen.gd:1232
 #: scripts/ui/task_panel.gd:115
 msgid "DEIN NAME"
 msgstr "TVOJE JMÉNO"
 
-#: scripts/ui/start_screen.gd:1235
+#: scripts/ui/start_screen.gd:1236
 msgid "ohne Namen: anonym"
 msgstr "bez jména: anonymně"
 
-#: scripts/ui/start_screen.gd:1252
+#: scripts/ui/start_screen.gd:1253
 #: scripts/ui/task_panel.gd:112
 msgid "Speichern"
 msgstr "Uložit"
 
-#: scripts/ui/start_screen.gd:1263
+#: scripts/ui/start_screen.gd:1264
 msgid "Wird gelöscht …"
 msgstr "Maže se …"
 
-#: scripts/ui/start_screen.gd:1270
+#: scripts/ui/start_screen.gd:1271
 msgid "Gelöscht: Name und alle deine Einträge."
 msgstr "Smazáno: jméno a všechny tvoje záznamy."
 
-#: scripts/ui/start_screen.gd:1297
+#: scripts/ui/start_screen.gd:1298
 msgid "Heads up! Das Game ist noch mitten im Shape – Physik und Punkte werden ständig nachgeschliffen. Darum wird die Rangliste ab und zu gewiped. Kein Stress: einfach neu droppen und wieder ganz nach oben shredden."
 msgstr "Heads up! Hra je pořád uprostřed shapu – fyzika a body se neustále ladí. Proto se žebříček občas wipne. Žádný stres: prostě znovu dropni a shreduj zpátky až nahoru."
 
-#: scripts/ui/start_screen.gd:1317
-#: scripts/ui/start_screen.gd:1462
+#: scripts/ui/start_screen.gd:1318
+#: scripts/ui/start_screen.gd:1463
 msgid "Lädt …"
 msgstr "Načítá se …"
 
-#: scripts/ui/start_screen.gd:1379
+#: scripts/ui/start_screen.gd:1380
 msgid "Challenge"
 msgstr "Challenge"
 
-#: scripts/ui/start_screen.gd:1382
+#: scripts/ui/start_screen.gd:1383
 msgid "Noch keine Einträge"
 msgstr "Zatím žádné záznamy"
 
-#: scripts/ui/start_screen.gd:1452
+#: scripts/ui/start_screen.gd:1453
 msgid "Noch niemand in der Rangliste – fahr den ersten Eintrag!"
 msgstr "V žebříčku zatím nikdo není – zajeď první záznam!"
 
-#: scripts/ui/start_screen.gd:1453
-#: scripts/ui/start_screen.gd:1491
+#: scripts/ui/start_screen.gd:1454
+#: scripts/ui/start_screen.gd:1492
 msgid "Test-Version: eigene Test-Rangliste"
 msgstr "Testovací verze: vlastní testovací žebříček"
 
-#: scripts/ui/start_screen.gd:1483
+#: scripts/ui/start_screen.gd:1484
 msgid "Noch kein Eintrag – fahr den ersten!"
 msgstr "Zatím bez záznamu – zajeď první!"
 
-#: scripts/ui/start_screen.gd:1485
+#: scripts/ui/start_screen.gd:1486
 msgid "%d Fahrer"
 msgid_plural "%d Fahrer"
 msgstr[0] "%d jezdec"
 msgstr[1] "%d jezdci"
 msgstr[2] "%d jezdců"
 
-#: scripts/ui/start_screen.gd:1487
+#: scripts/ui/start_screen.gd:1488
 msgid "Wertung geändert: ältere Ergebnisse stehen in einer früheren Rangliste"
 msgstr "Hodnocení změněno: starší výsledky jsou v dřívějším žebříčku"
 
-#: scripts/ui/start_screen.gd:1527
+#: scripts/ui/start_screen.gd:1528
 msgid "Der Name bleibt. Ganz raus: Schalter oben auf Aus (löscht alles)."
 msgstr "Jméno zůstává. Úplně ven: přepínač nahoře na Vyp. (smaže vše)."
 
-#: scripts/ui/start_screen.gd:1533
+#: scripts/ui/start_screen.gd:1534
 msgid "Gespeichert. Deine Einträge stehen jetzt unter diesem Namen."
 msgstr "Uloženo. Tvoje záznamy jsou teď pod tímto jménem."
 
-#: scripts/ui/start_screen.gd:1546
+#: scripts/ui/start_screen.gd:1547
 msgid "Deine Bestwerte erscheinen öffentlich in der Rangliste – ohne Namen als „Anonym #…“. Gespeichert werden nur Name (falls angegeben), Bestwerte und Datum, dazu eine zufällige Geräte-Nummer als Prüfsumme. Aus = alles löschen."
 msgstr "Tvoje rekordy se veřejně objeví v žebříčku – bez jména jako „Anonym #…“. Ukládá se jen jméno (pokud je zadané), rekordy a datum, k tomu náhodné číslo zařízení jako kontrolní součet. Vyp. = smazat vše."
 
-#: scripts/ui/start_screen.gd:1549
+#: scripts/ui/start_screen.gd:1550
 msgid "Du erscheinst nicht in der Rangliste, es wird nichts gesendet."
 msgstr "Nejsi v žebříčku, nic se neodesílá."
 
-#: scripts/ui/start_screen.gd:1581
+#: scripts/ui/start_screen.gd:1582
 msgid "erreicht am %s"
 msgstr "získáno %s"
 
-#: scripts/ui/start_screen.gd:1583
+#: scripts/ui/start_screen.gd:1584
 msgid "Geheim"
 msgstr "Tajné"
 
-#: scripts/ui/start_screen.gd:1584
+#: scripts/ui/start_screen.gd:1585
 msgid "Noch nicht entdeckt"
 msgstr "Zatím neobjeveno"
 
-#: scripts/ui/start_screen.gd:1668
+#: scripts/ui/start_screen.gd:1669
 msgid "Im Setup: %s"
 msgstr "V setupu: %s"
 

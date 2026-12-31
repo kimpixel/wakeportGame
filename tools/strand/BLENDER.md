@@ -157,6 +157,24 @@ Jedes neue oder geänderte Objekt braucht ein vollständiges Material und muss a
 4. **Stoff** ist Netz mit Falten plus Wind: Material `Stoff_NAME`, UV-Ebene „Wind“ (0, Beweglichkeit), Vorlage `build_torbanner.py`.
 5. Neben dem Farbbild steht kein Licht: keine gemalten Schatten, das macht das Relief.
 
+## Holz: ein Material für alles (`build_holz.py`)
+
+Alle glatten Bretter und Balken (Shop, Schuppen, T1, T2-Starthaus, Holzsteg, Holzstühle) nutzen **ein** Material `Strand_Holz`, die Shop-Wände
+`ShopN_Wand` aus denselben Brettern. Keine eigenen Holzbilder mehr je Objekt.
+
+- **Zwei Looks, gleiche Bretter an gleichen Stellen**: `holz_verwittert` (Standard, wie am See) und `holz_neu` (gepflegt). Umschalten in der Leiste
+  „Strand“ → „Holz“; es werden nur die Bilder getauscht. Der Export nimmt immer den Standard, egal was in Blender gerade zu sehen ist.
+- **Shop ist anders als T1, T2 und Schuppen** (Nutzer, nach Fotos): ein einziger Holzton statt grau und braun gemischt. Wand mit Brettern abwechselnd
+  vorne und hinten, gebeizt, vorne ausgegraut, hinten und an den Fugen noch warmbraun; Balken und Leisten nur graue Bretter (`shop_grau()`).
+  Duschen: Bambus `Strand_Bambus` (am See längst grau), Podest aus Riffeldielen (`dusche()`; nach einem Neubau der Dusche `auf_master` erneut).
+- **Im Spiel** (`scripts/wood.gd`, Einstellung „Holz am Strand“): Bilder liegen einmal in `assets/buildings/holz`, Relief und Rauheit in
+  `assets/buildings/relief`. Der Export lässt die Bilder der Materialien in `GEMEINSAM` (`master.py`) weg, das Spiel setzt sie nach dem Materialnamen ein.
+  Neu gerechnete Bilder dorthin kopieren (`*_relief`/`*_rau` nach `relief`), dann `--import`. Tiefe der Shop-Wand: `wand_tiefe()` in `build_relief.py`.
+- **Neues Objekt**: mit `legen(ob, "altes Material", material(ORDNER))` auflegen (echte Meter, jedes Brett ein eigenes Stück Holz, Schnittflächen mit
+  Hirnholz). Bilder liegen im Master und in `blender/modelle/holz` (nur lokal), neu rechnen: Aufruf im Kopf des Skripts.
+- **Nach einem Neubau** von Shop, Schuppen, T1 oder T2 mit den alten Bauskripten kommt das alte Holz zurück (`ShopN_Holz`, `StartT2_Holz`, `Strandholz`,
+  nur dafür noch im Master): danach `auf_master(ORDNER)` ausführen, es ersetzt alles Verbliebene.
+
 ## Relief auf Holz und Beton
 
 Maserung, Fugen und Poren (Normalen und Rauheit) leitet `tools/strand/build_relief.py` aus den Farbbildern ab, sie stecken nicht im glb.

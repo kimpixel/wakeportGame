@@ -266,6 +266,7 @@ static func load_meshes(kind: String) -> Dictionary:
 		return out
 	var scene := (load(path) as PackedScene).instantiate()
 	for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
+		Wood.dress(mi.mesh)
 		out[str(mi.name)] = mi.mesh
 	scene.free()
 	return out
@@ -1100,7 +1101,8 @@ static func _raise(m: Material) -> void:
 		sm.uv2_world_triplanar = true
 		sm.uv2_scale = Vector3.ONE / ZINC_TILE
 	# Shop-Wand: glatte Fläche, die hinteren Bretter liegen nur durch die Heightmap tiefer
-	var height := RELIEF + sm.albedo_texture.resource_path.get_file().get_basename() + "_hoehe.jpg"
+	var file := sm.albedo_texture.resource_path.get_file().get_basename()
+	var height := RELIEF + Wood.height_name(file) + ".jpg"
 	if ResourceLoader.exists(height):
 		sm.heightmap_enabled = true
 		sm.heightmap_deep_parallax = true
@@ -1108,7 +1110,7 @@ static func _raise(m: Material) -> void:
 		sm.heightmap_max_layers = 32
 		sm.heightmap_scale = DEPTHS.get(height.get_file().trim_suffix("_hoehe.jpg"), BOARD_DEPTH)
 		sm.heightmap_texture = load(height)
-	var shade := height.replace("_hoehe.jpg", "_ao.jpg")
+	var shade := RELIEF + file + "_ao.jpg"
 	if ResourceLoader.exists(shade):
 		sm.ao_enabled = true
 		sm.ao_texture = load(shade)

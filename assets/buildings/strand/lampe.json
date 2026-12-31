@@ -37,7 +37,7 @@
   {"model": "leuchtstab", "x": 33.099, "z": 45.266, "rot": 159.1, "scale": 1.0, "y": 7.56, "note": "aus dem Blender-Master"},
   {"model": "leuchtstab", "x": 34.883, "z": 40.595, "rot": 159.1, "scale": 1.0, "y": 7.56, "note": "aus dem Blender-Master"},
   {"model": "fluter", "x": 0.094, "z": 17.629, "rot": 80.0, "scale": 1.0, "y": 3.25, "note": "aus dem Blender-Master"},
-  {"model": "fluter", "x": 36.308, "z": 7.258, "rot": 50.0, "scale": 1.0, "y": 8.08, "note": "aus dem Blender-Master"},
+  {"model": "shopfluter", "x": 36.604, "z": 7.063, "rot": 76.0, "scale": 1.0, "y": 7.95, "note": "aus dem Blender-Master"},
   {"model": "bodenstrahler", "x": 68.413, "z": -32.668, "rot": 162.0, "scale": 1.0, "note": "aus dem Blender-Master"},
   {"model": "mastglas", "x": 60.9, "z": -18.0, "rot": 130.0, "scale": 1.0, "y": 5.201, "note": "aus dem Blender-Master"},
   {"model": "bodenstrahler", "x": 57.502, "z": -16.101, "rot": -62.0, "scale": 1.0, "note": "aus dem Blender-Master"},

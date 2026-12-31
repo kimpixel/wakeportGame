@@ -485,16 +485,16 @@ msgid "als %s"
 msgstr "as %s"
 
 #: scripts/challenge.gd:919
-#: scripts/main.gd:1677
-#: scripts/main.gd:1682
-#: scripts/main.gd:1683
+#: scripts/main.gd:1681
+#: scripts/main.gd:1686
+#: scripts/main.gd:1687
 msgid "Rangliste: %s"
 msgstr "Leaderboard: %s"
 
 #: scripts/challenge.gd:919
 #: scripts/ui/name_field.gd:79
-#: scripts/ui/start_screen.gd:1268
-#: scripts/ui/start_screen.gd:1467
+#: scripts/ui/start_screen.gd:1269
+#: scripts/ui/start_screen.gd:1468
 msgid "Fehler"
 msgstr "Error"
 
@@ -543,13 +543,13 @@ msgid "Bestwert %s"
 msgstr "Best %s"
 
 #: scripts/challenge.gd:111
-#: scripts/main.gd:1837
+#: scripts/main.gd:1841
 msgid "VERSUCH"
 msgstr "ATTEMPT"
 
 #: scripts/challenge.gd:129
 #: scripts/hud.gd:262
-#: scripts/main.gd:1837
+#: scripts/main.gd:1841
 msgid "ZEIT"
 msgstr "TIME"
 
@@ -562,17 +562,17 @@ msgid "Transfer verpasst"
 msgstr "Transfer missed"
 
 #: scripts/chase_camera.gd:13
-#: scripts/ui/start_screen.gd:915
+#: scripts/ui/start_screen.gd:916
 msgid "Verfolger"
 msgstr "Chase"
 
 #: scripts/chase_camera.gd:13
-#: scripts/ui/start_screen.gd:915
+#: scripts/ui/start_screen.gd:916
 msgid "Orbit"
 msgstr "Orbit"
 
 #: scripts/chase_camera.gd:13
-#: scripts/ui/start_screen.gd:915
+#: scripts/ui/start_screen.gd:916
 msgid "Ufer"
 msgstr "Shore"
 
@@ -597,7 +597,7 @@ msgid "Niedrig"
 msgstr "Low"
 
 #: scripts/game_settings.gd:35
-#: scripts/ui/start_screen.gd:919
+#: scripts/ui/start_screen.gd:920
 msgid "Mittel"
 msgstr "Medium"
 
@@ -672,7 +672,7 @@ msgstr ""
 "☰   Menu (paused): settings, help, back to the dock (game modes: new attempt), home screen, sound, next scenario, rope rip on/off (off: no leaderboard)"
 
 #: scripts/leaderboard.gd:165
-#: scripts/ui/start_screen.gd:1341
+#: scripts/ui/start_screen.gd:1342
 msgid "Runde %s"
 msgstr "Round %s"
 
@@ -823,57 +823,57 @@ msgstr "Cannonball!"
 msgid "Steg-Landung!"
 msgstr "Dock landing!"
 
-#: scripts/main.gd:832
+#: scripts/main.gd:833
 msgid "Ho ho ho! Das Kostüm bleibt an."
 msgstr "Ho ho ho! The costume stays on."
 
-#: scripts/main.gd:1250
+#: scripts/main.gd:1254
 msgid "Seil reißt ab: an"
 msgstr "Rope rip: on"
 
-#: scripts/main.gd:1250
+#: scripts/main.gd:1254
 msgid "Seil reißt ab: aus – keine Rangliste"
 msgstr "Rope rip: off – no leaderboard"
 
-#: scripts/main.gd:1367
+#: scripts/main.gd:1371
 msgid "Setup: %s"
 msgstr "Setup: %s"
 
-#: scripts/main.gd:1616
+#: scripts/main.gd:1620
 msgid "Strafzeit −%d:%02d"
 msgstr "Penalty −%d:%02d"
 
-#: scripts/main.gd:1630
+#: scripts/main.gd:1634
 msgid "Zeit um!  %d Punkte"
 msgstr "Time up!  %d points"
 
-#: scripts/main.gd:1639
-#: scripts/main.gd:1676
+#: scripts/main.gd:1643
+#: scripts/main.gd:1680
 msgid "Letzte Runde: %d Punkte"
 msgstr "Last round: %d points"
 
-#: scripts/main.gd:1669
+#: scripts/main.gd:1673
 msgid "Rangliste …"
 msgstr "Leaderboard …"
 
-#: scripts/main.gd:1675
+#: scripts/main.gd:1679
 msgid "Platz %d von %d"
 msgstr "Rank %d of %d"
 
-#: scripts/main.gd:1677
-#: scripts/main.gd:1680
+#: scripts/main.gd:1681
+#: scripts/main.gd:1684
 msgid "Dein Bestwert: %s"
 msgstr "Your best: %s"
 
-#: scripts/main.gd:1678
+#: scripts/main.gd:1682
 msgid "PLATZ %d von %d"
 msgstr "RANK %d of %d"
 
-#: scripts/main.gd:1835
+#: scripts/main.gd:1839
 msgid "FREI"
 msgstr "FREE"
 
-#: scripts/main.gd:1841
+#: scripts/main.gd:1845
 msgid ""
 "Fahrer %d km/h   ·   Anlage %s: %s (Tempo %d km/h)\n"
 "Wenden %d   ·   Kamera: %s%s"
@@ -881,58 +881,58 @@ msgstr ""
 "Rider %d km/h   ·   Cable %s: %s (speed %d km/h)\n"
 "Turns %d   ·   Camera: %s%s"
 
-#: scripts/main.gd:1871
+#: scripts/main.gd:1875
 msgid "STURZ  –  der Operator bringt dir die Handle"
 msgstr "CRASH  –  the operator is bringing you the handle"
 
-#: scripts/main.gd:1872
+#: scripts/main.gd:1876
 msgid "STURZ  –  die Handle liegt bereit"
 msgstr "CRASH  –  the handle is ready"
 
-#: scripts/main.gd:1874
+#: scripts/main.gd:1878
 msgid "ca. %d s"
 msgstr "approx. %d s"
 
-#: scripts/main.gd:1876
+#: scripts/main.gd:1880
 msgid "SCHWIMMEN halten"
 msgstr "Hold SWIM"
 
-#: scripts/main.gd:1876
 #: scripts/main.gd:1880
+#: scripts/main.gd:1884
 msgid "Zur Handle schwimmen"
 msgstr "Swim to the handle"
 
-#: scripts/main.gd:1877
+#: scripts/main.gd:1881
 #: scripts/ui/touch_pad.gd:251
 msgid "SKIP"
 msgstr "SKIP"
 
-#: scripts/main.gd:1877
 #: scripts/main.gd:1881
+#: scripts/main.gd:1885
 msgid "Sofort weiterfahren"
 msgstr "Continue right away"
 
-#: scripts/main.gd:1877
-#: scripts/main.gd:1878
 #: scripts/main.gd:1881
 #: scripts/main.gd:1882
+#: scripts/main.gd:1885
+#: scripts/main.gd:1886
 msgid "keine Strafzeit"
 msgstr "no penalty"
 
-#: scripts/main.gd:1878
 #: scripts/main.gd:1882
+#: scripts/main.gd:1886
 msgid "Zurück zum Steg"
 msgstr "Back to the dock"
 
-#: scripts/main.gd:1880
+#: scripts/main.gd:1884
 msgid "LEERTASTE halten"
 msgstr "Hold SPACE"
 
-#: scripts/main.gd:1881
+#: scripts/main.gd:1885
 msgid "STRG"
 msgstr "CTRL"
 
-#: scripts/main.gd:1893
+#: scripts/main.gd:1897
 msgid ""
 "Neigungssensor nicht verfügbar –\n"
 "Bewegungssensoren im Browser erlauben"
@@ -940,31 +940,31 @@ msgstr ""
 "Tilt sensor not available –\n"
 "allow motion sensors in the browser"
 
-#: scripts/main.gd:1898
+#: scripts/main.gd:1902
 msgid "SPRUNG-START  %d %%"
 msgstr "DOCK START  %d %%"
 
-#: scripts/main.gd:1984
+#: scripts/main.gd:1988
 msgid "Hitboxen an"
 msgstr "Hitboxes on"
 
-#: scripts/main.gd:1984
+#: scripts/main.gd:1988
 msgid "Hitboxen aus"
 msgstr "Hitboxes off"
 
-#: scripts/main.gd:2027
+#: scripts/main.gd:2031
 msgid "Wende um die Boje"
 msgstr "Turn around the buoy"
 
-#: scripts/main.gd:2027
+#: scripts/main.gd:2031
 msgid "Saubere Wende"
 msgstr "Clean turn"
 
-#: scripts/main.gd:2181
+#: scripts/main.gd:2185
 msgid "Ins Boot gefahren!"
 msgstr "Rode into the boat!"
 
-#: scripts/main.gd:2182
+#: scripts/main.gd:2186
 msgid "Boot crash!"
 msgstr "Boat crash!"
 
@@ -976,7 +976,7 @@ msgstr "Terminal 1"
 msgid "Terminal 2"
 msgstr "Terminal 2"
 
-#: scripts/main.gd:1837
+#: scripts/main.gd:1841
 msgid "MODUS"
 msgstr "MODE"
 
@@ -1249,7 +1249,7 @@ msgid "Der Press braucht knapp eine Sekunde, bis er ganz drin ist – nicht zu h
 msgstr "The press needs almost a second to be fully in – don't switch too hectically."
 
 #: scripts/training.gd:65
-#: scripts/ui/start_screen.gd:1379
+#: scripts/ui/start_screen.gd:1380
 msgid "Competition"
 msgstr "Competition"
 
@@ -2548,7 +2548,7 @@ msgid "DU"
 msgstr "YOU"
 
 #: scripts/ui/mini_rank.gd:265
-#: scripts/ui/start_screen.gd:1181
+#: scripts/ui/start_screen.gd:1182
 msgid "RANGLISTE"
 msgstr "LEADERBOARD"
 
@@ -2585,12 +2585,12 @@ msgid "dein Name"
 msgstr "your name"
 
 #: scripts/ui/name_field.gd:44
-#: scripts/ui/start_screen.gd:1246
+#: scripts/ui/start_screen.gd:1247
 msgid "Dein Name für die Rangliste (2 bis 16 Zeichen)"
 msgstr "Your name for the leaderboard (2 to 16 characters)"
 
 #: scripts/ui/name_field.gd:73
-#: scripts/ui/start_screen.gd:1530
+#: scripts/ui/start_screen.gd:1531
 msgid "Wird gespeichert …"
 msgstr "Saving …"
 
@@ -2616,7 +2616,7 @@ msgstr "Help on/off"
 
 #: scripts/ui/pause_menu.gd:71
 #: scripts/ui/pause_menu.gd:95
-#: scripts/ui/start_screen.gd:965
+#: scripts/ui/start_screen.gd:966
 msgid "Nächster Titel"
 msgstr "Next track"
 
@@ -2927,7 +2927,7 @@ msgid "Modul: %s"
 msgstr "Module: %s"
 
 #: scripts/ui/setup_editor.gd:1867
-#: scripts/ui/start_screen.gd:1666
+#: scripts/ui/start_screen.gd:1667
 msgid "%s   %.1f × %.1f m, Höhe %.2f m"
 msgstr "%s   %.1f × %.1f m, height %.2f m"
 
@@ -3308,304 +3308,316 @@ msgid "FAHRER AUF DER ANDEREN ANLAGE"
 msgstr "RIDER ON THE OTHER CABLE"
 
 #: scripts/ui/start_screen.gd:906
+msgid "HOLZ AM STRAND"
+msgstr "WOOD ON THE BEACH"
+
+#: scripts/ui/start_screen.gd:906
+msgid "Verwittert"
+msgstr "Weathered"
+
+#: scripts/ui/start_screen.gd:906
+msgid "Neu"
+msgstr "New"
+
+#: scripts/ui/start_screen.gd:907
 msgid "CHALLENGE: FILMTEAM"
 msgstr "CHALLENGE: FILM CREW"
 
-#: scripts/ui/start_screen.gd:906
+#: scripts/ui/start_screen.gd:907
 msgid "Zufall"
 msgstr "Random"
 
-#: scripts/ui/start_screen.gd:906
+#: scripts/ui/start_screen.gd:907
 msgid "Boot"
 msgstr "Boat"
 
-#: scripts/ui/start_screen.gd:906
+#: scripts/ui/start_screen.gd:907
 msgid "Drohne"
 msgstr "Drone"
 
-#: scripts/ui/start_screen.gd:912
+#: scripts/ui/start_screen.gd:913
 msgid "LAUTSTÄRKE EFFEKTE"
 msgstr "VOLUME EFFECTS"
 
-#: scripts/ui/start_screen.gd:913
+#: scripts/ui/start_screen.gd:914
 msgid "LAUTSTÄRKE JUBEL"
 msgstr "VOLUME CHEERS"
 
-#: scripts/ui/start_screen.gd:914
+#: scripts/ui/start_screen.gd:915
 msgid "LAUTSTÄRKE FLUGZEUGE"
 msgstr "VOLUME AIRPLANES"
 
-#: scripts/ui/start_screen.gd:915
+#: scripts/ui/start_screen.gd:916
 msgid "KAMERA"
 msgstr "CAMERA"
 
-#: scripts/ui/start_screen.gd:916
+#: scripts/ui/start_screen.gd:917
 msgid "KAMERA-ABSTAND"
 msgstr "CAMERA DISTANCE"
 
-#: scripts/ui/start_screen.gd:918
+#: scripts/ui/start_screen.gd:919
 msgid "LENKUNG"
 msgstr "STEERING"
 
-#: scripts/ui/start_screen.gd:918
+#: scripts/ui/start_screen.gd:919
 msgid "Gyro (Handy neigen)"
 msgstr "Gyro (tilt the phone)"
 
-#: scripts/ui/start_screen.gd:918
+#: scripts/ui/start_screen.gd:919
 msgid "Tasten (Steuerkreuz)"
 msgstr "Buttons (D-pad)"
 
-#: scripts/ui/start_screen.gd:919
+#: scripts/ui/start_screen.gd:920
 msgid "NEIGUNG ZUM LENKEN"
 msgstr "TILT TO STEER"
 
-#: scripts/ui/start_screen.gd:919
+#: scripts/ui/start_screen.gd:920
 msgid "Wenig empfindlich"
 msgstr "Low sensitivity"
 
-#: scripts/ui/start_screen.gd:919
+#: scripts/ui/start_screen.gd:920
 msgid "Sehr empfindlich"
 msgstr "High sensitivity"
 
-#: scripts/ui/start_screen.gd:920
+#: scripts/ui/start_screen.gd:921
 msgid "NEIGUNG UMKEHREN"
 msgstr "INVERT TILT"
 
-#: scripts/ui/start_screen.gd:920
+#: scripts/ui/start_screen.gd:921
 msgid "Nein"
 msgstr "No"
 
-#: scripts/ui/start_screen.gd:920
+#: scripts/ui/start_screen.gd:921
 msgid "Ja"
 msgstr "Yes"
 
-#: scripts/ui/start_screen.gd:925
+#: scripts/ui/start_screen.gd:926
 msgid "Die Grafikstufe stellt alle Wasser-Effekte passend ein. Einzelne Effekte lassen sich hier an- und ausschalten (wirkt sofort) – weicht etwas von der Stufe ab, steht die Grafik auf „Custom“."
 msgstr "The graphics level sets all water effects to match. Individual effects can be switched on and off here (takes effect immediately) – if something differs from the level, graphics shows “Custom”."
 
-#: scripts/ui/start_screen.gd:931
+#: scripts/ui/start_screen.gd:932
 msgid "WASSERFARBE"
 msgstr "WATER COLOUR"
 
-#: scripts/ui/start_screen.gd:931
+#: scripts/ui/start_screen.gd:932
 msgid "Je nach Szenario"
 msgstr "By scenario"
 
-#: scripts/ui/start_screen.gd:931
+#: scripts/ui/start_screen.gd:932
 msgid "Seeblau"
 msgstr "Lake blue"
 
-#: scripts/ui/start_screen.gd:931
+#: scripts/ui/start_screen.gd:932
 msgid "Türkis  (bisher)"
 msgstr "Turquoise  (previous)"
 
-#: scripts/ui/start_screen.gd:932
+#: scripts/ui/start_screen.gd:933
 msgid "OBERFLÄCHENSTRUKTUR   (gleitende Kräuselung statt Sinus)"
 msgstr "SURFACE TEXTURE   (gliding ripples instead of sine waves)"
 
-#: scripts/ui/start_screen.gd:933
+#: scripts/ui/start_screen.gd:934
 msgid "SPIEGELUNG JE NACH BLICKWINKEL   (flach: Himmel, von oben: ins Wasser)"
 msgstr "REFLECTION BY VIEWING ANGLE   (flat: sky, from above: into the water)"
 
-#: scripts/ui/start_screen.gd:934
+#: scripts/ui/start_screen.gd:935
 msgid "SONNENGLITZERN"
 msgstr "SUN GLITTER"
 
-#: scripts/ui/start_screen.gd:935
+#: scripts/ui/start_screen.gd:936
 msgid "LICHT DURCH DIE WELLENKÄMME"
 msgstr "LIGHT THROUGH THE WAVE CRESTS"
 
-#: scripts/ui/start_screen.gd:936
+#: scripts/ui/start_screen.gd:937
 msgid "SCHAUM MIT STRUKTUR   (fleckig, reißt auf)"
 msgstr "TEXTURED FOAM   (patchy, breaks up)"
 
-#: scripts/ui/start_screen.gd:937
+#: scripts/ui/start_screen.gd:938
 msgid "SPITZE WELLEN   (auch für die Physik)"
 msgstr "SHARP WAVES   (also for the physics)"
 
-#: scripts/ui/start_screen.gd:938
+#: scripts/ui/start_screen.gd:939
 msgid "MIT WASSERTIEFE   (etwas teurer; Wasser wird dafür transparent gezeichnet)"
 msgstr "WITH WATER DEPTH   (a bit more expensive; the water is drawn transparent for it)"
 
-#: scripts/ui/start_screen.gd:939
+#: scripts/ui/start_screen.gd:940
 msgid "DURCHSICHT IM FLACHEN"
 msgstr "SEE-THROUGH IN THE SHALLOWS"
 
-#: scripts/ui/start_screen.gd:941
+#: scripts/ui/start_screen.gd:942
 msgid "SPIEGELBILDER   (Wald, Himmel und Features im See; nur Desktop)"
 msgstr "REFLECTIONS   (forest, sky and features in the lake; desktop only)"
 
-#: scripts/ui/start_screen.gd:947
+#: scripts/ui/start_screen.gd:948
 msgid "Spiel-Musik: lizenzfreie Titel von Pixabay. Dazu kannst du eigene Titel wählen (MP3, OGG, WAV) – sie bleiben auf diesem Gerät bzw. in diesem Browser gespeichert. Alles läuft gemischt im Hintergrund."
 msgstr "Game music: royalty-free tracks from Pixabay. You can also add your own tracks (MP3, OGG, WAV) – they stay saved on this device or in this browser. Everything plays shuffled in the background."
 
-#: scripts/ui/start_screen.gd:951
+#: scripts/ui/start_screen.gd:952
 msgid "MUSIK"
 msgstr "MUSIC"
 
-#: scripts/ui/start_screen.gd:952
+#: scripts/ui/start_screen.gd:953
 msgid "QUELLE"
 msgstr "SOURCE"
 
-#: scripts/ui/start_screen.gd:952
+#: scripts/ui/start_screen.gd:953
 msgid "Spiel-Musik"
 msgstr "Game music"
 
-#: scripts/ui/start_screen.gd:952
+#: scripts/ui/start_screen.gd:953
 msgid "Eigene Titel"
 msgstr "Own tracks"
 
-#: scripts/ui/start_screen.gd:952
+#: scripts/ui/start_screen.gd:953
 msgid "Beides"
 msgstr "Both"
 
-#: scripts/ui/start_screen.gd:954
+#: scripts/ui/start_screen.gd:955
 msgid "LAUTSTÄRKE MUSIK"
 msgstr "VOLUME MUSIC"
 
-#: scripts/ui/start_screen.gd:963
+#: scripts/ui/start_screen.gd:964
 msgid "Titel hinzufügen"
 msgstr "Add tracks"
 
-#: scripts/ui/start_screen.gd:967
+#: scripts/ui/start_screen.gd:968
 msgid "Eigene entfernen"
 msgstr "Remove own"
 
-#: scripts/ui/start_screen.gd:977
+#: scripts/ui/start_screen.gd:978
 msgid "%d Spiel-Musik, %d eigene"
 msgstr "%d game music, %d own"
 
-#: scripts/ui/start_screen.gd:981
+#: scripts/ui/start_screen.gd:982
 msgid "lädt: %s"
 msgstr "loading: %s"
 
-#: scripts/ui/start_screen.gd:985
+#: scripts/ui/start_screen.gd:986
 msgid "Danke für die Spiel-Musik (Pixabay): %s"
 msgstr "Thanks for the game music (Pixabay): %s"
 
-#: scripts/ui/start_screen.gd:990
+#: scripts/ui/start_screen.gd:991
 msgid "ODER NEBENHER HÖREN, z. B. mit Spotify (dann hier Musik aus)"
 msgstr "OR LISTEN ALONGSIDE, e.g. with Spotify (then turn music off here)"
 
-#: scripts/ui/start_screen.gd:993
+#: scripts/ui/start_screen.gd:994
 msgid "Skate-Punk bei Spotify"
 msgstr "Skate punk on Spotify"
 
-#: scripts/ui/start_screen.gd:1043
+#: scripts/ui/start_screen.gd:1044
 msgid "GRAFIK   (niedrig = flüssiger, schont den Akku; stellt auch das Wasser ein)"
 msgstr "GRAPHICS   (low = smoother, saves battery; also sets the water)"
 
-#: scripts/ui/start_screen.gd:1059
+#: scripts/ui/start_screen.gd:1060
 msgid "Nr. %d"
 msgstr "No. %d"
 
-#: scripts/ui/start_screen.gd:1113
+#: scripts/ui/start_screen.gd:1114
 msgid "FEATURES & HACKS"
 msgstr "FEATURES & HACKS"
 
-#: scripts/ui/start_screen.gd:1148
+#: scripts/ui/start_screen.gd:1149
 msgid "GEHEIME ERFOLGE"
 msgstr "SECRET ACHIEVEMENTS"
 
-#: scripts/ui/start_screen.gd:1167
+#: scripts/ui/start_screen.gd:1168
 msgid "%d von %d entdeckt – was es gibt, siehst du erst, wenn du es geschafft hast."
 msgstr "%d of %d discovered – you only see what there is once you've done it."
 
-#: scripts/ui/start_screen.gd:1219
+#: scripts/ui/start_screen.gd:1220
 msgid "IN DER RANGLISTE ERSCHEINEN"
 msgstr "SHOW ME ON THE LEADERBOARD"
 
-#: scripts/ui/start_screen.gd:1231
+#: scripts/ui/start_screen.gd:1232
 #: scripts/ui/task_panel.gd:115
 msgid "DEIN NAME"
 msgstr "YOUR NAME"
 
-#: scripts/ui/start_screen.gd:1235
+#: scripts/ui/start_screen.gd:1236
 msgid "ohne Namen: anonym"
 msgstr "no name: anonymous"
 
-#: scripts/ui/start_screen.gd:1252
+#: scripts/ui/start_screen.gd:1253
 #: scripts/ui/task_panel.gd:112
 msgid "Speichern"
 msgstr "Save"
 
-#: scripts/ui/start_screen.gd:1263
+#: scripts/ui/start_screen.gd:1264
 msgid "Wird gelöscht …"
 msgstr "Deleting …"
 
-#: scripts/ui/start_screen.gd:1270
+#: scripts/ui/start_screen.gd:1271
 msgid "Gelöscht: Name und alle deine Einträge."
 msgstr "Deleted: name and all your entries."
 
-#: scripts/ui/start_screen.gd:1297
+#: scripts/ui/start_screen.gd:1298
 msgid "Heads up! Das Game ist noch mitten im Shape – Physik und Punkte werden ständig nachgeschliffen. Darum wird die Rangliste ab und zu gewiped. Kein Stress: einfach neu droppen und wieder ganz nach oben shredden."
 msgstr "Heads up! The game is still being shaped – physics and points get tweaked all the time. That's why the leaderboard gets wiped now and then. No stress: just drop in again and shred your way back to the top."
 
-#: scripts/ui/start_screen.gd:1317
-#: scripts/ui/start_screen.gd:1462
+#: scripts/ui/start_screen.gd:1318
+#: scripts/ui/start_screen.gd:1463
 msgid "Lädt …"
 msgstr "Loading …"
 
-#: scripts/ui/start_screen.gd:1379
+#: scripts/ui/start_screen.gd:1380
 msgid "Challenge"
 msgstr "Challenge"
 
-#: scripts/ui/start_screen.gd:1382
+#: scripts/ui/start_screen.gd:1383
 msgid "Noch keine Einträge"
 msgstr "No entries yet"
 
-#: scripts/ui/start_screen.gd:1452
+#: scripts/ui/start_screen.gd:1453
 msgid "Noch niemand in der Rangliste – fahr den ersten Eintrag!"
 msgstr "Nobody on the leaderboard yet – ride the first entry!"
 
-#: scripts/ui/start_screen.gd:1453
-#: scripts/ui/start_screen.gd:1491
+#: scripts/ui/start_screen.gd:1454
+#: scripts/ui/start_screen.gd:1492
 msgid "Test-Version: eigene Test-Rangliste"
 msgstr "Test version: separate test leaderboard"
 
-#: scripts/ui/start_screen.gd:1483
+#: scripts/ui/start_screen.gd:1484
 msgid "Noch kein Eintrag – fahr den ersten!"
 msgstr "No entry yet – ride the first!"
 
-#: scripts/ui/start_screen.gd:1485
+#: scripts/ui/start_screen.gd:1486
 msgid "%d Fahrer"
 msgid_plural "%d Fahrer"
 msgstr[0] "%d rider"
 msgstr[1] "%d riders"
 
-#: scripts/ui/start_screen.gd:1487
+#: scripts/ui/start_screen.gd:1488
 msgid "Wertung geändert: ältere Ergebnisse stehen in einer früheren Rangliste"
 msgstr "Scoring changed: older results are in an earlier leaderboard"
 
-#: scripts/ui/start_screen.gd:1527
+#: scripts/ui/start_screen.gd:1528
 msgid "Der Name bleibt. Ganz raus: Schalter oben auf Aus (löscht alles)."
 msgstr "The name stays. To leave completely: switch above to Off (deletes everything)."
 
-#: scripts/ui/start_screen.gd:1533
+#: scripts/ui/start_screen.gd:1534
 msgid "Gespeichert. Deine Einträge stehen jetzt unter diesem Namen."
 msgstr "Saved. Your entries are now listed under this name."
 
-#: scripts/ui/start_screen.gd:1546
+#: scripts/ui/start_screen.gd:1547
 msgid "Deine Bestwerte erscheinen öffentlich in der Rangliste – ohne Namen als „Anonym #…“. Gespeichert werden nur Name (falls angegeben), Bestwerte und Datum, dazu eine zufällige Geräte-Nummer als Prüfsumme. Aus = alles löschen."
 msgstr "Your best results appear publicly on the leaderboard – without a name as “Anonym #…”. Only the name (if given), best results and date are stored, plus a random device number as a checksum. Off = delete everything."
 
-#: scripts/ui/start_screen.gd:1549
+#: scripts/ui/start_screen.gd:1550
 msgid "Du erscheinst nicht in der Rangliste, es wird nichts gesendet."
 msgstr "You don't appear on the leaderboard, nothing is sent."
 
-#: scripts/ui/start_screen.gd:1581
+#: scripts/ui/start_screen.gd:1582
 msgid "erreicht am %s"
 msgstr "achieved on %s"
 
-#: scripts/ui/start_screen.gd:1583
+#: scripts/ui/start_screen.gd:1584
 msgid "Geheim"
 msgstr "Secret"
 
-#: scripts/ui/start_screen.gd:1584
+#: scripts/ui/start_screen.gd:1585
 msgid "Noch nicht entdeckt"
 msgstr "Not discovered yet"
 
-#: scripts/ui/start_screen.gd:1668
+#: scripts/ui/start_screen.gd:1669
 msgid "Im Setup: %s"
 msgstr "In setup: %s"
 

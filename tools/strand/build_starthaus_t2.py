@@ -196,7 +196,7 @@ def material(name):
     if name in ("Holz", "Folie", "Steg", "Startsteg", "Riffel"):
         t = nt.nodes.new("ShaderNodeTexImage")
         if name == "Holz":
-            t.image = bpy.data.images.load(os.path.join(ROOT, "assets", "buildings", "strand_gebaeude_shop_dielen.jpg"))
+            t.image = bpy.data.images.load(os.path.join(ROOT, "tools", "strand", "vorlagen", "shop_dielen.jpg"))
             t.image.name = "shop_dielen"
             t.image.scale(512, 512)                    # Vorgabe: höchstens 512 px
             t.image.pack()

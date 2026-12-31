@@ -15,6 +15,7 @@ const LIGHTS := {
 	"palmstrahler": [[Vector3(0.18, 0.13, 0.0), Vector3(0.375, 0.927, 0.0), 1.8, 8.0, 34.0]],
 	"bodenstrahler": [[Vector3(0.05, 0.17, 0.0), Vector3(0.766, 0.643, 0.0), 5.0, 6.0, 48.0]],
 	"fluter": [[Vector3(0.19, -0.03, 0.0), Vector3(0.766, -0.643, 0.0), 6.0, 14.0, 58.0]],
+	"shopfluter": [[Vector3(0.2, -0.02, 0.0), Vector3(0.94, -0.342, 0.0), 9.0, 16.0, 60.0]],
 	"hangstrahler": [[Vector3(0.23, 0.46, 0.0), Vector3(0.766, -0.643, 0.0), 6.0, 14.0, 58.0]],
 	"deckenleuchte": [[Vector3(0.0, -0.1, 0.0), Vector3.DOWN, 3.0, 5.5, 74.0]],
 	"leuchtstab": [[Vector3(0.0, -0.08, 0.0), Vector3.DOWN, 3.0, 5.5, 74.0]],

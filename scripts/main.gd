@@ -502,6 +502,7 @@ func _ready() -> void:
 		if _lang_web != "-" and settings.values["lang"] != _lang_web:   # Browser: Sprache aus dem localStorage gilt
 			settings.values["lang"] = _lang_web
 			settings.save_file()
+	Wood.set_look(int(settings.get_v("wood")))
 	if OS.get_cmdline_user_args().is_empty() and str(settings.get_v("scenario")) != "":
 		weather.set_scenario(str(settings.get_v("scenario")))   # fest gewähltes Szenario
 	# eigene Musik des Spielers (an/aus kommt mit den Einstellungen)
@@ -1210,6 +1211,9 @@ func _apply_setting(key: String) -> void:
 		"npc":
 			if not walk.active:                # am Strand fahren immer beide
 				_set_npc(bool(v))
+		"wood":
+			Wood.set_look(int(v))
+			walk.refresh_relief()
 		"vol_fx":
 			Sfx.set_volume(Sfx.BUS_FX, float(v))
 		"vol_cheer":
