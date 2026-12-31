@@ -44,7 +44,7 @@
   "_plaza_ramp":     { "name": "Plaza Rampe",  "type": "block", "length": 2.35, "width": 3.0, "height": 1.1, "ramp_in": 2.35, "ramp_curve": 1.0, "lip": 0.3,
                        "_info": "Teil der Port Plaza: Rampe von 0,3 auf 1,1 m (fährt man wie einen Kicker), hinten senkrecht" },
 
-  "pipe_half":       { "name": "Pipe 1/2",          "type": "pipe",  "body": 6.5, "radius": 0.465, "center_y": 0.335, "ramp_in": 2.2, "ramp_out": 2.2, "lip": -0.373 },
+  "pipe_half":       { "name": "Pipe 1/2",          "type": "pipe",  "body": 6.5, "radius": 0.6, "center_y": 0.45, "ramp_in": 2.2, "ramp_out": 2.2 },
   "pipe_long":       { "name": "Pipe lang",         "type": "group", "parts": [
                        { "part": "pipe_half", "s": -3.25, "x": 0.0, "edge": "in",  "ramp_out": 0.0 },
                        { "part": "pipe_half", "s": 3.25,  "x": 0.0, "edge": "out", "ramp_in": 0.0 } ] },
