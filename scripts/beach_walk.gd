@@ -95,6 +95,7 @@ var acts: BeachActions               # Taste Alt: setzen, Türen, Brett tragen
 var guests: BeachGuests
 var _doors: BeachDoors
 var _board_shapes := {}              # Leihbrett -> [Kollision, Lage im Brett]
+var boat_shapes: Array[CollisionShape3D] = []      # Kollision des roten Boots (BeachBoatRide nimmt sie mit)
 var people: BeachPeople
 var party: BeachParty                # Feier an der Außenbar
 var fx: BeachWeather                 # Laub im Wind, Blitzkrater
@@ -184,6 +185,7 @@ func leave() -> void:
 	_doors = null
 	guests = null
 	_board_shapes.clear()
+	boat_shapes.clear()
 	fx = null
 	people = null
 	party = null
@@ -259,6 +261,8 @@ func _build_collision() -> void:
 		if mi.get_parent().name == BeachProps.BIKES:
 			col.disabled = not (mi.get_parent() as Node3D).visible
 			col.add_to_group(BeachProps.BIKES)
+		if game.beach.boat and (game.beach.boat as Node3D).is_ancestor_of(mi):
+			boat_shapes.append(col)
 		if mi.get_parent() is Wakeboard:
 			_board_shapes[mi.get_parent()] = [col, mi.transform]
 	var cloth := StaticBody3D.new()
@@ -644,9 +648,9 @@ func show_title(text: String) -> void:
 
 func show_help() -> void:
 	if mobile and mobile.active:
-		_say(tr("Pfeile: laufen     Finger ziehen: umsehen     AKTION: setzen, Tür, Brett, SUP     Menü oben links: zurück zur Startseite"), 8.0)
+		_say(tr("Pfeile: laufen     Finger ziehen: umsehen     AKTION: setzen, Tür, Brett, SUP, Boot     Menü oben links: zurück zur Startseite"), 8.0)
 	else:
-		_say(tr("Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Alt: Aktion (setzen, bestellen, Brett, SUP …)     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite     K: Outfit würfeln     Z / 1 – 9: Szenario"), 10.0)
+		_say(tr("Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Alt: Aktion (setzen, bestellen, Brett, SUP, Boot …)     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite     K: Outfit würfeln     Z / 1 – 9: Szenario"), 10.0)
 
 
 func toggle_help() -> void:

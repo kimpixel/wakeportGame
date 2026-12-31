@@ -104,107 +104,115 @@ msgstr ""
 msgid "Aus der Luft ins Becken des 6-Stair Pools gestürzt. Platsch!"
 msgstr ""
 
-#: scripts/beach_actions.gd:255
+#: scripts/beach_actions.gd:263
 msgid "Bestellen: %s"
 msgstr ""
 
-#: scripts/beach_actions.gd:257
+#: scripts/beach_actions.gd:265
 msgid "Bei Ava bestellen"
 msgstr ""
 
-#: scripts/beach_actions.gd:258
+#: scripts/beach_actions.gd:266
 msgid "Aufstehen"
 msgstr ""
 
-#: scripts/beach_actions.gd:260
+#: scripts/beach_actions.gd:268
 msgid "Absteigen"
 msgstr ""
 
-#: scripts/beach_actions.gd:271
-msgid "Tür schließen"
-msgstr ""
-
-#: scripts/beach_actions.gd:271
-msgid "Tür öffnen"
-msgstr ""
-
-#: scripts/beach_actions.gd:275
-msgid "Dusche abstellen"
-msgstr ""
-
-#: scripts/beach_actions.gd:275
-msgid "Duschen"
+#: scripts/beach_actions.gd:270
+msgid "Aussteigen"
 msgstr ""
 
 #: scripts/beach_actions.gd:281
-msgid "Losfahren"
+msgid "Tür schließen"
 msgstr ""
 
-#: scripts/beach_actions.gd:284
-msgid "Brett zurückstellen"
+#: scripts/beach_actions.gd:281
+msgid "Tür öffnen"
 msgstr ""
 
 #: scripts/beach_actions.gd:285
+msgid "Dusche abstellen"
+msgstr ""
+
+#: scripts/beach_actions.gd:285
+msgid "Duschen"
+msgstr ""
+
+#: scripts/beach_actions.gd:291
+msgid "Losfahren"
+msgstr ""
+
+#: scripts/beach_actions.gd:294
+msgid "Brett zurückstellen"
+msgstr ""
+
+#: scripts/beach_actions.gd:295
 msgid "Brett ablegen"
 msgstr ""
 
-#: scripts/beach_actions.gd:298
+#: scripts/beach_actions.gd:308
 msgid "Hinsetzen"
 msgstr ""
 
-#: scripts/beach_actions.gd:304
+#: scripts/beach_actions.gd:314
 msgid "Hund streicheln"
 msgstr ""
 
-#: scripts/beach_actions.gd:308
+#: scripts/beach_actions.gd:318
 msgid "Hinlegen"
 msgstr ""
 
-#: scripts/beach_actions.gd:312
+#: scripts/beach_actions.gd:322
 msgid "Umziehen"
 msgstr ""
 
-#: scripts/beach_actions.gd:324
+#: scripts/beach_actions.gd:334
 msgid "Helm zurücklegen"
 msgstr ""
 
-#: scripts/beach_actions.gd:324
+#: scripts/beach_actions.gd:334
 msgid "Helm aufsetzen"
 msgstr ""
 
-#: scripts/beach_actions.gd:326
+#: scripts/beach_actions.gd:336
 msgid "Weste zurücklegen"
 msgstr ""
 
-#: scripts/beach_actions.gd:326
+#: scripts/beach_actions.gd:336
 msgid "Weste anziehen"
 msgstr ""
 
-#: scripts/beach_actions.gd:339
+#: scripts/beach_actions.gd:349
 msgid "Brett nehmen"
 msgstr ""
 
-#: scripts/beach_actions.gd:343
+#: scripts/beach_actions.gd:353
 msgid "SUP fahren"
 msgstr ""
 
-#: scripts/beach_actions.gd:347
+#: scripts/beach_actions.gd:355
+msgid "Boot fahren"
+msgstr ""
+
+#: scripts/beach_actions.gd:359
 msgid "An die Kante setzen"
 msgstr ""
 
-#: scripts/beach_actions.gd:521
+#: scripts/beach_actions.gd:534
 msgid "Bestellt: %s. Ava kommt gleich."
 msgstr ""
 
-#: scripts/beach_actions.gd:1037
+#: scripts/beach_actions.gd:1054
 msgid "Mit dem Brett zum Startsteg gehen und losfahren."
 msgstr ""
 
-#: scripts/beach_actions.gd:1085
+#: scripts/beach_actions.gd:1102
 msgid "Hier ist kein Platz für das Brett."
 msgstr ""
 
-#: scripts/beach_actions.gd:1245
+#: scripts/beach_actions.gd:1265
 msgid "Dreieck"
 msgstr ""
 
@@ -230,6 +238,14 @@ msgstr ""
 
 #: scripts/beach_actions.gd:35
 msgid "Hugo"
+msgstr ""
+
+#: scripts/beach_boat_ride.gd:496
+msgid "Pfeile: Gas geben, bremsen, lenken     RENNEN: Vollgas     am Steg oder Ufer AKTION: aussteigen"
+msgstr ""
+
+#: scripts/beach_boat_ride.gd:498
+msgid "↑: Gas     ↓: bremsen, rückwärts     ← / →: lenken     Umschalt: Vollgas     am Steg oder Ufer Alt: aussteigen"
 msgstr ""
 
 #: scripts/beach_pack.gd:104
@@ -258,23 +274,23 @@ msgstr ""
 msgid "Bitte prüfe deine Internetverbindung."
 msgstr ""
 
-#: scripts/beach_sup_ride.gd:240
+#: scripts/beach_sup_ride.gd:209
 msgid "Pfeile: paddeln und drehen     RENNEN: kräftiger     am Steg oder Ufer AKTION: absteigen"
 msgstr ""
 
-#: scripts/beach_sup_ride.gd:242
+#: scripts/beach_sup_ride.gd:211
 msgid "↑ / ↓: paddeln     ← / →: drehen     Umschalt: kräftiger     am Steg oder Ufer Alt: absteigen"
 msgstr ""
 
-#: scripts/beach_walk.gd:647
-msgid "Pfeile: laufen     Finger ziehen: umsehen     AKTION: setzen, Tür, Brett, SUP     Menü oben links: zurück zur Startseite"
+#: scripts/beach_walk.gd:651
+msgid "Pfeile: laufen     Finger ziehen: umsehen     AKTION: setzen, Tür, Brett, SUP, Boot     Menü oben links: zurück zur Startseite"
 msgstr ""
 
-#: scripts/beach_walk.gd:649
-msgid "Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Alt: Aktion (setzen, bestellen, Brett, SUP …)     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite     K: Outfit würfeln     Z / 1 – 9: Szenario"
+#: scripts/beach_walk.gd:653
+msgid "Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Alt: Aktion (setzen, bestellen, Brett, SUP, Boot …)     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite     K: Outfit würfeln     Z / 1 – 9: Szenario"
 msgstr ""
 
-#: scripts/beach_walk.gd:813
+#: scripts/beach_walk.gd:817
 msgid "Weiter geht es hier noch nicht."
 msgstr ""
 
