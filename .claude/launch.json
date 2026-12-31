@@ -1,6 +1,7 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "animations-katalog", "runtimeExecutable": "node", "runtimeArgs": ["tools/animation/server.js"], "port": 8791 }
+    { "name": "animations-katalog", "runtimeExecutable": "node", "runtimeArgs": ["tools/animation/server.js"], "port": 8791 },
+    { "name": "playback-editor", "runtimeExecutable": "node", "runtimeArgs": ["tools/playback/server.mjs"], "port": 8792 }
   ]
 }

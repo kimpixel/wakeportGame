@@ -896,7 +896,8 @@ func _step_dog(s: Dictionary, delta: float, me: Vector3) -> void:
 	var n: Node3D = s["n"]
 	if not n.visible:
 		return
-	var t := Time.get_ticks_msec() * 0.001
+	var t := float(s.get("t", 0.0)) + delta      # Spielzeit: in Videos läuft die echte Uhr anders
+	s["t"] = t
 	var to := n.to_local(me + Vector3(0.0, 1.4, 0.0)) - (s["head"] as Node3D).position
 	var near := to.length() < 5.0
 	var part := floorf(t / 4.0)

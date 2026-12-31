@@ -23,6 +23,7 @@ var _scale := 1.0
 var _steer_buttons := false   # Lenkung über das Steuerkreuz statt Neigung
 var _walk := false            # Strand-Modus: SPRINGEN / RENNEN statt SPRUNG / DRIFT
 var hud: Hud                  # ☰ sitzt unter dessen Leiste
+var show_held := false        # Video (--replay --mobile): gehaltene Aktionen als Fingertipp zeigen
 
 
 class PadButton extends Control:
@@ -33,9 +34,10 @@ class PadButton extends Control:
 	var icon := Vector2.ZERO      # Pfeil in diese Richtung statt Text (Bildschirm: y nach unten)
 	var font_size := 34
 	var down := false
+	var finger := false           # Video: Fingerkreis (Aktion wird von der Wiedergabe gehalten)
 
 	func _draw() -> void:
-		var fill := Color(Hud.ACCENT, 0.55) if down else Hud.PANEL
+		var fill := Color(Hud.ACCENT, 0.55) if down or finger else Hud.PANEL
 		if round:
 			var r := size.x * 0.5
 			draw_circle(size * 0.5, r, fill)
@@ -49,15 +51,27 @@ class PadButton extends Control:
 			draw_style_box(sb, Rect2(Vector2.ZERO, size))
 		if icon != Vector2.ZERO:
 			_draw_arrow()
-			return
-		if id == "menu":                 # ☰ selbst zeichnen (das Zeichen fehlt in der Web-Schrift)
-			var w := size.x * 0.44
-			var lw := maxf(size.x * 0.075, 2.0)
-			var c := size * 0.5
-			for i in 3:
-				var y := c.y + (i - 1) * size.y * 0.15
-				draw_line(Vector2(c.x - w * 0.5, y), Vector2(c.x + w * 0.5, y), Color.WHITE, lw, true)
-			return
+		elif id == "menu":
+			_draw_menu()
+		else:
+			_draw_text()
+		if finger:
+			# Fingerkuppe: heller Kreis, etwas unter der Mitte (so sieht ein Daumen auf der Taste aus)
+			var c := size * Vector2(0.5, 0.56)
+			var r := minf(size.x, size.y) * 0.34
+			draw_circle(c, r, Color(1, 1, 1, 0.35))
+			draw_arc(c, r, 0.0, TAU, 40, Color(1, 1, 1, 0.85), 3.0, true)
+
+	## ☰ selbst zeichnen (das Zeichen fehlt in der Web-Schrift).
+	func _draw_menu() -> void:
+		var w := size.x * 0.44
+		var lw := maxf(size.x * 0.075, 2.0)
+		var c := size * 0.5
+		for i in 3:
+			var y := c.y + (i - 1) * size.y * 0.15
+			draw_line(Vector2(c.x - w * 0.5, y), Vector2(c.x + w * 0.5, y), Color.WHITE, lw, true)
+
+	func _draw_text() -> void:
 		var font := get_theme_default_font()
 		var fs := int(font_size * (size.y / 118.0 if round else size.y / 72.0))
 		var ts := font.get_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, -1, fs)
@@ -78,6 +92,11 @@ class PadButton extends Control:
 	func set_down(on: bool) -> void:
 		down = on
 		queue_redraw()
+
+	func set_finger(on: bool) -> void:
+		if finger != on:
+			finger = on
+			queue_redraw()
 
 
 func _init() -> void:
@@ -198,6 +217,10 @@ func _place_menu_button() -> void:
 func _process(_delta: float) -> void:
 	if visible and hud:
 		_place_menu_button()
+	if show_held:
+		for b in _buttons:
+			if b.action != "":
+				b.set_finger(Input.is_action_pressed(b.action) or (b.action == "jump" and Input.is_action_pressed("swim")))
 
 
 func _main_buttons() -> Array[PadButton]:

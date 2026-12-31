@@ -452,9 +452,9 @@ func step(delta: float) -> void:
 	if _look_t <= 0.0:
 		_look_t = 0.1
 		_pick = _find()
-	if Input.is_action_just_pressed("use"):
+	if _use_edge(true):
 		_armed = true
-	if Input.is_action_just_released("use") and _armed:
+	if _use_edge(false) and _armed:
 		_armed = false
 		_pick = _find()
 		_do(_pick)
@@ -476,6 +476,13 @@ func step(delta: float) -> void:
 			_end_snack()
 	_step_showers(delta)
 	_wb = move_toward(_wb, 1.0 if board else 0.0, delta / 0.3)
+
+
+func _use_edge(down: bool) -> bool:
+	var rep: Replay = _walk.game.replay
+	if rep.active():
+		return rep.use_edge(down)
+	return Input.is_action_just_pressed("use") if down else Input.is_action_just_released("use")
 
 
 func _do(a: Dictionary) -> void:

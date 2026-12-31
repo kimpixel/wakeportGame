@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>Playback Editor</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#0f1619;--pan:#172125;--pan2:#1e2b31;--lin:#2c3c43;--tx:#e6edee;--mu:#9fb0b5;--ac:#7ee08a;--ho:#ffb454;--rot:#ff7a6b;--blau:#6fc3f0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,"Segoe UI",sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button,select,input,textarea{font:inherit;color:inherit}
+button{background:#22313a;border:1px solid #3a4c54;border-radius:6px;padding:6px 12px;cursor:pointer;white-space:nowrap}
+button:hover:not(:disabled){background:#2c3e48}button:disabled{opacity:.45;cursor:default}
+button.haupt{background:var(--ac);border-color:var(--ac);color:#0b1210;font-weight:600}button.haupt:hover:not(:disabled){background:#97eba1}
+button.rec{background:#c9372c;border-color:#c9372c;color:#fff;font-weight:600}button.rec:hover:not(:disabled){background:#dd473b}
+button.weg{color:var(--rot)}button.link{background:none;border:0;padding:0;color:var(--ac);text-decoration:underline}
+select,input,textarea{background:var(--bg);border:1px solid #3a4c54;border-radius:6px;padding:6px 8px;width:100%}
+input[type=checkbox]{width:auto;accent-color:var(--ac)}
+:focus-visible{outline:2px solid #fff;outline-offset:1px}
+svg{display:block;fill:currentColor}
+header{display:flex;align-items:center;gap:8px;padding:10px 16px;background:var(--pan);border-bottom:1px solid var(--lin);flex:none;flex-wrap:wrap}
+h1{font-size:16px;margin:0 12px 0 0}h2{font-size:15px;margin:0}h3{font-size:13px;margin:0 0 8px;color:var(--mu);font-weight:600}
+.tab{background:none;border-color:transparent}.tab.on{background:var(--pan2);border-color:var(--lin);font-weight:600}
+.luft{flex:1}.mu{color:var(--mu)}.klein{font-size:12px}
+#auftraege{position:relative}#auftragsliste{position:absolute;right:0;top:calc(100% + 6px);width:min(400px,90vw);max-height:60vh;overflow:auto;background:var(--pan2);border:1px solid var(--lin);border-radius:8px;padding:12px;z-index:20;box-shadow:0 10px 30px #0008}
+.auf{padding:8px 0;border-top:1px solid var(--lin)}.auf:first-of-type{border:0}.auf .zeile{display:flex;gap:8px;align-items:center}.auf .zeile span:first-child{flex:1;overflow:hidden;text-overflow:ellipsis}
+.balken{height:4px;background:#0006;border-radius:2px;margin-top:6px;overflow:hidden}.balken i{display:block;height:100%;background:var(--ac);transition:width .3s}
+.auf pre{white-space:pre-wrap;font-size:11px;color:var(--rot);margin:6px 0 0;max-height:120px;overflow:auto}
+#hinweis{background:#4a1d19;padding:8px 16px;flex:none;display:flex;align-items:center;gap:12px}#hinweis b{animation:p 1.4s infinite}@keyframes p{50%{opacity:.35}}
+[hidden]{display:none!important}
+#mitte{flex:1;min-height:0;display:flex}
+#leiste{flex:none;width:286px;background:var(--pan);border-right:1px solid var(--lin);display:flex;flex-direction:column;min-height:0}
+#leiste>div{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:12px}#leiste footer{padding:12px 16px;border-top:1px solid var(--lin)}#leiste footer button{width:100%;padding:9px}
+#leiste label>span{display:block;font-size:12px;color:var(--mu);margin-bottom:3px}#leiste fieldset{border:0;border-top:1px solid var(--lin);margin:4px 0 0;padding:12px 0 0;display:flex;flex-direction:column;gap:9px}#leiste legend{float:left;font-size:13px;color:var(--mu);font-weight:600;padding:0}
+#leiste p{margin:0}
+.reiter{display:flex;background:var(--bg);border:1px solid #3a4c54;border-radius:7px;padding:2px}.reiter label{flex:1;text-align:center;cursor:pointer;border-radius:5px;padding:5px 2px}.reiter input{position:absolute;opacity:0;pointer-events:none}.reiter label:has(:checked){background:var(--ac);color:#0b1210;font-weight:600}.reiter label:has(:focus-visible){outline:2px solid #fff}
+.schalter>span{flex:1}.schalter{display:flex;align-items:center;gap:8px;cursor:pointer}#leiste .schalter>span{flex:1;margin:0;font-size:14px;color:var(--tx)}
+.schalter input{appearance:none;flex:none;width:34px;height:20px;padding:0;border-radius:10px;background:#33454d;border:0;position:relative;cursor:pointer;transition:background .15s}.schalter input::after{content:"";position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#dfe8ea;transition:left .15s}.schalter input:checked{background:var(--ac)}.schalter input:checked::after{left:17px;background:#0b1210}
+[data-nur]:not([hidden]){display:contents}#leiste p[data-nur]:not([hidden]){display:block}
+.m[data-tip]{cursor:help}
+#tip{position:fixed;z-index:60;width:min(470px,94vw);max-height:min(62vh,560px);overflow:auto;background:var(--pan2);border:1px solid #4d636c;border-radius:10px;padding:14px 16px;box-shadow:0 12px 34px #000a}
+#tip h2{margin-bottom:4px}#tip article{border-top:1px solid var(--lin);margin-top:10px;padding-top:10px}#tip b{font-weight:600}#tip p{margin:3px 0 0;font-size:13px;color:#c5d2d5;white-space:pre-line;overflow-wrap:anywhere}#tip .fern b{color:var(--mu);font-weight:400}
+.wo{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+#liste{flex:1;min-width:0;overflow:auto;padding:16px}
+.leiste{display:flex;gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap}.leiste input[type=search]{width:240px}.leiste select{width:auto}
+.raster{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.karte{background:var(--pan);border:1px solid var(--lin);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.karte:hover{border-color:#4d636c}
+.bild{position:relative;aspect-ratio:16/9;background:#0a1012 center/cover;border:0;border-radius:0;padding:0;width:100%;display:grid;place-items:center;color:var(--mu)}
+.bild canvas,.bild img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.bild .dauer{position:absolute;right:6px;bottom:6px;background:#000a;color:#fff;border-radius:4px;padding:1px 6px;font-size:12px;font-variant-numeric:tabular-nums}
+.karte .txt{padding:10px 12px;display:flex;flex-direction:column;gap:6px;flex:1}.karte .name{font-weight:600;overflow-wrap:anywhere}
+.karte .tun{display:flex;gap:6px;margin-top:auto;padding-top:4px}.karte .tun button{padding:4px 9px;font-size:13px}
+.mk{display:flex;flex-wrap:wrap;gap:5px}.m{font-size:12px;border-radius:4px;padding:1px 7px;background:#26363d;color:var(--mu)}
+.m.gut{color:var(--ac)}.m.alt{color:var(--ho);background:#3b2f1c}.m.schlecht{color:var(--rot);background:#3c2321}
+.leer{padding:50px 20px;text-align:center;color:var(--mu)}
+#arbeit{flex:1;min-width:0;min-height:0;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr) 330px}
+#buehne{position:relative;min-height:0;background:#070b0d;display:grid;place-items:center;overflow:hidden}
+#buehne canvas,#buehne video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#maske{position:absolute;inset:0;pointer-events:none}
+#meld{position:absolute;text-align:center;max-width:420px;padding:20px;background:#0f1619e0;border-radius:10px}#meld p{margin:0 0 12px}
+#zeit{position:absolute;left:12px;top:10px;background:#0f1619cc;border-radius:5px;padding:3px 10px;font-variant-numeric:tabular-nums}
+aside{grid-row:1/3;grid-column:2;background:var(--pan);border-left:1px solid var(--lin);overflow:auto;padding:16px;display:flex;flex-direction:column;gap:18px}
+aside label{display:block}aside label>span{display:block;font-size:12px;color:var(--mu);margin-bottom:3px}aside .paar{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+aside section{display:flex;flex-direction:column;gap:8px}aside section+section{border-top:1px solid var(--lin);padding-top:16px}
+aside h3{margin:0}aside ul{margin:0;padding-left:18px;font-size:12px;color:var(--mu)}
+.wahl{display:flex!important;gap:8px;align-items:center}.wahl>span{margin:0!important;color:inherit!important;font-size:14px!important}
+#unten{background:var(--pan);border-top:1px solid var(--lin);padding:10px 14px 14px;min-width:0}
+#knopf{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:10px}#knopf button{padding:6px 9px;min-height:32px}#knopf select{width:auto}#knopf button.on{background:var(--ac);border-color:var(--ac);color:#0b1210}
+#streifen{display:flex;gap:4px;margin-bottom:12px;overflow-x:auto;position:relative}
+.teil{position:relative;height:58px;min-width:90px;border:2px solid transparent;border-radius:6px;background:#22313a center/cover;padding:0;text-align:left;overflow:hidden;flex:1 1 0}
+.teil.on{border-color:var(--ac)}.teil.ziel{border-color:var(--blau)}.teil span{position:absolute;inset:auto 0 0;background:#0f1619d0;font-size:12px;padding:2px 6px;overflow:hidden;text-overflow:ellipsis}
+.teil i{position:absolute;top:0;bottom:0;width:2px;background:#fff}
+#plus{flex:none;height:58px}
+#tl{position:relative;height:84px;touch-action:none;user-select:none;cursor:pointer}
+#tl>*{position:absolute}
+.bahn{left:0;right:0;top:22px;height:34px;background:#0b1214;border-radius:5px}
+.flug{top:22px;height:34px;background:#2c5a72;border-radius:3px}.sturz{top:22px;height:34px;background:#5e2b27;border-radius:3px}
+.trick{top:0;font-size:12px;color:var(--mu);transform:translateX(-50%);white-space:nowrap;pointer-events:none}
+.ausschnitt{top:18px;height:42px;border:2px solid var(--ac);border-radius:5px;background:#7ee08a1c;cursor:grab}
+.lupe{top:62px;height:18px;background:#ffb45433;border:1px solid var(--ho);border-radius:4px;font-size:11px;line-height:16px;text-align:center;color:var(--ho);overflow:hidden;cursor:grab}
+.griff{width:14px;margin-left:-7px;cursor:ew-resize;z-index:2}.griff::after{content:"";position:absolute;left:4px;width:6px;top:0;bottom:0;border-radius:3px;background:var(--ac)}
+.griff.a{top:18px;height:42px}.griff.z{top:60px;height:22px}.griff.z::after{background:var(--ho)}
+.kopf{top:14px;height:68px;width:2px;margin-left:-1px;background:#fff;pointer-events:none;z-index:3}.kopf::before{content:"";position:absolute;left:-4px;top:-4px;width:10px;height:8px;border-radius:2px;background:#fff}
+dialog{background:var(--pan2);color:var(--tx);border:1px solid var(--lin);border-radius:12px;padding:20px;width:min(520px,94vw);max-height:90vh}dialog::backdrop{background:#0009}
+dialog h2{margin-bottom:14px}dialog form{display:flex;flex-direction:column;gap:12px}dialog .paar{display:grid;grid-template-columns:1fr 1fr;gap:12px}dialog label>span{display:block;font-size:12px;color:var(--mu);margin-bottom:3px}dialog .unten{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}dialog p{margin:0}
+#auswahl{width:min(900px,94vw)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#e6edee;color:#0f1619;border-radius:8px;padding:9px 16px;z-index:99;max-width:80vw}#toast.fehler{background:var(--rot)}
+@media(max-width:900px){#mitte{display:block;overflow:auto}#leiste{width:auto;border:0}#liste{overflow:visible}#arbeit{height:auto}#arbeit{grid-template:42vh auto auto/1fr;overflow:auto}aside{grid-row:3;grid-column:1;border:0;overflow:visible}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<header><h1>Playback Editor</h1>
+ <button class="tab" data-tab="clips">Clips</button><button class="tab" data-tab="filme">Filme</button>
+ <span class="luft"></span><span class="mu klein" id="zweig" title="Checkout, mit dem aufgenommen und gedreht wird"></span>
+ <div id="auftraege"><button id="aufknopf" aria-expanded="false">Aufträge</button><div id="auftragsliste" hidden></div></div></header>
+<div id="hinweis" hidden><b>Aufnahme läuft</b><span></span></div>
+<div id="mitte"><form id="leiste" aria-label="Aufnehmen"></form>
+<main id="liste"></main>
+<main id="arbeit" hidden>
+ <div id="buehne"><canvas id="c" width="960" height="540"></canvas><video id="v" controls hidden></video><svg id="maske" hidden></svg><div id="zeit"></div><div id="meld" hidden></div></div>
+ <aside id="info"></aside>
+ <div id="unten"><div id="knopf"></div><div id="streifen"></div><div id="tl"></div></div>
+</main>
+</div>
+<div id="tip" role="tooltip" hidden></div><dialog id="dlg"></dialog><dialog id="auswahl"></dialog><div id="toast" role="status" hidden></div>
+<script type="module">
+const $ = (s, w = document) => w.querySelector(s), $$ = (s, w = document) => [...w.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const klemm = (x, a, b) => Math.min(b, Math.max(a, x)), r3 = x => +x.toFixed(3);
+const sek = (t, n = 2) => t.toLocaleString('de', {minimumFractionDigits: n, maximumFractionDigits: n});
+const I = {play: 'M4 2l10 6-10 6z', pause: 'M3 2h4v12H3zM9 2h4v12H9z', anfang: 'M2 2h2v12H2zM14 2v12L5 8z', ende: 'M12 2h2v12h-2zM2 2v12l9-6z', vor: 'M5 3l7 5-7 5z', zurueck: 'M11 3L4 8l7 5z'};
+const icon = n => `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="${I[n]}"/></svg>`;
+
+let D = null, tab = localStorage.tab || 'clips', wer = null;            // wer: {art: 'clip'|'film', id}
+let F = null, nr = 0, alt = [], sichern = 0, eigene = '';              // Film in Arbeit, gewählter Teil, Rückgängig
+let toastUhr;
+function toast(t, fehler) { const e = $('#toast'); e.textContent = t; e.className = fehler ? 'fehler' : ''; e.hidden = false; clearTimeout(toastUhr); toastUhr = setTimeout(() => e.hidden = true, fehler ? 7000 : 3000); }
+async function tu(was, b = {}) {
+  const r = await fetch('/' + was, {method: 'POST', headers: {'x-playback': '1'}, body: JSON.stringify(b)}).then(r => r.json()).catch(() => ({fehler: 'Der Editor-Server läuft nicht mehr.'}));
+  if (r.fehler) { toast(r.fehler, true); throw Error(r.fehler); }
+  return r;
+}
+
+// ---------- Vorschau-Bilder ----------
+const lager = new Map();       // key@zeit -> {meta, bin} (höchstens 8 gleichzeitig im Speicher)
+function hol(key, zeit) {
+  const k = key + '@' + zeit;
+  if (!lager.has(k)) {
+    const p = Promise.all([fetch(`/vorschau/${key}.json`).then(r => r.json()), fetch(`/vorschau/${key}.bin`).then(r => r.arrayBuffer())]).then(([meta, bin]) => (e.da = {meta, bin}));
+    const e = {p, da: null};
+    p.catch(() => lager.delete(k));
+    lager.set(k, e);
+    if (lager.size > 8) lager.delete(lager.keys().next().value);
+  } else { const e = lager.get(k); lager.delete(k); lager.set(k, e); }
+  return lager.get(k);
+}
+function maler(canvas) {        // zeichnet immer das zuletzt verlangte Bild, lässt aus, was zu spät kommt (Bild 0 ist noch schwarz)
+  const g = canvas.getContext('2d');
+  let will = null, dran = false, letzt = '';
+  async function los() {
+    if (dran) return;
+    dran = true;
+    while (will) {
+      const {da, i, k} = will;
+      will = null;
+      if (k === letzt) continue;
+      const [o, n] = da.meta.index[i];
+      try {
+        const b = await createImageBitmap(new Blob([new Uint8Array(da.bin, o, n)], {type: 'image/jpeg'}));
+        if (canvas.width !== b.width) { canvas.width = b.width; canvas.height = b.height; }
+        g.drawImage(b, 0, 0);
+        b.close();
+        letzt = k;
+      } catch { /* unvollständiges Bild überspringen */ }
+    }
+    dran = false;
+  }
+  return {zeig(key, da, t) { const i = klemm(Math.round(t * da.meta.rate), 1, da.meta.index.length - 1); will = {da, i, k: key + da.meta.zeit + '/' + i}; los(); },
+    leer() { will = null; letzt = ''; g.clearRect(0, 0, canvas.width, canvas.height); }};
+}
+
+// ---------- Daten ----------
+const clip = n => D.clips.find(c => c.name === n), film = id => D.filme.find(f => f.szene.id === id);
+const nameVon = t => t.clip ? t.clip.split('/').pop().replace('.json', '') : '';
+const titel = s => s.titel || s.id;
+const teileVon = s => s.teile ?? [s];
+// Quelle eines Teils: Clip oder Skript-Szene mit eigener Vorschau
+function quelle(t, id) {
+  if (t.clip) { const c = clip(nameVon(t)); return {key: 'clip-' + nameVon(t), v: c?.vorschau, fehlt: !c, dauer: c?.dauer}; }
+  return {key: 'szene-' + id, v: film(id)?.vorschau, dauer: t.von + t.dauer + 3};
+}
+const bildUrl = (q, t) => q.v ? `/vorschau/${q.key}.jpg?t=${t.toFixed(2)}&s=${q.v.zeit}` : '';
+const fluege = v => { const o = []; v?.modi.forEach(([t, , m], i) => { if (m === 'WATER') return; const bis = v.modi[i + 1]?.[0] ?? v.dauer; if (m !== 'AIR' || bis - t > .3) o.push({von: t, bis, sturz: m === 'CRASHED'}); }); return o; };
+const bester = v => fluege(v).filter(f => !f.sturz).sort((a, b) => (b.bis - b.von) - (a.bis - a.von))[0];
+function vorschlag(v, ende) {          // Anfahrt und Landung in echtem Tempo, im Flug halbes
+  const f = bester(v);
+  if (!f) return {von: 0, dauer: r3(Math.min(ende, 5))};
+  const von = r3(Math.max(0, f.von - 1.1)), bis = Math.min(ende, f.bis + .8);
+  return {von, dauer: r3(bis - von), zeitlupe: [r3(Math.max(von, f.von - .15)), r3(Math.min(bis, f.bis)), .5]};
+}
+// Spielzeit je Video-Bild, genau wie takt() in tools/website/film.mjs
+function takt(t, bilder) {
+  const weich = x => (x = klemm(x, 0, 1), x * x * (3 - 2 * x)), o = [], z = t.zeitlupe;
+  for (let x = 0; x < t.dauer - 1e-6 && o.length < 20000;) {
+    o.push(x);
+    x += (z ? 1 - (1 - Math.max(.05, z[2])) * (weich((x - z[0] + t.von) / .3) - weich((x - z[1] + t.von + .3) / .3)) : 1) / bilder;
+  }
+  return o;
+}
+let plan = [];                  // Teile des Films auf der Video-Zeit: {ab, lang, orte}
+function plane() { let ab = 0; plan = F ? teileVon(F).map(t => { const orte = takt(t, F.bilder ?? 30), p = {ab, orte, lang: orte.length / (F.bilder ?? 30)}; ab += p.lang; return p; }) : []; }
+const filmLang = () => plan.length ? plan.at(-1).ab + plan.at(-1).lang : 0;
+
+// Änderungslisten stehen in den Daten nur einmal, viele Clips haben denselben Stand
+function auspacken() {
+  const l = k => k === null ? null : D.aenderungen[k] ?? [];
+  for (const x of [...D.clips, ...D.filme]) if (x.vorschau) x.vorschau.seit = l(x.vorschau.seit);
+  for (const f of D.filme) for (const z of ['web', 'insta']) f.stand[z].seit = l(f.stand[z].seit);
+}
+let laedt = null, nochmal = false;
+async function lade() {
+  if (laedt) { nochmal = true; return laedt; }
+  laedt = (async () => {
+    do { nochmal = false; const r = await fetch('/daten').then(r => r.json()); if (r.fehler) throw Error(r.fehler); D = r; auspacken(); } while (nochmal);
+  })().finally(() => laedt = null);
+  try { await laedt; } catch (e) { return toast(e.message || 'Server antwortet nicht', true); }
+  if (wer?.art === 'film' && !sichern) {
+    const f = film(wer.id);
+    if (!f) { zurListe(); return; }
+    if (JSON.stringify(f.szene) !== eigene) { F = structuredClone(f.szene); eigene = JSON.stringify(F); nr = Math.min(nr, teileVon(F).length - 1); alt = []; }
+  }
+  maleLeiste();
+  if (wer?.art === 'clip' && !clip(wer.id)) { zurListe(); return; }
+  male();
+}
+const live = new EventSource('/live');
+live.addEventListener('daten', lade);
+live.addEventListener('auftraege', e => { if (D) { D.auftraege = JSON.parse(e.data); maleAuftraege(); if (!wer) maleFortschritt(); else maleMeld(); } });
+live.addEventListener('aufnahme', e => { const a = JSON.parse(e.data); if (a.da) { toast(`„${a.name}“ gespeichert, die Vorschau entsteht`); lade().then(() => oeffne('clip', a.name)); } else toast(a.meldung, true); });
+addEventListener('focus', () => D && lade());
+
+// ---------- Kopfzeile ----------
+const laufend = key => D.auftraege.find(a => a.key === key && ['wartet', 'läuft'].includes(a.status));
+const stand = a => a.status === 'läuft' ? `${a.phase ?? 'läuft'} ${Math.round(a.fortschritt * 100)} %` : a.status;
+const wohin = a => a.art === 'vorschau' ? 'Vorschau' : (a.ziel === 'insta' ? 'Instagram' : 'Webseite') + (a.probe ? ', Probe' : '');
+function maleAuftraege() {
+  const an = D.auftraege.filter(a => ['wartet', 'läuft'].includes(a.status)), l = an.find(a => a.status === 'läuft');
+  $('#aufknopf').textContent = l ? `${l.titel}: ${Math.round(l.fortschritt * 100)} %${an.length > 1 ? ` (+${an.length - 1})` : ''}` : an.length ? `${an.length} warten` : 'Aufträge';
+  if ($('#auftragsliste').hidden) return;
+  $('#auftragsliste').innerHTML = (an.length > 1 ? '<button data-ab="alle">Alle abbrechen</button>' : '') + ([...D.auftraege].reverse().map(a => `<div class="auf"><div class="zeile"><span><b>${esc(a.titel)}</b> <span class="mu">${wohin(a)}</span></span>
+    <span class="klein ${a.status === 'fehler' ? 'weg' : 'mu'}">${esc(stand(a))}</span>${['wartet', 'läuft'].includes(a.status) ? `<button data-ab="${a.id}" class="klein">Abbrechen</button>` : ''}
+    ${a.status === 'fertig' && a.art === 'film' ? `<button data-sieh="${a.id}" class="klein">Ansehen</button>` : ''}</div>
+    ${a.status === 'läuft' ? `<div class="balken"><i style="width:${a.fortschritt * 100}%"></i></div>` : ''}${a.meldung ? `<pre>${esc(a.meldung)}</pre>` : ''}</div>`).join('') || '<span class="mu">Noch nichts erzeugt.</span>');
+}
+$('#aufknopf').onclick = () => { const l = $('#auftragsliste'); l.hidden = !l.hidden; $('#aufknopf').setAttribute('aria-expanded', !l.hidden); maleAuftraege(); };
+$('#auftragsliste').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.ab) tu('abbrechen', b.dataset.ab === 'alle' ? {alle: true} : {id: +b.dataset.ab});
+  if (b.dataset.sieh) { const a = D.auftraege.find(a => a.id === +b.dataset.sieh); $('#auftragsliste').hidden = true; if (film(a.key)) { oeffne('film', a.key); sieh(a.ziel, a.probe); } }
+};
+document.addEventListener('pointerdown', e => { if (!e.target.closest('#auftraege')) $('#auftragsliste').hidden = true; });
+$$('.tab').forEach(b => b.onclick = () => { tab = localStorage.tab = b.dataset.tab; zurListe(); });
+
+// ---------- Listen ----------
+let such = '', filter = '';
+const marke = (t, art = '', hilfe = '') => `<span class="m ${art}" title="${esc(hilfe)}">${esc(t)}</span>`;
+// Wie gut sieht man einen geänderten Bereich im Bild? 3 = gut, 2 = wahrscheinlich, 1 = höchstens im Hintergrund, 0 = nicht. [beim Fahren, am Strand]
+const SICHT = {'Haltung und Tricks': [3, 1], Wasser: [3, 2], 'Ausrüstung und Figuren': [3, 3], Features: [3, 1], Kamera: [3, 1], 'Anlage und Masten': [2, 1], 'Wetter und Himmel': [2, 2], 'Ufer und Wald': [2, 2], 'Leben am See': [1, 2], Strand: [1, 3], Spielablauf: [1, 1], Sonstiges: [1, 1], Anzeigen: [0, 0]};
+const GRAD = ['nicht im Bild', 'höchstens im Hintergrund', 'wahrscheinlich zu sehen', 'gut zu sehen'];
+const sicht = (b, o) => b === 'Anzeigen' && o.hud ? 3 : SICHT[b]?.[o.strand ? 1 : 0] ?? 1;
+const gradVon = (x, o) => Math.max(0, ...x.bereiche.slice(0, 2).map(b => sicht(b, o)));      // die zwei Bereiche mit den meisten geänderten Zeilen
+const grad = (l, o) => Math.max(0, ...l.map(x => gradVon(x, o)));
+const tips = new Map();
+// Marke mit Erklärung: was sich am Spiel geändert hat und ob sich neu erzeugen lohnt
+function markeSeit(t, l, o, mehr = []) {
+  const k = 't' + tips.size, g = mehr.length ? 3 : grad(l, o);
+  tips.set(k, {l, o, mehr, g});
+  return `<span class="m ${g > 1 ? 'alt' : ''}" data-tip="${k}" tabindex="0">${esc(t)}${g > 1 ? '' : ', kaum sichtbar'}</span>`;
+}
+function tipText({l, o, mehr, g}) {
+  const n = l.map(x => [x, gradVon(x, o)]).sort((a, b) => b[1] - a[1]), wo = [...new Set(n.filter(x => x[1] > 1).flatMap(x => x[0].bereiche.slice(0, 2)).filter(b => sicht(b, o) > 1))];
+  const urteil = mehr.length && !l.length ? 'Neu erzeugen: der Film selbst wurde geändert' : g > 2 ? 'Neu erzeugen lohnt sich wahrscheinlich' : g > 1 ? 'Neu erzeugen könnte sich lohnen' : 'Neu erzeugen ist wohl nicht nötig';
+  return `<h2>${urteil}</h2><div class="mu klein">${mehr.map(esc).join(', ')}${mehr.length && l.length ? '. ' : ''}${l.length ? `${l.length} ${l.length > 1 ? 'Änderungen' : 'Änderung'} am Spiel seitdem${wo.length ? `, im Bild vor allem: ${esc(wo.join(', '))}` : ''}. Geschätzt nach den geänderten Dateien.` : ''}</div>` +
+    n.slice(0, 40).map(([x, s]) => `<article class="${s > 1 ? '' : 'fern'}"><b>${esc(x.was)}</b>${x.datum ? ` <span class="mu klein">${x.datum.split('-').reverse().join('.')}</span>` : ''}
+      <div class="wo">${marke(GRAD[s], s > 1 ? 'alt' : '')}${x.bereiche.slice(0, 4).map(b => marke(b)).join('')}</div>${x.text && s > 0 ? `<p>${esc(s > 1 || x.text.length < 180 ? x.text.replace(/([^\n])\n(?!\n|\s*[-*•] |[\w./]+\.\w+(\n|$))/g, '$1 ') : x.text.slice(0, 180).replace(/\S*$/, '') + '…')}</p>` : ''}</article>`).join('') + (n.length > 40 ? `<article class="mu">und ${n.length - 40} weitere</article>` : '');
+}
+let tipUhr = 0, tipAn = null;
+function tipZu() { clearTimeout(tipUhr); tipAn = null; $('#tip').hidden = true; }
+function tipAuf(e) {
+  const d = tips.get(e.dataset.tip), b = $('#tip'); if (!d || !e.isConnected) return;
+  tipAn = e; b.innerHTML = tipText(d); b.hidden = false; b.scrollTop = 0;
+  const r = e.getBoundingClientRect(), h = b.offsetHeight, w = b.offsetWidth, unten = innerHeight - r.bottom;
+  b.style.left = klemm(r.left, 8, innerWidth - w - 8) + 'px';
+  b.style.top = (unten > h + 10 || unten > r.top ? Math.min(r.bottom + 4, innerHeight - h - 8) : Math.max(8, r.top - h - 4)) + 'px';
+}
+document.addEventListener('pointerover', e => {
+  const m = e.target.closest?.('[data-tip]');
+  if (m) { clearTimeout(tipUhr); if (m !== tipAn) tipUhr = setTimeout(() => tipAuf(m), tipAn ? 80 : 250); }
+  else if (e.target.closest?.('#tip')) clearTimeout(tipUhr);                 // hineinfahren zum Lesen und Scrollen
+  else if (tipAn) { clearTimeout(tipUhr); tipUhr = setTimeout(tipZu, 250); }
+  else clearTimeout(tipUhr);
+});
+document.addEventListener('focusin', e => { const m = e.target.closest?.('[data-tip]'); if (m) tipAuf(m); else if (tipAn && !e.target.closest?.('#tip')) tipZu(); });
+document.addEventListener('pointerdown', e => { const m = e.target.closest?.('[data-tip]'); if (m) tipAuf(m); else if (!e.target.closest?.('#tip')) tipZu(); });
+$('#liste').addEventListener('scroll', tipZu);
+const passt = v => !v || v.abAb === null || v.abweichung <= .05;
+function chName(c) { const [m, n] = (c.challenge || '').split(':'), x = D.challenges.find(k => k.id === m); return x ? `${x.name}: ${x.aufgaben[n - 1] ?? n}` : ''; }
+function clipMarken(c) {
+  const sz = D.szenarien.find(s => s[0] === c.scenario)?.[1], v = c.vorschau;
+  return marke(c.strand ? 'Strand' : chName(c) || c.terminal || 'T2') + (sz ? marke(sz + (c.wetter.length ? ' …' : ''), '', c.wetter.length ? 'Wetter wechselt unterwegs: ' + c.wetter.map(w => D.szenarien.find(s => s[0] === w)?.[1] ?? w).join(', ') : '') : '') + (c.strand ? '' : marke(c.stance)) +
+    (v?.neu ? marke('Vorschau veraltet', 'alt', 'Der Clip hat sich geändert') : v?.seit?.length ? markeSeit('Spiel geändert', v.seit, {strand: c.strand}) : '') +
+    (!passt(v) ? marke(`passt nicht mehr (${sek(v.abweichung)} m)`, 'schlecht', 'Die Fahrphysik hat sich seit der Aufnahme geändert: neu aufnehmen') : '');
+}
+const ortVon = s => ({strand: teileVon(s).every(t => t.clip ? clip(nameVon(t))?.strand : s.args?.some(a => a.startsWith('--strand'))), hud: s.args?.includes('--hud')});
+function filmStand(f, z) {        // [Text, Farbe, Gründe (Text), Änderungen am Spiel]
+  const s = f.stand[z];
+  if (!s.da) return ['noch nicht erzeugt', '', [], []];
+  const g = s.schnittNeu ? ['Schnitt geändert'] : [];
+  if (g.length || s.seit?.length) return ['veraltet', 'alt', g, s.seit ?? []];
+  return s.bekannt ? ['aktuell', 'gut', [], []] : ['Stand unbekannt', '', ['Vor dem Playback Editor erzeugt'], []];
+}
+const standMarke = (f, z, vorn = '') => { const [t, a, g, l] = filmStand(f, z); return t === 'veraltet' ? markeSeit(vorn + t, l, ortVon(f.szene), g) : marke(vorn + t, a, g.join('\n')); };
+const zieleVon = s => s.ziel ?? ['web'], ZIEL = {web: 'Webseite', insta: 'Instagram'};
+const offenVon = f => zieleVon(f.szene).filter(z => filmStand(f, z)[0] !== 'aktuell').map(z => [f.szene.id, z]);
+function filmMarken(f) {
+  const fehlt = teileVon(f.szene).some(t => t.clip && !clip(nameVon(t)));
+  return (fehlt ? marke('Clip fehlt', 'schlecht') : '') + zieleVon(f.szene).map(z => standMarke(f, z, ZIEL[z] + ': ')).join('') + marke(f.skript ? 'vom Skript gefahren' : `${teileVon(f.szene).length} ${teileVon(f.szene).length > 1 ? 'Clips' : 'Clip'}`);
+}
+function karte(art, id, name, bild, dauer, marken, tun, key) {
+  return `<article class="karte" data-art="${art}" data-id="${esc(id)}"><button class="bild" data-tun="auf" aria-label="${esc(name)} öffnen">${bild ? `<img src="${esc(bild)}" alt="" loading="lazy">` : `<span data-fort="${key}">Noch keine Vorschau</span>`}<span class="dauer">${sek(dauer, 1)} s</span></button>
+    <div class="txt"><div class="name">${esc(name)}</div><div class="mk">${marken}</div><div class="tun">${tun}</div></div></article>`;
+}
+function maleListe() {
+  tips.clear(); tipZu();
+  const l = $('#liste'), da = $('.raster', l), pos = l.scrollTop, akt = document.activeElement?.id === 'such';
+  const treffer = t => t.toLowerCase().includes(such.toLowerCase());
+  if (tab === 'clips') {
+    const c = D.clips.filter(c => treffer(c.name + c.scenario)), ohne = D.clips.filter(c => (!c.vorschau || c.vorschau.neu || c.vorschau.seit?.length || c.vorschau.seit === null) && !laufend('clip-' + c.name));
+    l.innerHTML = `<div class="leiste"><input type="search" id="such" placeholder="Clip suchen" aria-label="Clip suchen" value="${esc(such)}"><span class="mu">${c.length} von dir gefahrene Clips</span><span class="luft"></span>
+      ${ohne.length ? `<button id="alleVor">${ohne.length} Vorschau${ohne.length > 1 ? 'en' : ''} erzeugen</button>` : ''}</div><div class="raster">` + c.map(c => { const q = quelle({clip: c.name + '.json'}), f = bester(c.vorschau);
+      return karte('clip', c.name, c.name, bildUrl(q, f ? (f.von + f.bis) / 2 : 1), c.dauer, clipMarken(c), '<button data-tun="film">Film daraus</button><button data-tun="name">Umbenennen</button><button data-tun="weg" class="weg">Löschen</button>', q.key); }).join('') + '</div>' +
+      (D.clips.length ? '' : '<div class="leer"><p>Noch keine Clips.</p><button class="rec" data-rec>Ersten Clip aufnehmen</button></div>');
+    if (ohne.length) $('#alleVor').onclick = () => tu('vorschau', {keys: ohne.map(c => 'clip-' + c.name)});
+  } else {
+    const passend = {'': () => true, web: f => zieleVon(f.szene).includes('web'), insta: f => zieleVon(f.szene).includes('insta'), clips: f => !f.skript, skript: f => f.skript, offen: f => offenVon(f).length};
+    const f = D.filme.filter(f => treffer(titel(f.szene) + f.szene.id) && passend[filter](f)), offen = f.flatMap(offenVon);
+    l.innerHTML = `<div class="leiste"><input type="search" id="such" placeholder="Film suchen" aria-label="Film suchen" value="${esc(such)}">
+      <select id="filter" aria-label="Filter">${[['', 'Alle Filme'], ['clips', 'Aus Clips'], ['skript', 'Vom Skript gefahren'], ['web', 'Für die Webseite'], ['insta', 'Für Instagram'], ['offen', 'Nicht aktuell']].map(([v, t]) => `<option value="${v}" ${v === filter ? 'selected' : ''}>${t}</option>`).join('')}</select><span class="mu">${f.length} Filme</span><span class="luft"></span>
+      ${offen.length ? `<button id="alleNeu">${offen.length} nicht aktuelle erzeugen</button>` : ''}<button class="haupt" id="neuFilm">Neuer Film</button></div><div class="raster">` + f.map(x => { const s = x.szene, t = teileVon(s)[0], q = quelle(t, s.id), z = ['web', 'insta'].find(z => x.stand[z].da);
+      const lang = teileVon(s).reduce((a, t) => a + takt(t, 30).length / 30, 0);
+      return karte('film', s.id, titel(s), q.v ? bildUrl(q, t.von + t.dauer / 2) : z ? `/video/${z}/${s.id}.jpg?s=${x.stand[z].da}` : '', lang, filmMarken(x), '<button data-tun="auf">Bearbeiten</button><button data-tun="doppelt">Duplizieren</button><button data-tun="weg" class="weg">Löschen</button>', q.key); }).join('') + '</div>' + (f.length ? '' : '<div class="leer">Kein Film passt.</div>');
+    $('#filter').onchange = e => { filter = e.target.value; maleListe(); };
+    $('#neuFilm').onclick = neuerFilm;
+    if (offen.length) $('#alleNeu').onclick = async () => { if (await frage('Videos erzeugen', `${offen.length} Videos in voller Qualität, eins nach dem anderen. Das kann lange dauern und braucht die Grafikkarte. Du kannst jederzeit abbrechen.`, 'Erzeugen')) tu('rendern', {liste: offen}); };
+  }
+  if (da) l.scrollTop = pos;
+  const s = $('#such'); s.oninput = e => { such = e.target.value; maleListe(); };
+  if (akt) { s.focus(); s.setSelectionRange(such.length, such.length); }
+  $$('[data-rec]').forEach(b => b.onclick = () => $('#leiste').requestSubmit());
+  maleFortschritt();
+}
+function maleFortschritt() { $$('[data-fort]').forEach(e => { const a = laufend(e.dataset.fort); e.textContent = a ? stand(a) : 'Noch keine Vorschau'; }); }
+$('#liste').onclick = async e => {
+  const b = e.target.closest('[data-tun]'), k = e.target.closest('.karte'); if (!b || !k) return;
+  const {art, id} = k.dataset;
+  if (b.dataset.tun === 'auf') oeffne(art, id);
+  if (b.dataset.tun === 'film') filmAus(id);
+  if (b.dataset.tun === 'name') umbenennen(id);
+  if (b.dataset.tun === 'doppelt') { const s = structuredClone(film(id).szene); s.titel = titel(s) + ' Kopie'; const r = await tu('film', {szene: s, neu: true}); await lade(); oeffne('film', r.id); }
+  if (b.dataset.tun === 'weg') art === 'clip' ? loeschen(id) : filmWeg(id);
+};
+// Mit der Maus über das Bild fahren: durch den Clip blättern
+let blatt = null;
+$('#liste').addEventListener('pointermove', async e => {
+  const b = e.target.closest('.bild'), k = b?.closest('.karte'); if (!k || e.pointerType === 'touch') return;
+  const s = k.dataset.art === 'film' ? film(k.dataset.id).szene : null, t = s ? teileVon(s)[0] : {clip: k.dataset.id + '.json', von: 0, dauer: clip(k.dataset.id).dauer}, q = quelle(t, s?.id);
+  if (!q.v) return;
+  if (blatt?.b !== b) { blatt?.c.remove(); const c = document.createElement('canvas'); blatt = {b, c, m: maler(c)}; hol(q.key, q.v.zeit); }
+  const e2 = hol(q.key, q.v.zeit), x = klemm(e.offsetX / b.clientWidth, 0, 1), hier = blatt;
+  const da = e2.da ?? await e2.p.catch(() => null);
+  if (da && blatt === hier) { hier.m.zeig(q.key, da, t.von + x * t.dauer); if (!hier.c.isConnected) $('.dauer', b).before(hier.c); }
+});
+$('#liste').addEventListener('pointerout', e => { if (blatt && e.target.closest('.bild') === blatt.b && !blatt.b.contains(e.relatedTarget)) { blatt.c.remove(); blatt = null; } });
+
+// ---------- Dialoge ----------
+function dialog(html, ab) {
+  const d = $('#dlg');
+  d.innerHTML = `<form method="dialog">${html}</form>`;
+  return new Promise(ok => {
+    d.onclose = () => ok(d.returnValue === 'ja' ? Object.fromEntries(new FormData($('form', d))) : null);
+    $$('[data-zu]', d).forEach(b => b.onclick = () => d.close('nein'));
+    d.returnValue = '';
+    d.showModal();
+    ab?.(d);
+  });
+}
+const knoepfe = (ja, art = 'haupt') => `<div class="unten"><button type="button" data-zu>Abbrechen</button><button value="ja" class="${art}">${ja}</button></div>`;
+const frage = (t, text, ja, art) => dialog(`<h2>${esc(t)}</h2><p>${esc(text)}</p>${knoepfe(ja, art)}`);
+const feld = (n, t, rest = '') => `<label><span>${t}</span><input name="${n}" ${rest}></label>`;
+const auswahl = (n, t, l, w) => `<label><span>${t}</span><select name="${n}">${l.map(([v, x]) => `<option value="${esc(v)}" ${v === w ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label>`;
+const LUPE = [['0.125', '1/8 Tempo'], ['0.25', '1/4 Tempo, beste Zeitlupe'], ['0.5', 'halbes Tempo'], ['1', 'echtes Tempo, ohne Zeitlupe']];
+// ---------- Linke Leiste: Aufnehmen. Immer offen, jeder Wert bleibt bis zum nächsten Mal ----------
+const WERTE = {name: '', art: 'runde', terminal: 'T2', einstieg: 'start-in', setup: '', uhr: 'runde', challenge: 'kicker:1', film: '0', platz: 'shop', szenario: '', zeitlupe: '0.25', stance: '', grafik: '', flugzeuge: '1',
+  autopilot: false, hud: true, musik: true, ton: true, npc: true, seil: true, hilfen: true};
+const werte = {...WERTE};
+try { const x = JSON.parse(localStorage.aufnahme || '{}'); for (const k in WERTE) if (typeof x[k] === typeof WERTE[k]) werte[k] = x[k]; } catch { /* unlesbar: Standard */ }
+let leisteAus = '';
+function maleLeiste() {
+  const e = $('#leiste'), aus = JSON.stringify([D.setups, D.szenarien, D.challenges, D.plaetze]);
+  if (aus !== leisteAus) {                    // nur neu bauen, wenn es im Spiel andere Setups, Szenarien … gibt
+    leisteAus = aus;
+    const w = (n, t, l) => auswahl(n, t, l, werte[n]), s = (n, t, hilfe = '') => `<label class="schalter" title="${esc(hilfe)}"><span>${t}</span><input type="checkbox" name="${n}" ${werte[n] ? 'checked' : ''}></label>`;
+    const nur = (art, html) => `<div data-nur="${art}">${html}</div>`;
+    e.innerHTML = `<div><h2>Aufnehmen</h2><div class="reiter" role="radiogroup" aria-label="Was aufnehmen">${[['runde', 'Runde'], ['challenge', 'Challenge'], ['strand', 'Strand']].map(([v, t]) => `<label><input type="radio" name="art" value="${v}" ${v === werte.art ? 'checked' : ''}>${t}</label>`).join('')}</div>
+      ${feld('name', 'Name', `value="${esc(werte.name)}" placeholder="von selbst" autocomplete="off"`)}
+      ${nur('runde', w('terminal', 'Terminal', [['T2', 'Terminal 2'], ['T1', 'Terminal 1']]) + w('einstieg', 'Einstieg', [['dock', 'Vom Startdock'], ['start', 'Nach der Ufer-Wende, zum Endmast'], ['start-in', 'Vor der Ufer-Wende, zum Start'], ['mitte', 'Mitte, zum Endmast'], ['mitte-in', 'Mitte, zum Start'], ['ende-in', 'Nach der Endmast-Wende, zum Start']]) + w('setup', 'Feature-Setup', [['', 'wie im Spiel gewählt'], ...D.setups]) + w('uhr', 'Spielmodus', [['runde', 'Runde auf Zeit'], ['frei', 'Freies Fahren, ohne Uhr']]))}
+      ${nur('challenge', `<label><span>Challenge</span><select name="challenge">${D.challenges.map(c => `<optgroup label="${esc(c.name)}">${c.aufgaben.map((a, i) => `<option value="${c.id}:${i + 1}" ${werte.challenge === `${c.id}:${i + 1}` ? 'selected' : ''}>${esc(a)}</option>`).join('')}</optgroup>`).join('')}</select></label>` + w('film', 'Filmteam', [['0', 'Zufall'], ['1', 'Boot'], ['2', 'Drohne'], ['3', 'keins']]))}
+      ${nur('strand', w('platz', 'Start', D.plaetze))}
+      ${w('szenario', 'Szenario am Anfang', [['', 'After Hour (Standard)'], ...D.szenarien])}
+      ${nur('runde challenge', w('zeitlupe', 'Tempo beim Fahren', LUPE))}
+      <fieldset><legend>Im Spiel</legend>${nur('runde challenge', s('autopilot', 'Autopilot fährt', 'Taste I übernimmt jederzeit'))}${s('hud', 'Anzeigen', 'Zeit, Seilzug, Punkte beim Aufnehmen. Ob sie im Video sind, stellst du beim Film ein')}${s('musik', 'Musik')}${s('ton', 'Geräusche')}${nur('runde challenge', s('npc', 'Fahrer auf der anderen Anlage') + s('seil', 'Seil kann reißen') + s('hilfen', 'Fahrhilfen', 'Auf Slidern einloggen, Überschlag ausdrehen'))}</fieldset>
+      ${nur('runde challenge', w('stance', 'Stance', [['', 'wie im Spiel eingestellt'], ['regular', 'Regular'], ['goofy', 'Goofy']]))}${w('flugzeuge', 'Flugzeuge', [['0', 'keine'], ['1', 'normal'], ['2', 'Rush Hour']])}${w('grafik', 'Grafik beim Aufnehmen', [['', 'wie im Spiel eingestellt'], ['0', 'Niedrig'], ['1', 'Mittel'], ['2', 'Hoch']])}
+      <p class="mu klein" data-nur="strand">Alles wird mit aufgenommen: Laufen, Springen, Kamera, Alt für Aktionen, Wetter mit Z oder den Ziffern, Outfit mit K und Losfahren mit dem Brett.</p></div>
+      <footer><button class="rec">Aufnehmen</button></footer>`;
+    leisteSicht();
+  }
+  const b = $('footer button', e); b.disabled = !!D.aufnahme; b.textContent = D.aufnahme ? 'Aufnahme läuft' : 'Aufnehmen';
+}
+function leisteSicht() { $$('#leiste [data-nur]').forEach(x => x.hidden = !x.dataset.nur.split(' ').includes(werte.art)); }
+$('#leiste').addEventListener('input', e => {
+  const {name, type, checked, value} = e.target; if (!(name in WERTE)) return;
+  werte[name] = type === 'checkbox' ? checked : value;
+  localStorage.aufnahme = JSON.stringify(werte);
+  if (name === 'art') leisteSicht();
+});
+$('#leiste').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (D.aufnahme) return;
+  halt();
+  try { await tu('aufnehmen', {...werte, name: werte.name || (werte.art === 'challenge' ? werte.challenge.replace(':', '-') : werte.art === 'strand' ? 'strand-' + werte.platz : '')}); } catch { return; }
+  lade();
+});
+async function aufnehmen(basis, ab) {                // ab einer Stelle eines Clips selbst weiterfahren
+  const c = clip(basis), hinweis = '<p class="mu klein">Das Spiel geht in einem eigenen Fenster auf. Fenster schließen speichert den Clip, die Vorschau entsteht danach von selbst.</p>';
+  const r = await dialog(`<h2>Ab ${sek(ab)} s selbst weitermachen</h2><p>Bis dahin läuft „${esc(basis)}“ ab, dann übernimmst du. Es entsteht ein neuer Clip, der alte bleibt.</p>${feld('name', 'Name', `placeholder="${esc(basis)}-2"`)}${c.strand ? '' : auswahl('zeitlupe', 'Tempo beim Fahren', LUPE, werte.zeitlupe)}${hinweis}${knoepfe('Los', 'rec')}`);
+  if (!r) return;
+  halt();
+  await tu('aufnehmen', {...r, basis, ab});
+  lade();
+}
+async function umbenennen(id) {
+  const n = clip(id).filme.length, r = await dialog(`<h2>Clip umbenennen</h2>${feld('neu', 'Name', `value="${esc(id)}" required autofocus`)}${n ? `<p class="mu klein">${n} ${n > 1 ? 'Filme verweisen' : 'Film verweist'} darauf und wird mit geändert.</p>` : ''}${knoepfe('Umbenennen')}`, d => $('input', d).select());
+  if (!r) return;
+  await speichereJetzt();
+  const {name} = await tu('umbenennen', {clip: id, neu: r.neu});
+  if (wer?.art === 'clip' && wer.id === id) { wer.id = name; adresse(); }
+  lade();
+}
+async function loeschen(id) {
+  const f = clip(id).filme.map(i => titel(film(i).szene));
+  if (!await frage('Clip löschen?', `„${id}“ kommt in den Papierkorb.${f.length ? ` Diese Filme brauchen ihn und lassen sich dann nicht mehr neu erzeugen: ${f.join(', ')}.` : ''}`, 'Löschen', 'weg')) return;
+  await tu('loeschen', {clip: id, trotzdem: true});
+  toast(`„${id}“ liegt im Papierkorb`);
+  lade();
+}
+async function filmWeg(id) {
+  if (!await frage('Film löschen?', `Der Eintrag „${titel(film(id).szene)}“ verschwindet aus film.json. Clips und schon erzeugte Videos bleiben liegen. Zeigt die Webseite dieses Video, bleibt es dort, lässt sich aber nicht mehr neu erzeugen.`, 'Löschen', 'weg')) return;
+  clearTimeout(sichern); sichern = 0;
+  await tu('film', {id, szene: null});
+  if (wer?.id === id) zurListe();
+  lade();
+}
+// Challenge: Boot oder Drohne wie aufgenommen. Strand: Kleidung wie gelaufen (K und Leihsachen sind mit aufgenommen)
+const vorlage = n => { const c = clip(n); return {bilder: 60, ...(c.strand ? {style: false} : c.challenge ? {} : {args: ['--set=film=3']})}; };
+const alsTeil = n => { const c = clip(n), v = c.vorschau, lang = v?.dauer ?? c.dauer; return {clip: `video/clips/${n}.json`, ...(c.strand ? {von: 0, dauer: r3(lang)} : vorschlag(v, lang))}; };
+async function filmAus(n) {
+  const r = await dialog(`<h2>Film aus „${esc(n)}“</h2>${feld('titel', 'Titel', `value="${esc(n)}" required autofocus`)}<p class="mu klein">Ausschnitt und Zeitlupe werden aus dem längsten Flug vorgeschlagen.</p>${knoepfe('Anlegen')}`, d => $('input', d).select());
+  if (!r) return;
+  const x = await tu('film', {neu: true, szene: {id: '', titel: r.titel, ziel: ['web'], ...alsTeil(n), ...vorlage(n)}});
+  await lade();
+  oeffne('film', x.id);
+}
+async function neuerFilm() {
+  const r = await dialog(`<h2>Neuer Film</h2>${feld('titel', 'Titel', 'required autofocus')}${auswahl('art', 'Was ist zu sehen?', [['clips', 'Selbst gefahrene Clips'], ['skript', 'Vom Skript gefahren (Autopilot, Kamerafahrt)']], 'clips')}${knoepfe('Weiter')}`);
+  if (!r) return;
+  let szene = {id: '', titel: r.titel, ziel: ['web']};
+  if (r.art === 'skript') szene = {...szene, von: 6, dauer: 6, args: ['--autotest', '--scenario=hochsommer', '--set=film=3']};
+  else { const n = await waehleClip(); if (!n) return; szene = {...szene, ...alsTeil(n), ...vorlage(n)}; }
+  const x = await tu('film', {neu: true, szene});
+  await lade();
+  oeffne('film', x.id);
+}
+function waehleClip() {
+  const d = $('#auswahl');
+  d.innerHTML = `<h2>Clip wählen</h2><div class="raster">${D.clips.map(c => { const f = bester(c.vorschau); return `<article class="karte"><button class="bild" data-n="${esc(c.name)}">${c.vorschau ? `<img alt="" src="${esc(bildUrl(quelle({clip: c.name}), f ? (f.von + f.bis) / 2 : 1))}">` : 'Noch keine Vorschau'}<span class="dauer">${sek(c.dauer, 1)} s</span></button><div class="txt"><div class="name">${esc(c.name)}</div></div></article>`; }).join('') || '<p class="mu">Noch keine Clips aufgenommen.</p>'}</div><div class="unten" style="margin-top:14px"><button data-n="">Abbrechen</button></div>`;
+  return new Promise(ok => { d.onclick = e => { const b = e.target.closest('[data-n]'); if (b) d.close(b.dataset.n); }; d.returnValue = ''; d.onclose = () => ok(d.returnValue); d.showModal(); });
+}
+
+// ---------- Arbeitsfläche ----------
+const M = maler($('#c'));
+let t = 0, spielt = false, tempo = 1, ganz = true, schleife = true, hoch = false, uhr = 0;       // t = Zeit in der Quelle, ganz = mit Schnitt und Zeitlupe abspielen
+const T = () => wer?.art === 'film' ? teileVon(F)[nr] : {clip: wer.id + '.json'};
+const Q = () => quelle(T(), wer.id), lang = () => Q().v?.dauer ?? Q().dauer ?? 1;
+const schritt = () => 1 / (Q().v?.rate ?? 60);
+const adresse = () => history.replaceState(null, '', wer ? `#${wer.art}/${wer.id}` : '#');
+async function oeffne(art, id) {
+  await speichereJetzt();
+  halt(); siehWeg();
+  wer = {art, id}; nr = 0; alt = []; ganz = true;
+  F = art === 'film' ? structuredClone(film(id).szene) : null;
+  eigene = JSON.stringify(F);
+  hoch = F ? !zieleVon(F).includes('web') : false;
+  t = F ? T().von : 0;
+  M.leer();
+  adresse();
+  male();
+}
+async function zurListe() { await speichereJetzt(); halt(); siehWeg(); wer = F = null; adresse(); male(); }
+function male() {
+  document.title = (wer ? (F ? titel(F) : wer.id) + ' – ' : '') + 'Playback Editor';
+  $$('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === (wer ? wer.art + (wer.art === 'film' ? 'e' : 's') : tab)));
+  $('#zweig').textContent = D.zweig || D.ordner;
+  $('#hinweis').hidden = !D.aufnahme;
+  if (D.aufnahme) $('#hinweis span').textContent = `„${D.aufnahme.name}“: im Spielfenster fahren oder laufen, Fenster schließen oder „Startseite“ speichert. Aufträge warten so lange.`;
+  maleAuftraege();
+  $('#liste').hidden = !!wer; $('#arbeit').hidden = !wer;
+  if (!wer) return maleListe();
+  plane(); maleKnoepfe(); maleStreifen(); maleTl(); maleInfo(); bild();
+}
+function maleMeld() {
+  const e = $('#meld'), q = Q(), a = laufend(q.key);
+  e.hidden = !!q.v || !$('#v').hidden;
+  if (e.hidden) return;
+  e.innerHTML = q.fehlt ? `<p>Der Clip „${esc(nameVon(T()))}“ fehlt.</p>` : a ? `<p>${esc(stand(a))}</p><div class="balken"><i style="width:${a.fortschritt * 100}%"></i></div>` : '<p>Für das Schneiden braucht der Editor eine Vorschau. Sie entsteht im Hintergrund.</p><button class="haupt">Vorschau erzeugen</button>';
+  const b = $('button', e); if (b) b.onclick = () => tu('vorschau', {keys: [q.key]});
+}
+function bild() {
+  const q = Q();
+  maleMeld();
+  if (q.v) { const e = hol(q.key, q.v.zeit); if (e.da) M.zeig(q.key, e.da, t); else { const k = q.key; e.p.then(() => wer && Q().key === k && bild()).catch(() => {}); } } else M.leer();
+  const l = lang(), k = $('.kopf'); if (k) k.style.left = t / l * 100 + '%';
+  $('#zeit').textContent = F ? `${sek(filmZeit())} / ${sek(filmLang())} s im Film` : `${sek(t)} / ${sek(l)} s`;
+  $$('#streifen .teil i').forEach(i => i.remove());
+  if (F && plan[nr]) { const p = plan[nr], x = (filmZeit() - p.ab) / p.lang, b = $$('#streifen .teil')[nr]; if (b && x >= 0 && x <= 1) b.insertAdjacentHTML('beforeend', `<i style="left:${x * 100}%"></i>`); }
+  const m = $('#maske'); m.toggleAttribute('hidden', !hoch || !$('#v').hidden);
+  if (hoch) { const b = $('#buehne'), W = b.clientWidth, H = b.clientHeight, h = Math.min(H, W * 9 / 16), w = h * 9 / 16, x = (W - w) / 2; m.setAttribute('viewBox', `0 0 ${W} ${H}`); m.style.width = W + 'px'; m.style.height = H + 'px'; m.innerHTML = `<path fill="#070b0de0" d="M0 0H${x}V${H}H0zM${x + w} 0H${W}V${H}H${x + w}z"/>`; }
+}
+function filmZeit() {                // Quelle -> Zeit im fertigen Film
+  const p = plan[nr], x = t - T().von;
+  if (x <= 0) return p.ab;
+  let i = p.orte.findIndex(o => o >= x - 1e-6);
+  return p.ab + (i < 0 ? p.orte.length : i) / (F.bilder ?? 30);
+}
+function maleKnoepfe() {
+  const an = !Q().v ? 'disabled' : '';
+  $('#knopf').innerHTML = `<button data-k="anfang" title="Zum Anfang (Pos1)" aria-label="Zum Anfang" ${an}>${icon('anfang')}</button><button data-k="zurueck" title="Ein Bild zurück (Pfeil links)" aria-label="Ein Bild zurück" ${an}>${icon('zurueck')}</button>
+    <button data-k="play" class="haupt" title="Leertaste" aria-label="${spielt ? 'Pause' : 'Abspielen'}" ${an}>${icon(spielt ? 'pause' : 'play')}</button><button data-k="vor" title="Ein Bild vor (Pfeil rechts)" aria-label="Ein Bild vor" ${an}>${icon('vor')}</button>
+    <button data-k="ende" title="Zum Ende (Ende)" aria-label="Zum Ende" ${an}>${icon('ende')}</button>
+    <select id="tempo" aria-label="Tempo">${[[1, 'Tempo 1×'], [.5, 'Tempo 1/2'], [.25, 'Tempo 1/4'], [.1, 'Tempo 1/10']].map(([v, x]) => `<option value="${v}" ${v === tempo ? 'selected' : ''}>${x}</option>`).join('')}</select>
+    ${F ? `<select id="was" aria-label="Was abspielen"><option value="film" ${ganz ? 'selected' : ''}>Ganzen Film</option><option value="teil" ${ganz ? '' : 'selected'}>Nur diesen Teil</option></select>` : ''}
+    <button data-k="schleife" class="${schleife ? 'on' : ''}" aria-pressed="${schleife}">Wiederholen</button><button data-k="ton" class="${stumm ? '' : 'on'}" aria-pressed="${!stumm}" title="${Q().v && !Q().v.ton ? 'Diese Vorschau ist noch ohne Geräusche: neu erzeugen' : 'Ton der Vorschau, das Video bleibt, wie es ist'}">Ton</button><button data-k="hoch" class="${hoch ? 'on' : ''}" aria-pressed="${hoch}" title="Ausschnitt für Instagram (9:16)">Hochformat</button><span class="luft"></span>
+    ${F ? `<button data-k="in" title="Taste A" ${an}>Anfang hier</button><button data-k="out" title="Taste E" ${an}>Ende hier</button><button data-k="lupe">${T().zeitlupe ? 'Zeitlupe entfernen' : 'Zeitlupe'}</button><button data-k="vorschlag" title="Um den längsten Flug: Anfahrt und Landung in echtem Tempo, im Flug halbes" ${an}>Vorschlag</button><button data-k="undo" title="Strg+Z" ${alt.length ? '' : 'disabled'}>Rückgängig</button>` : ''}`;
+  $('#tempo').onchange = e => { tempo = +e.target.value; e.target.blur(); };
+  if (F) $('#was').onchange = e => { ganz = e.target.value === 'film'; e.target.blur(); };
+}
+$('#knopf').onclick = e => { const k = e.target.closest('[data-k]')?.dataset.k; if (k) mach(k); };
+function geh(x) { t = klemm(x, 0, lang()); bild(); }
+function mach(k) {
+  if (k === 'ton') { stumm = !stumm; localStorage.stumm = stumm ? '1' : ''; return maleKnoepfe(); }
+  if (k !== 'play') siehWeg();
+  if (k === 'play') return spielt ? halt() : los();
+  if (k === 'schleife') schleife = !schleife;
+  if (k === 'hoch') { hoch = !hoch; bild(); }
+  if (k === 'anfang') { halt(); if (F && ganz && nr) waehle(0); return geh(F ? T().von : 0); }
+  if (k === 'ende') { halt(); if (F && ganz) waehle(teileVon(F).length - 1); return geh(F ? T().von + T().dauer : lang()); }
+  if (k === 'vor' || k === 'zurueck') { halt(); return geh(t + (k === 'vor' ? 1 : -1) * schritt()); }
+  if (F && k === 'undo' && alt.length) { F = JSON.parse(alt.pop()); nr = Math.min(nr, teileVon(F).length - 1); speichere(); return male(); }
+  if (F && k === 'in') aendere(x => { const bis = x.von + x.dauer; if (t < bis - .1) { x.dauer = bis - t; x.von = t; } });
+  if (F && k === 'out') aendere(x => { if (t > x.von + .1) x.dauer = t - x.von; });
+  if (F && k === 'lupe') aendere(x => { if (x.zeitlupe) delete x.zeitlupe; else { const v = vorschlag(Q().v, lang()).zeitlupe, m = x.von + x.dauer; x.zeitlupe = v && v[0] < m - .6 && v[1] > x.von + .6 ? v : [x.von + x.dauer * .3, x.von + x.dauer * .7, .5]; } });
+  if (F && k === 'vorschlag') { const v = vorschlag(Q().v, lang()); aendere(x => { delete x.zeitlupe; Object.assign(x, v); }); geh(v.von); }
+  maleKnoepfe();
+}
+function los() {
+  if (!Q().v) return;
+  siehWeg();
+  if (F && (t < T().von - .001 || t >= T().von + T().dauer - .02)) { if (ganz && t >= T().von + T().dauer - .02 && nr === teileVon(F).length - 1) waehle(0); t = T().von; }
+  if (!F && t >= lang() - .02) t = 0;
+  spielt = true; uhr = performance.now(); film0 = F ? filmZeit() : t;
+  maleKnoepfe();
+  requestAnimationFrame(lauf);
+}
+let film0 = 0;
+function halt() { if (spielt) { spielt = false; klang(0); maleKnoepfe(); } }
+// Ton der Vorschau: Geräusche folgen dem Bild (in der Zeitlupe langsamer und tiefer), die Musik läuft in Filmzeit weiter, wie im fertigen Video
+let stumm = localStorage.stumm === '1';
+const GER = new Audio(), MUS = new Audio();
+GER.preservesPitch = MUS.preservesPitch = false;
+function folge(a, src, zeit, rate, laut) {
+  if (!src || stumm || !rate) { if (!a.paused) a.pause(); return; }
+  if (a.dataset.src !== src) { a.dataset.src = src; a.src = src; }
+  a.volume = laut;
+  a.playbackRate = klemm(rate, .0625, 4);
+  if (a.duration && zeit >= a.duration) { if (!a.loop) { a.pause(); return; } zeit %= a.duration; }
+  if (Math.abs(a.currentTime - zeit) > .15) a.currentTime = zeit;
+  if (a.paused) a.play().catch(() => {});
+}
+function klang(rate) {              // rate = Tempo des Bildes gegenüber dem Spiel, 0 = still
+  const q = wer && Q(), v = q?.v, m = wer && musikVon();
+  MUS.loop = true;
+  folge(GER, v?.ton && F?.ton !== false && rate ? `/vorschau/${q.key}.wav?${v.zeit}` : '', t, rate, 1);
+  folge(MUS, m && rate ? '/musik/' + encodeURIComponent(m) : '', film0, rate && tempo, F?.musikLaut ?? .6);
+}
+// Titel unter dem Film wie in film.mjs: gewählt, sonst der vom Aufnehmen
+function musikVon() {
+  const l = D.musik ?? [];
+  if (F && F.musik !== undefined) return F.musik;
+  const x = F ? teileVon(F).find(a => a.clip && clip(nameVon(a))?.musik) : null, c = F ? x && clip(nameVon(x)) : clip(wer.id);
+  if (!c?.musik) return '';
+  const erste = F ? clip(nameVon(teileVon(F)[0])) : c;
+  return (l.find(k => k.datei.replace(/\.\w+$/, '') === erste?.vorschau?.musik) ?? l[0])?.datei ?? '';
+}
+function lauf(jetzt) {
+  if (!spielt) return;
+  const q = Q(), dt = Math.max(0, Math.min(.1, (jetzt - uhr) / 1000)) * tempo;
+  uhr = jetzt;
+  if (q.v && !hol(q.key, q.v.zeit).da) { klang(0); bild(); return requestAnimationFrame(lauf); }     // Bilder laden noch
+  film0 += dt;
+  let rate = tempo;
+  if (!F) { if (film0 >= lang()) { if (!schleife) { t = lang(); halt(); bild(); return; } film0 = 0; } t = film0; }
+  else {
+    const p = plan[nr];
+    if (film0 >= p.ab + p.lang) {
+      let n = ganz ? nr + 1 : nr;
+      if (n >= plan.length) n = 0;
+      if (n <= nr && !schleife) { t = T().von + T().dauer; halt(); bild(); return; }
+      if (n !== nr) { nr = n; maleStreifen(); maleTl(); maleInfo(); }
+      film0 = plan[nr].ab;
+      if (!Q().v) { halt(); bild(); return; }
+    }
+    const r = plan[nr], i = klemm(Math.floor((film0 - r.ab) * (F.bilder ?? 30)), 0, r.orte.length - 1);
+    t = T().von + r.orte[i];
+    if (r.orte.length > 1) { const k = Math.min(i, r.orte.length - 2); rate = (r.orte[k + 1] - r.orte[k]) * (F.bilder ?? 30) * tempo; }
+    const w = teileVon(F)[(nr + 1) % plan.length], wq = quelle(w, wer.id); if (wq.v) hol(wq.key, wq.v.zeit);          // nächsten Teil schon laden
+  }
+  klang(rate);
+  bild();
+  requestAnimationFrame(lauf);
+}
+function waehle(n) { if (n === nr) return; nr = n; t = T().von; maleKnoepfe(); maleStreifen(); maleTl(); maleInfo(); }
+
+// ---------- Teile des Films ----------
+function maleStreifen() {
+  const e = $('#streifen'); e.hidden = !F || F && !F.teile && !F.clip;
+  if (e.hidden) return;
+  e.innerHTML = teileVon(F).map((x, i) => `<button class="teil ${i === nr ? 'on' : ''}" draggable="true" data-i="${i}" style="flex-grow:${Math.max(1, plan[i].lang)};background-image:url('${esc(bildUrl(quelle(x, wer.id), x.von + x.dauer / 2))}')" title="Ziehen ordnet um"><span>${i + 1}. ${esc(nameVon(x) || 'Skript')} · ${sek(plan[i].lang, 1)} s</span></button>`).join('') + '<button id="plus">Clip anhängen</button>';
+  $('#plus').onclick = async () => { const n = await waehleClip(); if (n) teile(l => { l.push(alsTeil(n)); return l.length - 1; }); };
+}
+function teile(f) { merkeAlt(); const l = teileVon(F).map(x => F.teile ? x : einzel(F)); nr = f(l) ?? nr; nr = klemm(nr, 0, l.length - 1); setzeTeile(l); t = T().von; speichere(); male(); }
+const einzel = ({clip, von, dauer, zeitlupe}) => ({clip, von, dauer, ...(zeitlupe ? {zeitlupe} : {})});
+function setzeTeile(l) {
+  const {clip, von, dauer, zeitlupe, teile, ...rest} = F;
+  const nurClip = l.length === 1 && Object.keys(l[0]).every(k => ['clip', 'von', 'dauer', 'zeitlupe'].includes(k));
+  F = nurClip ? {...rest, ...l[0]} : {...rest, teile: l};
+}
+let zieh = -1;
+$('#streifen').addEventListener('click', e => { const b = e.target.closest('.teil'); if (b) { halt(); siehWeg(); waehle(+b.dataset.i); geh(T().von); } });
+$('#streifen').addEventListener('dragstart', e => { zieh = +e.target.closest('.teil')?.dataset.i; e.dataTransfer.effectAllowed = 'move'; });
+$('#streifen').addEventListener('dragover', e => { const b = e.target.closest('.teil'); if (b && zieh >= 0) { e.preventDefault(); $$('.teil').forEach(x => x.classList.toggle('ziel', x === b)); } });
+$('#streifen').addEventListener('drop', e => { e.preventDefault(); const n = +e.target.closest('.teil')?.dataset.i, z = zieh; if (z >= 0 && n >= 0 && n !== z) teile(l => { l.splice(n, 0, l.splice(z, 1)[0]); return n; }); });
+$('#streifen').addEventListener('dragend', () => { zieh = -1; $$('.teil').forEach(x => x.classList.remove('ziel')); });
+
+// ---------- Zeitleiste ----------
+function maleTl() {
+  const v = Q().v, l = lang(), p = x => klemm(x / l * 100, 0, 100) + '%', w = (a, b) => `left:${p(a)};width:${klemm((b - a) / l * 100, 0, 100)}%`, x = F && T();
+  const bis = x && x.von + x.dauer, z = x?.zeitlupe;
+  let letzt = -9;
+  $('#tl').innerHTML = '<div class="bahn"></div>' + fluege(v).map(f => `<div class="${f.sturz ? 'sturz' : 'flug'}" style="${w(f.von, f.bis)}" title="${f.sturz ? 'Sturz' : `Flug ${sek(f.bis - f.von)} s`}"></div>`).join('') +
+    (v?.tricks ?? []).map(([a, n]) => { if (a - letzt < l * .09) return ''; letzt = a; return `<span class="trick" style="left:clamp(50px,${p(a)},calc(100% - 50px))">${esc(n)}</span>`; }).join('') +
+    (x ? `<div class="ausschnitt" data-z="ganz" style="${w(x.von, bis)}"></div><div class="griff a" data-z="von" style="left:${p(x.von)}" title="Anfang"></div><div class="griff a" data-z="bis" style="left:${p(bis)}" title="Ende"></div>` : '') +
+    (z ? `<div class="lupe" data-z="lupe" style="${w(z[0], z[1])}">Zeitlupe ${sek(z[2])}×</div><div class="griff z" data-z="lvon" style="left:${p(z[0])}" title="Zeitlupe ab"></div><div class="griff z" data-z="lbis" style="left:${p(z[1])}" title="Zeitlupe bis"></div>` : '') + '<div class="kopf"></div>';
+  $('.kopf').style.left = p(t);
+}
+let griff = null;
+$('#tl').addEventListener('pointerdown', e => {
+  siehWeg(); halt();
+  const z = e.target.dataset.z, r = $('#tl').getBoundingClientRect(), x = (e.clientX - r.left) / r.width * lang();
+  $('#tl').setPointerCapture(e.pointerId);
+  griff = {z, x0: x, alt: F && JSON.stringify(F), t0: F && structuredClone(einzel(T())), zog: false};
+  if (!z) geh(x);
+});
+$('#tl').addEventListener('pointermove', e => {
+  if (!griff) return;
+  const r = $('#tl').getBoundingClientRect(), x = klemm((e.clientX - r.left) / r.width * lang(), 0, lang()), o = griff.t0, d = x - griff.x0;
+  if (!griff.zog && Math.abs(d) / lang() * r.width < 3) return;
+  if (!griff.z) return geh(x);
+  griff.zog = true;
+  const s = T(), bis = o.von + o.dauer, st = v => Math.round(v / schritt()) * schritt();
+  let sieh = x;
+  if (griff.z === 'von') { s.von = r3(st(klemm(x, 0, bis - .2))); s.dauer = r3(bis - s.von); sieh = s.von; }
+  if (griff.z === 'bis') { s.dauer = r3(st(klemm(x, o.von + .2, lang())) - o.von); sieh = s.von + s.dauer; }
+  if (griff.z === 'ganz') { const n = klemm(o.von + d, 0, lang() - o.dauer), v = n - o.von; s.von = r3(n); if (o.zeitlupe) s.zeitlupe = [r3(o.zeitlupe[0]), r3(o.zeitlupe[1]), o.zeitlupe[2]]; sieh = s.von; }
+  if (griff.z === 'lvon') { s.zeitlupe[0] = r3(st(klemm(x, 0, o.zeitlupe[1] - .6))); sieh = s.zeitlupe[0]; }
+  if (griff.z === 'lbis') { s.zeitlupe[1] = r3(st(klemm(x, o.zeitlupe[0] + .6, lang()))); sieh = s.zeitlupe[1]; }
+  if (griff.z === 'lupe') { const n = klemm(d, -o.zeitlupe[0], lang() - o.zeitlupe[1]); s.zeitlupe = [r3(o.zeitlupe[0] + n), r3(o.zeitlupe[1] + n), o.zeitlupe[2]]; sieh = s.zeitlupe[0]; }
+  t = klemm(sieh, 0, lang());
+  plane(); maleTl(); bild(); maleZahlen();
+});
+const fertig = e => {
+  if (!griff) return;
+  const g = griff; griff = null;
+  if (g.z && g.zog) { alt.push(g.alt); speichere(); male(); }
+  else if (g.z && e.type === 'pointerup') { const r = $('#tl').getBoundingClientRect(); geh((e.clientX - r.left) / r.width * lang()); }
+};
+$('#tl').addEventListener('pointerup', fertig);
+$('#tl').addEventListener('pointercancel', fertig);
+
+// ---------- Ändern und Speichern (von selbst, kurz nach der letzten Änderung) ----------
+const merkeAlt = () => { alt.push(JSON.stringify(F)); if (alt.length > 100) alt.shift(); };
+function aendere(f, ganzer) { merkeAlt(); const x = ganzer ? F : T(); f(x); if (!ganzer) { x.von = r3(x.von); x.dauer = r3(x.dauer); if (x.zeitlupe) x.zeitlupe = x.zeitlupe.map(r3); } speichere(); male(); }
+function speichere() { clearTimeout(sichern); sichern = setTimeout(speichereJetzt, 500); }
+async function speichereJetzt() {
+  if (!sichern) return;
+  clearTimeout(sichern);
+  const s = structuredClone(F), text = JSON.stringify(s);
+  try { await tu('film', {szene: s}); eigene = text; } catch { /* Meldung steht schon da */ } finally { sichern = 0; }
+  if (F && JSON.stringify(F) !== text) speichere();
+}
+addEventListener('beforeunload', e => { if (sichern) { speichereJetzt(); e.preventDefault(); } });
+
+// ---------- Rechte Spalte ----------
+function maleZahlen() { const x = T(), i = $('#info'), w = {von: x.von, bis: x.von + x.dauer, lvon: x.zeitlupe?.[0], lbis: x.zeitlupe?.[1]}; for (const k in w) { const f = $(`[name=${k}]`, i); if (f && document.activeElement !== f) f.value = w[k]?.toFixed(2); } }
+function maleInfo() {
+  const e = $('#info');
+  if (e.contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName) && document.activeElement.type !== 'checkbox') return maleZahlen();     // nicht unter den Fingern wegziehen
+  const q = Q(), v = q.v, vor = `<button data-i="vor" ${laufend(q.key) ? 'disabled' : ''}>${v ? 'Vorschau neu erzeugen' : 'Vorschau erzeugen'}</button>`;
+  tips.clear(); tipZu();
+  if (!F) {
+    const c = clip(wer.id);
+    e.innerHTML = `<section><h2>${esc(c.name)}</h2><div class="mk">${clipMarken(c)}</div>
+      <p class="mu klein" style="margin:0">Aufgenommen ${new Date(c.zeit).toLocaleString('de', {dateStyle: 'medium', timeStyle: 'short'})}${c.setup ? `, Setup ${esc(D.setups.find(s => s[0] === c.setup)?.[1] ?? c.setup)}` : ''}</p>
+      ${!passt(v) ? '<p class="klein" style="margin:0;color:var(--rot)">Die Wiedergabe weicht von der Aufnahme ab. Der Clip wurde mit einer anderen Fahrphysik gefahren und muss neu aufgenommen werden.</p>' : ''}</section>
+      <section><button class="haupt" data-i="film">Film daraus machen</button><button data-i="uebernehmen" ${v ? '' : 'disabled'}>Ab hier selbst weiterfahren</button><button data-i="spiel">Im Spiel ansehen</button></section>
+      ${v?.tricks.length ? `<section><h3>Tricks</h3>${v.tricks.map(([a, n, p]) => `<button data-zu="${a}" style="text-align:left">${sek(a)} s  ${esc(n)} <span class="mu">+${p}</span></button>`).join('')}</section>` : ''}
+      ${c.filme.length ? `<section><h3>Kommt vor in</h3>${c.filme.map(f => `<button data-film="${esc(f)}">${esc(titel(film(f).szene))}</button>`).join('')}</section>` : ''}
+      <section>${vor}<button data-i="name">Umbenennen</button><button data-i="weg" class="weg">Löschen</button></section>`;
+  } else {
+    const x = T(), f = film(wer.id), z = x.zeitlupe, n = teileVon(F).length, style = F.style === false ? 'clip' : typeof F.style === 'number' ? 'fest' : '';
+    const zahlfeld = (k, l, w) => `<label><span>${l}</span><input type="number" step="0.01" min="0" name="${k}" value="${w.toFixed(2)}"></label>`;
+    e.innerHTML = `<section><label><span>Titel</span><input name="titel" value="${esc(titel(F))}"></label><span class="mu klein">Dateiname: ${esc(F.id)}.mp4</span>
+      ${['web', 'insta'].map(k => { const an = zieleVon(F).includes(k), [txt] = filmStand(f, k), da = f.stand[k].da; return `<label class="wahl"><input type="checkbox" name="ziel" value="${k}" ${an ? 'checked' : ''}><span>${k === 'web' ? 'Webseite, Querformat' : 'Instagram, Hochformat'}</span></label>${an ? `<div class="mk">${standMarke(f, k)}</div>
+        <div class="mk"><button class="${txt === 'aktuell' ? '' : 'haupt'}" data-dreh="${k}">Video erzeugen</button><button data-dreh="${k}" data-probe title="Schnell und klein, das fertige Video bleibt unberührt">Probe</button>${da ? `<button data-sieh="${k}">Ansehen</button><button data-ordner="${k}">Ordner</button>` : ''}</div>` : ''}`; }).join('')}</section>
+      <section><h3>${n > 1 ? `Teil ${nr + 1} von ${n}` : 'Ausschnitt'}${x.clip ? ` · ${esc(nameVon(x))}` : ''}</h3><div class="paar">${zahlfeld('von', 'Anfang (s)', x.von)}${zahlfeld('bis', 'Ende (s)', x.von + x.dauer)}${z ? zahlfeld('lvon', 'Zeitlupe ab (s)', z[0]) + zahlfeld('lbis', 'Zeitlupe bis (s)', z[1]) : ''}</div>
+      ${z ? `<label><span>Tempo in der Zeitlupe</span><select name="tempo">${[...new Set([.75, .5, .35, .25, .125, z[2]])].sort((a, b) => b - a).map(k => `<option value="${k}" ${k === z[2] ? 'selected' : ''}>${sek(k * 100, k * 100 % 1 ? 1 : 0)} %</option>`).join('')}</select></label>` : ''}
+      ${x.clip && clip(nameVon(x)) ? '<button data-i="clip">Clip öffnen</button>' : ''}${n > 1 ? `<div class="paar"><button data-i="links" ${nr ? '' : 'disabled'}>Nach vorn</button><button data-i="rechts" ${nr < n - 1 ? '' : 'disabled'}>Nach hinten</button></div><button data-i="raus" class="weg">Teil entfernen</button>` : ''}</section>
+      <section><h3>Bild</h3><div class="paar"><label><span>Bilder je Sekunde</span><select name="bilder">${[30, 60].map(k => `<option ${k === (F.bilder ?? 30) ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
+      <label><span>Ausrüstung</span><select name="style"><option value="">jedes Mal neu gewürfelt</option><option value="fest" ${style === 'fest' ? 'selected' : ''}>immer dieselbe gewürfelte</option><option value="clip" ${style === 'clip' ? 'selected' : ''}>wie gefahren</option></select></label></div>
+      <label class="schalter"><span>Anzeigen im Bild</span><input type="checkbox" name="hud" ${F.args?.includes('--hud') ? 'checked' : ''}></label></section>
+      ${tonFelder()}<section${f.skript ? '' : ' hidden'}>
+      ${f.skript ? `<label><span>Skript: ein Spiel-Argument je Zeile</span><textarea name="args" rows="7" spellcheck="false" style="white-space:pre;overflow-x:auto;font:12px/1.5 ui-monospace,Consolas,monospace">${esc((F.args ?? []).join('\n'))}</textarea></label>` : ''}</section>
+      <section>${v?.neu ? '<p class="klein" style="margin:0;color:var(--ho)">Die Vorschau zeigt noch das alte Skript bzw. den alten Clip.</p>' : v?.seit?.length ? `<div class="mk">${markeSeit('Vorschau: Spiel geändert', v.seit, ortVon(F))}</div>` : ''}${vor}<button data-i="filmweg" class="weg">Film löschen</button></section>`;
+  }
+}
+function tonFelder() {
+  const auto = teileVon(F).some(a => a.clip && clip(nameVon(a))?.musik), l = D.musik ?? [], jetzt = musikVon(), w = F.musik === undefined ? 'auto' : F.musik || '', laut = F.musikLaut ?? .6;
+  const o = (v, x) => `<option value="${esc(v)}" ${v === w ? 'selected' : ''}>${esc(x)}</option>`;
+  return `<section><h3>Ton</h3><label class="schalter"><span>Geräusche</span><input type="checkbox" name="ton" ${F.ton === false ? '' : 'checked'}></label>
+    <label><span>Musik</span><select name="musik">${o('auto', auto ? 'wie beim Aufnehmen' : 'keine (ohne aufgenommen)')}${auto ? o('', 'keine') : ''}${l.map(k => o(k.datei, k.datei.replace(/\.\w+$/, ''))).join('')}</select></label>
+    ${jetzt ? `<label><span>Lautstärke der Musik</span><select name="musikLaut">${[...new Set([.2, .4, .6, .8, 1, laut])].sort().map(k => `<option value="${k}" ${k === laut ? 'selected' : ''}>${Math.round(k * 100)} %</option>`).join('')}</select></label>` : ''}
+    ${jetzt && l.find(k => k.datei === jetzt)?.claim ? `<span class="mu klein">„${esc(jetzt.replace(/\.\w+$/, ''))}“ ist bei Content ID angemeldet: Instagram oder YouTube können das Video deswegen melden.</span>` : ''}</section>`;
+}
+$('#info').addEventListener('change', e => {
+  const {name, value} = e.target;
+  if (!F || !name) return;
+  if (e.target.type !== 'checkbox') e.target.blur();
+  const x = +value;
+  if (['von', 'bis', 'lvon', 'lbis'].includes(name) && (value === '' || !Number.isFinite(x))) return maleZahlen();
+  if (name === 'von') aendere(a => { const bis = a.von + a.dauer; a.von = klemm(x, 0, bis - .2); a.dauer = bis - a.von; });
+  if (name === 'bis') aendere(a => { a.dauer = Math.max(.2, Math.min(x, Q().v && T().clip ? lang() : 1e4) - a.von); });
+  if (name === 'lvon') aendere(a => { a.zeitlupe[0] = klemm(x, 0, a.zeitlupe[1] - .6); });
+  if (name === 'lbis') aendere(a => { a.zeitlupe[1] = Math.max(x, a.zeitlupe[0] + .6); });
+  if (name === 'tempo') aendere(a => { a.zeitlupe[2] = x; });
+  if (name === 'titel') aendere(s => { s.titel = value.trim() || s.id; }, true);
+  if (name === 'bilder') aendere(s => { s.bilder = x; }, true);
+  if (name === 'style') aendere(s => { if (value === 'fest') s.style = Math.floor(Math.random() * 1e6); else if (value === 'clip') s.style = false; else delete s.style; }, true);
+  if (name === 'hud') aendere(s => { const l = (s.args ?? []).filter(a => a !== '--hud'); if (e.target.checked) l.push('--hud'); if (l.length) s.args = l; else delete s.args; }, true);
+  if (name === 'ton') aendere(s => { if (e.target.checked) delete s.ton; else s.ton = false; }, true);
+  if (name === 'musik') aendere(s => { if (value === 'auto') delete s.musik; else s.musik = value || false; }, true);
+  if (name === 'musikLaut') aendere(s => { s.musikLaut = x; }, true);
+  if (name === 'args') { const l = value.split('\n').map(z => z.trim()).filter(Boolean); if (l.some(z => !z.startsWith('--'))) { toast('Jedes Argument beginnt mit --', true); return maleInfo(); } aendere(s => { if (l.length) s.args = l; else delete s.args; }, true); }
+  if (name === 'ziel') { const l = $$('[name=ziel]:checked').map(k => k.value); if (!l.length) { e.target.checked = true; return toast('Ein Film braucht mindestens ein Ziel', true); } aendere(s => { s.ziel = l; }, true); }
+});
+$('#info').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset, i = d.i;
+  if (d.zu) { halt(); siehWeg(); geh(Math.max(0, +d.zu - 1)); }
+  if (d.film) oeffne('film', d.film);
+  if (d.dreh) { await speichereJetzt(); await tu('rendern', {liste: [[wer.id, d.dreh]], probe: 'probe' in d}); toast('Kommt dran, Fortschritt oben unter Aufträge'); }
+  if (d.sieh) sieh(d.sieh);
+  if (d.ordner) tu('zeigen', {id: wer.id, ziel: d.ordner});
+  if (i === 'vor') { await speichereJetzt(); tu('vorschau', {keys: [Q().key]}); }
+  if (i === 'film') filmAus(wer.id);
+  if (i === 'name') umbenennen(wer.id);
+  if (i === 'weg') loeschen(wer.id);
+  if (i === 'filmweg') filmWeg(wer.id);
+  if (i === 'clip') oeffne('clip', nameVon(T()));
+  if (i === 'spiel') { await tu('abspielen', {clip: wer.id}); toast('Das Spiel startet in einem eigenen Fenster'); }
+  if (i === 'uebernehmen') { halt(); const v = Q().v, m = v.modi.filter(m => m[0] <= t).at(-1) ?? [0, 0], s = v.versatz?.filter(s => s[0] <= t).at(-1); aufnehmen(wer.id, Math.max(.1, s ? t - s[1] : t - m[0] + m[1])); }     // Filmzeit -> Zeit der Aufnahme
+  if (i === 'links') teile(l => { l.splice(nr - 1, 0, l.splice(nr, 1)[0]); return nr - 1; });
+  if (i === 'rechts') teile(l => { l.splice(nr + 1, 0, l.splice(nr, 1)[0]); return nr + 1; });
+  if (i === 'raus') teile(l => { l.splice(nr, 1); });
+});
+
+// ---------- Fertiges Video ----------
+function sieh(ziel, probe) { halt(); const v = $('#v'); v.src = `/video/${probe ? 'probe-' : ''}${ziel}/${wer.id}.mp4?${Date.now()}`; v.hidden = false; $('#c').hidden = true; $('#zeit').hidden = true; bild(); v.play().catch(() => {}); }
+function siehWeg() { const v = $('#v'); if (v.hidden) return; v.pause(); v.removeAttribute('src'); v.load(); v.hidden = true; $('#c').hidden = false; $('#zeit').hidden = false; if (wer) bild(); }
+
+addEventListener('keydown', e => {
+  if (!wer || $('dialog[open]') || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.altKey) return;
+  const k = e.key;
+  if (e.ctrlKey || e.metaKey) { if (k === 'z' && F) { e.preventDefault(); mach('undo'); } return; }
+  const weit = e.shiftKey ? 10 : 1;
+  if (k === ' ') { e.preventDefault(); document.activeElement?.blur?.(); mach('play'); }
+  else if (k === 'ArrowLeft' || k === 'ArrowRight') { e.preventDefault(); halt(); siehWeg(); geh(t + (k === 'ArrowRight' ? 1 : -1) * weit * schritt()); }
+  else if (k === 'Home') mach('anfang'); else if (k === 'End') mach('ende');
+  else if (k === 'a' && F) mach('in'); else if (k === 'e' && F) mach('out');
+  else if (k === 'Escape') { if (!$('#v').hidden) siehWeg(); else zurListe(); }
+});
+new ResizeObserver(() => wer && D && bild()).observe($('#buehne'));
+await lade();
+if (D) { const [, art, id] = /^#(clip|film)\/([\w-]+)$/.exec(location.hash) ?? []; if (art && (art === 'clip' ? clip(id) : film(id))) oeffne(art, id); }
+</script></body></html>

@@ -30,6 +30,8 @@ var people: Array[Dictionary] = []   # aus Beach: Leute im Startblock
 var _last_cheer := -100.0
 var _last_miss := -100.0
 const MISS_PAUSE := 8.0
+static var _loop_rng := RandomNumberGenerator.new()
+var _rng := RandomNumberGenerator.new()   # eigener Zufall: Töne verschieben den Zufall des Spiels nicht (Replay)
 var operator: Node3D                 # Steuermann der eigenen Anlage (ruft den Jubel)
 var haptics := false                 # Handy: bei Aufprall/Sturz kurz vibrieren (nur Touch-Geräte)
 
@@ -127,7 +129,7 @@ func _ready() -> void:
 	# am Feature ein dumpfer Schlag
 	rider.body_splashed.connect(func(k: float) -> void:
 		_body.volume_db = lerpf(-18.0, -1.0, k)
-		_play(_body, _crash if k > 0.3 else _splash, randf_range(0.92, 1.08) * lerpf(1.25, 0.95, k))
+		_play(_body, _crash if k > 0.3 else _splash, _rng.randf_range(0.92, 1.08) * lerpf(1.25, 0.95, k))
 		_buzz(int(lerpf(40.0, 250.0, k))))
 	rider.body_hit.connect(func(k: float) -> void:
 		_hit(_hits, _thud, k))
@@ -141,7 +143,7 @@ func _ready() -> void:
 				_on_crash_call()))
 	# "Ups" über Boje/Steg: kurzes, helles Plopp
 	rider.bumped.connect(func() -> void:
-		_play(_fx, _thud, randf_range(1.6, 1.9))
+		_play(_fx, _thud, _rng.randf_range(1.6, 1.9))
 		_buzz(20))
 
 
@@ -197,8 +199,8 @@ func _load_dir(dir: String) -> Array[AudioStream]:
 
 ## Aufprall: Aufnahme mit leicht variierter Tonhöhe, Lautstärke nach Wucht (0..1).
 func _hit(pool: Array[AudioStream], fallback: AudioStream, strength: float) -> void:
-	_impact.stream = pool.pick_random() if not pool.is_empty() else fallback
-	_impact.pitch_scale = randf_range(0.9, 1.1)
+	_impact.stream = _pick(pool) if not pool.is_empty() else fallback
+	_impact.pitch_scale = _rng.randf_range(0.9, 1.1)
 	_impact.volume_db = lerpf(-14.0, -1.0, clampf(strength, 0.0, 1.0))
 	_impact.play()
 	_buzz(int(lerpf(15.0, 70.0, clampf(strength, 0.0, 1.0))))
@@ -267,13 +269,13 @@ func _player(db: float) -> AudioStreamPlayer:
 func thunder(dist: float, db := 0.0) -> void:
 	var p := _player(lerpf(5.0, -12.0, clampf(dist / 600.0, 0.0, 1.0)) + db)
 	if dist < 80.0:
-		_last_near = (_last_near + randi_range(1, 3)) % 4      # nie zweimal derselbe hintereinander
+		_last_near = (_last_near + _rng.randi_range(1, 3)) % 4      # nie zweimal derselbe hintereinander
 		p.stream = load(THUNDER_DIR + "nah_%d.ogg" % (_last_near + 1)) as AudioStream
 	elif dist < 250.0:
 		p.stream = load(THUNDER_DIR + "fern_1.ogg") as AudioStream
 	else:
-		p.stream = load(THUNDER_DIR + THUNDER_FAR.pick_random()) as AudioStream
-	p.pitch_scale = randf_range(0.92, 1.06)
+		p.stream = load(THUNDER_DIR + _pick(THUNDER_FAR)) as AudioStream
+	p.pitch_scale = _rng.randf_range(0.92, 1.06)
 	p.finished.connect(p.queue_free)
 	get_tree().create_timer(maxf(dist / 343.0, 0.01), false).timeout.connect(p.play)
 	if dist < 80.0:
@@ -288,21 +290,21 @@ func sand_rain(dist: float) -> void:
 		_sand = _make_sand_rain()
 	var p := _player(lerpf(-5.0, -24.0, dist / 40.0))
 	p.stream = _sand
-	p.pitch_scale = randf_range(0.9, 1.1)
+	p.pitch_scale = _rng.randf_range(0.9, 1.1)
 	p.finished.connect(p.queue_free)
 	get_tree().create_timer(0.55, false).timeout.connect(p.play)
 
 
 ## Blitz knapp daneben: die eigene Figur schreit auf (kurz nach dem Knall), höchstens alle MISS_PAUSE s.
 func near_miss() -> void:
-	var now := Time.get_ticks_msec() / 1000.0
+	var now := TestRun.clock()
 	if now - _last_miss < MISS_PAUSE:
 		return
 	_last_miss = now
 	var p := _player(3.0)
 	p.bus = BUS_CHEER
 	p.stream = load(NEG_DIR + "/sturz_2.wav") as AudioStream
-	p.pitch_scale = randf_range(0.97, 1.04)
+	p.pitch_scale = _rng.randf_range(0.97, 1.04)
 	p.finished.connect(p.queue_free)
 	get_tree().create_timer(0.45, false).timeout.connect(p.play)
 	print("FAST GETROFFEN")
@@ -313,7 +315,7 @@ func splash_at(pos: Vector3, pitch := 1.4) -> void:
 	var p := AudioStreamPlayer3D.new()
 	p.bus = BUS_FX
 	p.stream = _splash
-	p.pitch_scale = pitch * randf_range(0.9, 1.1)
+	p.pitch_scale = pitch * _rng.randf_range(0.9, 1.1)
 	p.unit_size = 8.0
 	p.add_to_group("sfx_oneshot")
 	add_child(p)
@@ -326,7 +328,7 @@ func splash_at(pos: Vector3, pitch := 1.4) -> void:
 func tap(pitch: float, db: float, ms := 0) -> void:
 	var p := _player(db)
 	p.stream = _thud
-	p.pitch_scale = pitch * randf_range(0.95, 1.05)
+	p.pitch_scale = pitch * _rng.randf_range(0.95, 1.05)
 	p.finished.connect(p.queue_free)
 	p.play()
 	if ms > 0:
@@ -359,7 +361,7 @@ func _keep_loop(p: AudioStreamPlayer, lin: float) -> void:
 ## im Browser immer 0. Dort schleift Godot nicht selbst, sondern startet den Puffer bei jedem Ende
 ## neu ab diesem Startpunkt – mit Versatz wiederholte sich nur ein Bruchstück (Wasser stotterte).
 static func loop_start(length: float) -> float:
-	return 0.0 if OS.has_feature("web") else randf() * length
+	return 0.0 if OS.has_feature("web") else _loop_rng.randf() * length
 
 
 const LOOP_OFF := 0.002   # linear: darunter wird eine Schleife gestoppt
@@ -380,7 +382,7 @@ func _on_trick(trick: String, points: int) -> void:
 	if _voices.is_empty() or points < CHEER_MIN:
 		return
 	# immer nur ein Ruf: nicht, solange einer läuft, und eine Weile danach auch nicht
-	var now := Time.get_ticks_msec() / 1000.0
+	var now := TestRun.clock()
 	if _voices[0].playing or now - _last_cheer < CHEER_PAUSE:
 		return
 	_last_cheer = now
@@ -389,11 +391,11 @@ func _on_trick(trick: String, points: int) -> void:
 	if operator:
 		v.global_position = operator.global_position + Vector3.UP * 1.6
 	if not _cheers.is_empty():
-		v.stream = _cheers.pick_random()         # Aufnahme, Tonhöhe nur leicht variiert
-		v.pitch_scale = randf_range(0.96, 1.04)
+		v.stream = _pick(_cheers)         # Aufnahme, Tonhöhe nur leicht variiert
+		v.pitch_scale = _rng.randf_range(0.96, 1.04)
 	else:
-		v.stream = _woo if big else _yeah.pick_random()
-		v.pitch_scale = float(people[0]["pitch"]) * randf_range(0.96, 1.04)
+		v.stream = _woo if big else _pick(_yeah)
+		v.pitch_scale = float(people[0]["pitch"]) * _rng.randf_range(0.96, 1.04)
 	v.play()
 	Music.duck(v.stream.get_length() / v.pitch_scale)
 
@@ -402,15 +404,15 @@ func _on_trick(trick: String, points: int) -> void:
 func _on_crash_call() -> void:
 	if _voices.is_empty() or _negs.is_empty() or get_tree().paused:
 		return
-	var now := Time.get_ticks_msec() / 1000.0
+	var now := TestRun.clock()
 	if _voices[0].playing or now - _last_cheer < CHEER_PAUSE:
 		return
 	_last_cheer = now
 	var v := _voices[0]
 	if operator:
 		v.global_position = operator.global_position + Vector3.UP * 1.6
-	v.stream = _negs.pick_random()
-	v.pitch_scale = randf_range(0.96, 1.04)
+	v.stream = _pick(_negs)
+	v.pitch_scale = _rng.randf_range(0.96, 1.04)
 	v.play()
 	Music.duck(v.stream.get_length() / v.pitch_scale)
 
@@ -419,7 +421,7 @@ func _process(delta: float) -> void:
 	var mode := rider.mode
 	var speed := rider.horizontal_speed()
 	if mode == Rider.Mode.AIR and _prev_mode == Rider.Mode.WATER and rider.vel.y > 2.0:
-		_play(_fx, _whoosh, randf_range(0.9, 1.15))
+		_play(_fx, _whoosh, _rng.randf_range(0.9, 1.15))
 	if mode == Rider.Mode.WATER and _prev_mode == Rider.Mode.AIR and _prev_vy < -1.5:
 		var wucht := clampf((-_prev_vy - 1.5) / 7.0, 0.0, 1.0)
 		if rider.pos.y > 0.15:
@@ -451,13 +453,13 @@ func _process(delta: float) -> void:
 	# Vögel im Wald rundherum
 	_bird_t -= delta
 	if _bird_t <= 0.0:
-		_bird_t = randf_range(2.5, 8.0)
+		_bird_t = _rng.randf_range(2.5, 8.0)
 		var cam := get_viewport().get_camera_3d()
 		if cam:
-			var ang := randf() * TAU
-			_bird.global_position = cam.global_position + Vector3(cos(ang), 0.3, sin(ang)) * randf_range(25.0, 60.0)
-			_bird.stream = _chirps.pick_random()
-			_bird.pitch_scale = randf_range(0.9, 1.2)
+			var ang := _rng.randf() * TAU
+			_bird.global_position = cam.global_position + Vector3(cos(ang), 0.3, sin(ang)) * _rng.randf_range(25.0, 60.0)
+			_bird.stream = _pick(_chirps)
+			_bird.pitch_scale = _rng.randf_range(0.9, 1.2)
 			_bird.play()
 
 
@@ -700,3 +702,7 @@ func _make_chirp(variant: int) -> AudioStreamWAV:
 		var env := sin(clampf(seg / 0.7, 0.0, 1.0) * PI) * (1.0 - x * 0.5)
 		s[i] = sin(TAU * phase) * env
 	return _to_wav(_normalize(s, 0.5))
+
+
+func _pick(a: Array) -> Variant:
+	return a[_rng.randi() % a.size()]
