@@ -525,6 +525,12 @@ msgstr "Nejsi v žebříčku (úvodní obrazovka → Žebříček)"
 msgid "Aus"
 msgstr "Vyp."
 
+msgid "Keine Rangliste, solange die Features schwimmen (F4)"
+msgstr "Bez žebříčku, dokud features plavou (F4)"
+
+msgid "Test"
+msgstr "Test"
+
 msgid "Keine Rangliste mit Seilzug-Grenze „Aus“"
 msgstr "Bez žebříčku s limitem tahu „Vyp.“"
 
@@ -542,6 +548,9 @@ msgstr "Rychlost / lano"
 
 msgid "{t}.{m}.{j}"
 msgstr "{t}. {m}. {j}"
+
+msgid "aus, solange die Features schwimmen"
+msgstr "vypnuto, dokud features plavou"
 
 msgid "Rangliste noch nicht eingerichtet"
 msgstr "Žebříček ještě není nastaven"

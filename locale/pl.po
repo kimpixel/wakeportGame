@@ -525,6 +525,12 @@ msgstr "Nie pojawiasz się w rankingu (ekran startowy → Ranking)"
 msgid "Aus"
 msgstr "Wył."
 
+msgid "Keine Rangliste, solange die Features schwimmen (F4)"
+msgstr "Brak rankingu, dopóki feature’y pływają (F4)"
+
+msgid "Test"
+msgstr "Test"
+
 msgid "Keine Rangliste mit Seilzug-Grenze „Aus“"
 msgstr "Brak rankingu przy limicie naciągu „Wył.”"
 
@@ -542,6 +548,9 @@ msgstr "Prędkość / lina"
 
 msgid "{t}.{m}.{j}"
 msgstr "{t}.{m}.{j}"
+
+msgid "aus, solange die Features schwimmen"
+msgstr "wyłączony, dopóki feature’y pływają"
 
 msgid "Rangliste noch nicht eingerichtet"
 msgstr "Ranking jeszcze nie skonfigurowany"

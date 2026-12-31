@@ -524,6 +524,12 @@ msgstr "Você não aparece no ranking (tela inicial → Ranking)"
 msgid "Aus"
 msgstr "Off"
 
+msgid "Keine Rangliste, solange die Features schwimmen (F4)"
+msgstr "Sem ranking enquanto os features flutuam (F4)"
+
+msgid "Test"
+msgstr "Teste"
+
 msgid "Keine Rangliste mit Seilzug-Grenze „Aus“"
 msgstr "Sem ranking com o limite de tensão “Off”"
 
@@ -541,6 +547,9 @@ msgstr "Velocidade / cabo"
 
 msgid "{t}.{m}.{j}"
 msgstr "{t}/{m}/{j}"
+
+msgid "aus, solange die Features schwimmen"
+msgstr "desativado enquanto os features flutuam"
 
 msgid "Rangliste noch nicht eingerichtet"
 msgstr "Ranking ainda não configurado"

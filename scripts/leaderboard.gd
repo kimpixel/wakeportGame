@@ -194,6 +194,8 @@ func why_not(settings: GameSettings, challenge: bool, seconds := 0, setup := {})
 		return ["", ""]
 	if hidden:
 		return [tr("Du erscheinst nicht in der Rangliste (Startseite → Rangliste)"), tr("Aus")]
+	if FeatureRaft.used:
+		return [tr("Keine Rangliste, solange die Features schwimmen (F4)"), tr("Test")]
 	if int(settings.get_v("grip")) == 3:
 		return [tr("Keine Rangliste mit Seilzug-Grenze „Aus“"), tr("Seilzug aus")]
 	if challenge:
@@ -283,6 +285,8 @@ static func format_date(ms: float) -> String:
 func submit(b: Dictionary, value: float) -> Dictionary:
 	if not participating():
 		return {"error": "", "skip": true}
+	if FeatureRaft.used:                       # Versuch „Features schwimmen“: andere Physik, nichts senden
+		return {"error": tr("aus, solange die Features schwimmen")}
 	var body := {"id": player_id, "board": b["board"], "ver": b["ver"], "value": value, "lower": b["lower"], "build": _build}
 	if has_name():
 		body["name"] = _sent_name(player_name)

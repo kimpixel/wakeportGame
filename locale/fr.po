@@ -524,6 +524,12 @@ msgstr "Tu n'apparais pas au classement (accueil → Classement)"
 msgid "Aus"
 msgstr "Off"
 
+msgid "Keine Rangliste, solange die Features schwimmen (F4)"
+msgstr "Pas de classement tant que les features flottent (F4)"
+
+msgid "Test"
+msgstr "Test"
+
 msgid "Keine Rangliste mit Seilzug-Grenze „Aus“"
 msgstr "Pas de classement avec la limite de tension « Off »"
 
@@ -541,6 +547,9 @@ msgstr "Vitesse / câble"
 
 msgid "{t}.{m}.{j}"
 msgstr "{t}/{m}/{j}"
+
+msgid "aus, solange die Features schwimmen"
+msgstr "désactivé tant que les features flottent"
 
 msgid "Rangliste noch nicht eingerichtet"
 msgstr "Classement pas encore configuré"

@@ -591,6 +591,8 @@ static func best(mode_id: String, task_id: String) -> Array:
 
 ## Neues Ergebnis eintragen (nur wenn besser). Liefert true bei neuer Bestleistung.
 static func record(mode_id: String, task: Dictionary, value: float) -> bool:
+	if FeatureRaft.used:
+		return false                           # Versuch „Features schwimmen“: andere Physik, keine Bestwerte
 	var old := best(mode_id, task["id"])
 	var lower: bool = task.get("lower", false)
 	var old_v: float = old[1]
