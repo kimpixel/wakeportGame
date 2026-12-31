@@ -127,7 +127,7 @@ Im Projektordner (auch im Worktree, das Skript findet den Master im Haupt-Checko
 - `-Pruefen` zeigt nur, was sich ändern würde. Tauchen Objekte auf, die niemand angefasst hat: nachfragen, nicht übernehmen.
 - Jede Zeile `MASTER WARNUNG` klären. „`mast_t2` wurde verschoben“ heißt meist: alter Stand nach Strg+Z.
 - „`absperrung_seile` ist neu oder umgebaut“ steht immer da und ist harmlos.
-- Danach `Godot --headless --path . --import`.
+- Danach `node tools/godot.js --headless --import`.
 - Bekommt ein Bild einen neuen Namen, bleibt die alte Datei in `assets/buildings/strand/` liegen: löschen, wenn nichts mehr darauf zeigt.
 
 ## Wind
@@ -219,9 +219,9 @@ nicht im Browser-Paket). Bei sehr feinen Netzen, die `BeachProps` zusammenfasst,
 
 ```bash
 # Laufen: erreicht die Figur die Punkte? (Log WEG erreicht / HÄNGT vor)
-Godot --headless --path . --fixed-fps 120 -- --strand --strand-weg="x,z;x,z" --set=music=false --quit=30
+node tools/godot.js --headless --fixed-fps 120 -- --strand --strand-weg="x,z;x,z" --set=music=false --quit=30
 # Ansehen (nur zur eigenen Kontrolle), Kamera und Ziel in Spielkoordinaten
-Godot --path . --rendering-method gl_compatibility --resolution 640x480 --fixed-fps 30 -- --autotest --set=music=false --view=x,y,z,lx,ly,lz --shot=BILD.png --shot-time=1.5
+node tools/godot.js --rendering-method gl_compatibility --resolution 640x480 --fixed-fps 30 -- --autotest --set=music=false --view=x,y,z,lx,ly,lz --shot=BILD.png --shot-time=1.5
 ```
 
 Dazu ein kurzer Fahr-Test (`--autotest --quit=20`). Den Nutzer selbst testen lassen und **erst nach „passt so“** committen und pushen: das

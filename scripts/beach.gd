@@ -35,9 +35,12 @@ func _ready() -> void:
 	_roof = Util.mat(Color(0.8, 0.8, 0.78), 0.7)
 	_black = Util.mat(Color(0.08, 0.08, 0.09), 0.6)
 
+	FloatDock.build(self, _north_yaw)
 	# Bereich für Bereich bauen und gleich zusammenfassen (was nicht im Bild ist, fällt so weiter als Ganzes weg)
 	_stage(_build_t2_start)
 	_stage(_build_t1_start)
+	for d in FloatDock.docks:
+		MeshMerge.merge(d, d.get_children().filter(func(c: Node) -> bool: return not c.has_meta(FloatDock.OWN)))
 	_build_models()                    # Blender-Modell: schon ein Netz je Material
 	BeachProps.build(self)             # aus dem Blender-Master: Starthaus T2, weiße Stege, Stühle, Palmen, Ufermasten, Grillhütte, Fahnen, Zelt …
 	_stage(_build_water_items)
@@ -157,7 +160,7 @@ func _boards_and_helmets() -> void:
 	for it: Dictionary in BeachProps.items("wakeboard"):
 		var bd := BoardLibrary.make(int(str(it["model"]).get_slice("_", 1)))
 		bd.transform = BeachProps.place(it, true)
-		_deco_board(self, bd)
+		_deco_board(_under(bd), bd)
 	for it: Dictionary in BeachProps.items("helm"):
 		var helmet := Helmet.for_beach(str(it["model"]))
 		helmet.transform = BeachProps.place(it, true)
@@ -199,8 +202,14 @@ func _process(delta: float) -> void:
 		(s["node"] as Node3D).transform = rest * Transform3D(turn, Vector3.ZERO)
 
 
+## Was auf einem Startdock liegt, schaukelt mit ihm.
+func _under(n: Node3D) -> Node3D:
+	var dock := FloatDock.of(n.position)
+	return dock if dock else self
+
+
 func _deco_small(n: Node3D) -> void:
-	add_child(n)
+	_under(n).add_child(n)
 	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 		mi.visibility_range_end = BOOT_RANGE
 		_deco.append(mi)
@@ -273,6 +282,57 @@ func _build_models() -> void:
 	for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
 		Wood.dress(mi.mesh)
 	add_child(scene)
+	var dock := FloatDock.of(Vector3(31.0, Lake.DOCK_T1_Y, -19.7))
+	if dock:
+		for mi: MeshInstance3D in scene.find_children("Lounge_T1*", "MeshInstance3D", true, false):
+			_split_dock(mi, dock)
+
+
+## Das T1-Startdock steckt mit Hütte und Treppe in gemeinsamen Netzen: seine Dreiecke (ganz auf dem Dock, höchstens bis zur Gummimatte) in
+## eigene Netze am Dock lösen, damit es schwimmen kann. Die Treppe bleibt fest.
+const DOCK_TOP := 0.4
+
+func _split_dock(mi: MeshInstance3D, dock: FloatDock) -> void:
+	var rest := ArrayMesh.new()
+	var found := false
+	for s in mi.mesh.get_surface_count():
+		var arr := mi.mesh.surface_get_arrays(s)
+		var mat := mi.mesh.surface_get_material(s)
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var on := PackedByteArray()
+		for p in v:
+			var g := mi.global_transform * p
+			on.append(1 if g.y < DOCK_TOP and g.y > -0.3 and dock.over(g.x, g.z, 0.1) else 0)
+		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+		var mine := PackedInt32Array()
+		var keep := PackedInt32Array()
+		for i in range(0, idx.size(), 3):
+			(mine if on[idx[i]] + on[idx[i + 1]] + on[idx[i + 2]] == 3 else keep).append_array(idx.slice(i, i + 3))
+		if not mine.is_empty():
+			found = true
+			var out := MeshInstance3D.new()
+			out.name = "Dock_" + mi.name
+			out.mesh = _part(arr, mine, mat, ArrayMesh.new())
+			out.transform = mi.global_transform
+			dock.add_child(out)
+		if not keep.is_empty():
+			_part(arr, keep, mat, rest)
+	if found and rest.get_surface_count() > 0:
+		mi.mesh = rest
+	elif found:
+		mi.free()
+
+
+## Ein Teil der Dreiecke einer Fläche als eigene Fläche in into, nur mit den Punkten, die er braucht.
+static func _part(arr: Array, idx: PackedInt32Array, mat: Material, into: ArrayMesh) -> ArrayMesh:
+	var a := arr.duplicate()
+	a[Mesh.ARRAY_INDEX] = idx
+	var st := SurfaceTool.new()
+	st.create_from_arrays(a)
+	st.deindex()
+	st.index()
+	st.set_material(mat)
+	return st.commit(into)
 
 
 # ---------------------------------------------------------------- Wasser

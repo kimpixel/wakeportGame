@@ -46,6 +46,7 @@ var _walk: BeachWalk
 var _doors: BeachDoors
 var _seats: Array[Dictionary] = []   # {pos, yaw, seat, feet, lean, boden, tisch}
 var _poser: BeachGuest
+var _home_in := {}                   # Wakeboard -> Knoten, an dem es da hängt
 var _home := {}                      # Wakeboard -> Platz am Anfang
 var _shapes := {}                    # Wakeboard -> Kollision
 var _pick := {}                      # was die Taste gerade täte: {kind, text, …}
@@ -90,10 +91,11 @@ func setup(walk: BeachWalk, doors: BeachDoors, shapes: Dictionary) -> void:
 	_shapes = shapes
 	_poser = BeachGuest.new()
 	add_child(_poser)
-	for root: Node in [walk.game.beach, walk]:
+	for root: Node in [walk.game.beach, walk] + FloatDock.docks:
 		for c in root.get_children():
 			if c is Wakeboard:
 				_home[c] = (c as Wakeboard).transform
+				_home_in[c] = root
 	sup = BeachSupRide.new()
 	add_child(sup)
 	sup.setup(walk)
@@ -116,7 +118,7 @@ func restore() -> void:
 	boat.reset()
 	for b: Variant in _home:
 		if is_instance_valid(b):
-			(b as Wakeboard).transform = _home[b]
+			_set_board(b, _home[b])
 			(b as Wakeboard).visible = true
 	board = null
 	for k: String in _worn:
@@ -1038,7 +1040,7 @@ func _pose_wash(rig: HumanRig) -> void:
 func _solid(b: Wakeboard, on: bool) -> void:
 	if _shapes.has(b):
 		var col: CollisionShape3D = _shapes[b][0]
-		col.global_transform = b.global_transform * (_shapes[b][1] as Transform3D)
+		col.global_transform = b.transform * (_shapes[b][1] as Transform3D)
 		col.set_deferred("disabled", not on)
 
 
@@ -1054,10 +1056,20 @@ func _take(b: Wakeboard) -> void:
 		_walk._say(tr("Mit dem Brett zum Startsteg gehen und losfahren."), 6.0)
 
 
+## Brett an diese Stelle (Ruhelage): auf einem Startdock hängt es am Dock und schaukelt mit.
+func _set_board(b: Wakeboard, xf: Transform3D) -> void:
+	var to: Node = FloatDock.of(xf.origin)
+	if to == null:
+		to = _home_in[b] if not _home_in[b] is FloatDock else _walk.game.beach
+	if b.get_parent() != to:
+		b.reparent(to, false)
+	b.transform = xf
+
+
 func _put(xf: Transform3D) -> void:
 	var b := board
 	board = null
-	b.transform = xf
+	_set_board(b, xf)
 	b.visible = true
 	_solid(b, true)
 	if _poser._props.has("brett") and is_instance_valid(_poser._props["brett"]):
@@ -1096,8 +1108,7 @@ func _lay_down() -> void:
 		if not space.intersect_shape(bq, 1).is_empty() or not _open_way(hits[0]):
 			continue
 		var up := maxf(0.0, (hits[1].y + hits[2].y) * 0.5 - hits[0].y)
-		var parent := board.get_parent() as Node3D
-		_put(parent.global_transform.affine_inverse() * Transform3D(basis, hits[0] + Vector3.UP * (up + 0.012)))
+		_put(Transform3D(basis, hits[0] + Vector3.UP * (up + 0.012)))
 		return
 	_walk._say(tr("Hier ist kein Platz für das Brett."), 2.0)
 

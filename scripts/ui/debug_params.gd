@@ -8,6 +8,8 @@ extends CanvasLayer
 ## Gruppen: [Name, [[Skript, Parameter, min, max], …]]. min/max weglassen = automatisch (0 … 3 × Standard).
 ## bool-Werte werden Ein/Aus-Schalter: [Skript, Parameter, Beschriftung].
 const GROUPS := [
+	["Bäume", [["boden", "OLD_TREES", "Frühere Bäume zeigen (aus = neue)"]]],
+	["Features schwimmen", [["floss", "ON", "Features schwimmen (Fahrphysik)"], ["floss", "AMOUNT", 0.0, 3.0], ["floss", "RATE", 1.0, 15.0], ["floss", "POOL", 0.0, 1.0]]],
 	["Haut (Test)", [["look", "SKIN_NEW", 0.0, 1.0], ["rig", "SHOULDERS", 0.0, 0.5], ["walk", "GAIT_NEW", 0.0, 1.0], ["walk", "PEOPLE_ON", 0.0, 1.0], ["wetter", "WIND_SCALE", 0.0, 4.0], ["strandwetter", "DEBRIS", 0.0, 3.0], ["strandwetter", "CRATER_SIZE", 0.4, 2.0], ["stoff", "WIND", 0.0, 3.0], ["stoff", "ON", 0.0, 1.0]]],
 	["Drift-Press", [
 		["rider", "DPRESS_SPEED", 0.0, 30.0], ["rider", "DPRESS_SPEED_BAND", 0.0, 5.0], ["rider", "DPRESS_DRAG", 0.0, 8.0], ["rider", "DPRESS_SWEET", 0.0, 0.8], ["rider", "DPRESS_NOSE_REF", -3.15, 3.15], ["rider", "DPRESS_DIR_RATE", 1.0, 40.0], ["rider", "DPRESS_CRASH_MIN", 0.0, 8.0], ["rider", "DPRESS_FALL_ANG", 0.2, 1.57], ["rider", "DPRESS_TURN", 0.05, 2.0],
@@ -72,7 +74,7 @@ const GROUPS := [
 	["Features", [["feature", "WET_DARK", 0.0, 1.0], ["feature", "WET_FRESNEL", 0.0, 1.0], ["feature", "WET_ROUGH", 0.0, 0.5],
 		["feature", "WET_COAT", 0.0, 1.0], ["feature", "REFLECT", 0.0, 2.0]]],
 ]
-const SCRIPTS := {"sup": "res://scripts/beach_sup_ride.gd", "boot": "res://scripts/beach_boat_ride.gd", "gaeste": "res://scripts/npcs/guest_flow.gd", "gewebe": "res://scripts/fabric.gd", "boden": "res://scripts/terrain.gd", "lampen": "res://scripts/beach_lamps.gd", "props": "res://scripts/beach_props.gd", "shop": "res://scripts/shop_inside.gd", "wetter": "res://scripts/weather.gd", "wasser": "res://scripts/water.gd", "rig": "res://scripts/human_rig.gd", "walk": "res://scripts/beach_walk.gd", "strandwetter": "res://scripts/beach_weather.gd", "stoff": "res://scripts/npcs/cloth_sim.gd", "look": "res://scripts/rider_look.gd", "rider": "res://scripts/rider.gd", "challenge": "res://scripts/challenge.gd", "sheet": "res://scripts/spray_sheet.gd", "spur": "res://scripts/wake_trail.gd", "tropfen": "res://scripts/spray.gd",
+const SCRIPTS := {"floss": "res://scripts/features/feature_raft.gd", "sup": "res://scripts/beach_sup_ride.gd", "boot": "res://scripts/beach_boat_ride.gd", "gaeste": "res://scripts/npcs/guest_flow.gd", "gewebe": "res://scripts/fabric.gd", "boden": "res://scripts/terrain.gd", "lampen": "res://scripts/beach_lamps.gd", "props": "res://scripts/beach_props.gd", "shop": "res://scripts/shop_inside.gd", "wetter": "res://scripts/weather.gd", "wasser": "res://scripts/water.gd", "rig": "res://scripts/human_rig.gd", "walk": "res://scripts/beach_walk.gd", "strandwetter": "res://scripts/beach_weather.gd", "stoff": "res://scripts/npcs/cloth_sim.gd", "look": "res://scripts/rider_look.gd", "rider": "res://scripts/rider.gd", "challenge": "res://scripts/challenge.gd", "sheet": "res://scripts/spray_sheet.gd", "spur": "res://scripts/wake_trail.gd", "tropfen": "res://scripts/spray.gd",
 	"feature": "res://scripts/features/feature_part.gd"}
 
 var rider: Rider                 # Live-Werte oben im Fenster

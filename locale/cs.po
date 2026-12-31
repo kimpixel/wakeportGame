@@ -2448,6 +2448,12 @@ msgstr "Zvětralé"
 msgid "Neu"
 msgstr "Nové"
 
+msgid "BÄUME"
+msgstr "STROMY"
+
+msgid "Klassisch"
+msgstr "Klasické"
+
 msgid "CHALLENGE: FILMTEAM"
 msgstr "CHALLENGE: FILMOVÝ ŠTÁB"
 

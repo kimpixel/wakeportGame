@@ -66,6 +66,8 @@ var _points := PackedVector4Array()
 var _next := 0
 var _emit_timers := {}   # pro Fahrer ein eigener Takt
 var _boat_points := PackedVector4Array()
+var _live := PackedVector4Array()    # laufende Kreiswellen in diesem Schritt (rings_near)
+var _live_t := -1.0
 var _boat_next := 0
 ## Pool-Becken (6-Stair Pool): eigene Kreiswellen (Heckwelle, Landung, Sturz im Becken), nur dort sichtbar und
 ## wirksam; das Wasser im Becken nutzt denselben Shader wie der See (_pool_material).
@@ -387,6 +389,38 @@ func height_at(x: float, z: float, min_age := 0.0) -> float:
 		var dx := x - p.x
 		var dz := z - p.y
 		h += boat_ring(sqrt(dx * dx + dz * dz), age, p.w)
+	return h
+
+
+## Für schwimmende Features (FeatureRaft): Kreiswellen (Heckwelle, Aufprall) und Bootswellen, die gerade höchstens reach m um mid
+## herum ankommen, damit nicht jeder Messpunkt alle durchrechnet. Dazu passend ring_height.
+func rings_near(mid: Vector2, reach: float) -> Array[PackedVector4Array]:
+	if _live_t != sim_time:                    # je Schritt einmal: was überhaupt noch läuft
+		_live_t = sim_time
+		_live.clear()
+		for p: Vector4 in _points:
+			if sim_time - p.z <= WAKE_LIFE:
+				_live.append(p)
+	var wake := PackedVector4Array()
+	var most := reach + WAKE_WIDTH * 2.0
+	for p: Vector4 in _live:
+		var age := sim_time - p.z
+		if age >= 0.0 and absf(Vector2(p.x, p.y).distance_to(mid) - WAKE_SPEED * age - 0.3) < most:
+			wake.append(p)
+	var boat := PackedVector4Array()
+	for p: Vector4 in _boat_points:
+		var age := sim_time - p.z
+		if age >= 0.0 and age <= BOAT_LIFE and absf(Vector2(p.x, p.y).distance_to(mid) - BOAT_SPEED * age - 0.5) < reach + BOAT_WIDTH * 2.0:
+			boat.append(p)
+	return [wake, boat]
+
+
+func ring_height(near: Array[PackedVector4Array], x: float, z: float) -> float:
+	var h := 0.0
+	for p: Vector4 in near[0]:
+		h += ring(sqrt((x - p.x) * (x - p.x) + (z - p.y) * (z - p.y)), sim_time - p.z, p.w)
+	for p: Vector4 in near[1]:
+		h += boat_ring(sqrt((x - p.x) * (x - p.x) + (z - p.y) * (z - p.y)), sim_time - p.z, p.w)
 	return h
 
 

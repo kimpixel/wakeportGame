@@ -2443,6 +2443,12 @@ msgstr "Patiné"
 msgid "Neu"
 msgstr "Neuf"
 
+msgid "BÄUME"
+msgstr "ARBRES"
+
+msgid "Klassisch"
+msgstr "Classique"
+
 msgid "CHALLENGE: FILMTEAM"
 msgstr "CHALLENGE : ÉQUIPE DE TOURNAGE"
 

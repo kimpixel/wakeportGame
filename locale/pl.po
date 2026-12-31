@@ -2448,6 +2448,12 @@ msgstr "Zniszczone pogodą"
 msgid "Neu"
 msgstr "Nowe"
 
+msgid "BÄUME"
+msgstr "DRZEWA"
+
+msgid "Klassisch"
+msgstr "Klasyczne"
+
 msgid "CHALLENGE: FILMTEAM"
 msgstr "CHALLENGE: EKIPA FILMOWA"
 

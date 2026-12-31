@@ -2443,6 +2443,12 @@ msgstr "Verweerd"
 msgid "Neu"
 msgstr "Nieuw"
 
+msgid "BÄUME"
+msgstr "BOMEN"
+
+msgid "Klassisch"
+msgstr "Klassiek"
+
 msgid "CHALLENGE: FILMTEAM"
 msgstr "CHALLENGE: FILMPLOEG"
 

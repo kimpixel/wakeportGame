@@ -64,6 +64,10 @@ var cable: CableSystem
 var s_center := 0.0            # Abstand vom Startmast entlang des Seils
 var x_center := 0.0            # seitlicher Abstand zum Seil
 
+var raft: FeatureRaft          # schwimmt mit den Wellen (nur im Spiel), sonst null = fest
+var rest := Transform3D()      # Lage bei glattem Wasser
+var floating := false          # Kollisionskörper beweglich bauen (setzt FeatureSet)
+var _body: StaticBody3D
 var _reach := 1.0              # Radius für die schnelle Vorauswahl
 var _inv := Transform3D()      # Welt -> lokal (Teile stehen still)
 var _catch_mesh: MeshInstance3D  # Debug: Fangzone
@@ -155,7 +159,42 @@ func line_point(world: Vector3) -> Vector3:
 	var top := height_local(u, v0)
 	if top < CATCH_MIN_TOP:
 		return Vector3.INF
-	return global_transform * Vector3(v0, top, -u)
+	return _on_line(v0, top, u)
+
+
+## Punkt der Oberfläche in der Welt (samt Hebung des Floßes).
+func _on_line(v: float, top: float, u: float) -> Vector3:
+	var p := rest * Vector3(v, top, -u)
+	return p + Vector3.UP * raft.lift(p.x, p.z) if raft else p
+
+
+## Steigt das Teil gerade (schwimmendes Floß, m/s)?
+func rise(world: Vector3) -> float:
+	return raft.rise(world.x, world.z) if raft else 0.0
+
+
+## Kollisionskörper an die Lage des Floßes (starr gedreht, eine Scherung verträgt die Physik-Engine nicht).
+func move_body() -> void:
+	if _body == null:
+		return
+	var t := raft.tilt
+	var b := Basis(Vector3(1.0, t.x, 0.0), Vector3(-t.x, 1.0, -t.y), Vector3(0.0, t.y, 1.0)).orthonormalized()
+	_body.global_transform = Transform3D(b * rest.basis, rest.origin + Vector3.UP * raft.lift(rest.origin.x, rest.origin.z))
+
+
+## Materialien, deren Schmutzrand mit dem Teil mitgeht.
+func float_materials() -> Array[ShaderMaterial]:
+	var out: Array[ShaderMaterial] = []
+	for mi: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+		var list: Array = [mi.material_override]
+		if mi.mesh:
+			for i in mi.mesh.get_surface_count():
+				list.append(mi.mesh.surface_get_material(i))
+				list.append(mi.get_surface_override_material(i))
+		for m: Variant in list:
+			if m is ShaderMaterial and (m as ShaderMaterial).shader in [_shader, _rail_shader] and not m in out:
+				out.append(m)
+	return out
 
 
 ## Liegt world (nur x/z) über dem Slider oder knapp daneben (margin m)? Höhe egal.
@@ -183,9 +222,9 @@ func catch_target(world: Vector3) -> Vector3:
 	var top := height_local(u, v0)
 	if top < CATCH_MIN_TOP:
 		return Vector3.INF
-	if world.y < top - CATCH_DOWN or world.y > top + CATCH_UP:
+	var t := _on_line(v0, top, u)
+	if world.y < t.y - CATCH_DOWN or world.y > t.y + CATCH_UP:
 		return Vector3.INF
-	var t := global_transform * Vector3(v0, top, -u)
 	if on_ramp(t):
 		return Vector3.INF            # nur über dem Slider selbst, nicht über Auffahrt/Safety vorne und hinten
 	return t
@@ -471,7 +510,7 @@ func contains(x: float, z: float) -> bool:
 func pool_level_at(x: float, z: float) -> float:
 	if type != "pool" or not contains(x, z):
 		return NONE
-	return height
+	return height + (raft.lift(x, z) if raft else 0.0)
 
 
 ## Höhe aus dem Längsprofil (lineare Abschnitte zwischen den Stützpunkten).
@@ -595,7 +634,8 @@ func height_at(x: float, z: float, collision := false) -> float:
 	if absf(x - gp.x) > _reach or absf(z - gp.z) > _reach:
 		return NONE
 	var uv := to_uv(Vector3(x, 0.0, z))
-	return height_local(uv.x, uv.y, collision)
+	var h := height_local(uv.x, uv.y, collision)
+	return h + raft.lift(x, z) if raft and h > NONE else h
 
 
 # ---------------------------------------------------------------- Grafik
@@ -657,6 +697,7 @@ static func debug_changed() -> void:
 
 func _ready() -> void:
 	_inv = global_transform.affine_inverse()
+	rest = global_transform
 	# Kunststoff mit Gebrauchsspuren (Kratzer, Fahrspur, Algenrand an der Wasserlinie)
 	var white := ShaderMaterial.new()
 	white.shader = _feature_shader()
@@ -730,11 +771,17 @@ func _build_collider() -> void:
 		_collide_mat = PhysicsMaterial.new()
 		_collide_mat.friction = 0.35
 		_collide_mat.bounce = 0.3
-	var body := StaticBody3D.new()
+	var body: StaticBody3D = AnimatableBody3D.new() if floating else StaticBody3D.new()
+	if floating:
+		(body as AnimatableBody3D).sync_to_physics = false
+		body.top_level = true                    # folgt dem Floß starr (move_body), nicht der Scherung des sichtbaren Teils
+		_body = body
 	body.collision_layer = LAYER_COLLIDE
 	body.collision_mask = 0
 	body.physics_material_override = _collide_mat
 	add_child(body)
+	if floating:
+		body.global_transform = rest
 	var owner_id := body.create_shape_owner(body)
 	if type == "pool" or type == "stairs":
 		# Beckenboden bzw. je Stufe ein massiver Block bis tief unters Wasser
