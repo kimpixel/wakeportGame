@@ -2048,7 +2048,6 @@ func _track_turn() -> void:
 ## Neustart (Steg oder neuer Versuch einer Challenge, `Rider.restarted`): angefangene Wende und Bergung der letzten Fahrt
 ## vergessen – sonst gab es im neuen Versuch gleich Punkte für die alte Wende.
 func _forget_run() -> void:
-	FeatureRaft.used = FeatureRaft.ON
 	_turn_active = false
 	_turn_sank = false
 	_turn_around = false

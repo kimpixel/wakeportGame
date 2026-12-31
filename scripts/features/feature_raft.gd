@@ -1,24 +1,25 @@
 class_name FeatureRaft
 extends RefCounted
-## Schwimmende Features (Versuch): Teile, die aneinanderstehen, bilden ein starres Floß und heben und neigen sich mit den sichtbaren
+## Schwimmende Features: Teile, die aneinanderstehen, bilden ein starres Floß und heben und neigen sich mit den sichtbaren
 ## Wellen (Grundwellen, Wind, Blitzwellen, Heckwelle der Fahrer, Aufprall, Bootswelle). Das ist ECHTE Fahrphysik: FeaturePart.height_at, Fangzonen, Pool-Wasser und die
 ## Kollision der Ragdoll rechnen mit derselben Lage, die man sieht; beim Absprung kommt die Bewegung des Floßes dazu (rise).
 ##  * Die Lage ist eine senkrechte Verschiebung (Ebene über x/z): Grundriss, Fahrlinien und Spuren bleiben damit genau, wo sie sind
 ##  * Gemessen wird das Wasser nur alle NEAR_STEP bzw. FAR_STEP, dazwischen folgt das Floß träge wie an einer Feder
-##  * Solange die Features schwimmen, geht nichts in die Rangliste und keine Medaille wird gespeichert (used)
+##  * Zählt normal für Ranglisten und Medaillen, die Ranglisten laufen weiter (Nutzerentscheidung vom 31.12.2026)
+##  * Im Browser (Handy) wird seltener und nur dichter am Fahrer gemessen (WEB), die Feder gleicht das aus
 ##  * Vergleich ohne: F4 „Features schwimmen“ oder --features-fest
 
 static var ON := not "--features-fest" in OS.get_cmdline_user_args()      # Features schwimmen (auch in der Fahrphysik)
 static var AMOUNT := 1.0          # wie stark sie den Wellen folgen (1 = wie das Wasser, 0 = fest)
 static var RATE := 6.0            # 1/s: so schnell folgt ein Floß dem Wasser (kleiner = träger)
 static var POOL := 0.4            # Anteil beim Pool (schwer und groß, neigt sich nicht)
-static var used := false          # in diesem Versuch bzw. dieser Runde sind Features geschwommen: keine Wertung
 
 const JOIN := 0.35                # m: Teile mit weniger Abstand hängen zusammen
 const NEAR := 38.0                # m um den Fahrer: oft messen, Kollision mitbewegen
 const NARROW := 0.7               # m halbe Breite: schmalere Flöße (Rail, Pipe) kippen kaum quer, eine Messreihe reicht
 const NEAR_STEP := 0.09           # s zwischen zwei Messungen
 const FAR_STEP := 0.3
+static var WEB := OS.has_feature("web") or "--floss-web" in OS.get_cmdline_user_args()
 const MAX_LIFT := 0.5             # m (mal AMOUNT, wenn das über 1 steht)
 const MAX_TILT := 0.07            # m je m (ebenso, höchstens doppelt)
 
@@ -127,8 +128,8 @@ func step(delta: float, water: Water, at: Vector3) -> void:
 		return
 	_wait -= delta
 	if _wait <= 0.0:
-		_near = Vector2(at.x, at.z).distance_to(mid) < NEAR + _half.length()
-		_wait += NEAR_STEP if _near else FAR_STEP
+		_near = Vector2(at.x, at.z).distance_to(mid) < (24.0 if WEB else NEAR) + _half.length()
+		_wait += (NEAR_STEP if _near else FAR_STEP) * (1.6 if WEB else 1.0)
 		_measure(water)
 	moving = true
 	shown_still = false

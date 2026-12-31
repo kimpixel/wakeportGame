@@ -218,8 +218,6 @@ func load_data(setup: Dictionary, terminals: Dictionary, s_offset := {}, label :
 
 ## Schwimmende Features: je Physik-Schritt vor den Fahrern (main.gd); at = Fahrer bzw. Figur.
 func step_float(delta: float, water: Water, at: Vector3) -> void:
-	if FeatureRaft.ON:
-		FeatureRaft.used = true
 	for r in rafts:
 		r.step(delta, water, at)
 

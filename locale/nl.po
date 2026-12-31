@@ -524,12 +524,6 @@ msgstr "Je staat niet in de ranglijst (startscherm → Ranglijst)"
 msgid "Aus"
 msgstr "Uit"
 
-msgid "Keine Rangliste, solange die Features schwimmen (F4)"
-msgstr "Geen ranglijst zolang de features drijven (F4)"
-
-msgid "Test"
-msgstr "Test"
-
 msgid "Keine Rangliste mit Seilzug-Grenze „Aus“"
 msgstr "Geen ranglijst met lijnspanningsgrens „Uit”"
 
@@ -547,9 +541,6 @@ msgstr "Snelheid / lijn"
 
 msgid "{t}.{m}.{j}"
 msgstr "{t}-{m}-{j}"
-
-msgid "aus, solange die Features schwimmen"
-msgstr "uit zolang de features drijven"
 
 msgid "Rangliste noch nicht eingerichtet"
 msgstr "Ranglijst nog niet ingericht"

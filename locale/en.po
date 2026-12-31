@@ -524,12 +524,6 @@ msgstr "You don't appear on the leaderboard (home screen → Leaderboard)"
 msgid "Aus"
 msgstr "Off"
 
-msgid "Keine Rangliste, solange die Features schwimmen (F4)"
-msgstr "No leaderboard while the features are floating (F4)"
-
-msgid "Test"
-msgstr "Test"
-
 msgid "Keine Rangliste mit Seilzug-Grenze „Aus“"
 msgstr "No leaderboard with rope limit “Off”"
 
@@ -547,9 +541,6 @@ msgstr "Speed / rope"
 
 msgid "{t}.{m}.{j}"
 msgstr "{m}/{t}/{j}"
-
-msgid "aus, solange die Features schwimmen"
-msgstr "off while the features are floating"
 
 msgid "Rangliste noch nicht eingerichtet"
 msgstr "Leaderboard not set up yet"
