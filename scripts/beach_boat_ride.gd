@@ -20,8 +20,6 @@ const SEAT_H := 0.235                # m Sitzfläche der Heckbank
 const FEET := 0.46
 const SEAT := Vector3(-0.40, 0.0, 1.47)      # links neben der Pinne, Punkt am Boden unter dem Sitz
 const STAND := Vector3(-0.40, 0.0, 0.99)     # davor
-## Stellen auf dem Innenboden, über die nie Wasser steigen soll (x, z im Boot)
-const FLOOR := [Vector2(-0.5, 1.2), Vector2(0.5, 1.2), Vector2(-0.6, 0.3), Vector2(0.6, 0.3), Vector2(-0.5, -0.7), Vector2(0.5, -0.7), Vector2(0.0, 0.3), Vector2(0.0, -1.3)]
 const STEER := 0.36                  # rad Ausschlag des Außenborders
 ## Wo man ein- und aussteigt: Bordkante, Richtung nach außen, erste Stelle im Boot, Weg von dort bis vor den Sitz (Raum des Boots)
 const EXITS := [
@@ -62,9 +60,7 @@ var _gas := 0.0                      # 0 Standgas .. 1 Vollgas (Ton, Gischt, Hal
 var _steer := 0.0                    # Pinne -1..1
 var _acc := 0.0                      # m/s² längs, weich
 var _hold := 0.0                     # linke Hand an der Bordkante
-var _y := 0.0                        # Höhe, nicken, rollen der Wasserfläche, weich
-var _slope := Vector2.ZERO
-var _lift := 0.0                     # m: so viel höher, damit kein Wasser durch den Boden schwappt
+var _swim := BoatFloat.Swim.new()    # Höhe, nicken, rollen der Wasserfläche, weich
 var _t := 0.0
 var _log := 0.0
 var _sound: AudioStreamPlayer3D
@@ -148,8 +144,7 @@ func mount() -> void:
 	_t = 0.0
 	_wait = 0.0
 	_k = 0.0
-	_y = NAN
-	_lift = 0.0
+	_swim.restart()
 	_float(0.0)
 	_dist0 = _walk._dist
 	_path = [me, _spot["at"]]
@@ -239,7 +234,7 @@ func reset() -> void:
 	_away = false
 	_boat.visible = false
 	_walk.game.beach.boat.visible = true
-	_blocked(true, _walk.game.beach.boat.global_transform)
+	_blocked(true, (_walk.game.beach.boat.get_parent() as Node3D).global_transform)      # Ruhelage, das Boot selbst schaukelt
 	_leave_water()
 	(_walk.game.water as Water).clear_boat_wake()
 	_print("wieder am Liegeplatz, frei zum Einsteigen: %s" % (lying(_walk) == _walk.game.beach.boat))
@@ -587,30 +582,8 @@ func _balance(delta: float) -> void:
 ## Auf der sichtbaren Wasserfläche; je schneller, desto weicher (der Rumpf überspringt kleine Wellen).
 func _float(delta: float) -> void:
 	var rest := _rest()
-	var water := BeachSups.water
-	if water:
-		var f := -rest.basis.z
-		var r := rest.basis.x
-		var h := func(q: Vector3) -> float: return water.visible_height_at(q.x, q.z)
-		var bow: float = h.call(rest.origin + f * 1.4)
-		var stern: float = h.call(rest.origin - f * 1.4)
-		var right: float = h.call(rest.origin + r * 0.6)
-		var left: float = h.call(rest.origin - r * 0.6)
-		var y := (bow + stern + right + left) * 0.25
-		var slope := Vector2(clampf((bow - stern) / 2.8, -0.3, 0.3), clampf((right - left) / 1.2, -0.3, 0.3) * 0.7)
-		var w := 1.0 if is_nan(_y) or delta <= 0.0 else 1.0 - exp(-9.0 * delta)
-		_y = y if is_nan(_y) else lerpf(_y, y, w)
-		_slope = _slope.lerp(slope, w)
-	var v := _vel.length()
-	rest.origin.y = (0.0 if is_nan(_y) else _y) + 0.04 + 0.06 * smoothstep(3.0, 9.0, v)      # gleitend liegt es höher
-	rest.basis = rest.basis * Basis(Vector3.RIGHT, _slope.x + _tip.x) * Basis(Vector3.BACK, _slope.y + _tip.y)
-	if water:
-		var need := 0.0
-		for p: Vector2 in FLOOR:
-			var q := rest * Vector3(p.x, 0.0, p.y)
-			need = maxf(need, water.visible_height_at(q.x, q.z) + 0.03 - q.y)
-		_lift = need if need > _lift else lerpf(_lift, need, 1.0 - exp(-2.0 * delta))
-		rest.origin.y += _lift
+	rest.origin.y = 0.04 + 0.06 * smoothstep(3.0, 9.0, _vel.length())      # gleitend liegt es höher
+	rest = _swim.step(rest, delta, 9.0, _tip)
 	_xf = rest
 	_boat.global_transform = _xf
 	if state != OFF:
@@ -662,10 +635,9 @@ func _build() -> void:
 	_wall.shape = box
 	_wall.disabled = true
 	body.add_child(_wall)
+	FilmCrew.finish(_boat)
 	_motor = _boat.get_node("motor")
 	_grip = _motor.get_node("tiller_grip")
-	MeshMerge.merge(_boat, _boat.get_children(), [_motor])
-	MeshMerge.merge(_motor, _motor.get_children())
 	_jet = _emitter(46, 0.7, Vector3(0.0, -0.02, FilmCrew.STERN_Z + 0.42), Vector3(0.0, 0.7, 1.0), 26.0)
 	for sx: float in [-1.0, 1.0]:
 		_bow.append(_emitter(30, 0.55, Vector3(sx * 0.62, 0.02, -0.75), Vector3(sx, 0.55, 0.25), 20.0))
