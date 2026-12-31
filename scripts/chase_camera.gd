@@ -67,8 +67,15 @@ func set_mode(m: int) -> void:
 
 
 ## Beim nächsten Bild direkt hinter den Fahrer springen (z. B. nach Terminalwechsel).
+## Auch Zoom und Schwenk vom Slider/Press und ein mit der Maus verdrehter Blick sind dann weg.
 func snap() -> void:
 	_initialized = false
+	_slide_k = 0.0
+	_press_k = 0.0
+	_press_focus = Vector3.ZERO
+	if cam_mode == CamMode.CHASE:
+		_off_yaw = 0.0
+		_off_pitch = 0.0
 
 
 func mode_name() -> String:
@@ -105,6 +112,7 @@ func _process(delta: float) -> void:
 		_initialized = true
 		_focus = target
 		_yaw = rider.start_yaw - 1.2 if rider.in_dock(rider.pos.x, rider.pos.z) else rider.yaw
+		fov = _want_fov()
 	# erst mit dem Fahrer mitziehen, dann glätten: sonst hängt der Blick bei 8 m/s ca. 0,7 m hinterher
 	# (von hinten unsichtbar, von der Seite beim Press deutlich)
 	var move := Vector3(rider.vel.x, 0.0, rider.vel.z) * delta
@@ -204,4 +212,9 @@ func _process(delta: float) -> void:
 		global_position = cam_pos
 		look_at(focus + Vector3(0.0, 0.3, 0.0), Vector3.UP)
 
-	fov = lerpf(fov, 68.0 + clampf(speed * 1.2, 0.0, 14.0), 1.0 - exp(-delta * 3.0))
+	fov = lerpf(fov, _want_fov(), 1.0 - exp(-delta * 3.0))
+
+
+## Bildwinkel: weiter mit dem Tempo.
+func _want_fov() -> float:
+	return 68.0 + clampf(rider.horizontal_speed() * 1.2, 0.0, 14.0)
