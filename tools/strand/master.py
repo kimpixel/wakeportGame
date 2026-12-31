@@ -118,7 +118,7 @@ def export(dest, dry, nur=None):
                     write_glb(os.path.join(out, kind + ".glb"), {**{o["modell"]: o.data for o in lib.values() if o["art"] == kind}, **neu})
             continue
         # Modelle: unverändert = Name der Vorlage, verändert/neu = eigener Name und neues glb
-        names, models, changed = {}, {}, not os.path.exists(path[:-5] + ".glb")
+        names, models, changed = {}, {}, kind not in SPIEL and not os.path.exists(path[:-5] + ".glb")
         originals = {o.data["modell"] for o in obs if "modell" in o.data and mesh_hash(o.data) == o.data.get("hash")}
         for o in obs:
             me = o.data

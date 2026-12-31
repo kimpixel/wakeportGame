@@ -12,6 +12,7 @@ const DIR := "res://assets/buildings/strand/"
 ## einer Art, nicht bis zum einzelnen Teil: weit verstreute Teile einer Art darum in eigene Netze (wie die Palmen am Zugang).
 ## near = ab hier das grobe Netz (nur mit fern-Modell), range = ab hier unsichtbar (0 = immer sichtbar),
 ## tilt = mit dem Hang neigen
+const LOUNGER_RANGE := 50.0
 const KINDS := {
 	"mast": {"near": 60.0},
 	"grillhuette": {},                  # Wimpel- und Lichterketten bewegt der Wind (_build_garlands)
@@ -45,6 +46,7 @@ const KINDS := {
 	"tonnentisch": {"range": 50.0},
 	"ebike": {"near": COARSE, "range": 45.0},     # E-Bikes am Radständer und vor T1 (build_ebike.py), nur im Strand-Modus (WALK_ONLY)
 	"sitzbank": {"range": 40.0},        # links und rechts neben der Shoptür
+	"liegestuhl": {"range": LOUNGER_RANGE},     # Tuch bewegt der Wind (_build_lounger)
 	"wasserpark": {},                   # aufblasbarer Park auf dem Badesee, nur im Sommer (WaterPark)
 	"aussenbar": {},                    # Wimpel, Lichterketten und Pflanzen bewegt der Wind (_build_bar)
 }
@@ -61,6 +63,7 @@ const TRUNK_R := 0.16
 const BANNER := preload("res://shaders/banner.gdshader")
 const PARASOL := preload("res://shaders/parasol.gdshader")
 const ROPE := preload("res://shaders/seil.gdshader")
+const LOUNGER := preload("res://shaders/liege.gdshader")
 const SUP_ROPE := preload("res://shaders/sup_leine.gdshader")
 
 ## Palmenstämme (Fußpunkt) für die Kollision im Strand-Modus: gegen die Wedel soll man nicht laufen.
@@ -117,6 +120,9 @@ static func _build_kind(parent: Node3D, kind: String, flags: bool) -> void:
 			continue
 		if _base(model) in ["sonnenschirm", "schirm_schwarz"] and flags:
 			_add(near, _build_parasol(parent, meshes[model], xf), xf)
+			continue
+		if model == "liegestuhl" and flags:
+			_add(near, _build_lounger(parent, meshes[model], xf), xf)
 			continue
 		if kind == "lampe" and flags and at_way(it):
 			_add(way, meshes[model], xf)
@@ -778,6 +784,48 @@ static func _build_parasol(parent: Node3D, mesh: Mesh, xf: Transform3D) -> Mesh:
 	return rest
 
 
+static var _lounger: ArrayMesh          # Tuch, ein Netz für alle Liegen
+
+## Liegestuhl (tools/strand/build_liegestuhl.py): das Tuch (Material "Stoff_Liege") als eigenes Netz, der Wind bewegt es zwischen den
+## Stangen (liege.gdshader). Zurück kommt das feste Gestell. In Ruhelage zählt das Tuch auch für die Kollision.
+static func _build_lounger(parent: Node3D, mesh: Mesh, xf: Transform3D) -> Mesh:
+	var rest := ArrayMesh.new()
+	for s in mesh.get_surface_count():
+		var mat := mesh.surface_get_material(s) as StandardMaterial3D
+		var arr := mesh.surface_get_arrays(s)
+		if not mat.resource_name.begins_with("Stoff_"):
+			rest.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			rest.surface_set_material(rest.get_surface_count() - 1, mat)
+			continue
+		if _lounger == null:
+			var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+			var free: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV2]
+			var tool := SurfaceTool.new()
+			tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+			tool.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
+			for i: int in arr[Mesh.ARRAY_INDEX]:
+				var up := n[i] if n[i].y > 0.0 else -n[i]
+				tool.set_normal(n[i])
+				tool.set_uv(arr[Mesh.ARRAY_TEX_UV][i])
+				tool.set_custom(0, Color(up.x, up.y, up.z, 1.0 - free[i].y))
+				tool.add_vertex(arr[Mesh.ARRAY_VERTEX][i])
+			tool.index()
+			tool.generate_tangents()
+			var m := ShaderMaterial.new()
+			m.shader = LOUNGER
+			m.set_shader_parameter("bild", mat.albedo_texture)
+			tool.set_material(m)
+			_lounger = tool.commit()
+		var mi := MeshInstance3D.new()
+		mi.name = "Strand_liegestuhl_tuch"
+		mi.mesh = _lounger
+		mi.transform = xf
+		mi.extra_cull_margin = 0.1
+		mi.visibility_range_end = LOUNGER_RANGE
+		parent.add_child(mi)
+	return rest
+
+
 ## Seil-Absperrung (tools/strand/absperrung.py): das feine Seilnetz pendelt mit seil.gdshader; beim Fahren sieht man nur das grobe, das still hängt.
 static func _build_ropes(mi: MeshInstance3D) -> void:
 	var src := mi.material_override as StandardMaterial3D
@@ -1056,7 +1104,7 @@ static func _raise(m: Material) -> void:
 			sh.set_shader_parameter("relief", load(Fabric.DIR + "gewebe.png"))
 			sh.set_shader_parameter("relief_an", true)
 			return
-		if not sh.shader in [preload("res://shaders/palm.gdshader"), ROPE, SUP_ROPE]:
+		if not sh.shader in [preload("res://shaders/palm.gdshader"), ROPE, SUP_ROPE, LOUNGER]:
 			return
 		var bark := _maps(sh.get_shader_parameter("bild"))
 		if not bark.is_empty():

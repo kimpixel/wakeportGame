@@ -176,6 +176,24 @@ Alle glatten Bretter und Balken (Shop, Schuppen, T1, T2-Starthaus, Holzsteg, Hol
 - **Nach einem Neubau** von Shop, Schuppen, T1 oder T2 mit den alten Bauskripten kommt das alte Holz zurück (`ShopN_Holz`, `StartT2_Holz`, `Strandholz`,
   nur dafür noch im Master): danach `auf_master(ORDNER)` ausführen, es ersetzt alles Verbliebene.
 
+## Dächer am Shop und Lager dahinter (`build_dach.py`)
+
+Nach zwei Luftbildern des Nutzers, Unklares ist angenommen. Zwei Objekte in `Shop_Neu`: `Shop_Daecher` (Bahnen, Blechkanten, Rinnen, dazu das
+Gangdach bis hinter das Lager) und `Shop_Lager` (Lager hinter dem Shop mit Abstand, darüber die selbstgebaute Überdachung aus Wellplatten; sein Dach
+endet am First des Gangdachs). **Kein Gerümpel** auf den Dächern oder im Lager (lose Bretter, Platten, Paletten; Vorgabe des Nutzers, die Fotos sind alt),
+auch keine Kamine, Lüftungsrohre und Klimageräte.
+Die Umkleide reicht bis w 9,40 (`UMKLEIDE`, gleich in `WAENDE` von `build_bretter.py`). Vor dem Obergeschoss steht die Liege `Neu_liegestuhl`
+(`build_liegestuhl.py`; weitere einfach kopieren, WAKEPORT statt der fremden Marke vom Foto).
+
+- Bilder rechnen: `blender -b --factory-startup --python tools/strand/build_dach.py -- blender/modelle/dach` (drei Bilder, 4 x 4 m, mit Relief und Rauheit),
+  dann im offenen Master `auf_master(ORDNER)`; wiederholbar, ersetzt beide Objekte.
+- Hinein geht es durch den Durchgang hinten links im Shop (`build_shop_innen.py`, `D_U0`/`D_U1`, dort **nichts hinstellen**) und die Öffnung in der
+  Rückwand (`OEFFNUNG`, gleich in `WAENDE` von `build_bretter.py`). Die Bretter im Ständer sind Spiel-Modelle (Merkmal `lager` am Objekt).
+- Nach einem Umbau: die drei Bilder als `assets/buildings/relief/strand_gebaeude_dach_FARBE_relief.jpg`/`_rau.jpg` nachziehen, Shop-Innenlicht neu
+  backen, Grundriss in `Terrain.SHOP_RECTS` und Raum `ShopInside.STORE` anpassen, Durchgang mit `--strand=1.23,5.4 --strand-weg=…` ablaufen.
+- Liegestuhl: Tuch `Stoff_Liege` bewegt `BeachProps._build_lounger` (`shaders/liege.gdshader`). Kopien müssen in der Collection
+  `Neu_liegestuhl` liegen, sonst übersieht sie der Export.
+
 ## Relief auf Holz und Beton
 
 Maserung, Fugen und Poren (Normalen und Rauheit) leitet `tools/strand/build_relief.py` aus den Farbbildern ab, sie stecken nicht im glb.

@@ -1,0 +1,5 @@
+{"items": [
+  {"model": "liegestuhl", "x": 29.973, "z": 22.58, "rot": -96.0, "scale": 1.0, "y": 7.683, "note": "aus dem Blender-Master"},
+  {"model": "liegestuhl", "x": -0.785, "z": -6.57, "rot": 107.5, "scale": 1.0, "y": 1.338, "note": "aus dem Blender-Master"},
+  {"model": "liegestuhl", "x": 6.2, "z": -5.981, "rot": 175.2, "scale": 1.0, "y": 0.42, "note": "aus dem Blender-Master"}
+]}

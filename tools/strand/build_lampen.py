@@ -415,6 +415,7 @@ def lagen():
         out.append(decke("deckenleuchte", ["Vordaecher"], (x, y), 6.5))
     for u, w in ((8.7, 1.2), (8.7, 4.2)):
         out.append(decke("leuchtstab", ["Seitendach"], haus(u, w), 6.2, 14))
+    out += [decke("deckenleuchte", ["Shop_Lager"], haus(u, w), 6.2) for u, w in ((1.23, 9.1), (6.01, 9.1))]      # Lager hinter dem Shop, am Sparren
     # 3. T1 und T2: Raum, Veranda, Fluter an der Dachkante auf den Startsteg
     out += [decke("deckenleuchte", ["T1_Huette"], p, 5.6) for p in ((33.4, 5.2), (34.6, 7.6), (31.4, 6.2))]
     out.append(dachkante(["T1_Huette"], (33.6, 8.75), 105))
