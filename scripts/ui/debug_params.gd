@@ -48,6 +48,7 @@ const GROUPS := [
 		["rider", "RALEY_TENSION", 0.0, 5400.0], ["rider", "RALEY_LOAD", 0.0, 1.0], ["rider", "RALEY_ROPE", 0.0, 3.0], ["rider", "RALEY_PER_SPEED", 0.0, 0.5], ["rider", "RALEY_MAX_VY", 4.0, 14.0], ["rider", "RALEY_MAX", 0.0, 3.2], ["rider", "REL_HOLD", 0.08, 0.6], ["rider", "REL_WATER", 0.0, 0.5], ["rider", "REL_UP", 0.1, 1.2], ["rider", "INVERT_SPIN_RALEY", 0.3, 0.95], ["rider", "RALEY_STRETCH", 0.1, 0.8], ["rider", "SBEND_CUT", 0.22, 0.72], ["rider", "SBEND_SWING", 0.5, 1.3], ["rider", "SBEND_HANDLE", 0.6, 2.0], ["rider", "RALEY_CUT_RATE", 2.0, 30.0], ["rider", "RALEY_SPIN_ANG", 0.0, 2.8], ["rider", "IBACK_SPEED", 0.5, 3.0], ["rider", "IBACK_FAST", 1.0, 4.0], ["rider", "IBACK_LAND_OK", 0.5, 1.0], ["rider", "INVERT_SPIN_BACK", 0.3, 0.95]]],
 	["Slider", [
 		["rider", "SLIDE_FRICTION", 0.0, 1.0], ["rider", "PRESS_ANG", 0.0, 1.2], ["rider", "PRESS_BEND", 0.0, 1.2], ["rider", "SNAP_RATE"],
+		["rider", "SLIDE_OPEN", 0.0, 90.0], ["rider", "SLIDE_KNEES", 0.0, 0.2], ["rider", "SLIDE_LEAN", 0.0, 25.0], ["rider", "SLIDE_SWING", 0.0, 25.0], ["rider", "SLIDE_SWING_RATE", 0.0, 12.0],
 		["rider", "SLIDE_TURN"], ["rider", "LOCK_RATE"], ["rider", "LOCK_PULL"], ["rider", "CATCH_SMOOTH", 0.0, 0.6], ["rider", "CATCH_GLIDE"],
 		["rider", "CATCH_RISE"], ["rider", "HOP_SPEED", 0.0, 4.0], ["rider", "HOP_MAX", 0.5, 6.0], ["rider", "HOP_RANGE", 0.5, 5.0], ["rider", "HOP_LEAN", 0.0, 1.2], ["rider", "HOP_LEAN_LOAD", 0.0, 0.8]]],
 	["Sprung-Start", [["rider", "DOCK_BRACE_MAX", 0.1, 1.0], ["rider", "DOCK_YANK_LIFT"], ["rider", "NOLLI_ANG", 0.0, 1.6]]],
