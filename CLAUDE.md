@@ -94,11 +94,24 @@ Ledge, „cheesewedge“ = Cheese Wedge, „Transitionrail“ = Transition Rail.
   und Portugiesisch (Brasilien) (`Loc.LANGS`). **Jeden neuen oder geänderten sichtbaren Text** mit `tr("…")` (in Nodes)
   bzw. `Loc.t("…")` (statisch) schreiben, Ausgangstext Deutsch, Werte per Platzhalter (`tr("Höhe %s") % …`, nie
   zusammenstückeln); Texte in `const`-Tabellen mit `# i18n` (Zeilenende) bzw. `# i18n-begin schlüssel,…` …
-  `# i18n-end` markieren und beim Anzeigen übersetzen. Danach `node tools/i18n.js extract`, dann **in alle Sprachen
-  übersetzen** (`node tools/i18n.js missing LANG` → JSON füllen → `node tools/i18n.js apply LANG DATEI`),
-  `node tools/i18n.js stats` (alle vollständig) und `check` (Platzhalter). Nicht übersetzt werden: Tricknamen und
+  `# i18n-end` markieren und beim Anzeigen übersetzen. Danach, **einmal am Ende der Arbeit**, in einem Aufruf
+  `node tools/i18n.js extract && node tools/i18n.js missing` (ein JSON für alle Sprachen), ausfüllen, dann
+  `node tools/i18n.js apply DATEI && node tools/i18n.js stats && node tools/i18n.js check`. `locale/` nie von Hand bearbeiten. Nicht übersetzt werden: Tricknamen und
   Fachbegriffe (Raley, Kicker, Boardslide …), Log-Ausgaben (`print`, Tests greifen darauf zu), Analytics-Pfade,
   ids/Schlüssel und alles, was verglichen oder in Wertungs-Versionen gehasht wird (Aufgaben-Texte sind `COSMETIC`).
+
+## Mergen von origin/main
+
+- Vor der Arbeit und vor dem Push: `git fetch -q && git merge --no-edit origin/main`.
+- **`locale/` gibt keine Konflikte mehr** (Merge-Treiber in `tools/i18n.js`, einmal je Rechner einrichten, siehe `.gitattributes`). Nach jedem Merge mit Änderungen in `locale/`:
+  `node tools/i18n.js extract && node tools/i18n.js missing`. Meldet Git doch einen Konflikt dort, fehlt der Treiber (`git config merge.po.driver`): einrichten, `git merge --abort`, neu mergen.
+- `CLAUDE.md` ist die zweithäufigste Konfliktstelle: beide Seiten behalten, nie eine ganze Datei nehmen.
+
+## CLAUDE.md klein halten
+
+Diese Datei wird in **jeder** Session bei **jedem** Schritt mitgelesen. Hier stehen nur Regeln, Begriffe und je Datei ein bis zwei Sätze (was, wo, welche Anleitung). Ablauf,
+Maße, Regler, Log-Namen und Begründungen eines Bauteils gehören in den Kopf seines Skripts oder die passende Anleitung (`tools/strand/BLENDER.md`, `tools/animation/ANLEITUNG.md` …).
+Wer eine Zeile ergänzt, kürzt sie dabei auf das Nötige.
 
 ## Testen
 
@@ -151,13 +164,19 @@ Fallstricke:
   (`draw_line`/`draw_colored_polygon`, z. B. `TouchPad.PadButton` ☰, `StartScreen._popup_frame` ✕, `MiniRank.Mark`,
   `Trophy`). Verdächtig, im Web noch nicht geprüft: ▲ ▼ ◀ ▶ ● ♪ ⎇ ↺ (Pfeile ← → ↑ ↓ und Satzzeichen – · … „“ stehen in vielen
   Texten, bisher ohne Beschwerde). Neue Symbole im Zweifel zeichnen.
-- **Neue `class_name`** → erst `node tools/godot.js --headless --import` laufen lassen, sonst „Could not find type“.
+- **Import läuft von selbst**: `tools/godot.js` importiert vor einem Lauf, wenn etwas neu ist (frischer Worktree, Merge, neue `class_name`, neue Bilder/Modelle/Töne;
+  Zeile `IMPORT …`, im frischen Worktree ein paar Minuten, darum den ersten Lauf mit `run_in_background`). Kein eigenes `--import` davor.
+- **Zeilenenden sind überall LF** (`.gitattributes`): in Skripten nichts mit `\r\n` umrechnen. In älteren Worktrees liegen noch CRLF-Dateien, bis man sie neu
+  auscheckt; zeigt Git dort nach einem Import hunderte `.import` als geändert, sind es nur Zeilenenden (`git diff --stat` ist leer): nicht einzeln untersuchen, nicht committen.
+- **`:=` nur bei festem Typ** (häufigster Parse-Fehler „Cannot infer the type“): Werte aus Dictionary, Array ohne Typ, `load()`, `instantiate()`, Schleifen über solche und
+  `min`/`max`/`clamp`/`abs`/`lerp` immer mit Typ (`var x: float = d["a"]`) oder `minf`/`maxf`/`clampf`/`absf`/`lerpf`. Vor einer neuen Variable prüfen, ob der Name in der
+  Funktion schon vorkommt. Bei vielen Parse-Fehlern nur den ersten beheben, der Rest („Could not resolve class“) folgt daraus.
 - **`layers` eines sichtbaren Netzes nie direkt ändern, immer über `ShopInside.set_layers(netz, ebenen)`**: Godot 4.7 (Forward+) löst ein Netz dabei nicht von den Lichtern, die es gerade erfassen (behoben erst in 4.8, godotengine/godot#122064). Passt die neue Ebene nicht mehr zur `light_cull_mask` eines Lichts (Shop-Lichter: `VISUAL`/`MOVING`), bleibt der Eintrag für immer stehen: beim Beenden „BUG, indexing did not unpair geometries from light“ und ein Absturz. Trat auf, sobald Ava oder die Kundin den Shop verließen, während das Shop-Innere zu sehen war (Kamera bis 32 m vor der Front). Eingebaute Namen wie `free` oder `_set` nicht als eigene Funktionsnamen nehmen (Parse-Fehler).
 - Screenshots mit Fenster brauchen bei `--fixed-fps 120` lange (Spielzeit wird voll gerendert).
   Früh testen: der Fahrer ist ab ca. 3 s auf dem Wasser, `--jump-at=12` reicht.
 - Für einen Trick im Test temporär Grenzwerte ändern (z. B. `RALEY_TENSION := 0.0 #TMP`) und
   **vor dem Commit zurücksetzen**.
-- Mehrzeilige GDScript-Änderungen mit Edit/Write statt bash-heredoc/`node -e`: `\\` am Zeilenende
+- Änderungen an Dateien mit Edit/Write, keine eigenen Ersetzungs-Skripte (heredoc, `node -e`): Anführungszeichen, `\\` am Zeilenende
   wird dort leicht zu einem wörtlichen `\n` oder verschluckt.
 - **Reflection Probes dämpfen nur über `Util.probe_dim`** (Features: `FeatureSet.dim_probe`), nie über `intensity`: seit Godot 4.8 mischt
   `intensity` unter 1 den Himmel dazu und schwächt auch das Umgebungslicht (Metall im Shop blau, Features nachts schwarz).
