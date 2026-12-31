@@ -1825,8 +1825,8 @@ msgstr "No slider, pular de lado para o vizinho."
 msgid "Pipe to Pipe"
 msgstr "Pipe to Pipe"
 
-msgid "Rechts stehen zwei Pipes nebeneinander (0,8 m Lücke). Über die Auffahrt auf die äußere, kurze Pipe, dann seitlich auf die innere, lange Pipe hinüberspringen. Gemessen: gerutschte Meter auf der zweiten Pipe – je früher der Transfer, desto mehr."
-msgstr "À direita há dois pipes lado a lado (0,8 m de vão). Suba pela rampa no pipe de fora, curto, depois pule de lado para o pipe de dentro, longo. Medido: metros deslizados no segundo pipe – quanto mais cedo o transfer, mais."
+msgid "Rechts stehen zwei Pipes nebeneinander (1 m Lücke). Über die Auffahrt auf die äußere, kurze Pipe, dann seitlich auf die innere, lange Pipe hinüberspringen. Gemessen: gerutschte Meter auf der zweiten Pipe – je früher der Transfer, desto mehr."
+msgstr "À direita há dois pipes lado a lado (1 m de vão). Suba pela rampa no pipe de fora, curto, depois pule de lado para o pipe de dentro, longo. Medido: metros deslizados no segundo pipe – quanto mais cedo o transfer, mais."
 
 msgid "Auf der Pipe Leertaste halten, dabei ← (Seite), Leertaste loslassen = Hop"
 msgstr "No pipe segurar Espaço, junto ← (lado), soltar Espaço = hop"

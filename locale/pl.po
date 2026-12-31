@@ -1829,8 +1829,8 @@ msgstr "Na sliderze skok w bok na sąsiada."
 msgid "Pipe to Pipe"
 msgstr "Pipe to Pipe"
 
-msgid "Rechts stehen zwei Pipes nebeneinander (0,8 m Lücke). Über die Auffahrt auf die äußere, kurze Pipe, dann seitlich auf die innere, lange Pipe hinüberspringen. Gemessen: gerutschte Meter auf der zweiten Pipe – je früher der Transfer, desto mehr."
-msgstr "Po prawej stoją dwie pipe obok siebie (0,8 m przerwy). Wjedź po rampie na zewnętrzną, krótką pipe, potem przeskocz w bok na wewnętrzną, długą. Mierzone: przejechane metry na drugiej pipe – im wcześniej transfer, tym więcej."
+msgid "Rechts stehen zwei Pipes nebeneinander (1 m Lücke). Über die Auffahrt auf die äußere, kurze Pipe, dann seitlich auf die innere, lange Pipe hinüberspringen. Gemessen: gerutschte Meter auf der zweiten Pipe – je früher der Transfer, desto mehr."
+msgstr "Po prawej stoją dwie pipe obok siebie (1 m przerwy). Wjedź po rampie na zewnętrzną, krótką pipe, potem przeskocz w bok na wewnętrzną, długą. Mierzone: przejechane metry na drugiej pipe – im wcześniej transfer, tym więcej."
 
 msgid "Auf der Pipe Leertaste halten, dabei ← (Seite), Leertaste loslassen = Hop"
 msgstr "Na pipe trzymaj Spację, do tego ← (strona), puść Spację = hop"

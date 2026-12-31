@@ -1825,8 +1825,8 @@ msgstr "Op de slider zijwaarts naar de buur springen."
 msgid "Pipe to Pipe"
 msgstr "Pipe to Pipe"
 
-msgid "Rechts stehen zwei Pipes nebeneinander (0,8 m Lücke). Über die Auffahrt auf die äußere, kurze Pipe, dann seitlich auf die innere, lange Pipe hinüberspringen. Gemessen: gerutschte Meter auf der zweiten Pipe – je früher der Transfer, desto mehr."
-msgstr "Rechts staan twee pipes naast elkaar (0,8 m opening). Via de oprit op de buitenste, korte pipe, dan zijwaarts naar de binnenste, lange pipe springen. Gemeten: gegleden meters op de tweede pipe – hoe eerder de transfer, hoe meer."
+msgid "Rechts stehen zwei Pipes nebeneinander (1 m Lücke). Über die Auffahrt auf die äußere, kurze Pipe, dann seitlich auf die innere, lange Pipe hinüberspringen. Gemessen: gerutschte Meter auf der zweiten Pipe – je früher der Transfer, desto mehr."
+msgstr "Rechts staan twee pipes naast elkaar (1 m opening). Via de oprit op de buitenste, korte pipe, dan zijwaarts naar de binnenste, lange pipe springen. Gemeten: gegleden meters op de tweede pipe – hoe eerder de transfer, hoe meer."
 
 msgid "Auf der Pipe Leertaste halten, dabei ← (Seite), Leertaste loslassen = Hop"
 msgstr "Op de pipe spatie ingedrukt, daarbij ← (kant), spatie loslaten = hop"

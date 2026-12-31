@@ -1825,8 +1825,8 @@ msgstr "Hop sideways from the slider onto its neighbour."
 msgid "Pipe to Pipe"
 msgstr "Pipe to Pipe"
 
-msgid "Rechts stehen zwei Pipes nebeneinander (0,8 m Lücke). Über die Auffahrt auf die äußere, kurze Pipe, dann seitlich auf die innere, lange Pipe hinüberspringen. Gemessen: gerutschte Meter auf der zweiten Pipe – je früher der Transfer, desto mehr."
-msgstr "On the right there are two pipes side by side (0.8 m gap). Ride up the ramp onto the outer, short pipe, then hop sideways onto the inner, long pipe. Measured: metres slid on the second pipe – the earlier the transfer, the more."
+msgid "Rechts stehen zwei Pipes nebeneinander (1 m Lücke). Über die Auffahrt auf die äußere, kurze Pipe, dann seitlich auf die innere, lange Pipe hinüberspringen. Gemessen: gerutschte Meter auf der zweiten Pipe – je früher der Transfer, desto mehr."
+msgstr "On the right there are two pipes side by side (1 m gap). Ride up the ramp onto the outer, short pipe, then hop sideways onto the inner, long pipe. Measured: metres slid on the second pipe – the earlier the transfer, the more."
 
 msgid "Auf der Pipe Leertaste halten, dabei ← (Seite), Leertaste loslassen = Hop"
 msgstr "On the pipe hold Space, press ← (side), release Space = hop"

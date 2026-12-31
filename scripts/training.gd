@@ -475,7 +475,7 @@ const MODES := [
 		{"id": "pipe2", "name": "Pipe to Pipe", "title": "Pipe to Pipe",
 		 "kind": "r2r", "chain": 2, "setup": RAIL, "start": {"s": 30.0, "x": 7.0, "dir": 1}, "end_s": 85.0,
 		 "metric": "dist", "medals": [5.0, 9.0, 12.0],
-		 "goal": "Rechts stehen zwei Pipes nebeneinander (0,8 m Lücke). Über die Auffahrt auf die äußere, kurze Pipe, dann seitlich auf die innere, lange Pipe hinüberspringen. Gemessen: gerutschte Meter auf der zweiten Pipe – je früher der Transfer, desto mehr.",
+		 "goal": "Rechts stehen zwei Pipes nebeneinander (1 m Lücke). Über die Auffahrt auf die äußere, kurze Pipe, dann seitlich auf die innere, lange Pipe hinüberspringen. Gemessen: gerutschte Meter auf der zweiten Pipe – je früher der Transfer, desto mehr.",
 		 "keys": "Auf der Pipe Leertaste halten, dabei ← (Seite), Leertaste loslassen = Hop",
 		 "keys_mobile": "Auf der Pipe SPRUNG halten, dabei ← (Seite), SPRUNG loslassen = Hop",
 		 "tip": "Schon auf der Auffahrt laden, auf der Pipe ← dazu und loslassen. Die Hop-Hilfe zielt auf die Mitte der Nachbar-Pipe. In der Luft dreht ←/→ erst wieder, wenn du es einmal losgelassen hast."},
