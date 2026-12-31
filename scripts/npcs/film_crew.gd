@@ -70,8 +70,8 @@ func build() -> void:
 	boat = make_boat()
 	boat.visible = false
 	add_child(boat)
-	var grip: Node3D = boat.get_node("tiller_grip")
-	_driver = _crew(boat, "boat_driver", "res://assets/characters/guest_m.glb", Vector3(-0.38, 0.24, 1.45), 0.35)
+	var grip: Node3D = boat.get_node("motor/tiller_grip")
+	_driver = _crew(boat, "boat_driver", "res://assets/characters/guest_m.glb", Vector3(-0.38, 0.24, 1.45), PI - 0.2)
 	if _driver:
 		_driver.hold = grip
 	_filmer = _crew(boat, "filmer", "res://assets/characters/guest_f.glb", Vector3(0.05, -0.02, 0.1), PI)
@@ -234,7 +234,7 @@ func drone_roll() -> float:
 
 ## SUP kommt der T2-Bahn zu nah: Boot legt ab und fährt hin (nur ohne Challenge).
 func chase(sup: Node3D) -> void:
-	if mode != "" or game.beach.boat == null:
+	if mode != "" or game.beach.boat == null or not game.beach.boat.visible:      # gerade fährt der Spieler damit (BeachBoatRide)
 		return
 	var moored: Node3D = game.beach.boat
 	var m := _local(moored.global_position)
@@ -511,7 +511,7 @@ func _make_drone() -> Node3D:
 
 ## Rotes Kunststoffboot (Ruderboot-Rumpf aus einem Stück, ca. 4 m): spitzer Bug mit Sprung, gerader
 ## Spiegel mit Außenborder und Pinne, innen Sitzbänke und Mulden, schwarze Griffe auf der Bordkante.
-## Knoten "tiller_grip" = Griff der Pinne (für die Hand des Fahrers).
+## Knoten "motor" = Außenborder samt Pinne (dreht sich beim Lenken um die Hochachse), darin "tiller_grip" = Griff der Pinne.
 static func make_boat() -> Node3D:
 	var boat := Node3D.new()
 	var red := Util.mat(PLASTIC, 0.42)
@@ -722,9 +722,10 @@ static func _seat(boat: Node3D, w: float, depth: float, z: float, top: float, ma
 		Util.box(boat, Vector3(w * 0.8, 0.012, 0.025), Vector3(0, top + 0.004, zz), ribs)
 
 
-## Außenborder (dunkelgrau) mittig am Spiegel, Pinne nach vorne links.
+## Außenborder (dunkelgrau) mittig am Spiegel, Pinne nach vorne.
 static func _outboard(boat: Node3D) -> void:
 	var m := Node3D.new()
+	m.name = "motor"
 	m.position = Vector3(0, 0.0, STERN_Z + 0.12)
 	boat.add_child(m)
 	var cowl := Util.mat(Color(0.2, 0.21, 0.23), 0.35)
@@ -743,11 +744,11 @@ static func _outboard(boat: Node3D) -> void:
 	for k in 3:
 		var bl := Util.box(m, Vector3(0.05, 0.16, 0.012), Vector3(0, -0.3, 0.33), dark)  # Propeller
 		bl.rotation.z = k * TAU / 3.0
-	# Pinne: von der Haube schräg nach vorne links, Griff am Ende
-	var a := Vector3(-0.08, 0.5, -0.1)
-	var b := Vector3(-0.3, 0.45, -0.68)
+	# Pinne: von der Haube nach vorne, Griff am Ende
+	var a := Vector3(-0.02, 0.5, -0.08)
+	var b := Vector3(-0.05, 0.49, -0.66)
 	Util.beam(m, a, b, 0.025, dark)
 	var grip := Node3D.new()
 	grip.name = "tiller_grip"
-	grip.position = m.position + b
-	boat.add_child(grip)
+	grip.position = b
+	m.add_child(grip)

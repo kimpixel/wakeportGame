@@ -93,6 +93,9 @@ msgstr "Se lever"
 msgid "Absteigen"
 msgstr "Descendre"
 
+msgid "Aussteigen"
+msgstr "Débarquer"
+
 msgid "Tür schließen"
 msgstr "Fermer la porte"
 
@@ -144,6 +147,9 @@ msgstr "Prendre la planche"
 msgid "SUP fahren"
 msgstr "Faire du SUP"
 
+msgid "Boot fahren"
+msgstr "Conduire le bateau"
+
 msgid "An die Kante setzen"
 msgstr "S’asseoir au bord"
 
@@ -177,6 +183,12 @@ msgstr "Spritz"
 msgid "Hugo"
 msgstr "Hugo"
 
+msgid "Pfeile: Gas geben, bremsen, lenken     RENNEN: Vollgas     am Steg oder Ufer AKTION: aussteigen"
+msgstr "Flèches : accélérer, freiner, diriger     COURIR : plein gaz     au ponton ou à la rive ACTION : débarquer"
+
+msgid "↑: Gas     ↓: bremsen, rückwärts     ← / →: lenken     Umschalt: Vollgas     am Steg oder Ufer Alt: aussteigen"
+msgstr "↑ : gaz     ↓ : freiner, marche arrière     ← / → : diriger     Maj : plein gaz     au ponton ou à la rive Alt : débarquer"
+
 msgid "Nochmal versuchen"
 msgstr "Réessayer"
 
@@ -201,11 +213,11 @@ msgstr "Flèches : pagayer et tourner     COURIR : plus fort     au ponton ou à
 msgid "↑ / ↓: paddeln     ← / →: drehen     Umschalt: kräftiger     am Steg oder Ufer Alt: absteigen"
 msgstr "↑ / ↓ : pagayer     ← / → : tourner     Maj : plus fort     au ponton ou à la rive Alt : descendre"
 
-msgid "Pfeile: laufen     Finger ziehen: umsehen     AKTION: setzen, Tür, Brett, SUP     Menü oben links: zurück zur Startseite"
-msgstr "Flèches : marcher     Glisser le doigt : regarder     ACTION: s’asseoir, porte, planche, SUP     Menu en haut à gauche : retour à l’accueil"
+msgid "Pfeile: laufen     Finger ziehen: umsehen     AKTION: setzen, Tür, Brett, SUP, Boot     Menü oben links: zurück zur Startseite"
+msgstr "Flèches : marcher     Glisser le doigt : regarder     ACTION: s’asseoir, porte, planche, SUP, bateau     Menu en haut à gauche : retour à l’accueil"
 
-msgid "Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Alt: Aktion (setzen, bestellen, Brett, SUP …)     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite     K: Outfit würfeln     Z / 1 – 9: Szenario"
-msgstr "Flèches / WASD : marcher     Maj : courir     Espace : sauter     Alt : action (s’asseoir, commander, planche, SUP …)     Souris (clic) : regarder     R : retour au départ     Tab : accueil     K : tenue au hasard     Z / 1 – 9 : scénario"
+msgid "Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Alt: Aktion (setzen, bestellen, Brett, SUP, Boot …)     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite     K: Outfit würfeln     Z / 1 – 9: Szenario"
+msgstr "Flèches / WASD : marcher     Maj : courir     Espace : sauter     Alt : action (s’asseoir, commander, planche, SUP, bateau …)     Souris (clic) : regarder     R : retour au départ     Tab : accueil     K : tenue au hasard     Z / 1 – 9 : scénario"
 
 msgid "Weiter geht es hier noch nicht."
 msgstr "On ne peut pas encore aller plus loin."

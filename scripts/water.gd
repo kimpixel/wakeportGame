@@ -359,12 +359,17 @@ func emit_boat_wake(pos: Vector3, speed: float, delta: float) -> void:
 	_boat_next = (_boat_next + 1) % BOAT_COUNT
 
 
+## Nur die Bootswellen weg (das Boot vom Strand fährt nicht mehr, gleich beginnt vielleicht eine Runde).
+func clear_boat_wake() -> void:
+	for i in BOAT_COUNT:
+		_boat_points[i] = Vector4(0.0, 0.0, -1000.0, 0.0)
+
+
 func clear_wake() -> void:
 	for i in WAKE_COUNT:
 		_points[i] = Vector4(0.0, 0.0, -1000.0, 0.0)
 		_pool_points[i] = Vector4(0.0, 0.0, -1000.0, 0.0)
-	for i in BOAT_COUNT:
-		_boat_points[i] = Vector4(0.0, 0.0, -1000.0, 0.0)
+	clear_boat_wake()
 	if trail:
 		trail.clear()
 

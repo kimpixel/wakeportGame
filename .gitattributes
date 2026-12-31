@@ -1,2 +1,7 @@
-# Bash-Skripte immer mit LF (CRLF laeuft in Bash nicht)
-*.sh text eol=lf
+# Überall LF, auch unter Windows (Godot schreibt LF; mit CRLF im Arbeitsordner zeigte Git nach jedem Import rund 400 .import-Dateien
+# als geändert, und Suchen/Ersetzen per Skript fand mehrzeilige Stellen nicht). Schlägt core.autocrlf.
+* text=auto eol=lf
+# Sprachdateien Eintrag für Eintrag zusammenführen statt Konflikte (tools/i18n.js merge-driver). Einmal je Rechner einrichten:
+#   git config merge.po.driver "node tools/i18n.js merge-driver %O %A %B"
+locale/*.po merge=po
+locale/*.pot merge=po
