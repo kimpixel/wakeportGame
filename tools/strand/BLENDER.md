@@ -123,6 +123,7 @@ Im Projektordner (auch im Worktree, das Skript findet den Master im Haupt-Checko
 .\tools\export_strand.ps1
 ```
 
+- `-Nur ART` (z. B. `-Nur wasserpark`) übernimmt nur diese eine Art; alles andere im Master bleibt unberührt.
 - `-Pruefen` zeigt nur, was sich ändern würde. Tauchen Objekte auf, die niemand angefasst hat: nachfragen, nicht übernehmen.
 - Jede Zeile `MASTER WARNUNG` klären. „`mast_t2` wurde verschoben“ heißt meist: alter Stand nach Strg+Z.
 - „`absperrung_seile` ist neu oder umgebaut“ steht immer da und ist harmlos.

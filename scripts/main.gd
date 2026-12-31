@@ -352,6 +352,7 @@ func _ready() -> void:
 		if _test_log:
 			print("HANDLE GEGRIFFEN at ", rider.pos.snapped(Vector3.ONE * 0.1)))
 	rider.trick_landed.connect(_on_trick)
+	rider.restarted.connect(_forget_run)
 	rider.wall_bumped.connect(func(k: float) -> void:
 		if _test_log:
 			print("BUMP abgefangen %.2f at %s" % [k, rider.pos.snapped(Vector3.ONE * 0.1)]))
@@ -403,7 +404,7 @@ func _ready() -> void:
 		add_child(touch_pad)
 		mobile.pad = touch_pad
 		touch_pad.menu_action.connect(_on_pad_menu)
-		touch_pad.menu_toggled.connect(func(open: bool) -> void: get_tree().paused = open)
+		touch_pad.menu_toggled.connect(func(open: bool) -> void: get_tree().paused = open or challenge.counting)   # ☰ im Countdown zu: steht weiter bis GO
 	sfx = Sfx.new()
 	sfx.rider = rider
 	sfx.people = beach.people
@@ -443,6 +444,7 @@ func _ready() -> void:
 		wildlife.apply_season(weather)
 		bathers.apply_season(weather)
 		storm.apply_season(weather)
+		get_tree().call_group(WaterPark.KIND, "apply_season", weather)
 	weather.changed.connect(season)
 	weather.changed.connect(_update_costume)
 	var lampen := BeachLamps.new()
@@ -2035,13 +2037,24 @@ func _track_turn() -> void:
 			print("WENDE abgesoffen – keine Punkte")
 
 
-func _reset() -> void:
+## Neustart (Steg oder neuer Versuch einer Challenge, `Rider.restarted`): angefangene Wende und Bergung der letzten Fahrt
+## vergessen – sonst gab es im neuen Versuch gleich Punkte für die alte Wende.
+func _forget_run() -> void:
 	_turn_active = false
+	_turn_sank = false
+	_turn_around = false
+	var id := rider.get_instance_id()
+	_lost_t.erase(id)
+	_fetch_lock.erase(id)
+	_on_steg.erase(id)
+	_crash_t = 0.0
+
+
+func _reset() -> void:
 	rider.reset()
 	pc.reset()
 	water.clear_wake()
 	cam.snap()                       # Kamera gleich am Steg, nicht vom letzten Ort herüberschwenken
-	_crash_t = 0.0
 
 
 func _on_crashed(reason: String) -> void:

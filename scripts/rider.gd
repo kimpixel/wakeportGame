@@ -342,6 +342,8 @@ var _drift_len := -1.0          # Drift: Radius des Karussells (m), -1 = noch ni
 var _tension_prev := 0.0         # Seilzug vor diesem Schritt (Drift: eigene Berechnung)
 var rope_dir := Vector3.FORWARD
 var autopilot := false
+var _settling := false          # settle_pose läuft: nur die Haltung, keine Gischt, kein Stoff
+var input_locked := false       # Neustart einer Challenge bis GO: Tasten wirken nicht (sonst lädt oder springt man schon davor)
 
 ## Pro Fahrer einstellbar (der NPC auf T1 bekommt eigene Werte, vor add_child setzen)
 var start_pos := START_POS
@@ -768,83 +770,53 @@ func _ready() -> void:
 	_churn_spray.spread = 42.0
 	add_child(_churn_spray)
 	Spray.register(_churn_spray)
+	_fresh = run_state()
 
 
+## Was einen Neustart überlebt: Einstellungen, Anlage, Aussehen, Punkte und feste Knoten. **Alles andere** in diesem
+## Skript gilt nur für die laufende Fahrt und steht nach reset() wieder auf dem Anfangswert (Variablen mit test_ und
+## Verweise auf Knoten bleiben auch). Neue Einstellung = hier eintragen, neuer Fahrzustand = nichts zu tun.
+const KEEP := ["start_pos", "start_yaw", "dock_rect", "dock_run", "mast_b", "rope_length", "crash_tension", "assist_lock",
+	"assist_flip", "trick_bonus", "goofy", "vest_color", "vest_design", "model_path", "shirt_color", "shorts_color", "pants",
+	"top", "board_design", "boots", "helmet_design", "is_npc", "autopilot", "auto_lane", "score", "input_locked",
+	"_bridle", "_body_sprays", "_body_spray_i", "_fresh"]
+var _fresh := {}                 # Fahrzustand direkt nach dem Aufbau
 
+
+## Fahrzustand (alle Werte, die nicht in KEEP stehen): Name -> Wert.
+func run_state() -> Dictionary:
+	var out := {}
+	for p: Dictionary in get_property_list():
+		var n: String = p["name"]
+		if not (int(p["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE) or n in KEEP or n.begins_with("test_"):
+			continue
+		if int(p["type"]) == TYPE_OBJECT and p["class_name"] != &"FeaturePart":
+			continue                     # Knoten, Wasser, Anlage …; Verweise auf Features gehören zur Fahrt
+		var v: Variant = get(n)
+		out[n] = v.duplicate() if v is Array or v is Dictionary else v
+	return out
+
+
+## Neustart: der ganze Fahrzustand zurück auf Anfang (Haltung, Sprung, Slide, Drift, Kombination, Eingabe …), damit nichts
+## vom letzten Versuch weiterläuft oder sichtbar ausklingt. Was bleibt, steht in KEEP.
 func reset() -> void:
-	_clear_air_pose()
-	mode = Mode.WATER
+	for n: String in _fresh:
+		var v: Variant = _fresh[n]
+		set(n, v.duplicate() if v is Array or v is Dictionary else v)
 	pos = start_pos
 	_prev_pos = pos
-	vel = Vector3.ZERO
 	yaw = start_yaw
 	_prev_yaw = start_yaw
-	attached = true
-	tension = 0.0
-	tension_smooth = 0.0
-	_load = 0.0
-	_end_brace()
-	_spin_accum = 0.0
-	crash_reason = ""
-	air_time = 0.0
-	_rope_dist = 0.0
-	swimming = false
-	_crash_t = 0.0
-	_getup = 1.0
-	# Neustart: Gischt und Wasserwand vom letzten Versuch sofort weg (nicht erst ausklingen lassen)
-	for p: CPUParticles3D in [_spray, _spray_main, _dspray, _land_spray, _skid_spray]:
+	_jump_block = true               # eine noch gehaltene Sprungtaste zählt erst nach dem Loslassen wieder
+	# Gischt, Tropfen und Wasserwand sofort weg (nicht erst ausklingen lassen)
+	for p: CPUParticles3D in [_spray, _spray_main, _dspray, _land_spray, _skid_spray, _churn_spray] + _body_sprays:
 		if p:
-			p.restart()
-			p.emitting = false
+			Spray.clear(p)
 	if _sheet:
 		_sheet.clear()
 	if _ragdoll:
 		_ragdoll.stop()
-	# Neustart: keine Haltung, kein Sprung und keine Bewegung vom letzten Versuch übernehmen
-	# (die sichtbaren Werte werden sonst weich weitergeblendet – z. B. halber Raley am Steg)
-	mode = Mode.WATER
-	sink_level = 0.0
-	_sink_vis = 0.0
-	_combo = 0
-	_pool_reset()
-	_popped = false
-	_flip_lock = false
-	_jump_held = false
-	_jump_start = ""
-	_yank_kind = ""
-	_air_on = false
-	_air_vis = 0.0
-	_air_roll = 0.0
-	_one_keep = 0.0
-	_ups = 0.0
-	_bump = 0.0
-	_lean_roll = 0.0
-	_heel = 0.0
-	_heel_push = 0.0
-	_heel_hold = 0.0
-	_lean_pitch = 0.0
-	_crouch = 0.0
-	_edge_vis = 0.0
-	_release_vis = 0.0
-	_swim_blend = 1.0
-	_grab_blend = 1.0
-	_grab_from = []
-	_swim_path.clear()
-	_swim_heading = Vector2.ZERO
-	_prev_on_feature = false
-	last_exit_drift = false
-	_drop_slide()
-	_on_slider = false
-	_catch_part = null
-	_hop_side = 0.0
-	_cv_t = -1.0
-	_hop_from = null
-	_hop_dir = Vector3.ZERO
-	_hop_landed = false
-	_slide_hop = false
-	_xfer_chain = 0
-	_test_hop_part = null
-	_test_hop_n = 0
+	_look.settle()
 	_log("—— neuer Start ——")
 	restarted.emit()
 
@@ -853,20 +825,12 @@ func reset() -> void:
 func place(p: Vector3, facing: float, velocity: Vector3) -> void:
 	reset()
 	pos = p
-	_prev_pos = p
 	yaw = facing
+	pos.y = _board_surface()         # auf die Welle: unter einem Kamm abgesetzt, warf es ihn gleich hoch
+	_prev_pos = pos
 	_prev_yaw = facing
 	vel = velocity
-	sink_level = 0.0
-	_combo = 0
-	_prev_on_feature = false
-	last_exit_drift = false
-	_slide_part = null
-	_slide_time = 0.0
-	_slide_seq.clear()
-	_slide_dist = 0.0
-	_bs_dist = 0.0
-	_bs_time = 0.0
+	_cloth_vel = velocity            # sonst reißt der Stoff im ersten Bild, als würde man aus dem Stand beschleunigt
 
 
 # ---------------------------------------------------------------- Helfer
@@ -1438,6 +1402,15 @@ func _grab() -> void:
 
 
 func _read_input(delta: float) -> void:
+	if input_locked:
+		_steer = 0.0
+		_pitch_in = 0.0
+		_edge = 0.0
+		_release = 0.0
+		_load = 0.0
+		_jump_held = false
+		_jump_block = true
+		return
 	if autopilot:
 		_pitch_in = test_pitch if (mode == Mode.AIR and air_time < 0.6) or _slide_part != null else 0.0   # Test: auch Press auf dem Slider
 		_autopilot_input(delta)
@@ -3171,7 +3144,8 @@ func _process(delta: float) -> void:
 			_flex_boots()
 	if _rig:
 		_step_hands(delta, handle_pos, bar_axis)
-		_step_cloth(delta)             # erst nach den Armen: die Ärmel hängen daran
+		if not _settling:
+			_step_cloth(delta)             # erst nach den Armen: die Ärmel hängen daran
 	Util.place_beam(_handle, handle_pos - bar_axis * 0.2, handle_pos + bar_axis * 0.2)
 	if attached and _rig == null:     # Ersatzarme nur ohne Figur (place_beam macht sichtbar!)
 		var body := _body_pivot.global_transform
@@ -3189,8 +3163,19 @@ func _process(delta: float) -> void:
 	_draw_line_segs(BRIDLE_SEGS, end_r, knot, side)
 	_draw_rope(handle_pos, anchor, sag, t0)
 
-	_update_spray(speed)
-	_update_trail(speed)
+	if not _settling:
+		_update_spray(speed)
+		_update_trail(speed)
+
+
+## Haltung sofort fertig einnehmen (alle weichen Übergänge zu Ende rechnen), ohne dass sich der Fahrer bewegt: eine Challenge
+## hält gleich nach dem Absetzen an, sonst steht die Figur den ganzen Countdown mit halb gehobenen Armen da.
+func settle_pose() -> void:
+	_settling = true
+	for i in 40:
+		_process(0.05)
+	_settling = false
+	_look.settle()
 
 
 ## Kurzer Zustandstext für das HUD.

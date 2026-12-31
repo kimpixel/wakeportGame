@@ -418,7 +418,25 @@ static func fade_in(c: CanvasItem, time := 0.35) -> void:
 
 func show_trick(text: String) -> void:
 	_trick.text = text
+	_trick.visible = true                 # gleich, nicht erst im nächsten Bild: im Countdown einer Challenge steht das HUD
 	_trick_time = 2.0
+
+
+func hide_trick() -> void:
+	_trick_time = 0.0
+	_trick.visible = false
+
+
+## Neuer Versuch: nichts von der Fahrt davor stehen lassen (Trick-Name, Punkte-Zuwachs, Spitzenwert im Seilzug).
+func clear_run() -> void:
+	hide_trick()
+	set_center("")
+	_score_target = 0
+	_score_shown = 0.0
+	_score_pop = 0.0
+	_gain_time = 0.0
+	_score_gain.visible = false
+	_gauge.clear_peak()
 
 
 ## Geheimer Erfolg freigeschaltet: Meldung in der Mitte (unteres Drittel), ACH_TIME Sekunden.
@@ -723,6 +741,10 @@ class TensionGauge extends Control:
 		_ratio = clampf(ratio, 0.0, 1.2)
 		_limit = maxf(limit, 1.0)
 		_peak = maxf(_peak, _ratio)
+
+	func clear_peak() -> void:
+		_peak = 0.0
+		_ratio = 0.0
 
 	func _process(delta: float) -> void:
 		_t += delta

@@ -196,6 +196,7 @@ func snap() -> void:
 		_bv = clampf(absf(_local_dir(r.vel).z), 0.0, BOAT_MAX)
 		_bturn = 0.0
 		_place_boat(0.0)
+		Spray.clear(_spray)               # keine Gischt vom letzten Versuch
 	elif mode == "drone":
 		var h := Vector3(r.vel.x, 0.0, r.vel.z)
 		if h.length() > 0.5:
