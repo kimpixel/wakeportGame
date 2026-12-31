@@ -396,84 +396,25 @@ func _dop_color(x: float, z: float) -> Color:
 	return _dop_image.get_pixel(clampi(px, 0, _dop_image.get_width() - 1), clampi(py, 0, _dop_image.get_height() - 1))
 
 
-## Blatt- bzw. Nadeltextur (zur Laufzeit gemalt, keine Datei): 2 x 2 Kacheln mit je einem
-## Büschel, hell/grau (die Baumfarbe kommt aus der Instanzfarbe), Alpha = Blatt.
-func _foliage_texture(needles: bool, rng: RandomNumberGenerator) -> ImageTexture:
-	const W := 256
-	const T := 128
-	var data := PackedByteArray()
-	data.resize(W * W * 4)
-	for i in W * W:
-		data[i * 4] = 170
-		data[i * 4 + 1] = 180
-		data[i * 4 + 2] = 160
-		data[i * 4 + 3] = 0
-	for tile in 4:
-		var ox := (tile % 2) * T + T / 2
-		var oy := (tile / 2) * T + T / 2
-		var count := 26 if needles else 85
-		for k in count:
-			var a := rng.randf() * TAU
-			var r := sqrt(rng.randf()) * (T * 0.3)
-			var cx := ox + cos(a) * r
-			var cy := oy + sin(a) * r
-			var bright := rng.randf_range(0.55, 1.0)
-			if needles:
-				# Nadelbüschel: Strahlen um den Zweig
-				var dir0 := rng.randf() * TAU
-				for nd in 16:
-					var da := dir0 + nd * TAU / 16.0 + rng.randf_range(-0.15, 0.15)
-					var ln := rng.randf_range(9.0, 17.0)
-					var steps := int(ln * 1.5)
-					for st in steps:
-						var f := float(st) / steps
-						var px := int(cx + cos(da) * ln * f)
-						var py := int(cy + sin(da) * ln * f * 0.8)
-						var sh := bright * (0.75 + 0.25 * f)
-						for dx in 2:
-							_paint(data, W, px + dx, py, sh)
-			else:
-				# Blatt: spitze Ellipse, zeigt vom Büschel weg, Mittelrippe etwas dunkler
-				var ang := a + rng.randf_range(-0.6, 0.6)
-				var ln := rng.randf_range(6.0, 10.0)
-				var wd := ln * rng.randf_range(0.38, 0.5)
-				var ca := cos(ang)
-				var sa := sin(ang)
-				var ext := int(ln) + 1
-				for py in range(int(cy) - ext, int(cy) + ext + 1):
-					for px in range(int(cx) - ext, int(cx) + ext + 1):
-						var u := ((px - cx) * ca + (py - cy) * sa) / ln
-						var v := (-(px - cx) * sa + (py - cy) * ca) / wd
-						var lim := 1.0 - u * u
-						if lim <= 0.0 or v * v > lim * lim:
-							continue
-						var sh := bright * (0.82 + 0.18 * u) * (0.8 if absf(v) < 0.12 else 1.0) * (1.0 - 0.25 * absf(v))
-						_paint(data, W, px, py, sh)
-	var img := Image.create_from_data(W, W, false, Image.FORMAT_RGBA8, data)
-	img.generate_mipmaps()
-	return ImageTexture.create_from_image(img)
-
-
-func _paint(data: PackedByteArray, w: int, x: int, y: int, shade: float) -> void:
-	if x < 0 or y < 0 or x >= w or y >= w:
-		return
-	var i := (y * w + x) * 4
-	var v := int(clampf(shade, 0.0, 1.0) * 255.0)
-	data[i] = v
-	data[i + 1] = v
-	data[i + 2] = int(v * 0.9)
-	data[i + 3] = 255
+## Blatt- bzw. Nadelbild (gerendert mit tools/baeume/build_laub.py): 2 x 2 Kacheln mit je einem Zweigbüschel, fast grau
+## (die Baumfarbe kommt aus der Instanzfarbe), Alpha = Blatt. laub.png: darunter dieselbe Fläche mit kahlen Zweigen (Winter).
+func _foliage_texture(needles: bool) -> Texture2D:
+	return load("res://assets/baeume/nadeln.png" if needles else "res://assets/baeume/laub.png")
 
 
 ## Krone (Einheitsgröße ca. 2 x 1 x 2): Fläche 0 = dunkle, geschlossene Hülle aus Kugeln/Kegeln
 ## (damit man nicht durch die Krone sieht), Fläche 1 = Blattkarten mit Blatt-/Nadeltextur.
-## hull = [[Mesh, Transform3D], …], cards = [[Mitte, Richtung, Größe], …] (Einheitsraum).
-## Normalen zeigen vom Kronenmittelpunkt weg (weiches Licht wie bei echtem Laub);
-## UV2.x = Verschattung (innen und unten dunkel). stretch: Einheitsraum -> ungefähr echte Proportionen, hull_dark: Helligkeit der Hülle.
-## Ergebnis [nah, fern, Schatten, sehr fern]: fern = grobe Hülle mit jeder zweiten (größeren) Blattkarte (ab FAR_RANGE),
-## Schatten = nur die grobe Hülle (wirft den Schatten für alle Stufen), sehr fern = ein einziger Klumpen mit
-## jeder vierten (noch größeren) Blattkarte (ab VFAR_RANGES; die fernen Kronen waren der größte Teil der Dreiecke).
-func _crown_mesh(hull: Array, cards: Array, center: Vector3, rng: RandomNumberGenerator, stretch := Vector3(1.0, 2.2, 1.0), hull_dark := 0.45) -> Array:
+## hull = [[Mesh, Transform3D], …], cards = [[Mitte, Richtung, Größe, Mitte der Astpartie, Farbton 0..1], …] (Einheitsraum).
+## Normalen zeigen halb vom Kronenmittelpunkt, halb von der Mitte der Astpartie weg: so hat jede Partie ihre Licht- und
+## Schattenseite. UV2.x = Verschattung (innen, unten und unter jeder Partie dunkel), UV2.y = Farbton der Partie.
+## stretch: Einheitsraum -> ungefähr echte Proportionen, hull_dark: Helligkeit der Hülle.
+## Ergebnis [nah, fern, Schatten, sehr fern]: fern = jede dritte (größere) Blattkarte (ab FAR_RANGE), Schatten = nur die Hülle,
+## etwas größer (wirft den Schatten für alle Stufen), sehr fern = ein einziger Klumpen mit jeder sechsten (noch größeren)
+## Blattkarte (ab VFAR_RANGES; die fernen Kronen waren der größte Teil der Dreiecke). **Aufwand**: Anzahl und Fläche der Karten
+## (Summe Größe²) bestimmen die Kosten; mehr Karten nur, wenn sie entsprechend kleiner werden.
+## limit = Hüllmaß der Krone im Einheitsraum (Radius, Unterkante, Oberkante), gilt in allen Stufen: die Kronen dürfen nicht über
+## Wege, Strand und Dächer hinauswachsen (Vorgabe des Nutzers).
+func _crown_mesh(hull: Array, cards: Array, center: Vector3, rng: RandomNumberGenerator, limit: Vector3, stretch := Vector3(1.0, 2.2, 1.0), hull_dark := 0.3) -> Array:
 	var extent := 0.01
 	for c: Array in cards:
 		extent = maxf(extent, (((c[0] as Vector3) - center) * stretch).length())
@@ -488,43 +429,52 @@ func _crown_mesh(hull: Array, cards: Array, center: Vector3, rng: RandomNumberGe
 		box = part_box if i == 0 else box.merge(part_box)
 	var vrng := RandomNumberGenerator.new()   # eigener Zufall: nah/fern bleiben wie bisher
 	vrng.seed = cards.size() * 7919 + hull.size()
-	# 0 = Hülle, 1 = Blattkarten, 2 = grobe Hülle (Ferne, Schatten), 3 = halbe Blattkarten (Ferne),
-	# 4 = Klumpen, 5 = Viertel der Blattkarten (sehr fern)
-	for surface in 6:
+	# 0 = Hülle, 1 = Blattkarten, 2 = Hülle (Ferne), 3 = ein Drittel der Blattkarten (Ferne),
+	# 4 = Klumpen, 5 = ein Sechstel der Blattkarten (sehr fern), 6 = größere Hülle (Schatten)
+	for surface in 7:
 		var verts := PackedVector3Array()
 		var normals := PackedVector3Array()
 		var uvs := PackedVector2Array()
+		var ao := PackedVector2Array()
 		var indices := PackedInt32Array()
+		var dark: float = 1.0 if surface in [1, 3, 5] else hull_dark
 		if surface == 4:
 			var src: Array = _vfar_blob().surface_get_arrays(0)
 			var xf := Transform3D(Basis.from_scale(box.size * 0.45), box.get_center())
+			uvs.append_array(src[Mesh.ARRAY_TEX_UV])
 			for lv: Vector3 in src[Mesh.ARRAY_VERTEX]:
 				var p := xf * lv
 				verts.append(p)
 				normals.append(((p - center) * stretch * stretch).normalized())
-				uvs.append(Vector2.ZERO)
+				ao.append(Vector2(_crown_ao(p, center, stretch, extent) * dark, 0.5))
 			indices.append_array(src[Mesh.ARRAY_INDEX])
-		elif surface == 0 or surface == 2:
+		elif surface in [0, 2, 6]:
 			for part: Array in hull:
-				var src: Array = (part[0] if surface == 0 else _lowres(part[0])).surface_get_arrays(0)
+				var src: Array = _lowres(part[0]).surface_get_arrays(0)
 				var xf: Transform3D = part[1]
 				var base := verts.size()
+				uvs.append_array(src[Mesh.ARRAY_TEX_UV])
 				for lv: Vector3 in src[Mesh.ARRAY_VERTEX]:
-					var p := xf * lv
+					var p := xf * (lv * (SHADOW_GROW if surface == 6 else 1.0))
 					verts.append(p)
 					normals.append(((p - center) * stretch * stretch).normalized())
-					uvs.append(Vector2.ZERO)
+					ao.append(Vector2(_crown_ao(p, center, stretch, extent) * dark, 0.5))
 				for idx: int in src[Mesh.ARRAY_INDEX]:
 					indices.append(base + idx)
 		else:
 			for ci in cards.size():
-				if (surface == 3 and ci % 2 == 1) or (surface == 5 and ci % 4 != 0):
+				if (surface == 3 and ci % 3 != 0) or (surface == 5 and ci % 6 != 0):
 					continue
 				var r_card := vrng if surface == 5 else rng
 				var c: Array = cards[ci]
 				var pos: Vector3 = c[0]
 				var n: Vector3 = (c[1] as Vector3).normalized()
-				var size: float = c[2] * [1.0, 1.0, 1.0, 1.3, 1.0, 1.7][surface]
+				var size: float = c[2] * [1.0, 1.0, 1.0, 1.55, 1.0, 2.1][surface]
+				var clump: Vector3 = c[3]
+				# Karte so weit hereinrücken, dass sie im Hüllmaß bleibt
+				var flat := Vector2(pos.x, pos.z).limit_length(maxf(limit.x - size * 0.75, 0.1))
+				var margin := size * 0.65 / stretch.y
+				pos = Vector3(flat.x, clampf(pos.y, limit.y + margin, limit.z - margin), flat.y)
 				var side := n.cross(Vector3.UP if absf(n.y) < 0.95 else Vector3.RIGHT).normalized()
 				var up := side.cross(n)
 				var roll := r_card.randf() * TAU
@@ -536,15 +486,14 @@ func _crown_mesh(hull: Array, cards: Array, center: Vector3, rng: RandomNumberGe
 				for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 					var p := (q + t * corner.x + bt * corner.y) / stretch
 					verts.append(p)
-					normals.append(((p - center) * stretch * stretch).normalized().lerp(n * stretch, 0.25).normalized())
+					var from_crown := ((p - center) * stretch).normalized()
+					var from_clump := ((p - clump) * stretch).normalized()
+					normals.append(((from_crown + from_clump * 0.9 + n * 0.3) * stretch).normalized())
+					# unter jeder Astpartie dunkel, oben hell
+					var lift := clampf(from_clump.y * 0.5 + 0.55, 0.0, 1.0)
+					ao.append(Vector2(_crown_ao(p, center, stretch, extent) * lerpf(0.45, 1.05, lift), c[4]))
 					uvs.append(tile + (corner * 0.5 + Vector2(0.5, 0.5)) * 0.5)
 				indices.append_array([base, base + 1, base + 2, base, base + 2, base + 3])
-		var ao := PackedVector2Array()
-		for p: Vector3 in verts:
-			var r := ((p - center) * stretch).length() / extent
-			var h := clampf((p.y - center.y) * 1.2 + 0.5, 0.0, 1.0)
-			var a := clampf(pow(r, 1.3) * 0.8 + h * 0.35, 0.1, 1.0)
-			ao.append(Vector2(a * [hull_dark, 1.0, hull_dark, 1.0, hull_dark, 1.0][surface], 0.0))
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = verts
@@ -552,10 +501,17 @@ func _crown_mesh(hull: Array, cards: Array, center: Vector3, rng: RandomNumberGe
 		arrays[Mesh.ARRAY_TEX_UV] = uvs
 		arrays[Mesh.ARRAY_TEX_UV2] = ao
 		arrays[Mesh.ARRAY_INDEX] = indices
-		([mesh, mesh, far, far, vfar, vfar][surface] as ArrayMesh).add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-		if surface == 2:
-			shadow.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		([mesh, mesh, far, far, vfar, vfar, shadow][surface] as ArrayMesh).add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return [mesh, far, shadow, vfar]
+
+
+const SHADOW_GROW := 1.6    # Schatten-Hülle gegenüber der sichtbaren (die liegt tiefer im Laub)
+
+## Verschattung an einer Stelle der Krone: innen und unten dunkel.
+func _crown_ao(p: Vector3, center: Vector3, stretch: Vector3, extent: float) -> float:
+	var r := ((p - center) * stretch).length() / extent
+	var h := clampf((p.y - center.y) * 1.2 + 0.5, 0.0, 1.0)
+	return clampf(pow(r, 1.3) * 0.8 + h * 0.35, 0.1, 1.0)
 
 
 var _blob: SphereMesh
@@ -573,7 +529,7 @@ func _vfar_blob() -> SphereMesh:
 
 var _lowres_cache := {}
 
-## Grobe Fassung eines Hüllen-Teils für die Fern-Krone (wenige Dreiecke).
+## Grobe Fassung eines Hüllen-Teils (wenige Dreiecke; man sieht die Hülle nur dunkel zwischen den Blättern).
 func _lowres(mesh: Mesh) -> Mesh:
 	if _lowres_cache.has(mesh):
 		return _lowres_cache[mesh]
@@ -598,20 +554,35 @@ func _rand_dir(rng: RandomNumberGenerator, min_y: float) -> Vector3:
 	return Vector3(rng.randf_range(-1.0, 1.0), rng.randf_range(min_y, 1.0), rng.randf_range(-1.0, 1.0)).normalized()
 
 
-## Laubbaum: runde Wolke aus Blattbüscheln.
+## Laubbaum: einzelne Astpartien – eine Kuppe, ein breiter Ring darunter und ein tiefer, unregelmäßiger, der den Stamm verdeckt.
 func _leafy_mesh(rng: RandomNumberGenerator, ball: Mesh) -> Array:
 	var hull := []
 	var cards := []
+	var turn := rng.randf() * TAU
 	for i in 9:
-		var dir := _rand_dir(rng, -0.5)
-		var rad := sqrt(rng.randf_range(0.2, 1.0))
-		var s := rng.randf_range(0.38, 0.5) * (1.2 - rad * 0.3)
-		var pos := dir * rad * Vector3(0.55, 0.26, 0.55)
-		hull.append([ball, Transform3D(Basis.from_scale(Vector3(s, s * 0.45, s) * 0.72), pos)])
-		for k in 9:
+		var ring := 0 if i == 0 else (1 if i < 5 else 2)
+		var a := turn + (i + rng.randf_range(-0.3, 0.3)) * TAU / 4.0 + (0.8 if ring == 2 else 0.0)
+		var out: float = [rng.randf_range(0.0, 0.16), rng.randf_range(0.34, 0.52), rng.randf_range(0.32, 0.55)][ring]
+		var y: float = [rng.randf_range(0.2, 0.27), rng.randf_range(0.02, 0.16), rng.randf_range(-0.18, -0.04)][ring]
+		var s := rng.randf_range(0.36, 0.48)
+		var pos := Vector3(cos(a) * out, y, sin(a) * out)
+		var tone := rng.randf()
+		hull.append([ball, Transform3D(Basis.from_scale(Vector3(s, s * 0.45, s) * 0.52), pos * 0.88)])
+		for k in 14:
 			var d := _rand_dir(rng, -0.6)
-			cards.append([pos + d * Vector3(s, s * 0.45, s) * rng.randf_range(0.6, 0.95), d + dir * 0.6, rng.randf_range(0.3, 0.42)])
-	return _crown_mesh(hull, cards, Vector3(0.0, -0.05, 0.0), rng)
+			var at := pos + d * Vector3(s, s * 0.45, s) * rng.randf_range(0.55, 0.95)
+			cards.append([at, d + pos * 0.5 + _rand_dir(rng, -1.0) * 0.45, rng.randf_range(0.25, 0.325), pos, clampf(tone + rng.randf_range(-0.2, 0.2), 0.0, 1.0)])
+	# gemischt, damit jede dritte bzw. sechste Karte (Ferne) gleichmäßig verteilt ist
+	return _crown_mesh(hull, _mixed_cards(cards, rng), Vector3(0.0, -0.02, 0.0), rng, Vector3(0.96, -0.32, 0.42))
+
+
+func _mixed_cards(cards: Array, rng: RandomNumberGenerator) -> Array:
+	for i in range(cards.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var c: Array = cards[i]
+		cards[i] = cards[j]
+		cards[j] = c
+	return cards
 
 
 ## Waldkiefer: schirmartige, lockere Krone aus flachen Nadelbüscheln an Astenden, oben dichter.
@@ -626,15 +597,16 @@ func _pine_mesh(rng: RandomNumberGenerator, ball: Mesh) -> Array:
 		var r := spread * rng.randf_range(0.45, 1.0)
 		var s := rng.randf_range(0.32, 0.46)
 		var pos := Vector3(cos(a) * r, y, sin(a) * r)
-		hull.append([ball, Transform3D(Basis.from_scale(Vector3(s, s * 0.4, s) * 0.8), pos)])
-		for k in 5:
+		hull.append([ball, Transform3D(Basis.from_scale(Vector3(s, s * 0.4, s) * 0.42), pos * Vector3(0.88, 1.0, 0.88))])
+		var tone := rng.randf()
+		for k in 7:
 			var d := _rand_dir(rng, -0.2) + Vector3(cos(a), 0.0, sin(a)) * 0.3
-			cards.append([pos + Vector3(d.x * s * 0.7, d.y * s * 0.25, d.z * s * 0.7), d + Vector3.UP * 0.8, rng.randf_range(0.3, 0.42)])
-	hull.append([ball, Transform3D(Basis.from_scale(Vector3(0.36, 0.14, 0.36)), Vector3(0.0, 0.3, 0.0))])
-	for k in 4:
+			cards.append([pos + Vector3(d.x * s * 0.7, d.y * s * 0.25, d.z * s * 0.7), d + Vector3.UP * 0.6 + _rand_dir(rng, -1.0) * 0.4, rng.randf_range(0.26, 0.345), pos, tone])
+	hull.append([ball, Transform3D(Basis.from_scale(Vector3(0.13, 0.05, 0.13)), Vector3(0.0, 0.3, 0.0))])
+	for k in 5:
 		var d := _rand_dir(rng, 0.2)
-		cards.append([Vector3(0.0, 0.33, 0.0) + d * Vector3(0.3, 0.1, 0.3), d + Vector3.UP, 0.4])
-	return _crown_mesh(hull, cards, Vector3(0.0, -0.1, 0.0), rng)
+		cards.append([Vector3(0.0, 0.33, 0.0) + d * Vector3(0.3, 0.1, 0.3), d + Vector3.UP, 0.36, Vector3(0.0, 0.3, 0.0), 0.6])
+	return _crown_mesh(hull, _mixed_cards(cards, rng), Vector3(0.0, -0.1, 0.0), rng, Vector3(1.15, -0.48, 0.48), Vector3(1.0, 2.2, 1.0), 0.5)
 
 
 ## Fichte: Etagen aus Kegeln, am Rand leicht hängende Nadelkarten.
@@ -650,8 +622,8 @@ func _spruce_mesh(rng: RandomNumberGenerator) -> Array:
 		# Hülle kleiner als die Etage: die Nadelkarten bilden den Rand
 		var cone := CylinderMesh.new()
 		cone.top_radius = 0.0
-		cone.bottom_radius = radius * 0.7
-		cone.height = height * 0.9
+		cone.bottom_radius = radius * (0.7 if t < tiers - 1 else 0.35)   # Spitze: fast nur Nadeln
+		cone.height = height * (0.9 if t < tiers - 1 else 0.5)
 		cone.radial_segments = 7
 		cone.rings = 1
 		hull.append([cone, Transform3D(Basis.IDENTITY, Vector3(0.0, y, 0.0))])
@@ -662,23 +634,36 @@ func _spruce_mesh(rng: RandomNumberGenerator) -> Array:
 			var out := Vector3(cos(ang), 0.0, sin(ang))
 			var g := sqrt(rng.randf_range(0.1, 1.0))
 			var pos := out * radius * g + Vector3(0.0, y + height * 0.5 - g * height * 1.05, 0.0)
-			cards.append([pos, out + Vector3.UP * lerpf(0.9, 0.3, g) + _rand_dir(rng, -1.0) * 0.35, lerpf(0.38, 0.22, f) * rng.randf_range(0.85, 1.15)])
-	return _crown_mesh(hull, cards, Vector3(0.0, -0.6, 0.0), rng, Vector3(1.0, 4.5, 1.0), 0.55)
+			cards.append([pos, out + Vector3.UP * lerpf(0.9, 0.3, g) + _rand_dir(rng, -1.0) * 0.35, lerpf(0.38, 0.22, f) * rng.randf_range(0.85, 1.15), Vector3(0.0, y - height * 0.3, 0.0), rng.randf()])
+	return _crown_mesh(hull, _mixed_cards(cards, rng), Vector3(0.0, -0.6, 0.0), rng, Vector3(1.1, -0.6, 0.5), Vector3(1.0, 4.5, 1.0), 0.4)
 
 
 func _build_trees() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
 	var shader := preload("res://shaders/foliage.gdshader")
-	var hull_mat := ShaderMaterial.new()
-	hull_mat.shader = shader
+	var solid_mat := ShaderMaterial.new()   # geschlossen: Schatten und sehr ferne Klumpen
+	solid_mat.shader = shader
+	solid_mat.set_shader_parameter("solid", true)
+	solid_mat.set_shader_parameter("leaf_tex", _foliage_texture(false))
+	solid_mat.set_shader_parameter("rows", 2.0)
+	var hull_mats: Array[ShaderMaterial] = []   # nah: Blattmuster mit Lücken, sonst sieht man dunkle Flächen im Laub
 	var leaf_mats: Array[ShaderMaterial] = []
+	var compat := RenderingServer.get_current_rendering_method() == "gl_compatibility"
 	for needles in [true, false]:
 		var m := ShaderMaterial.new()
 		m.shader = shader
 		m.set_shader_parameter("cards", true)
-		m.set_shader_parameter("leaf_tex", _foliage_texture(needles, rng))
+		# Instanzfarbe der Kiefern ist sehr dunkel (und muss es für is_decid bleiben); im Web wirkt sie von selbst heller
+		m.set_shader_parameter("brightness", (1.1 if compat else 1.9) if needles else (0.8 if compat else 1.0))
+		m.set_shader_parameter("leaf_tex", _foliage_texture(needles))
+		m.set_shader_parameter("rows", 1.0 if needles else 2.0)
 		leaf_mats.append(m)
+		var h := ShaderMaterial.new()
+		h.shader = shader
+		h.set_shader_parameter("leaf_tex", _foliage_texture(needles))
+		h.set_shader_parameter("rows", 1.0 if needles else 2.0)
+		hull_mats.append(h)
 	var bark_mat := ShaderMaterial.new()
 	bark_mat.shader = preload("res://shaders/bark.gdshader")
 	var ball := SphereMesh.new()
@@ -695,12 +680,12 @@ func _build_trees() -> void:
 				0: pair = _pine_mesh(rng, ball)
 				1: pair = _leafy_mesh(rng, ball)
 				_: pair = _spruce_mesh(rng)
-			(pair[0] as ArrayMesh).surface_set_material(0, hull_mat)
+			(pair[0] as ArrayMesh).surface_set_material(0, hull_mats[1] if art == 1 else hull_mats[0])
 			(pair[0] as ArrayMesh).surface_set_material(1, leaf_mats[1] if art == 1 else leaf_mats[0])
-			(pair[1] as ArrayMesh).surface_set_material(0, hull_mat)
+			(pair[1] as ArrayMesh).surface_set_material(0, hull_mats[1] if art == 1 else hull_mats[0])
 			(pair[1] as ArrayMesh).surface_set_material(1, leaf_mats[1] if art == 1 else leaf_mats[0])
-			(pair[2] as ArrayMesh).surface_set_material(0, hull_mat)
-			(pair[3] as ArrayMesh).surface_set_material(0, hull_mat)
+			(pair[2] as ArrayMesh).surface_set_material(0, solid_mat)
+			(pair[3] as ArrayMesh).surface_set_material(0, solid_mat)
 			(pair[3] as ArrayMesh).surface_set_material(1, leaf_mats[1] if art == 1 else leaf_mats[0])
 			meshes.append(pair)
 	var trunk := CylinderMesh.new()
@@ -870,7 +855,7 @@ func _add_tree(chunks: Dictionary, rng: RandomNumberGenerator, tx: float, tz: fl
 			crown_h = tree_h * (rng.randf_range(0.85, 0.92) if edge else rng.randf_range(0.68, 0.8))
 			crown_r = clampf(tree_h * 0.36, 1.6, 7.0) * rng.randf_range(0.85, 1.15)
 			tint = Color(0.24, 0.38, 0.13).lerp(col * 1.2, 0.35) * rng.randf_range(0.85, 1.15)
-			bark = Color(0.33, 0.31, 0.28)
+			bark = Color(0.31, 0.29, 0.24)
 		_:   # Fichte: Kegel fast bis zum Boden
 			crown_h = tree_h * 0.88
 			crown_r = clampf(tree_h * 0.21, 1.6, 4.0)
