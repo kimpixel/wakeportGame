@@ -222,6 +222,21 @@ msgstr "Arrows / WASD: walk     Shift: run     Space: jump     Alt: action (sit,
 msgid "Weiter geht es hier noch nicht."
 msgstr "You can't go any further here yet."
 
+msgid "Blaues Tor"
+msgstr "Blue Gate"
+
+msgid "Terminal 1"
+msgstr "Terminal 1"
+
+msgid "Terminal 2"
+msgstr "Terminal 2"
+
+msgid "SUP-Steg"
+msgstr "SUP Dock"
+
+msgid "Strand"
+msgstr "Beach"
+
 msgid "Zeitung"
 msgstr "Newspaper"
 
@@ -735,12 +750,6 @@ msgstr "Rode into the boat!"
 
 msgid "Boot crash!"
 msgstr "Boat crash!"
-
-msgid "Terminal 1"
-msgstr "Terminal 1"
-
-msgid "Terminal 2"
-msgstr "Terminal 2"
 
 msgid "MODUS"
 msgstr "MODE"

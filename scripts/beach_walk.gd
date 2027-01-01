@@ -36,8 +36,9 @@ const GAP := 0.35                    # m: so schmale Spalten zwischen Stegen üb
 const SHORE := 0.05                  # tiefer liegendes Gelände = Wasser, dort ist Schluss
 ## Startpunkte (R2 / Bild ab = nächster, L2 / Bild auf = voriger; R = zurück zum zuletzt gewählten) = Marker im Blender-Master
 ## (Collection Strand_Startpunkte, tools/strand/startpunkte.py): dort verschieben und drehen, der Export schreibt diese Datei.
+## SPAWN_NAMES braucht nur die Übersetzung (tools/i18n.js); die Namen selbst kommen aus den Markern.
 const SPAWN_FILE := Geo.DIR + "strand_startpunkte.json"
-const SPAWN_NAMES := ["Blaues Tor", "Terminal 1", "Terminal 2", "SUP-Steg", "Strand"]      # i18n (nur für die Übersetzung)
+const SPAWN_NAMES := ["Blaues Tor", "Terminal 1", "Terminal 2", "SUP-Steg", "Strand"]      # i18n
 const SPAWN_DROP := 1.0               # m: so hoch über dem Boden wird man abgesetzt (Nutzervorgabe), den Rest fällt man
 const SPAWN_GAP := 0.25                # s: so lange zählt kein zweites Umschalten (Zittern des Schultertasters)
 const AT_SPAWN := Vector2(-INF, -INF)  # enter()/respawn() ohne Stelle: am gewählten Startpunkt

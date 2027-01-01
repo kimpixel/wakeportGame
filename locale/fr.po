@@ -222,6 +222,21 @@ msgstr "Flèches / WASD : marcher     Maj : courir     Espace : sauter     Alt :
 msgid "Weiter geht es hier noch nicht."
 msgstr "On ne peut pas encore aller plus loin."
 
+msgid "Blaues Tor"
+msgstr "Portail bleu"
+
+msgid "Terminal 1"
+msgstr "Terminal 1"
+
+msgid "Terminal 2"
+msgstr "Terminal 2"
+
+msgid "SUP-Steg"
+msgstr "Ponton SUP"
+
+msgid "Strand"
+msgstr "Plage"
+
 msgid "Zeitung"
 msgstr "Journal"
 
@@ -735,12 +750,6 @@ msgstr "Foncé dans le bateau !"
 
 msgid "Boot crash!"
 msgstr "Crash bateau !"
-
-msgid "Terminal 1"
-msgstr "Terminal 1"
-
-msgid "Terminal 2"
-msgstr "Terminal 2"
 
 msgid "MODUS"
 msgstr "MODE"

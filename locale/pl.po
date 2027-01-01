@@ -222,6 +222,21 @@ msgstr "Strzałki / WASD: chodzenie     Shift: bieg     Spacja: skok     Alt: ak
 msgid "Weiter geht es hier noch nicht."
 msgstr "Dalej jeszcze nie można przejść."
 
+msgid "Blaues Tor"
+msgstr "Niebieska brama"
+
+msgid "Terminal 1"
+msgstr "Terminal 1"
+
+msgid "Terminal 2"
+msgstr "Terminal 2"
+
+msgid "SUP-Steg"
+msgstr "Pomost SUP"
+
+msgid "Strand"
+msgstr "Plaża"
+
 msgid "Zeitung"
 msgstr "Gazeta"
 
@@ -736,12 +751,6 @@ msgstr "Wjechałeś w łódź!"
 
 msgid "Boot crash!"
 msgstr "Kraksa z łodzią!"
-
-msgid "Terminal 1"
-msgstr "Terminal 1"
-
-msgid "Terminal 2"
-msgstr "Terminal 2"
 
 msgid "MODUS"
 msgstr "TRYB"

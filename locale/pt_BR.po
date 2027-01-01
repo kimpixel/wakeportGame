@@ -222,6 +222,21 @@ msgstr "Setas / WASD: andar     Shift: correr     Espaço: pular     Alt: ação
 msgid "Weiter geht es hier noch nicht."
 msgstr "Ainda não dá para ir mais longe por aqui."
 
+msgid "Blaues Tor"
+msgstr "Portão azul"
+
+msgid "Terminal 1"
+msgstr "Terminal 1"
+
+msgid "Terminal 2"
+msgstr "Terminal 2"
+
+msgid "SUP-Steg"
+msgstr "Píer de SUP"
+
+msgid "Strand"
+msgstr "Praia"
+
 msgid "Zeitung"
 msgstr "Jornal"
 
@@ -735,12 +750,6 @@ msgstr "Bateu no barco!"
 
 msgid "Boot crash!"
 msgstr "Batida no barco!"
-
-msgid "Terminal 1"
-msgstr "Terminal 1"
-
-msgid "Terminal 2"
-msgstr "Terminal 2"
 
 msgid "MODUS"
 msgstr "MODO"
