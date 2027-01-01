@@ -14,7 +14,10 @@ input[type=search]{width:100%;background:var(--bg);border:1px solid var(--lin);b
 main{position:relative;min-width:0;min-height:0}
 #c{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 .lab{position:absolute;top:10px;left:10px;padding:3px 9px;background:#0f1619cc;border-radius:4px;font-weight:600;pointer-events:none}
-#zeit:empty{display:none}#zeit{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);padding:4px 14px;background:#0f1619cc;border-radius:4px;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none}
+#zeit:empty{display:none}#zeit{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);padding:4px 14px;background:#0f1619cc;border-radius:4px;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;border:0;color:inherit;font-family:inherit;line-height:1.45;cursor:pointer}#zeit:hover{background:#22313a}
+#ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#ov line{stroke-width:4;stroke-linecap:round;opacity:.85}#ov circle{stroke:#0f1619;stroke-width:1.5}
+#kn{position:absolute;padding:2px 8px;background:#0f1619e6;border-radius:4px;font-weight:600;white-space:nowrap;pointer-events:none}#kn:empty{display:none}
+#kopiert{position:absolute;bottom:58px;left:50%;transform:translateX(-50%);max-width:92%;padding:5px 12px;background:var(--ac);color:#0b1210;border-radius:4px;font-weight:600;pointer-events:none;opacity:0;transition:opacity .2s}#kopiert.an{opacity:1}
 #msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;pointer-events:none;color:#0f1619;font-weight:600}
 footer{grid-column:2;background:var(--bg);min-width:0}
 #strip{display:flex;height:112px;border-top:1px solid var(--lin)}
@@ -35,7 +38,7 @@ td{padding:3px 0;border-bottom:1px solid var(--lin);vertical-align:top}td:last-c
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head><body>
 <nav><h1>Animations-Katalog</h1><p style="margin:0 0 8px"><a href="/haende" style="color:inherit">Hand-Vorlagen</a></p><select id="von" aria-label="Checkout" title="Aus welchem Checkout" style="width:100%;margin:0 0 8px" hidden></select><input type="search" id="such" placeholder="Trick suchen" aria-label="Trick suchen"><div id="liste"></div></nav>
-<main><canvas id="c"></canvas><div class="lab" id="la"></div><div class="lab" id="lb"></div><div id="zeit" title="Zeit ab dem Auslöser"></div><div id="msg">Lädt …</div></main>
+<main><canvas id="c"></canvas><div class="lab" id="la"></div><div class="lab" id="lb"></div><svg id="ov" aria-hidden="true"></svg><div id="kn"></div><div id="kopiert" role="status"></div><button id="zeit" title="Zeit ab dem Auslöser. Klick kopiert die Referenz für den Claude-Chat"></button><div id="msg">Lädt …</div></main>
 <aside id="info"></aside>
 <footer>
  <div id="strip"></div><canvas id="tl" aria-label="Zeitleiste"></canvas>
@@ -120,8 +123,27 @@ const griff=(a,x)=>{const B=a.bilder;let i=B.findIndex(b=>b[0]>=x);if(i<1)i=i<0?
 function kamera(F,x,asp,d=dist){const a=F.A;let[px,pz,hoch]=mitte(a,x),y=1.1+Math.max(0,hoch)*.95;const w=az+kurs(a);if(nah){[px,y,pz]=griff(a,x);d*=.22}cam.aspect=asp;cam.updateProjectionMatrix();d*=Math.max(1,.8/asp);
  cam.position.set(px+Math.sin(w)*Math.cos(elv)*d,y+Math.sin(elv)*d,pz+Math.cos(w)*Math.cos(elv)*d);cam.up.set(0,1,0);if(elv>1.3)cam.up.set(-Math.sin(w),0,-Math.cos(w));cam.lookAt(px,y,pz)}
 function mal(F,x,vx,w,h,d){F.zeige(x);kamera(F,x,w/h,d);F.spur.visible=spur;R.setViewport(vx,0,w,h);R.setScissor(vx,0,w,h);R.render(F.s,cam)}
+/* ---------- Referenz für den Claude-Chat ---------- */
+// Wählbare Teile: Name im Skelett (bzw. griff, brett_nose, brett_tail) → [Bezeichnung, Ende der Strecke, Dicke in m]. Finger nicht: die kommen aus den Hand-Vorlagen
+const TEILE={head:['Kopf',null,.12],neck_01:['Hals','head',.06],spine_03:['Brust','neck_01',.15],spine_02:['Bauch','spine_03',.14],spine_01:['Lendenwirbel','spine_02',.13],pelvis:['Becken','spine_01',.14],griff:['Handle',null,.03],brett_nose:['Brett Nose',null,.1],brett_tail:['Brett Tail',null,.1]};
+for(const[k,n]of[['l','links'],['r','rechts']])Object.assign(TEILE,{['clavicle_'+k]:['Schlüsselbein '+n,'upperarm_'+k,.06],['upperarm_'+k]:['Oberarm '+n,'lowerarm_'+k,.06],['lowerarm_'+k]:['Unterarm '+n,'hand_'+k,.05],['hand_'+k]:['Hand '+n,'middle_01_'+k,.06],['thigh_'+k]:['Oberschenkel '+n,'calf_'+k,.09],['calf_'+k]:['Unterschenkel '+n,'foot_'+k,.07],['foot_'+k]:['Fuß '+n,'ball_'+k,.08]});
+let wahl='',ueber=null;       // gewählter Teil (bleibt markiert), Teil unter der Maus [Seite, Name]
+// Teile auf dem Bildschirm, gleich nach dem Zeichnen einer Figur (die Kamera steht dann noch auf ihr)
+function teile(F,vx,w,h){const o={},ort=k=>F.bones[k].getWorldPosition(V()),z=(b)=>{const p=b.clone().project(cam);return[vx+(p.x+1)/2*w,(1-p.y)/2*h]};
+ for(const[k,[,e,r]]of Object.entries(TEILE)){let a,b;if(k==='griff'){F.bar.updateMatrixWorld();a=V(0,-.5,0).applyMatrix4(F.bar.matrixWorld);b=V(0,.5,0).applyMatrix4(F.bar.matrixWorld)}
+  else if(k.startsWith('brett')){const s=k==='brett_nose'?-1:1;a=F.b.localToWorld(V(0,.08,s*.45));b=F.b.localToWorld(V(0,.1,s*.7))}
+  else if(k==='head'){a=ort(k);b=a.clone().add(a.clone().sub(ort('neck_01')).setLength(.15))}else{if(!F.bones[k]||!F.bones[e])continue;a=ort(k);b=ort(e)}
+  const d=a.clone().add(b).multiplyScalar(.5).distanceTo(cam.position);o[k]={a:z(a),b:z(b),d,r:Math.max(9,r*h/2/Math.tan(cam.fov*Math.PI/360)/d)}}F.teile=o}
+// Teil unter der Maus: von allen, deren Dicke getroffen ist, der vorderste
+function treffer(x,y){const F=B&&x>$('c').clientWidth/2?FB:FA;let best=null;if(!F?.teile)return null;for(const[k,p]of Object.entries(F.teile)){const dx=p.b[0]-p.a[0],dy=p.b[1]-p.a[1],l=dx*dx+dy*dy,u=l?Math.min(1,Math.max(0,((x-p.a[0])*dx+(y-p.a[1])*dy)/l)):0,ab=Math.hypot(x-p.a[0]-dx*u,y-p.a[1]-dy*u);if(ab>p.r)continue;const w=p.d+ab/p.r*.12-(k==='griff'?.1:0);if(!best||w<best[2])best=[F===FB?1:0,k,w]}return best}
+function marken(){const S=[];const mal=(F,k,c)=>{const p=F?.teile?.[k];if(!p)return;const f=(t,a)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const n in a)e.setAttribute(n,a[n]);S.push(e)};f('line',{x1:p.a[0],y1:p.a[1],x2:p.b[0],y2:p.b[1],stroke:c});f('circle',{cx:p.a[0],cy:p.a[1],r:5,fill:c})};
+ if(wahl){mal(FA,wahl,'#ffb454');if(B)mal(FB,wahl,'#ffb454')}const F=ueber&&(ueber[0]?FB:FA);if(ueber)mal(F,ueber[1],'#7ee08a');$('ov').replaceChildren(...S);
+ const k=ueber?ueber[1]:wahl,p=k&&(ueber?F:FA)?.teile?.[k],n=$('kn');n.textContent=p?TEILE[k][0]:'';if(p){n.style.left=Math.max(p.a[0],p.b[0])+14+'px';n.style.top=(p.a[1]+p.b[1])/2-12+'px'}}
+const referenz=(k,rechts)=>`[Katalog] ${titel(rechts?vs:cur.id)} (${rechts?vs:cur.id}), ${goofy?'Goofy':'Regular'}, ${zahl(t)} s`+(k?`, ${TEILE[k][0]} (${k})`:'');
+let kt=0;async function kopiere(x){let ok=true;try{await navigator.clipboard.writeText(x)}catch{const f=el('textarea',{value:x});f.style.cssText='position:fixed;opacity:0';document.body.append(f);f.select();ok=document.execCommand('copy');f.remove()}
+ const m=$('kopiert');m.textContent=ok?'Kopiert: '+x:'Kopieren nicht erlaubt, bitte von Hand: '+x;m.classList.add('an');clearTimeout(kt);kt=setTimeout(()=>m.classList.remove('an'),ok?2500:9000)}
 function bild(){if(!A)return;const c=$('c'),w=c.clientWidth,h=c.clientHeight,q=R.getPixelRatio();if(c.width!==Math.floor(w*q)||c.height!==Math.floor(h*q))R.setSize(w,h,false);
- if(B){mal(FA,t,0,w/2,h);mal(FB,Math.min(t,B.bilder.at(-1)[0]),w/2,w/2,h)}else mal(FA,t,0,w,h);
+ if(B){mal(FA,t,0,w/2,h);teile(FA,0,w/2,h);mal(FB,Math.min(t,B.bilder.at(-1)[0]),w/2,w/2,h);teile(FB,w/2,w/2,h)}else{mal(FA,t,0,w,h);teile(FA,0,w,h)}marken();
  $('zeit').textContent=zahl(t)+' s';leiste();let k=0;PH.forEach((p,i)=>{if(t>=p.t-.04)k=i});[...$('strip').children].forEach((b,i)=>b.classList.toggle('on',i===k))}
 
 /* ---------- Kennwerte ---------- */
@@ -201,7 +223,9 @@ document.querySelectorAll('[data-goofy]').forEach(b=>b.onclick=()=>{setGoofy(b.d
 $('play').onclick=()=>setPlay(!play);$('such').oninput=liste;$('spur').onclick=()=>{spur=!spur;$('spur').classList.toggle('on',spur);bild()};
 document.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>setCam(b.dataset.cam));
 $('nah').onclick=()=>{nah=!nah;$('nah').classList.toggle('on',nah);bild()};
-let zieh=null;const C=$('c');C.onpointerdown=e=>{zieh=[e.clientX,e.clientY];C.setPointerCapture(e.pointerId)};C.onpointermove=e=>{if(!zieh)return;az-=(e.clientX-zieh[0])*.008;elv=Math.min(1.5,Math.max(-.1,elv+(e.clientY-zieh[1])*.006));zieh=[e.clientX,e.clientY];document.querySelectorAll('[data-cam]').forEach(b=>b.classList.remove('on'));bild()};C.onpointerup=()=>{zieh=null;if(A)streifen()};
+let zieh=null;const C=$('c');let weg=0;const maus=e=>{const r=C.getBoundingClientRect();return treffer(e.clientX-r.left,e.clientY-r.top)};C.onpointerleave=()=>{if(ueber&&!zieh){ueber=null;marken()}};
+C.onpointerdown=e=>{weg=0;zieh=[e.clientX,e.clientY];C.setPointerCapture(e.pointerId)};C.onpointermove=e=>{if(!zieh){if(!A)return;ueber=maus(e);C.style.cursor=ueber?'pointer':'grab';marken();return}weg+=Math.abs(e.clientX-zieh[0])+Math.abs(e.clientY-zieh[1]);if(weg<5)return;ueber=null;az-=(e.clientX-zieh[0])*.008;elv=Math.min(1.5,Math.max(-.1,elv+(e.clientY-zieh[1])*.006));zieh=[e.clientX,e.clientY];document.querySelectorAll('[data-cam]').forEach(b=>b.classList.remove('on'));bild()};C.onpointercancel=()=>zieh=null;C.onpointerup=e=>{const klick=zieh&&weg<5;zieh=null;if(!A)return;if(!klick)return streifen();const m=maus(e);wahl=m?m[1]:'';setPlay(m?false:play);if(m)kopiere(referenz(m[1],m[0]))};
+$('zeit').onclick=()=>{setPlay(false);kopiere(referenz())};
 C.addEventListener('wheel',e=>{e.preventDefault();dist=Math.min(20,Math.max(3,dist*(1+e.deltaY*.001)));bild()},{passive:false});
 const TLE=$('tl'),such=e=>{const r=TLE.getBoundingClientRect();t=Math.min(ende(),Math.max(anf(),anf()+(e.clientX-r.left-TL.l)/(r.width-TL.l-TL.r)*(ende()-anf())));setPlay(false)};let tz=false;TLE.onpointerdown=e=>{if(!A)return;tz=true;TLE.setPointerCapture(e.pointerId);such(e)};TLE.onpointermove=e=>tz&&such(e);TLE.onpointerup=()=>tz=false;
 addEventListener('keydown',e=>{if(!A||/INPUT|SELECT/.test(e.target.tagName))return;if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();setPlay(!play)}if(e.key==='ArrowLeft'||e.key==='ArrowRight'){t=Math.min(ende(),Math.max(anf(),t+(e.key==='ArrowLeft'?-1:1)/60));setPlay(false)}});

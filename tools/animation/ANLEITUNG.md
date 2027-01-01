@@ -13,6 +13,9 @@ Die offene Seite aktualisiert sich selbst (auch in Chrome): neue Aufnahmen, `kat
 Kamera bleiben stehen. Nur nach Änderungen an `server.js` den Server neu starten.
 Direkt zu einem Trick: `#sbend`, mit Vergleich `#sbend~sbend@main` (Stand in main) oder `#sbend~sbend@vorher`. Ziehen = drehen, Mausrad = Zoom, Leertaste = Pause, ← / → = ein Bild. Unten in der Mitte
 steht groß der Timecode (Sekunden ab dem Auslöser, davor negativ): die Zeit, die der Nutzer nennt, wenn an einer Stelle etwas nicht stimmt.
+**Referenz für den Claude-Chat kopieren**: Klick auf ein Körperteil, die Handle oder ein Brettende (beim Zeigen grün, gewählt orange, Klick daneben hebt auf) oder auf den Timecode, z. B.
+`[Katalog] Backroll (zweihändig angefahren) (backroll_beide), Regular, 0,70 s, Unterarm links (lowerarm_l)`: Katalog-id (mit `@STAND`, wenn rechts im Vergleich geklickt), Zeit wie in
+der Aufnahme, in Klammern der Knochenname im Skelett. Links/rechts sind die Seiten des Fahrers. Wählbare Teile: `TEILE` in `katalog.html`.
 Bildfolge zum Prüfen (Browser-Konsole): `dbg.folge('raley_toe','vorne',[0,.2,.4,.8],4,2)`, `dbg.folge()` schließt sie.
 three.js kommt aus dem Netz (jsdelivr), Modelle und Aufnahmen vom eigenen Rechner.
 
