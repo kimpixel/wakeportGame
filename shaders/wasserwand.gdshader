@@ -13,6 +13,9 @@ uniform float light = 1.0;        // Tageslicht 0..1
 uniform vec3 sun_dir = vec3(0.3, 0.8, 0.3);   // zur Sonne (Welt)
 uniform float tear = 1.0;         // wie stark die Wand zerreißt
 uniform float glass = 1.0;        // wie klar der Wasserfilm an der Kante ist
+global uniform float lava;        // Szenario „Lava“: Vorhang aus Schmelze
+global uniform float schoko;      // Schoko-See: Vorhang aus flüssiger Schokolade
+#include "res://shaders/glut.gdshaderinc"
 
 void fragment() {
 	float life = UV2.x;            // 0 an der Kante … 1 am Ende des Flugs
@@ -43,4 +46,19 @@ void fragment() {
 	vec3 col = mix(mix(foam, film, glass), foam, white);
 	ALBEDO = col * light;
 	ALPHA = COLOR.a * torn * mix(mix(1.0, 0.4, glass), 1.0, white) * mix(0.55, 1.0, streak);
+	if (schoko > 0.0) {
+		// undurchsichtig und blank; dünn gezogen wird sie heller
+		vec3 s = mix(vec3(0.13, 0.05, 0.02), vec3(0.27, 0.115, 0.045), 0.45 * white + 0.35 * streak) * (0.55 + 0.6 * lit) + vec3(1.0, 0.9, 0.8) * spec * 0.5;
+		ALBEDO = mix(ALBEDO, s * light, schoko);
+		ALPHA = mix(ALPHA, COLOR.a * torn * mix(0.85, 1.0, streak), schoko);
+	}
+	if (lava > 0.0) {
+		// an der Kante gelbweiß, im Flug kühlt sie ab und reißt zu roten Fetzen
+		float h = mix(1.0, 0.42, smoothstep(0.0, 0.75, life)) * (0.75 + 0.35 * streak) - 0.12 * (1.0 - torn);
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+		h *= 0.72;            // schneidet bei 1 ab: durchsichtiges Gelb über Schwarz wird sonst oliv
+#endif
+		ALBEDO = mix(ALBEDO, glut(h), lava);
+		ALPHA = mix(ALPHA, COLOR.a * torn * mix(0.7, 1.0, streak), lava);
+	}
 }

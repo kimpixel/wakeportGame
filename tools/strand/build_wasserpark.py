@@ -614,7 +614,7 @@ def rohrbruecke(t):
 
 def sprungnetz(t):
     """rotes Sechseck mit blauem Sprungtuch"""
-    t.platte(vieleck(6, 2.75), -.08, .42, ROT, WEISS, loch=vieleck(6, 1.62), rand=.70)
+    t.platte(vieleck(6, 2.75), -.08, .42, ROT, WEISS, loch=vieleck(6, 1.62), rand=.268)      # unter der halben Mattenbreite, sonst liegen beide Ränder übereinander
     e = vieleck(6, 1.66)
     t.feld([(x, y, .20) for x, y in e], BLAU)
     t.feld([(x, y, .17) for x, y in e][::-1], BLAU)

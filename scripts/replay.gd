@@ -25,7 +25,7 @@ extends Node
 const VERSION := 3
 ## Gehaltene Spieltasten (fragt der Fahrer je Tick ab), mit Stärke (Handy-Neigung, Gamepad)
 const POLLED := ["steer_left", "steer_right", "pitch_front", "pitch_back", "release", "jump", "swim",
-	"jump_analog", "spin_left", "spin_right", "use"]
+	"jump_analog", "spin_left", "spin_right", "use", "spawn_prev", "spawn_next"]
 const RUN := "run"             # am Strand rennen (Umschalt oder Strg, BeachWalk.wants_run), steht bei den Eingaben
 ## Tasten, die als Ereignis wirken (main._unhandled_input): Start, R, nächstes Szenario, Outfit, Anlagen-Tempo
 const EVENTS := ["start", "reset", "shuffle", "outfit", "speed_up", "speed_down"]

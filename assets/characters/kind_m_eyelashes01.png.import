@@ -2,13 +2,10 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://42vy7nq4pjfs"
+uid="uid://de6nascfwqa51"
 path="res://.godot/imported/kind_m_eyelashes01.png-94f53ffc671c3e776393aac4bf957dd7.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "afb568de1206e439d3a3208fb5ebd241"
 }
 
 [deps]
@@ -27,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

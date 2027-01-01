@@ -112,6 +112,12 @@ static func _make(cable: CableSystem, r: Rect2, list: Array) -> FeatureRaft:
 	return f
 
 
+## Später dazugekommenes Material (FeaturePart._show_hot).
+func add_material(m: ShaderMaterial) -> void:
+	_mats.append(m)
+	m.set_shader_parameter("schwimm", Vector3(h - tilt.dot(mid), tilt.x, tilt.y) if moving else Vector3.ZERO)
+
+
 ## Hebung an (x, z).
 func lift(x: float, z: float) -> float:
 	return h + tilt.x * (x - mid.x) + tilt.y * (z - mid.y) if moving else 0.0

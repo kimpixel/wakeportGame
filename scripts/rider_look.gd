@@ -286,6 +286,8 @@ static func _skin_mat(eye: bool) -> StandardMaterial3D:
 		m.roughness = 1.0
 		m.roughness_texture = load(DIR + "rau.jpg")
 	_skin_mats[eye] = m
+	if not eye:
+		DemoLook.skin(m)
 	return m
 
 

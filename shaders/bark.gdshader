@@ -5,6 +5,8 @@ render_mode diffuse_lambert_wrap, specular_disabled;
 // nach oben hin die typische orange Spiegelrinde. Grobe Rindenstreifen per Rauschen.
 uniform float brightness = 1.0;
 uniform float alt = 0.0;             // 1 = Rinde der früheren Bäume (Terrain.OLD_TREES)
+global uniform float lava;           // Szenario „Lava“: verkohlt
+global uniform float schoko;         // Schoko-See: Zuckerstangen
 
 varying float v_h;
 varying vec3 v_world;
@@ -46,5 +48,9 @@ void fragment() {
 	fresh *= vec3(1.12, 1.03, 0.82);                              // Himmelslicht macht Rinde sonst lila
 	c = mix(fresh, c * mix(vec3(1.147, 1.158, 1.404), vec3(1.0), pine), alt);   // früher: Laubbaum-Rinde grauer
 	ALBEDO = c * brightness;
-	ROUGHNESS = 1.0;
+	ALBEDO = mix(ALBEDO, vec3(0.02, 0.016, 0.015) * (0.5 + n), lava * 0.95);
+	float ringel = abs(fract(v_world.y * 1.6 + UV.x) - 0.5);
+	float rw = clamp(fwidth(v_world.y) * 1.6, 0.01, 0.2);
+	ALBEDO = mix(ALBEDO, mix(vec3(0.9, 0.86, 0.82), vec3(0.78, 0.08, 0.16), smoothstep(0.27 - rw, 0.27 + rw, ringel)) * (0.9 + 0.1 * n), schoko);
+	ROUGHNESS = mix(1.0, 0.3, schoko);
 }

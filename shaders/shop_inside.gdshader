@@ -12,6 +12,7 @@ uniform sampler3D licht : filter_linear, repeat_disable;
 uniform bool gebacken = false;
 uniform vec3 licht_von;              // u, Höhe, w
 uniform float licht_zelle = 0.12;
+uniform float dazu = 0.0;            // Global Illumination (DemoLook) ersetzt IRRADIANCE: so viel vom eingebackenen Licht kommt dann obendrauf
 uniform float lampen = 1.0;
 uniform float spiegel = 1.0;         // Helligkeit der Spiegelung, nur im Web gebraucht (ShopInside.REFLECT)
 uniform vec3 tag = vec3(1.0);        // Farbe und Stärke des Himmels, setzt ShopInside nach Wetter und Uhrzeit
@@ -203,6 +204,8 @@ void fragment() {
 		f = dot(f, f) > 0.01 ? normalize(f) : vec3(0.0, 1.0, 0.0);
 		n = dot(n, n) > 0.01 ? normalize(n) : f;
 		// eine Zelle vor der Fläche ablesen, sonst mischt sich das Licht von der anderen Seite der Wand hinein
-		IRRADIANCE = vec4(gitter(haus + f * licht_zelle, n), 1.0);
+		vec3 hell = gitter(haus + f * licht_zelle, n);
+		IRRADIANCE = vec4(hell, 1.0);
+		EMISSION = hell * ALBEDO * (1.0 - METALLIC) * dazu;
 	}
 }

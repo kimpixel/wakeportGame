@@ -109,7 +109,7 @@ Based on the **open geodata of Hesse** by the Hessian administration for land ma
 
 ## Project structure
 
-The most important files are listed in [README.md](README.md#projektaufbau) and in detail (all files, rules and decisions, in German) in [CLAUDE.md](CLAUDE.md).
+The most important files are listed in [README.md](README.md#projektaufbau) and in detail (all files, rules and decisions, in German) in [CLAUDE.md](CLAUDE.md) and by topic in [.claude/rules/](.claude/rules/).
 
 ## Support
 

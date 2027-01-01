@@ -2,13 +2,10 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://duqg740eml7lm"
+uid="uid://dwhn81h0we8ju"
 path="res://.godot/imported/picknicktisch_Picknicktisch.jpg-4edd60362b2c0795c3504217e1c9fae0.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "c9eefe3b445e814ee48555eb271a9c44"
 }
 
 [deps]
@@ -27,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

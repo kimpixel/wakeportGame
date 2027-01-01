@@ -33,6 +33,7 @@ const float HUB = 0.16;
 const float KORN_TILE = 0.4;
 #ifdef SPUR
 uniform sampler2D spur_tex : filter_linear_mipmap_anisotropic, repeat_enable;    // spuren.png
+const float ZUG = 0.007;                // Anteil, um den das Netz zur Kamera rückt
 varying vec3 v_quer;
 varying float v_kraft;
 varying float v_seite;                 // -1 = Streifen gespiegelt (rechter und linker Fuß)
@@ -58,6 +59,9 @@ uniform float nass = 0.0;           // Regen im Strand-Modus (BeachWeather): dun
 #include "res://shaders/rain_rings.gdshaderinc"
 #include "res://shaders/roof.gdshaderinc"
 global uniform float snow;          // Schneedecke 0..1 (Weather, project.godot [shader_globals])
+global uniform float eis;         // Nikolaus-Session: Schnee bis an die Eiskante
+global uniform float lava;          // Szenario „Lava“: Ascheschicht, am Ufer glüht der Boden
+global uniform float schoko;        // Schoko-See: Pfefferminzwiese, Strand aus Kekskrümeln, am Ufer Schokolade
 
 varying vec2 v_rel;
 varying float v_h;
@@ -82,8 +86,9 @@ void vertex() {
 	v_kraft = COLOR.a;
 	v_seite = COLOR.r * 2.0 - 1.0;
 	v_oben = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz;
-	// ein wenig zur Kamera gezogen (Ort im Bild bleibt gleich): liegt immer knapp über dem Gelände
-	POSITION = PROJECTION_MATRIX * vec4((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz * 0.993, 1.0);
+	// ein wenig zur Kamera gezogen (Ort im Bild bleibt gleich): liegt immer knapp über dem Gelände. Am Rand (COLOR.g = 0) nicht, dort
+	// läuft das Netz in den Boden aus: eine Kante in der Bildtiefe werfen die Kontaktschatten sonst als Rechteck auf den Sand
+	POSITION = PROJECTION_MATRIX * vec4((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz * (1.0 - ZUG * COLOR.g), 1.0);
 #endif
 }
 
@@ -268,13 +273,25 @@ void fragment() {
 	col = mix(col, vec3(0.45, 0.5, 0.42), smoothstep(-0.05, -0.6, v_h));
 	// Schnee: alles über dem Wasser, flache Stellen voll
 	vec3 wn = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
-	col = mix(col, vec3(0.86, 0.88, 0.92), snow * smoothstep(0.1, 0.5, v_h) * clamp(0.5 + wn.y * 0.6, 0.0, 1.0));
+	col = mix(col, vec3(0.86, 0.88, 0.92), snow * smoothstep(mix(0.1, -0.12, eis), mix(0.5, 0.06, eis), v_h) * clamp(0.5 + wn.y * 0.6, 0.0, 1.0));
 	ALBEDO = col * brightness;
+	if (lava > 0.0) {
+		float asche = dot(col, vec3(0.3, 0.59, 0.11));
+		ALBEDO = mix(ALBEDO, vec3(0.5, 0.45, 0.43) * asche * 0.75 * brightness, lava * 0.85);
+	}
+	if (schoko > 0.0) {
+		float g = dot(col, vec3(0.3, 0.59, 0.11));
+		vec3 naschen = mix(vec3(0.16, 0.5, 0.3) * (0.5 + 2.2 * g), vec3(0.78, 0.5, 0.27) * (0.3 + 0.95 * g), sand);
+		naschen = mix(naschen, vec3(0.11, 0.042, 0.017), smoothstep(0.16, 0.05, v_h));
+		ALBEDO = mix(ALBEDO, naschen * brightness, schoko);
+	}
 	ROUGHNESS = mix(mix(0.95, 0.68, feucht * sand), 0.04, pf);
 	SPECULAR = mix(0.2, 0.5, max(pf, feucht * sand * 0.5));
 #ifdef KRATER
 	ROUGHNESS = mix(ROUGHNESS, 0.18, glas);
 	SPECULAR = mix(SPECULAR, 0.6, glas);
 	EMISSION = mix(vec3(0.9, 0.06, 0.0), vec3(1.0, 0.42, 0.08), glut) * glas * glut * 3.0;
+#else
+	EMISSION = vec3(1.1, 0.14, 0.01) * lava * smoothstep(0.55, 0.0, v_h) * smoothstep(-0.6, -0.1, v_h);
 #endif
 }

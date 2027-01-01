@@ -55,11 +55,13 @@ func _ready() -> void:
 	we.environment = env
 	_vp.add_child(we)
 	var sun := DirectionalLight3D.new()
+	sun.shadow_contact_shadows_allow = false
 	sun.rotation = Vector3(deg_to_rad(-45.0), deg_to_rad(30.0), 0.0)
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 12.0
 	_vp.add_child(sun)
 	var fill := DirectionalLight3D.new()          # schwaches Gegenlicht: sonst ist der Rücken eine Fläche ohne Falten
+	fill.shadow_contact_shadows_allow = false
 	fill.rotation = Vector3(deg_to_rad(-25.0), deg_to_rad(200.0), 0.0)
 	fill.light_energy = 0.45
 	fill.light_specular = 0.3

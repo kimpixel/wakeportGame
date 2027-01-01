@@ -71,6 +71,7 @@ func setup(beach: Node3D, w: Weather) -> void:
 		var xf := BeachProps.place(it)
 		for l: Array in LIGHTS.get(it["model"], []):
 			var s := SpotLight3D.new()
+			s.shadow_contact_shadows_allow = false
 			var dir := (xf.basis * (l[1] as Vector3)).normalized()
 			s.transform = Transform3D(Basis.looking_at(dir, Vector3.UP if absf(dir.y) < 0.99 else Vector3.RIGHT), xf * (l[0] as Vector3))
 			s.light_color = l[5] if l.size() > 5 else COLOR

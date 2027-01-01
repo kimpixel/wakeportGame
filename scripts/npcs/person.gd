@@ -101,6 +101,8 @@ func setup(model: String) -> bool:
 	if not ResourceLoader.exists(model):
 		return false
 	_fig = (load(model) as PackedScene).instantiate()
+	for mi: MeshInstance3D in _fig.find_children("*_body", "MeshInstance3D", true, false):
+		DemoLook.skin(mi.mesh.surface_get_material(0))
 	add_child(_fig)
 	var skel := HumanRig.find_skeleton(_fig)
 	if skel == null:
