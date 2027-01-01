@@ -129,6 +129,14 @@ var _wind_phase := 0.0             # Flattern: schneller bei mehr Wind, darum au
 static var reflect := 1.0
 ## Dämmerung/Nacht: Features (fast weiß) abdunkeln, Bojen (Signalfarben, extra auffällig) leicht leuchten lassen
 static var feature_light := 1.0
+## Um so viel heller wird im Dunkeln belichtet (nur Browser, DARK_WEB)
+static var night_exposure := 1.0
+## Helligkeit ohne Tageslicht, **nur im Browser** (Nutzervorgabe: der Desktop ist abgestimmt und bleibt, wie er ist). Der Web-Renderer rechnet dunkle Töne
+## viel dunkler, dort sah man beim Fahren nichts mehr: Fahrer, Features und Wasser müssen erkennbar sein. Je [Nacht, Blaue Stunde], dazwischen weich:
+## Mond, Umgebungslicht, Himmel, seine Spiegelung, Features, Gischt/Seil, Belichtung, Wasserfarbe
+const DARK := [1.0, 1.0, 1.0, 0.25, 0.12, 0.13, 1.0, 1.0]          # Desktop
+const DARK_BEACH := 0.4            # Strand-Modus: so viel davon bei Mond und Umgebungslicht, dort sollen die Lampen wirken
+const DARK_WEB := [[18.0, 11.0, 6.5, 1.0, 0.72, 0.6, 1.6, 2.5], [11.0, 5.8, 1.25, 1.0, 0.8, 0.55, 1.25, 1.0]]
 static var buoy_glow := 0.0
 static var _dim_mats: Array[StandardMaterial3D] = []
 static var _glow_mats: Array[StandardMaterial3D] = []
@@ -974,9 +982,21 @@ func apply() -> void:
 	_step_wind(0.0)
 	_sky_energy = 1.0 - (0.05 if _compat else 0.42) * storm_l                      # Gewitter: düster
 	RenderingServer.global_shader_parameter_set("storm", storm_l)
-	_sky_mat.set_shader_parameter("energy", _sky_energy)
 	var dusk := smoothstep(0.3, 1.0, dayf)                # 0 ab Blauer Stunde bis Nacht, 1 am Tag
-	_sky_mat.set_shader_parameter("radiance", lerpf(0.25, 1.0, dusk))
+	var dunkel := 1.0 - dusk
+	var dark: Array[float] = []
+	dark.assign(DARK)
+	if _compat:
+		for i in 8:
+			dark[i] = lerpf(DARK[i], lerpf(DARK_WEB[0][i], DARK_WEB[1][i], smoothstep(0.0, 0.26, dayf)), (1.0 - lava_l) * (1.0 - schoko_l) * (1.0 - all_l))
+	if _compat and near_light:
+		dark[0] *= DARK_BEACH
+		dark[1] = maxf(dark[1] * DARK_BEACH, 1.0)
+	night_exposure = lerpf(1.0, dark[6], dunkel)
+	water_deep = water_deep.lerp(water_deep * dark[7], dunkel)
+	water_shallow = water_shallow.lerp(water_shallow * dark[7], dunkel)
+	_sky_mat.set_shader_parameter("energy", _sky_energy * lerpf(1.0, dark[2], dunkel))
+	_sky_mat.set_shader_parameter("radiance", lerpf(dark[3], 1.0, dusk))
 
 	# Licht: Sonne, nachts schwaches Mondlicht
 	var up := smoothstep(-2.0, 6.0, el)
@@ -987,7 +1007,7 @@ func apply() -> void:
 	if up < 0.05:
 		dir = moon
 		color = Color(0.55, 0.65, 1.0)
-		energy = 0.035 * (1.0 - 0.7 * cloud)    # schwach: helle Flächen (Features, Sand) wirken sonst wie beleuchtet
+		energy = 0.035 * dark[0] * (1.0 - 0.7 * cloud)    # schwach: helle Flächen (Features, Sand) wirken sonst wie beleuchtet
 	if dir.y < 0.05:
 		dir = (dir + Vector3.UP * (0.05 - dir.y)).normalized()     # Schatten nicht endlos lang
 	sun.basis = Basis.looking_at(-dir)
@@ -1004,7 +1024,7 @@ func apply() -> void:
 	_under.visible = lava_l > 0.0
 	_under.light_energy = 0.55 * lava_l * LavaFx.LIGHT
 	_sun_energy = sun.light_energy
-	sun.shadow_enabled = energy > 0.08 and cloud < 0.85 and shadow_distance > 0.0
+	sun.shadow_enabled = up >= 0.05 and energy > 0.08 and cloud < 0.85 and shadow_distance > 0.0
 	sun.shadow_opacity = 1.0 - smoothstep(0.7, 0.85, cloud)      # verschwindet weich, wenn sich der Himmel zuzieht
 	sun.directional_shadow_max_distance = maxf(shadow_distance, 1.0)
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if shadow_splits == 2 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
@@ -1021,11 +1041,12 @@ func apply() -> void:
 	env.ambient_light_energy *= 1.0 - 0.25 * lava_l
 	if _compat:
 		env.ambient_light_energy *= 1.0 + 1.1 * lava_l                             # im Browser fehlen Rauch und Glow, sonst zu dunkel
+	env.ambient_light_energy *= lerpf(1.0, dark[1], dunkel)
 	if not _game_old:
 		_apply_game(ziel)                                 # vor dem Strandlicht: das braucht Tageslicht und Lampen
 	_apply_near_light()
 	_amb_energy = env.ambient_light_energy
-	env.tonemap_exposure = (0.9 if _compat else 1.0) * lerpf(0.9, 1.0, dayf)
+	env.tonemap_exposure = (0.9 if _compat else 1.0) * lerpf(0.9, 1.0, dayf) * night_exposure
 	# Dunst, Regen und Schnee: kürzere Sicht
 	var hor := Color(0.7, 0.78, 0.88).lerp(Color(0.03, 0.04, 0.07), 1.0 - dayf)
 	hor = hor.lerp(Color(0.55, 0.57, 0.6) * maxf(dayf, 0.06), cloud * 0.7)
@@ -1068,13 +1089,13 @@ func apply() -> void:
 	_fluff.emitting = day >= 125 and day <= 160 and rain == 0.0 and dayf > 0.5
 	RenderingServer.global_shader_parameter_set("snow", snow)
 	# Features (fast weiß) stechen in der Dämmerung und nachts neben dunklem Wald und Wasser grell heraus
-	feature_light = lerpf(0.12, 1.0, dusk)
+	feature_light = lerpf(dark[4], 1.0, dusk)
 	buoy_glow = (1.0 - dusk) * 0.15
 	RenderingServer.global_shader_parameter_set("feature_light", feature_light)
 	_update_mats()
 
 	# unbeleuchtete Materialien mit dem Licht abdunkeln
-	lum = clampf(lerpf(0.13, 1.0, dayf) * (1.0 - 0.25 * cloud) * (1.0 - 0.25 * storm_l), 0.0, 1.0)
+	lum = clampf(lerpf(dark[5], 1.0, dayf) * (1.0 - 0.25 * cloud) * (1.0 - 0.25 * storm_l), 0.0, 1.0)
 	_drop_mat.set_shader_parameter("tint", Color(0.75 * lum, 0.8 * lum, 0.88 * lum, lerpf(0.45, 0.3, storm_l)))
 	_light_sheets(0.0)
 	_flake_mat.set_shader_parameter("tint", Color(0.95 * lum, 0.96 * lum, lum, 0.9))

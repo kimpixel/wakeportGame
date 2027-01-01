@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<!-- Seite der Web-Version (html/custom_html_shell in export_presets.cfg) mit der Ladeanzeige für Start und „Strand erkunden“ (beide gleich, Nutzervorgabe).
+     Sie liegt über dem Spiel, bis das erste Bild fertig ist. Aussehen wie die Projekt-Webseite (website/css/seite.css): Himmel, Schriftzug im Wasser,
+     Archivo, Seilgelb. Bewegt wird nur über transform/opacity: das macht der Browser selbst weiter, auch wenn das Spiel rechnet.
+     Fortschritt: 0–45 % Download, danach meldet das Spiel (scripts/soft_start.gd → wthLaden.stand). Shader: shader.js. -->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+<title>$GODOT_PROJECT_NAME</title>
+<style>
+@font-face { font-family: Archivo; src: url(schrift/archivo-ext.woff2) format('woff2'); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0; }
+@font-face { font-family: Archivo; src: url(schrift/archivo.woff2) format('woff2'); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212; }
+html, body, #canvas { margin: 0; padding: 0; border: 0; }
+body { background: #0b5563; color: #fff; overflow: hidden; touch-action: none; }
+#canvas { display: block; }
+#canvas:focus { outline: none; }
+#laden { --seil: #ffd400; --tinte: #0b1f2a; --horizont: 58%; --rand: clamp(1.1rem, 4vw, 4rem); position: fixed; inset: 0; z-index: 1; overflow: hidden; transition: opacity .5s;
+	background: linear-gradient(#1b7fd0, #57abe4 calc(var(--horizont) * .72), #c6e8f6 var(--horizont)); font: 600 clamp(1rem, 1.5vw, 1.35rem)/1.3 Archivo, system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
+#laden.weg { opacity: 0; pointer-events: none; }
+#laden[hidden] { display: none; }
+/* Der Schriftzug steht im Wasser: unten schwappt es davor */
+#laden h1 { position: absolute; left: 0; right: 0; bottom: calc(100% - var(--horizont) + .05em); margin: 0; text-align: center; font-size: 9.2vw; font-weight: 900; font-stretch: 125%; line-height: .8; letter-spacing: -.045em; white-space: nowrap; }
+#wasser { position: absolute; inset: var(--horizont) 0 0; background: linear-gradient(#2f7583, #0b5563 45%, #083f4b); }
+.welle { position: absolute; left: 0; bottom: calc(100% - 1px); width: 200%; height: clamp(10px, 2.4vh, 22px); animation: zieh 11s linear infinite; }
+.welle.hinten { opacity: .55; height: clamp(16px, 3.8vh, 34px); animation-duration: 17s; animation-direction: reverse; }
+@keyframes zieh { to { transform: translateX(-50%); } }
+#stand { position: absolute; left: var(--rand); right: var(--rand); bottom: max(var(--rand), 7vh); }
+#zeile { display: flex; justify-content: space-between; align-items: baseline; gap: 1em; margin-top: .9rem; min-height: 1.3em; }
+#zahl { font-weight: 850; font-stretch: 112%; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Das Seil wird nach rechts gespannt, vorne fährt das Brett */
+#bahn { position: relative; }
+#seil { position: relative; height: 6px; border-radius: 3px; overflow: hidden; background: rgb(4 26 38 / .55); box-shadow: 0 0 0 1.5px rgb(255 255 255 / .75); }
+#balken { position: absolute; inset: 0; background: var(--seil); transform: translateX(-100%); transition: transform .4s ease-out; }
+#fahrt { position: absolute; inset: 0; transform: translateX(-100%); transition: transform .4s ease-out; }
+#fahrt svg { position: absolute; right: -14px; bottom: 5px; width: 62px; animation: wippe 1.8s ease-in-out infinite alternate; }
+@keyframes wippe { from { transform: rotate(-15deg); } to { transform: translateY(-3px) rotate(-7deg); } }
+#knoepfe { display: flex; flex-wrap: wrap; gap: .8rem 1rem; margin-top: 1.1rem; }
+#knoepfe:not(:has(button:not([hidden]))) { display: none; }
+#knoepfe button { min-height: 2.75rem; padding: .1rem 1.3rem; border: 0; border-radius: 99px; font: inherit; font-weight: 800; font-stretch: 108%; cursor: pointer; touch-action: manipulation; }
+#nochmal { background: var(--seil); color: var(--tinte); }
+#zurueck { background: none; color: #fff; box-shadow: inset 0 0 0 2px currentColor; }
+#zurueck:hover { background: rgb(255 255 255 / .16); }
+#knoepfe button:focus-visible { outline: 3px solid var(--seil); outline-offset: 3px; }
+#laden.fehler #bahn, #laden.fehler #zahl { display: none; }
+#laden.fehler #text { white-space: pre-line; }
+@media (orientation: portrait) { #laden h1 { font-size: 14vw; } #laden h1 span { display: block; } }
+@media (prefers-reduced-motion: reduce) { .welle, #fahrt svg { animation: none; } }
+</style>
+$GODOT_HEAD_INCLUDE
+</head>
+<body>
+<canvas id="canvas"></canvas>
+<div id="laden">
+	<h1><span>WAKE THE</span> <span>HACK</span></h1>
+	<div id="wasser">
+		<svg class="welle hinten" viewBox="0 0 1600 20" preserveAspectRatio="none" aria-hidden="true"><path fill="#57a0ad" d="M0 10Q50 0 100 10T200 10 300 10 400 10 500 10 600 10 700 10 800 10 900 10 1000 10 1100 10 1200 10 1300 10 1400 10 1500 10 1600 10V20H0Z"/></svg>
+		<svg class="welle" viewBox="0 0 1600 20" preserveAspectRatio="none" aria-hidden="true"><path fill="#2f7583" d="M0 10Q50 0 100 10T200 10 300 10 400 10 500 10 600 10 700 10 800 10 900 10 1000 10 1100 10 1200 10 1300 10 1400 10 1500 10 1600 10V20H0Z"/></svg>
+	</div>
+	<div id="stand">
+		<div id="bahn">
+			<div id="seil"><div id="balken"></div></div>
+			<div id="fahrt"><svg viewBox="0 0 48 17" aria-hidden="true"><rect y="7" width="48" height="10" rx="5" fill="#ff3b1f"/><rect x="11" y="1" width="7" height="8" rx="2" fill="#0b1f2a"/><rect x="30" y="1" width="7" height="8" rx="2" fill="#0b1f2a"/></svg></div>
+		</div>
+		<div id="zeile"><span id="text" role="status"></span><span id="zahl"></span></div>
+		<div id="knoepfe"><button id="nochmal" type="button" hidden></button><button id="zurueck" type="button" hidden></button></div>
+	</div>
+</div>
+<script>
+window.wthLaden = (function () {
+	const $ = id => document.getElementById(id);
+	let war = 0, laeuft = true, uhr = 0;
+	// Solange geladen wird: der Bildtakt geht auch weiter, wenn der Browser keinen ausgibt (Tab verdeckt, Fenster ganz hinter einem anderen),
+	// sonst steht das Laden. Manche melden sich dabei weiter als sichtbar, darum kommt das nächste Bild spätestens nach 100 ms
+	const echt = window.requestAnimationFrame.bind(window), kanal = new MessageChannel(), rest = [];
+	// Jedes Bild genau einmal, egal wer zuerst ruft (Godot übergibt immer dieselbe Funktion, darum ein eigener Eintrag je Bild)
+	const los = b => { const i = rest.indexOf(b); if (i >= 0) { rest.splice(i, 1); b.f(performance.now()); } };
+	kanal.port1.onmessage = () => rest.length && los(rest[0]);
+	window.requestAnimationFrame = f => {
+		if (!laeuft) return echt(f);
+		const b = { f };
+		rest.push(b);
+		if (document.hidden) kanal.port2.postMessage(0);
+		else {
+			echt(() => los(b));
+			setTimeout(los, 100, b);
+		}
+		return 0;
+	};
+	document.addEventListener('visibilitychange', () => { if (laeuft && document.hidden) rest.forEach(() => kanal.port2.postMessage(0)); });
+	// Knopf mit Text zeigen, ohne Text weg; was gedrückt wurde, holt das Spiel mit wunsch() ab (scripts/beach_pack.gd)
+	let gedrueckt = '';
+	const knopf = (id, text) => { $(id).hidden = !text; $(id).textContent = text || ''; };
+	for (const id of ['nochmal', 'zurueck']) $(id).onclick = () => gedrueckt = id;
+	const s = {
+		offen: true,                                  // liegt gerade über dem Spiel (auch shader.js, messen.mjs)
+		stand(anteil, text) {
+			war = Math.max(war, Math.min(1, anteil));       // nie rückwärts
+			$('balken').style.transform = $('fahrt').style.transform = `translateX(${(war - 1) * 100}%)`;
+			$('zahl').textContent = Math.round(war * 100) + ' %';
+			if (text) $('text').textContent = text;
+		},
+		// Noch einmal, für „Strand erkunden“; zurueck = Beschriftung des Knopfs zum Abbrechen, leer = geht gerade nicht
+		zeige(text, zurueck) {
+			clearTimeout(uhr);
+			if (!s.offen) war = 0;
+			s.offen = laeuft = true;
+			$('laden').hidden = false;
+			$('laden').classList.remove('weg', 'fehler');
+			knopf('nochmal');
+			knopf('zurueck', zurueck);
+			gedrueckt = '';
+			s.stand(0, text);
+			if (zurueck) $('zurueck').focus({ focusVisible: false });       // Tasten gehen nicht mehr ans Spiel darunter
+		},
+		weg() {
+			s.offen = laeuft = false;
+			$('laden').classList.add('weg');
+			uhr = setTimeout(() => $('laden').hidden = true, 600);
+			$('canvas').focus();
+		},
+		fehler(text, nochmal, zurueck) {
+			$('laden').classList.add('fehler');
+			$('text').textContent = text;
+			knopf('nochmal', nochmal);
+			knopf('zurueck', zurueck);
+			if (nochmal) $('nochmal').focus();
+		},
+		wunsch() {
+			const w = gedrueckt;
+			gedrueckt = '';
+			return w;
+		},
+	};
+	window.addEventListener('keydown', e => { if (e.key === 'Escape' && s.offen && !$('zurueck').hidden) gedrueckt = 'zurueck'; });
+	return s;
+})();
+</script>
+<script src="shader.js"></script>
+<script src="$GODOT_URL"></script>
+<script>
+const GODOT_CONFIG = $GODOT_CONFIG;
+const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
+(function () {
+	// Vor dem Start des Spiels gibt es seine Übersetzungen noch nicht (danach liefert es die Texte selbst)
+	const TEXT = { de: 'Spiel wird geladen', en: 'Loading game', fr: 'Chargement du jeu', es: 'Cargando el juego', nl: 'Spel wordt geladen', pl: 'Ładowanie gry', cs: 'Načítání hry', pt: 'Carregando o jogo' };
+	let sprache = '';
+	try { sprache = localStorage.getItem('wthLang') || ''; } catch (e) { /* ohne Speicher */ }
+	if (!sprache || sprache === 'auto') sprache = navigator.language || 'en';
+	sprache = sprache.slice(0, 2).toLowerCase();
+	document.documentElement.lang = TEXT[sprache] ? sprache : 'en';
+	const text = TEXT[sprache] || TEXT.en, mb = n => Math.round(n / 1e6);
+	wthLaden.stand(0, text);
+	const fehlt = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
+	if (fehlt.length) return wthLaden.fehler('Error: WebGL 2 / WebAssembly\n' + fehlt.join('\n'));
+	const args = new URLSearchParams(location.search).get('args');
+	if (args && location.hostname === 'localhost') GODOT_CONFIG.args = ['--', ...args.split(' ')];      // Test-Argumente (main.gd), nur lokal
+	if (/[?&]aufnahme\b/.test(location.search)) GODOT_CONFIG.args = ['--', '--shader-aufnahme'];
+	else fetch('shader.json').then(r => r.ok ? r.json() : null).then(l => {
+		const handy = navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches;      // wie MobileInput.detect
+		if (l) wthShader.vorbereiten(document.getElementById('canvas'), l, handy ? 1 : 2);
+	}).catch(e => console.warn('Shader-Liste:', e));
+	new Engine(GODOT_CONFIG).startGame({
+		onProgress(jetzt, alles) {
+			if (jetzt > 0 && alles > 0) wthLaden.stand(.45 * jetzt / alles, `${text} (${mb(jetzt)} / ${mb(alles)} MB)`);
+		},
+	}).catch(e => { console.error(e); wthLaden.fehler(String(e && e.message || e)); });
+})();
+</script>
+</body>
+</html>

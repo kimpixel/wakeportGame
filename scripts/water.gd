@@ -43,6 +43,7 @@ const SEA_FAR := 76.0
 ## sonst wären die Ranglisten je Szenario verschieden.
 static var WAVES := 1.0          # Faktor auf die Höhe der Windwellen
 static var MIRROR := 1.0         # Stärke der Spiegelbilder im See
+static var ROPES := 1.0          # Spiegelbild von Stahlseil und Zugleine aus ihrer wirklichen Lage (0 = wie früher aus dem Bild)
 
 var swell := 1.0                 # sichtbarer Anteil der Grundwelle: 0 spiegelglatt … 1
 var sea := 0.0                   # m Höhe der Windwellen
@@ -315,6 +316,10 @@ func _step_look() -> void:
 
 
 var _pool_clear := false
+var _cable_a := PackedVector3Array([Vector3.ZERO, Vector3.ZERO])
+var _cable_b := PackedVector3Array([Vector3.ZERO, Vector3.ZERO])
+var _tow_a := PackedVector4Array([Vector4.ZERO, Vector4.ZERO])
+var _tow_b := PackedVector4Array([Vector4.ZERO, Vector4.ZERO])
 
 ## Rauschbild für Schaum und Böen (Weather._step_gusts: Gischt genau über den Schaumstreifen).
 func foam_picture() -> Texture2D:
@@ -328,6 +333,28 @@ func set_pool_clear(on: bool) -> void:
 	_pool_clear = on
 	_pool_material.set_shader_parameter("klar", 1.0 if on else 0.0)
 	set_fx("clear", fx["clear"])
+
+
+## Stahlseil einer Anlage (i = 0 T2, 1 T1) für das Spiegelbild, Mitte zwischen den Strängen. Im Browser ohne Wirkung.
+func set_cable(i: int, a: Vector3, b: Vector3) -> void:
+	_cable_a[i] = a
+	_cable_b[i] = b
+	for m: ShaderMaterial in [_material, _coarse_material, _pool_material]:
+		m.set_shader_parameter("seil_a", _cable_a)
+		m.set_shader_parameter("seil_b", _cable_b)
+		m.set_shader_parameter("seile_an", ROPES)
+
+
+## Zugleine eines Fahrers (i = 0 Spieler, 1 NPC), je Bild: Griff, Aufhängung, Durchhang (Rider._rope_at).
+func set_tow(i: int, a: Vector3, b: Vector3, sag: float, color: Color) -> void:
+	_tow_a[i] = Vector4(a.x, a.y, a.z, 0.0)
+	_tow_b[i] = Vector4(b.x, b.y, b.z, sag)
+	var c := color.srgb_to_linear()
+	for m: ShaderMaterial in [_material, _coarse_material, _pool_material]:
+		m.set_shader_parameter("leine_a", _tow_a)
+		m.set_shader_parameter("leine_b", _tow_b)
+		m.set_shader_parameter("leine_farbe", Vector3(c.r, c.g, c.b))
+		m.set_shader_parameter("seile_an", ROPES)
 
 
 ## Szenario „Lava“ (LavaFx): Risse, glühende Spur, Blasen, Helligkeit.

@@ -189,14 +189,11 @@ msgstr "Pijlen: gas geven, remmen, sturen     RENNEN: vol gas     bij een steige
 msgid "↑: Gas     ↓: bremsen, rückwärts     ← / →: lenken     Umschalt: Vollgas     am Steg oder Ufer Alt: aussteigen"
 msgstr "↑: gas     ↓: remmen, achteruit     ← / →: sturen     Shift: vol gas     bij een steiger of de oever Alt: uitstappen"
 
-msgid "Nochmal versuchen"
-msgstr "Opnieuw proberen"
+msgid "Strand wird geladen"
+msgstr "Strand wordt geladen"
 
 msgid "Zurück"
 msgstr "Terug"
-
-msgid "Strand wird geladen"
-msgstr "Strand wordt geladen"
 
 msgid "%d von %d MB"
 msgstr "%d van %d MB"
@@ -206,6 +203,9 @@ msgstr "Strand niet geladen"
 
 msgid "Bitte prüfe deine Internetverbindung."
 msgstr "Controleer je internetverbinding."
+
+msgid "Nochmal versuchen"
+msgstr "Opnieuw proberen"
 
 msgid "Pfeile: paddeln und drehen     RENNEN: kräftiger     am Steg oder Ufer AKTION: absteigen"
 msgstr "Pijlen: peddelen en draaien     RENNEN: krachtiger     bij een steiger of de oever ACTIE: afstappen"
@@ -620,8 +620,17 @@ msgstr "Naam: alleen letters, cijfers, spaties, . _ -"
 msgid "Diesen Namen bitte nicht"
 msgstr "Liever niet deze naam"
 
+msgid "Gelände und Wald"
+msgstr "Terrein en bos"
+
+msgid "Fahrer und Features"
+msgstr "Riders en features"
+
 msgid "Abgesoffen!"
 msgstr "Weggezakt!"
+
+msgid "Tiere und Gäste"
+msgstr "Dieren en gasten"
 
 msgid "Was ein Frechdachs!"
 msgstr "Wat een deugniet!"
@@ -840,6 +849,9 @@ msgstr "%s – drifthoek %d°  (toegestaan tot %d°)"
 
 msgid "DRIFT – Kante gelöst, Brett rutscht quer (%.1f m/s)"
 msgstr "DRIFT – kant los, board glijdt dwars (%.1f m/s)"
+
+msgid "Grafik wird vorbereitet"
+msgstr "Graphics worden voorbereid"
 
 msgid "{tag}. {monat}"
 msgstr "{tag} {monat}"

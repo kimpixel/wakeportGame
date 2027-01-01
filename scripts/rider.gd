@@ -3260,6 +3260,8 @@ func _process(delta: float) -> void:
 	_draw_line_segs(0, end_l, knot, side)
 	_draw_line_segs(BRIDLE_SEGS, end_r, knot, side)
 	_draw_rope(handle_pos, anchor, sag, t0)
+	if water:
+		water.set_tow(1 if is_npc else 0, handle_pos, anchor, sag, _rope_mat.albedo_color)
 
 	if not _settling:
 		_update_spray(speed)

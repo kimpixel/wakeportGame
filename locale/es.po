@@ -189,14 +189,11 @@ msgstr "Flechas: acelerar, frenar, girar     CORRER: a todo gas     en un muelle
 msgid "↑: Gas     ↓: bremsen, rückwärts     ← / →: lenken     Umschalt: Vollgas     am Steg oder Ufer Alt: aussteigen"
 msgstr "↑: acelerar     ↓: frenar, marcha atrás     ← / →: girar     Mayús: a todo gas     en un muelle o la orilla Alt: desembarcar"
 
-msgid "Nochmal versuchen"
-msgstr "Reintentar"
+msgid "Strand wird geladen"
+msgstr "Cargando la playa"
 
 msgid "Zurück"
 msgstr "Atrás"
-
-msgid "Strand wird geladen"
-msgstr "Cargando la playa"
 
 msgid "%d von %d MB"
 msgstr "%d de %d MB"
@@ -206,6 +203,9 @@ msgstr "Playa no cargada"
 
 msgid "Bitte prüfe deine Internetverbindung."
 msgstr "Comprueba tu conexión a Internet."
+
+msgid "Nochmal versuchen"
+msgstr "Reintentar"
 
 msgid "Pfeile: paddeln und drehen     RENNEN: kräftiger     am Steg oder Ufer AKTION: absteigen"
 msgstr "Flechas: remar y girar     CORRER: más fuerte     en un muelle o la orilla ACCIÓN: bajar"
@@ -620,8 +620,17 @@ msgstr "Nombre: solo letras, cifras, espacios, . _ -"
 msgid "Diesen Namen bitte nicht"
 msgstr "Este nombre no, por favor"
 
+msgid "Gelände und Wald"
+msgstr "Terreno y bosque"
+
+msgid "Fahrer und Features"
+msgstr "Riders y features"
+
 msgid "Abgesoffen!"
 msgstr "¡Hundido!"
+
+msgid "Tiere und Gäste"
+msgstr "Animales y visitantes"
 
 msgid "Was ein Frechdachs!"
 msgstr "¡Qué pillo!"
@@ -840,6 +849,9 @@ msgstr "%s – ángulo de drift %d°  (permitido hasta %d°)"
 
 msgid "DRIFT – Kante gelöst, Brett rutscht quer (%.1f m/s)"
 msgstr "DRIFT – canto suelto, la tabla resbala de lado (%.1f m/s)"
+
+msgid "Grafik wird vorbereitet"
+msgstr "Preparando los gráficos"
 
 msgid "{tag}. {monat}"
 msgstr "{tag} de {monat}"

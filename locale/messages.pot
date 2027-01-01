@@ -249,17 +249,14 @@ msgid "↑: Gas     ↓: bremsen, rückwärts     ← / →: lenken     Umschalt
 msgstr ""
 
 #: scripts/beach_pack.gd
-msgid "Nochmal versuchen"
+#: scripts/soft_start.gd
+msgid "Strand wird geladen"
 msgstr ""
 
 #: scripts/beach_pack.gd
 #: scripts/ui/setup_editor.gd
 #: scripts/ui/task_panel.gd
 msgid "Zurück"
-msgstr ""
-
-#: scripts/beach_pack.gd
-msgid "Strand wird geladen"
 msgstr ""
 
 #: scripts/beach_pack.gd
@@ -272,6 +269,10 @@ msgstr ""
 
 #: scripts/beach_pack.gd
 msgid "Bitte prüfe deine Internetverbindung."
+msgstr ""
+
+#: scripts/beach_pack.gd
+msgid "Nochmal versuchen"
 msgstr ""
 
 #: scripts/beach_sup_ride.gd
@@ -313,6 +314,7 @@ msgid "SUP-Steg"
 msgstr ""
 
 #: scripts/beach_walk.gd
+#: scripts/main.gd
 msgid "Strand"
 msgstr ""
 
@@ -819,7 +821,19 @@ msgid "Diesen Namen bitte nicht"
 msgstr ""
 
 #: scripts/main.gd
+msgid "Gelände und Wald"
+msgstr ""
+
+#: scripts/main.gd
+msgid "Fahrer und Features"
+msgstr ""
+
+#: scripts/main.gd
 msgid "Abgesoffen!"
+msgstr ""
+
+#: scripts/main.gd
+msgid "Tiere und Gäste"
 msgstr ""
 
 #: scripts/main.gd
@@ -1106,6 +1120,10 @@ msgstr ""
 
 #: scripts/rider.gd
 msgid "DRIFT – Kante gelöst, Brett rutscht quer (%.1f m/s)"
+msgstr ""
+
+#: scripts/soft_start.gd
+msgid "Grafik wird vorbereitet"
 msgstr ""
 
 #: scripts/sun_calc.gd

@@ -189,14 +189,11 @@ msgstr "Šipky: plyn, brzda, řízení     BĚH: plný plyn     u mola nebo bře
 msgid "↑: Gas     ↓: bremsen, rückwärts     ← / →: lenken     Umschalt: Vollgas     am Steg oder Ufer Alt: aussteigen"
 msgstr "↑: plyn     ↓: brzda, zpátečka     ← / →: řízení     Shift: plný plyn     u mola nebo břehu Alt: vystoupit"
 
-msgid "Nochmal versuchen"
-msgstr "Zkusit znovu"
+msgid "Strand wird geladen"
+msgstr "Načítání pláže"
 
 msgid "Zurück"
 msgstr "Zpět"
-
-msgid "Strand wird geladen"
-msgstr "Načítání pláže"
 
 msgid "%d von %d MB"
 msgstr "%d z %d MB"
@@ -206,6 +203,9 @@ msgstr "Pláž se nenačetla"
 
 msgid "Bitte prüfe deine Internetverbindung."
 msgstr "Zkontroluj připojení k internetu."
+
+msgid "Nochmal versuchen"
+msgstr "Zkusit znovu"
 
 msgid "Pfeile: paddeln und drehen     RENNEN: kräftiger     am Steg oder Ufer AKTION: absteigen"
 msgstr "Šipky: pádlování a otáčení     BĚH: silněji     u mola nebo břehu AKCE: sestoupit"
@@ -621,8 +621,17 @@ msgstr "Jméno: jen písmena, číslice, mezery, . _ -"
 msgid "Diesen Namen bitte nicht"
 msgstr "Tohle jméno prosím ne"
 
+msgid "Gelände und Wald"
+msgstr "Terén a les"
+
+msgid "Fahrer und Features"
+msgstr "Jezdci a features"
+
 msgid "Abgesoffen!"
 msgstr "Potopil ses!"
+
+msgid "Tiere und Gäste"
+msgstr "Zvířata a hosté"
 
 msgid "Was ein Frechdachs!"
 msgstr "To je ale rošťák!"
@@ -841,6 +850,9 @@ msgstr "%s – úhel driftu %d°  (povoleno do %d°)"
 
 msgid "DRIFT – Kante gelöst, Brett rutscht quer (%.1f m/s)"
 msgstr "DRIFT – hrana uvolněna, prkno klouže bokem (%.1f m/s)"
+
+msgid "Grafik wird vorbereitet"
+msgstr "Příprava grafiky"
 
 msgid "{tag}. {monat}"
 msgstr "{tag}. {monat}"

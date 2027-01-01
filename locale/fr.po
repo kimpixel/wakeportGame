@@ -189,14 +189,11 @@ msgstr "Flèches : accélérer, freiner, diriger     COURIR : plein gaz     au p
 msgid "↑: Gas     ↓: bremsen, rückwärts     ← / →: lenken     Umschalt: Vollgas     am Steg oder Ufer Alt: aussteigen"
 msgstr "↑ : gaz     ↓ : freiner, marche arrière     ← / → : diriger     Maj : plein gaz     au ponton ou à la rive Alt : débarquer"
 
-msgid "Nochmal versuchen"
-msgstr "Réessayer"
+msgid "Strand wird geladen"
+msgstr "Chargement de la plage"
 
 msgid "Zurück"
 msgstr "Retour"
-
-msgid "Strand wird geladen"
-msgstr "Chargement de la plage"
 
 msgid "%d von %d MB"
 msgstr "%d sur %d Mo"
@@ -206,6 +203,9 @@ msgstr "Plage non chargée"
 
 msgid "Bitte prüfe deine Internetverbindung."
 msgstr "Vérifie ta connexion Internet."
+
+msgid "Nochmal versuchen"
+msgstr "Réessayer"
 
 msgid "Pfeile: paddeln und drehen     RENNEN: kräftiger     am Steg oder Ufer AKTION: absteigen"
 msgstr "Flèches : pagayer et tourner     COURIR : plus fort     au ponton ou à la rive ACTION : descendre"
@@ -620,8 +620,17 @@ msgstr "Nom : seulement lettres, chiffres, espaces, . _ -"
 msgid "Diesen Namen bitte nicht"
 msgstr "Choisis un autre nom, s'il te plaît"
 
+msgid "Gelände und Wald"
+msgstr "Terrain et forêt"
+
+msgid "Fahrer und Features"
+msgstr "Riders et features"
+
 msgid "Abgesoffen!"
 msgstr "Coulé !"
+
+msgid "Tiere und Gäste"
+msgstr "Animaux et visiteurs"
 
 msgid "Was ein Frechdachs!"
 msgstr "Petit coquin !"
@@ -840,6 +849,9 @@ msgstr "%s – angle de drift %d°  (autorisé jusqu'à %d°)"
 
 msgid "DRIFT – Kante gelöst, Brett rutscht quer (%.1f m/s)"
 msgstr "DRIFT – carre relâchée, la planche glisse en travers (%.1f m/s)"
+
+msgid "Grafik wird vorbereitet"
+msgstr "Préparation des graphismes"
 
 msgid "{tag}. {monat}"
 msgstr "{tag} {monat}"
