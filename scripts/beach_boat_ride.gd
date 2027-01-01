@@ -733,8 +733,8 @@ func _surface() -> void:
 	_sound.pitch_scale = lerpf(0.45, 1.3, clampf(_gas * lerpf(1.0, 0.75, _hull.prop) + v / SPEED_FAST * 0.3, 0.0, 1.0))      # ohne Last dreht er hoch
 	_sound.volume_db = lerpf(-14.0, -4.0, clampf(_gas * 1.1, 0.0, 1.0))
 	var rub := _hull.on * clampf(_vel.length() / 5.0, 0.0, 1.0)
-	_scrape.volume_db = lerpf(_scrape.volume_db, linear_to_db(maxf(rub * 0.5, 0.0005)), 1.0 - exp(-15.0 * delta))
-	_scrape.pitch_scale = 0.5 + 0.35 * clampf(_vel.length() / 9.0, 0.0, 1.0)
+	_scrape.volume_db = lerpf(_scrape.volume_db, linear_to_db(maxf(rub * 0.7, 0.0005)), 1.0 - exp(-15.0 * delta))
+	_scrape.pitch_scale = 0.7 + 0.25 * clampf(_vel.length() / 9.0, 0.0, 1.0)
 	if rub > 0.02 and not _scrape.playing:
 		_scrape.play(Sfx.loop_start(0.5))
 	elif rub <= 0.02 and _scrape.volume_db < -50.0 and _scrape.playing:

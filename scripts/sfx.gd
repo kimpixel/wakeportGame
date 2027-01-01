@@ -9,7 +9,8 @@ extends Node
 ##  * Whoosh beim Absprung, großer Platscher beim Sturz (synthetisch)
 ##  * Landung auf dem Wasser und Brett trifft Feature: Aufnahmen aus assets/sounds/landing
 ##    und assets/sounds/feature_hit (lauter je nach Wucht)
-##  * Wasserrauschen abhängig vom Tempo, Grind-Geräusch auf Rails/Boxen
+##  * Wasserrauschen abhängig vom Tempo
+##  * Rutschen auf Features: Schleifen je Oberfläche aus assets/sounds/slide (_slide_sound)
 ##  * Vögel im Wald
 ## Taste M schaltet den Ton stumm.
 
@@ -22,6 +23,7 @@ const NEG_DIR := "res://assets/sounds/negativ"          # Ruf des Steuermanns be
 const NEG_DELAY := 0.4      # s nach dem Sturz, dann ruft der Steuermann
 const HIT_DIR := "res://assets/sounds/feature_hit"      # Brett trifft ein Feature (Aufnahmen)
 const LANDING_DIR := "res://assets/sounds/landing"      # Brett landet auf dem Wasser (Aufnahmen)
+const SLIDE_DIR := "res://assets/sounds/slide"         # Rutschen auf Features (tools/sounds/build_slide.js)
 const COUNT_DIR := "res://assets/sounds/countdown"     # Countdown-Ansage (englisch): three, two, one, go
 const TIMEOUT_SOUND := "res://assets/sounds/timeout/timeout.wav"   # Competition: Zeit um (Aufnahme)
 
@@ -52,7 +54,10 @@ var _chirps: Array[AudioStreamWAV] = []
 var _voices: Array[AudioStreamPlayer3D] = []
 var _fx: AudioStreamPlayer
 var _water: AudioStreamPlayer
-var _grind: AudioStreamPlayer
+var _slides: Dictionary[String, AudioStreamPlayer] = {}   # box, rail, pipe (Oberfläche) und quer (Kante schabt im Boardslide)
+var _slide_kick := 0.0               # Aufsetzen: kurz lauter, klingt ab
+var _slide_t := 0.0                  # Zeit auf dem Feature (für die Schwankung)
+var _since_hit := 1.0                # s seit dem letzten Aufschlag auf einem Feature
 var _bird: AudioStreamPlayer3D
 
 var _prev_mode := Rider.Mode.WATER
@@ -113,8 +118,11 @@ func _ready() -> void:
 	_body = _player(-4.0)
 	_water = _player(-80.0)
 	_water.stream = _make_water_loop()
-	_grind = _player(-80.0)
-	_grind.stream = _make_grind_loop()     # Schleifen startet _keep_loop, sobald sie zu hören sind
+	for n: String in ["box", "rail", "pipe", "quer"]:
+		var loop := load(SLIDE_DIR.path_join(n + ".ogg")) as AudioStreamOggVorbis
+		loop.loop = true
+		_slides[n] = _player(-80.0)
+		_slides[n].stream = loop           # Schleifen startet _keep_loop, sobald sie zu hören sind
 	_bird = AudioStreamPlayer3D.new()
 	_bird.bus = BUS_FX
 	_bird.unit_size = 30.0
@@ -146,7 +154,7 @@ func _ready() -> void:
 
 
 ## Neustart (zurück zum Steg, neuer Versuch, Spielstart): laufende Effekte und Rufe sofort stoppen,
-## Wasser- und Grind-Rauschen stumm – sonst läuft der letzte Sound (z. B. in der Pause bis GO) weiter.
+## Wasser- und Rutschgeräusch stumm – sonst läuft der letzte Sound (z. B. in der Pause bis GO) weiter.
 func stop_all() -> void:
 	_gen += 1
 	_fx.stop()
@@ -161,9 +169,11 @@ func stop_all() -> void:
 	for p in get_tree().get_nodes_in_group("sfx_oneshot"):
 		p.queue_free()                     # Platscher (splash_at) der letzten Runde
 	Music.duck_until = 0.0
-	_water.volume_db = -80.0
-	_grind.volume_db = -80.0
-	for p: AudioStreamPlayer in [_water, _grind]:
+	_slide_kick = 0.0
+	var loops: Array[AudioStreamPlayer] = _slides.values()
+	loops.append(_water)
+	for p in loops:
+		p.volume_db = -80.0
 		p.stop()
 		p.set_meta("loop_on", false)
 	_last_cheer = -100.0                   # der Ruf davor ist abgebrochen: im neuen Versuch darf wieder gejubelt werden
@@ -573,7 +583,7 @@ func _play(p: AudioStreamPlayer, stream: AudioStream, pitch: float) -> void:
 	p.play()
 
 
-## Dauerschleife (Wasser, Grind) nur laufen lassen, solange sie zu hören ist: bei Stille stoppen,
+## Dauerschleife (Wasser, Rutschen) nur laufen lassen, solange sie zu hören ist: bei Stille stoppen,
 ## beim Lauterwerden neu starten. Im Browser (Web-Audio, Sample-Wiedergabe) stirbt eine einmal
 ## gestartete Schleife sonst bei einer Unterbrechung (Sperrbildschirm, Benachrichtigung,
 ## App-Wechsel) und kam nie wieder – am Handy war mit der Zeit das Wasserrauschen weg.
@@ -658,6 +668,8 @@ func _process(delta: float) -> void:
 		var wucht := clampf((-_prev_vy - 1.5) / 7.0, 0.0, 1.0)
 		if rider.pos.y > 0.15:
 			_hit(_hits, _thud, 0.5 + 0.5 * wucht)            # Landung auf einem Feature
+			_since_hit = 0.0
+			_slide_kick = 0.3 + 0.7 * wucht
 		else:
 			_hit(_landings, _splash, 0.35 + 0.65 * wucht)    # Landung auf dem Wasser
 			if _eis:
@@ -679,16 +691,15 @@ func _process(delta: float) -> void:
 		_crunch.pitch_scale = 0.8 + clampf(speed / 9.0, 0.0, 1.0) * 0.35
 		_keep_loop(_crunch, laut)
 
-	# Grinden auf Rail / Box
+	# Aufrutschen auf Box/Rail/Pipe ohne Sprung: das Brett schlägt aufs Feature (nicht gleich nach der Landung noch einmal)
 	var sliding := rider.is_sliding()
-	# Aufrutschen auf Box/Rail/Pipe ohne Sprung: das Brett schlägt aufs Feature
-	if sliding and not _prev_sliding and _prev_mode == Rider.Mode.WATER and mode == Rider.Mode.WATER:
+	_since_hit += delta
+	if sliding and not _prev_sliding and _since_hit > 0.25:
 		_hit(_hits, _thud, 0.35 + 0.4 * clampf(speed / 9.0, 0.0, 1.0))
+		_since_hit = 0.0
+		_slide_kick = maxf(_slide_kick, 0.4)
 	_prev_sliding = sliding
-	var g := lerpf(db_to_linear(_grind.volume_db), 0.5 if sliding and speed > 1.0 else 0.0, 1.0 - exp(-delta * 15.0))
-	_grind.volume_db = linear_to_db(maxf(g, 0.0001))
-	_grind.pitch_scale = 0.75 + clampf(speed / 9.0, 0.0, 1.0) * 0.5
-	_keep_loop(_grind, g)
+	_slide_sound(delta, speed, sliding)
 
 	# Vögel im Wald rundherum
 	_bird_t -= delta
@@ -701,6 +712,48 @@ func _process(delta: float) -> void:
 			_bird.stream = _chirps.pick_random()
 			_bird.pitch_scale = randf_range(0.9, 1.2)
 			_bird.play()
+
+
+const SLIDE_VOL := 0.7       # Rutschen bei vollem Tempo (linear)
+const SLIDE_FLAT := 0.55     # Auffahrt, Kicker, glatte Fläche: Brett liegt flach auf, leiser als auf dem Slider
+const SLIDE_CROSS := 0.55    # Kante schabt quer (Boardslide), zusätzlich
+
+## Rutschen auf einem Feature: je Oberfläche eine Schleife (weicher Wechsel, z. B. von der Box aufs Rail), im Boardslide schabt
+## dazu die Kante. Tempo: vor allem lauter, kaum höher (der Körper des Features klingt immer gleich). Kleine Schwankung, damit
+## man die Schleife nicht hört. Am Ende des Features sofort weg.
+func _slide_sound(delta: float, speed: float, sliding: bool) -> void:
+	var part := rider.feature_under()
+	var surface := ""
+	var vol := 0.0
+	var cross := 0.0
+	if part:
+		surface = _slide_surface(part)
+		var k := clampf(speed / 9.0, 0.0, 1.0)
+		_slide_t += delta * (0.4 + k)
+		var sway := 1.0 + 0.12 * sin(_slide_t * 5.1) * sin(_slide_t * 1.9 + 0.7) + 0.08 * sin(_slide_t * 12.7)
+		vol = pow(k, 0.7) * smoothstep(0.2, 1.0, speed) * sway * (1.0 + 0.6 * _slide_kick) * (1.0 if sliding else SLIDE_FLAT)
+		var way := Vector3(rider.vel.x, 0.0, rider.vel.z).normalized()
+		cross = smoothstep(0.35, 0.95, 1.0 - absf(rider.forward().dot(way))) * vol if sliding else 0.0
+	_slide_kick *= exp(-delta * 9.0)
+	var press := absf(rider.press_shown()) if sliding else 0.0             # nur ein Brettende liegt auf: etwas höher, mehr Kante
+	var pitch := 0.9 + 0.2 * clampf(speed / 9.0, 0.0, 1.0) + 0.07 * press + 0.02 * sin(_slide_t * 2.3)
+	for n: String in _slides:
+		var p := _slides[n]
+		var target := cross * SLIDE_CROSS * (1.0 + 0.3 * press) if n == "quer" else (vol * SLIDE_VOL * (1.0 - 0.25 * press) if n == surface else 0.0)
+		var now := db_to_linear(p.volume_db)
+		var lin := lerpf(now, target, 1.0 - exp(-delta * (25.0 if target > now or part == null else 12.0)))
+		p.volume_db = linear_to_db(maxf(lin, 0.0001))
+		p.pitch_scale = pitch
+		_keep_loop(p, lin)
+
+
+## Welche Schleife zu einem Feature passt.
+func _slide_surface(part: FeaturePart) -> String:
+	if part.type == "pipe" or part.type == "ball":
+		return "pipe"
+	if part.type == "rail" or part.top_rail > 0.0 or (part.type == "transition" and not part.is_slick_at(rider.pos)):
+		return "rail"
+	return "box"
 
 
 # ---------------------------------------------------------------- Synthese
@@ -915,21 +968,7 @@ func make_outboard_loop() -> AudioStreamWAV:
 
 ## Schleifen auf einem Feature, auch für das Boot vom Strand.
 func grind_loop() -> AudioStream:
-	return _grind.stream
-
-
-func _make_grind_loop() -> AudioStreamWAV:
-	var n := RATE * 3            # ganze Sekunden: alle Frequenzen schließen nahtlos
-	var s := _noise(n, 33)
-	var hp := 0.0
-	var prev := 0.0
-	for i in n:
-		var t := float(i) / RATE
-		hp = 0.92 * (hp + s[i] - prev)                   # Hochpass: zischend-metallisch
-		prev = s[i]
-		var ring := sin(TAU * 1180.0 * t) * 0.25 + sin(TAU * 1873.0 * t) * 0.18 + sin(TAU * 2650.0 * t) * 0.12
-		s[i] = hp * 0.5 + ring * (0.6 + 0.4 * sin(TAU * 13.0 * t))
-	return _to_wav(_normalize(s, 0.6), true)
+	return _slides["box"].stream
 
 
 func _make_chirp(variant: int) -> AudioStreamWAV:

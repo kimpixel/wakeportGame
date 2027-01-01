@@ -2146,9 +2146,19 @@ func award(trick_name: String, points: int) -> void:
 	trick_landed.emit(trick_name, points)
 
 
-## Rutscht der Fahrer gerade auf einem Feature (für den Grind-Sound)?
+## Rutscht der Fahrer gerade auf einem Slider (Auffahrt und glatte Flächen zählen nicht)?
 func is_sliding() -> bool:
 	return _slide_part != null and mode == Mode.WATER
+
+
+## Feature unter dem Brett, auch Auffahrt, Kicker und glatte Flächen (nur für den Ton).
+func feature_under() -> FeaturePart:
+	return _ground_feat if mode == Mode.WATER and _prev_on_feature and is_instance_valid(_ground_feat) else null
+
+
+## Sichtbarer Press auf dem Slider: + Nose, - Tail (nur für den Ton).
+func press_shown() -> float:
+	return _press_vis
 
 
 func _part_name(x: float, z: float) -> String:
