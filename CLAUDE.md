@@ -3,7 +3,7 @@
 **WakeTheHack** (Titel im Spiel „WAKE THE HACK“, darunter „Wakeport Raunheim“): Wakeboard-Spiel in **Godot 4.8** (GDScript), das den **Wakeport Raunheim** nachbaut: Waldsee bei
 Frankfurt mit zwei 2-Mast-Seilanlagen (T1, T2). Web-Version auf GitHub Pages:
 https://kimpixel.github.io/wakeportGame/ (Repo `kimpixel/wakeportGame`, Build per
-`.github/workflows/web.yml` bei jedem Push auf `main`, dauert ca. 3 min).
+`.github/workflows/web.yml` bei jedem Push auf `main`, dauert ca. 10 min, davon 6 für die Shader-Liste).
 
 Spielerdoku: `README.md`. Feature-Setups und Bauteile: `setups/README.md`.
 
@@ -168,11 +168,9 @@ zieht Blender im Hintergrund (VSE-Filmstreifen rendern), auch aus MP4.
 **Tests speichern keine Einstellungen** (`GameSettings.no_save`, sobald Kommandozeilen-Argumente da sind) – so lassen, sonst überschreibt ein Test die des Nutzers.
 
 Fallstricke:
-- **Sonderzeichen fehlen in der Web-Schrift** (immer wieder aufgetreten, lokal am Desktop sieht man es nicht!):
-  Symbole wie ☰ ✕ ◆ ★ (bestätigt kaputt, Taste/Zeile im Browser leer) **nie als Text, sondern selbst zeichnen**
-  (`draw_line`/`draw_colored_polygon`, z. B. `TouchPad.PadButton` ☰, `StartScreen._popup_frame` ✕, `MiniRank.Mark`,
-  `Trophy`). Verdächtig, im Web noch nicht geprüft: ▲ ▼ ◀ ▶ ● ♪ ⎇ ↺ (Pfeile ← → ↑ ↓ und Satzzeichen – · … „“ stehen in vielen
-  Texten, bisher ohne Beschwerde). Neue Symbole im Zweifel zeichnen.
+- **Sonderzeichen fehlen in der Schrift von Godot** (am Desktop springt Windows ein, darum sieht man es lokal nicht). Im Browser kommen sie aus
+  `assets/fonts/inter.woff2` (`SoftStart.beginne`): ← → ↑ ↓ ↔ ↕ ▲ ▼ ◀ ▶ ● ⎇ ↺ ♪ gehen dort, ☰ nicht. Andere Symbole (☰ ✕ ◆ ★) **nie als Text, sondern
+  selbst zeichnen** (`draw_line`/`draw_colored_polygon`, z. B. `TouchPad.PadButton` ☰, `StartScreen._popup_frame` ✕, `MiniRank.Mark`, `Trophy`).
 - **Import läuft von selbst**: `tools/godot.js` importiert vor einem Lauf, wenn etwas neu ist (frischer Worktree, Merge, neue `class_name`, neue Bilder/Modelle/Töne;
   Zeile `IMPORT …`, im frischen Worktree ein paar Minuten, darum den ersten Lauf mit `run_in_background`). Kein eigenes `--import` davor.
 - **Zeilenenden sind überall LF** (`.gitattributes`): in Skripten nichts mit `\r\n` umrechnen. In älteren Worktrees liegen noch CRLF-Dateien, bis man sie neu

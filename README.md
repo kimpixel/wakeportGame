@@ -249,4 +249,4 @@ Das Spiel ist kostenlos und Open Source, ich entwickle es in meiner Freizeit (un
 
 [MIT](LICENSE) – du darfst den Code frei verwenden, verändern und weitergeben, solange der Lizenzhinweis erhalten bleibt.
 
-**Ausgenommen:** `assets/board/top.png` und `assets/board/bottom.png` zeigen ein Board von Slingshot. Foto, Grafik und Logo © Slingshot. Sie stehen nicht unter der MIT-Lizenz und dürfen nicht weiterverwendet werden.
+**Ausgenommen:** `assets/board/top.png` und `assets/board/bottom.png` zeigen ein Board von Slingshot. Foto, Grafik und Logo © Slingshot. Sie stehen nicht unter der MIT-Lizenz und dürfen nicht weiterverwendet werden. Die Schriften Inter (`assets/fonts/`) und Archivo (`tools/web/schrift/`) stehen unter der SIL Open Font License 1.1.

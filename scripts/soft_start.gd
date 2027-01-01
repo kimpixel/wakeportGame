@@ -24,6 +24,8 @@ static var _strand := false
 
 static func beginne(game: Node) -> void:
 	_web = OS.has_feature("web")
+	if _web:      # der Schrift von Godot fehlen Pfeile und Zeichen (→ ▲ ♪ …), am Desktop springt Windows ein, im Browser niemand
+		ThemeDB.fallback_font.fallbacks = [load("res://assets/fonts/inter.woff2")]
 	an = _web or "--softstart" in OS.get_cmdline_user_args()
 	if not an:
 		return
