@@ -8,6 +8,12 @@ extends CanvasLayer
 ## Gruppen: [Name, [[Skript, Parameter, min, max], …]]. min/max weglassen = automatisch (0 … 3 × Standard).
 ## bool-Werte werden Ein/Aus-Schalter: [Skript, Parameter, Beschriftung].
 const GROUPS := [
+	["Demo-Bild", [["demo", "ON", "DEMO-BILD (an bei Ultra und Max; Vorher/Nachher)"],
+		["demo", "TONE", 0.0, 2.0], ["demo", "EXPOSURE", 0.5, 2.5], ["demo", "CONTRAST", 0.8, 1.5], ["demo", "SATURATION", 0.5, 1.8], ["demo", "POLAR", 0.0, 1.0], ["demo", "WARMTH", -1.0, 1.0], ["demo", "SPLIT", 0.0, 1.0],
+		["demo", "RIDE_NEAR", "Fahren: Kontaktschatten (SSAO), Glow, feine Schatten"], ["demo", "RIDE_FOG", "Fahren: Lichtstrahlen im Dunst"], ["wetter", "RIDE_HAZE", 0.0, 1.5], ["wetter", "RIDE_BEAMS", 0.0, 4.0], ["demo", "CONTACT", "Feinste Kontaktschatten"],
+		["demo", "GI", "Global Illumination"], ["demo", "GI_POWER", 0.0, 3.0], ["demo", "GI_WARM", 0.0, 1.0], ["demo", "GI_SHOP", 0.0, 1.5], ["demo", "SHOP_LAMPS", 0.0, 1.5], ["demo", "HUTS", 0.0, 1.5],
+		["demo", "SSS", "Haut: Licht dringt ein (heller Rand vor Wasser!)"], ["demo", "SSS_POWER", 0.0, 1.0],
+		["demo", "POOL", "Pool: klares Wasser mit Lichtlinien"], ["demo", "POOL_POWER", 0.0, 3.0], ["demo", "SHARP", 1.0, 2.0]]],
 	["Bäume", [["boden", "OLD_TREES", "Frühere Bäume zeigen (aus = neue)"]]],
 	["Lava", [["lava", "DEPTH", 0.0, 3.0], ["lava", "CRACKS", 0.0, 3.0], ["lava", "TRAIL", 0.0, 2.0], ["lava", "BUBBLES", 0.0, 2.0], ["lava", "BRIGHT", 0.0, 3.0], ["lava", "GLOW", 0.0, 3.0], ["lava", "LIGHT", 0.0, 4.0],
 		["lava", "FLAMES", 0.0, 3.0], ["lava", "FLAME_SIZE", 0.0, 3.0], ["lava", "SMOKE", 0.0, 4.0], ["lava", "FIRELIGHT", 0.0, 4.0], ["feature", "LAVA_GLOW", 0.0, 3.0]]],
@@ -82,7 +88,7 @@ const GROUPS := [
 	["Features", [["feature", "WET_DARK", 0.0, 1.0], ["feature", "WET_FRESNEL", 0.0, 1.0], ["feature", "WET_ROUGH", 0.0, 0.5],
 		["feature", "WET_COAT", 0.0, 1.0], ["feature", "REFLECT", 0.0, 2.0]]],
 ]
-const SCRIPTS := {"schoko": "res://scripts/schoko_fx.gd", "eis": "res://scripts/eis_fx.gd", "objektiv": "res://scripts/camera_lens.gd", "lava": "res://scripts/lava_fx.gd", "floss": "res://scripts/features/feature_raft.gd", "sup": "res://scripts/beach_sup_ride.gd", "boot": "res://scripts/beach_boat_ride.gd", "gaeste": "res://scripts/npcs/guest_flow.gd", "gewebe": "res://scripts/fabric.gd", "boden": "res://scripts/terrain.gd", "lampen": "res://scripts/beach_lamps.gd", "props": "res://scripts/beach_props.gd", "shop": "res://scripts/shop_inside.gd", "wetter": "res://scripts/weather.gd", "wasser": "res://scripts/water.gd", "rig": "res://scripts/human_rig.gd", "walk": "res://scripts/beach_walk.gd", "strandwetter": "res://scripts/beach_weather.gd", "stoff": "res://scripts/npcs/cloth_sim.gd", "look": "res://scripts/rider_look.gd", "rider": "res://scripts/rider.gd", "challenge": "res://scripts/challenge.gd", "sheet": "res://scripts/spray_sheet.gd", "spur": "res://scripts/wake_trail.gd", "tropfen": "res://scripts/spray.gd",
+const SCRIPTS := {"schoko": "res://scripts/schoko_fx.gd", "demo": "res://scripts/demo_look.gd", "eis": "res://scripts/eis_fx.gd", "objektiv": "res://scripts/camera_lens.gd", "lava": "res://scripts/lava_fx.gd", "floss": "res://scripts/features/feature_raft.gd", "sup": "res://scripts/beach_sup_ride.gd", "boot": "res://scripts/beach_boat_ride.gd", "gaeste": "res://scripts/npcs/guest_flow.gd", "gewebe": "res://scripts/fabric.gd", "boden": "res://scripts/terrain.gd", "lampen": "res://scripts/beach_lamps.gd", "props": "res://scripts/beach_props.gd", "shop": "res://scripts/shop_inside.gd", "wetter": "res://scripts/weather.gd", "wasser": "res://scripts/water.gd", "rig": "res://scripts/human_rig.gd", "walk": "res://scripts/beach_walk.gd", "strandwetter": "res://scripts/beach_weather.gd", "stoff": "res://scripts/npcs/cloth_sim.gd", "look": "res://scripts/rider_look.gd", "rider": "res://scripts/rider.gd", "challenge": "res://scripts/challenge.gd", "sheet": "res://scripts/spray_sheet.gd", "spur": "res://scripts/wake_trail.gd", "tropfen": "res://scripts/spray.gd",
 	"feature": "res://scripts/features/feature_part.gd"}
 
 var rider: Rider                 # Live-Werte oben im Fenster

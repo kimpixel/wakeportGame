@@ -213,6 +213,7 @@ func _build_lights(places: Array[Transform3D]) -> void:
 		if _lights.any(func(o: OmniLight3D) -> bool: return o.position.distance_to(p) < LIGHT_GAP):
 			continue
 		var l := OmniLight3D.new()
+		l.shadow_contact_shadows_allow = false
 		l.position = p
 		l.light_color = Color(1.0, 0.42, 0.12)
 		l.omni_range = 24.0

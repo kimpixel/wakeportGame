@@ -18,6 +18,8 @@ uniform float rainbow = 0.0;      // Regenbogen (gegenüber der Sonne, 42°)
 uniform float trails = 0.0;       // Kondensstreifen
 uniform float energy = 1.0;       // Helligkeit (Browser-Renderer etwas dunkler)
 uniform float radiance = 1.0;     // nur Spiegelungen/Umgebungslicht (nachts gedämpft, sonst glänzen helle Flächen)
+uniform float polfilter = 0.0;        // tieferes Blau am Tag, wie ein Polfilter vor der Kamera (DemoLook)
+uniform vec3 licht_ton = vec3(1.0); // Färbung nur für Spiegelungen/Umgebungslicht (DemoLook)
 uniform vec3 flash_dir = vec3(0.0, 1.0, 0.0);  // zum Blitz in den Wolken
 uniform float flash = 0.0;        // Blitz 0..1: Wolken leuchten um diese Richtung von innen
 uniform float front = 0.0;        // abziehende Regenwolke gegenüber der Sonne (Szenario „Nach dem Schauer“, nach Foto)
@@ -89,6 +91,9 @@ vec3 grundfarben(vec2 dh, vec2 sh, float twilight, out vec3 zen) {
 	// Grundfarben Tag/Nacht
 	zen = mix(vec3(0.004, 0.007, 0.022), vec3(0.2, 0.4, 0.78), day);
 	vec3 hor = mix(vec3(0.016, 0.022, 0.045), vec3(0.68, 0.78, 0.9), day);
+	float pol = polfilter * day * (1.0 - storm) * (1.0 - rain) * (1.0 - snow);
+	zen = mix(zen, vec3(0.045, 0.19, 0.58), pol);
+	hor = mix(hor, vec3(0.4, 0.6, 0.86), pol * 0.8);
 	// Morgen-/Abendrot: am Horizont, zur Sonne hin am stärksten
 	float toward = max(dot(dh, sh), 0.0);
 	hor = mix(hor, vec3(1.0, 0.5, 0.25), twilight * (0.25 + 0.75 * toward * toward));
@@ -466,7 +471,7 @@ void sky() {
 	}
 	COLOR = col * energy;
 	if (AT_CUBEMAP_PASS) {
-		COLOR *= radiance;
+		COLOR *= radiance * licht_ton;
 	}
 #if CURRENT_RENDERER != RENDERER_COMPATIBILITY
 	}

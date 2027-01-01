@@ -68,6 +68,8 @@ func setup(w: BeachWalk, hip: float) -> void:
 		for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):     # Kappe: Stofffarbe steht je Eckpunkt, der Import wendet sie nicht an
 			for i in mi.mesh.get_surface_count():
 				var m := mi.mesh.surface_get_material(i) as BaseMaterial3D
+				if m and m.resource_name.ends_with("_koerper"):
+					DemoLook.skin(m)
 				if m and m.resource_name.ends_with("_kappe"):
 					m = m.duplicate()
 					m.vertex_color_use_as_albedo = true

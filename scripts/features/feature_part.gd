@@ -751,6 +751,8 @@ func _show_hot() -> void:
 			if raft:
 				raft.add_material(s[3])
 		(s[0] as MeshInstance3D).material_override = s[3] if hot else s[1]
+		if not hot and (s[0] as Node).is_in_group("pool_becken"):
+			DemoLook.dress_pool(s[0])              # Ultra/Max: nach der Lava wieder der Poolboden mit Kaustik
 
 
 ## Stein wie die weißen Teile, aber ohne glühende Seitenkanten (half_width weit außen).
@@ -1487,8 +1489,11 @@ func _build_pool() -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	mi.material_override = _pool_paint
+	mi.add_to_group("pool_becken")
 	_hot_swap.append([mi, _pool_paint, _rock_mat, null])
 	add_child(mi)
+	if DemoLook.on():
+		DemoLook.dress_pool(mi)
 	# Gitter fein genug für Heckwelle und Aufprallwellen (der See-Shader verschiebt die Punkte)
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(width, length)

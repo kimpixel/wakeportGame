@@ -476,6 +476,12 @@ msgstr "Gemiddeld"
 msgid "Hoch"
 msgstr "Hoog"
 
+msgid "Ultra"
+msgstr "Ultra"
+
+msgid "Max"
+msgstr "Max"
+
 msgid "Custom"
 msgstr "Custom"
 

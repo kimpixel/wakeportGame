@@ -62,6 +62,7 @@ func _ready() -> void:
 	_ball = _quad_node(_mat_ball)
 	_glow = _quad_node(_mat_glow)
 	_light = OmniLight3D.new()
+	_light.shadow_contact_shadows_allow = false
 	_light.light_color = Color(0.75, 0.83, 1.0)
 	_light.omni_range = 90.0
 	_light.omni_attenuation = 1.1

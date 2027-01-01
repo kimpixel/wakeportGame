@@ -101,6 +101,7 @@ var trail: WakeTrail
 
 
 func _ready() -> void:
+	add_to_group("wasser")
 	var wd := Weather.STORM_WIND
 	var wa := atan2(wd.z, wd.x)
 	for s: Array in SEA:
@@ -313,6 +314,17 @@ func _step_look() -> void:
 			m.set_shader_parameter("shallow_color", Weather.water_shallow * hell)
 
 
+var _pool_clear := false
+
+## Klares Poolwasser (DemoLook): braucht den Shader mit Szenentiefe, auch wenn die Durchsicht im See aus ist.
+func set_pool_clear(on: bool) -> void:
+	if on == _pool_clear:
+		return
+	_pool_clear = on
+	_pool_material.set_shader_parameter("klar", 1.0 if on else 0.0)
+	set_fx("clear", fx["clear"])
+
+
 ## Szenario „Lava“ (LavaFx): Risse, glühende Spur, Blasen, Helligkeit.
 ## Die Karten der Kruste kommen erst dazu, wenn das Szenario zum ersten Mal läuft.
 func set_lava_look(v: Vector4, tiefe: float) -> void:
@@ -345,8 +357,8 @@ func set_fx(key: String, on: bool) -> void:
 	if key == "sharp":
 		sharp = on
 	var depth: bool = fx["clear"] or (fx["ssr"] and RenderingServer.get_current_rendering_method() != "gl_compatibility")
-	var sh: Shader = DEPTH_SHADER if depth else FLAT_SHADER
 	for m: ShaderMaterial in [_material, _coarse_material, _pool_material]:
+		var sh: Shader = DEPTH_SHADER if depth or (_pool_clear and m == _pool_material) else FLAT_SHADER
 		if m.shader != sh:
 			m.shader = sh
 		for k: String in FX_KEYS:

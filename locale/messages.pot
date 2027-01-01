@@ -650,6 +650,14 @@ msgid "Hoch"
 msgstr ""
 
 #: scripts/game_settings.gd
+msgid "Ultra"
+msgstr ""
+
+#: scripts/game_settings.gd
+msgid "Max"
+msgstr ""
+
+#: scripts/game_settings.gd
 msgid "Custom"
 msgstr ""
 

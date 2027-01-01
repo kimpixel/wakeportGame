@@ -205,7 +205,7 @@ bei Suche oder Änderung per Shell und nicht nach dem Kürzen des Gesprächs**. 
 | `.claude/rules/strand.md` | Strand, Shop, T1/T2-Gebäude, Schuppen, Stege, Lampen, Wasserpark, Holz, Blender-Master, Export, Strand-Paket fürs Web |
 | `.claude/rules/strand-leute.md` | Badegäste, Ava, Romy, Schnelli …, Feier, E-Bikes, Schuhe, Aktionen (Setzen, Türen, Bestellen), SUP und Boot fahren, Fistbump |
 | `.claude/rules/tricks.md` | Tricks, Haltungen, Raley/Inverts, Handle Pass, Press, Drehen, Sprunghöhe, Rail to Rail, Anprall, Sturz, Schwimmen, Kamera |
-| `.claude/rules/wetter-wasser.md` | Szenarien (Optik), Himmel, Wolken, Gewitter, Wind, Wasser, Spur, Gischt, Gelände, Bäume, Schilf, Tiere, Umgebungs-NPCs |
+| `.claude/rules/wetter-wasser.md` | Grafikstufen Ultra und Max (Demo-Bild), Szenarien (Optik), Himmel, Wolken, Gewitter, Wind, Wasser, Spur, Gischt, Gelände, Bäume, Schilf, Tiere, Umgebungs-NPCs |
 | `.claude/rules/spielmodi.md` | Challenges, Competition, Szenario-Auswahl, Filmteam, Neustart, Punkte, Kombination, Erfolge |
 | `.claude/rules/features.md` | Kicker, Slider, Pipe, Pool, Hacks, Setups, schwimmende Features, Optik der Features |
 | `.claude/rules/oberflaeche.md` | Startseite, HUD, Menüs, Tastatur/Gamepad/Handy, Einstellungen, F3/F4, Setup-Editor, Sprachen, Musik, Statistik |
@@ -230,7 +230,7 @@ Dazu Anleitungen: `tools/strand/BLENDER.md` (Blender-Master, PBR, Wind, Holz), `
 | `scripts/hud.gd` | HUD (Zeit, Seilzug-Anzeige mit Marke RALEY aus `Rider.RALEY_TENSION`, **Tempo** mit Marke PRESS MAX aus `Rider.DPRESS_SPEED`, Punkte), Hilfe, Stil (`ACCENT` grün, `PANEL`) |
 | `scripts/sfx.gd`, `assets/sounds/` | Sounds; `positiv/` (Jubel), `negativ/` (Ruf beim Sturz), `feature_hit/`, `landing/` aus Videoaufnahmen |
 | `scripts/anim_recorder.gd`, `tools/animation/` | **Animations-Katalog** im Browser (Port 8791): alle Tricks als echte Aufnahmen aus dem Spiel (`--anim-record=KATALOG,ID,ZIEL`, entsteht nur im Test), Vergleich zweier Stände, Zeitleiste und Kennwerte (ab wann drehen/abbrechen, Restzeit, Flugzeit, Punkte). `Rider.spin_free`/`cut_free` sind nur Anzeige dafür |
-| `scripts/wakeboard.gd`, `shaders/boot*.gdshader*` | Board + Bindungen (Schaft knickt per Shader mit dem Schienbein) |
+| `scripts/wakeboard.gd`, `shaders/boot*.gdshader*` | Board + Bindungen (Schaft knickt per Shader mit dem Schienbein); Schuh-Materialien sind für alle Bretter gemeinsam (`_mats`), damit Godot gleiche Schuhe am Desktop in einem Aufruf zeichnet: nie je Brett ändern |
 | `setups/parts.json`, `setups/setup_*.json`, `setups/index.json` | Bauteil-Katalog, Feature-Setups je Terminal |
 
 **Seilhöhe**: 10 m (`Lake.CABLE_Y`), am **T1-Ufermast 11,17 m** (`Lake.CABLE_T1_RAISE`, Mast steht höher auf dem Gelände; vom Nutzer so gewollt, auch

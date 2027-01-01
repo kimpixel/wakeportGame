@@ -11,6 +11,7 @@ uniform vec4 wake_points[WAKE_COUNT]; // x, z, Entstehungszeit, Stärke
 uniform vec4 boat_points[BOAT_COUNT]; // Bootswelle (größer, siehe BOAT_* in water.gd)
 uniform float sim_time = 0.0;
 uniform vec3 deep_color : source_color = vec3(0.02, 0.15, 0.19);
+uniform float klar = 0.0;          // 1 = Poolwasser, durchsichtig bis zum Boden (DemoLook)
 uniform vec3 shallow_color : source_color = vec3(0.07, 0.33, 0.35);
 uniform vec3 foam_color : source_color = vec3(0.93, 0.96, 0.97);
 // Blitzeinschläge (nur Optik: Wellen wie strike_ring in water.gd, nicht in der Physik): x, z, Entstehungszeit, Stärke; strike_count = 0 kostet nichts
@@ -840,6 +841,11 @@ void fragment() {
 		// im Flachen durchsichtig und heller, schnell trüber mit der Tiefe (Waldsee)
 		alpha = mix(0.6, 1.0, smoothstep(0.0, 1.0, thick));   // trüber Waldsee: nur am Rand etwas durchsichtig
 		col = mix(mix(shallow_c * 1.15, col, schoko), col, smoothstep(0.0, 1.0, thick));      // Schokolade bleibt auch im Flachen braun
+	}
+	if (klar > 0.0) {
+		// Pool im Demo-Bild (DemoLook): klares Wasser, flach geschaut spiegelt es
+		float schraeg = pow(1.0 - clamp(dot(n, to_cam), 0.0, 1.0), 4.0);
+		alpha = mix(alpha, mix(0.22 + 0.16 * smoothstep(0.3, 2.5, thick), 0.95, schraeg), klar);
 	}
 	ALPHA = max(alpha, foam);
 	ALPHA = mix(ALPHA, 1.0, max(max(lava, schoko), eis_decke));
