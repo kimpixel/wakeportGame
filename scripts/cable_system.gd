@@ -220,6 +220,8 @@ func reset() -> void:
 	state = State.IDLE
 	finishing = false
 	_brake_z = NAN
+	_after_turn = false
+	_pause_t = 0.0
 
 
 ## Spielmodi: Carrier mitten in der Fahrt absetzen (lokales z, Richtung -1 = zum Endmast).

@@ -903,6 +903,8 @@ func _page_world(p: VBoxContainer) -> void:
 	p.add_child(std)
 	_opt_row(p, tr("FLUGZEUGE"), [tr("Aus"), tr("Normal"), tr("Rush Hour")], "planes", [0, 1, 2])
 	_opt_row(p, tr("FAHRER AUF DER ANDEREN ANLAGE"), [tr("An"), tr("Aus")], "npc", [true, false])
+	_opt_row(p, tr("HOLZ AM STRAND"), [tr("Verwittert"), tr("Neu")], "wood", [0, 1])
+	_opt_row(p, tr("BÄUME"), [tr("Neu"), tr("Klassisch")], "trees", [0, 1])
 	_opt_row(p, tr("CHALLENGE: FILMTEAM"), [tr("Zufall"), tr("Boot"), tr("Drohne"), tr("Aus")], "film", [0, 1, 2, 3])
 
 

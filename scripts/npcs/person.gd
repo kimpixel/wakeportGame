@@ -21,6 +21,7 @@ extends Node3D
 
 const BEARD_SHADER := preload("res://shaders/beard.gdshader")
 const WALK_SPEED := 0.9
+const SUP_STROKE := 2.6              # s je Paddelzug
 const STRIDE := 0.32                 # halbe Schrittlänge
 
 var kind := "operator"
@@ -92,7 +93,8 @@ static func _draw(key: String, allowed: Array) -> Variant:
 
 # sup
 var _paddle: MeshInstance3D
-var _paddle_side := 1.0
+var _fit := 1.0                      # Körpergröße (SupStroke.fit_of)
+var _work_t := 0.0                   # Züge seit dem Start
 
 
 func setup(model: String) -> bool:
@@ -148,7 +150,20 @@ func setup(model: String) -> bool:
 	return true
 
 
+var _dock_ride := FloatDock.Ride.new()
+var _lift := 0.0                     # auf dem schwimmenden Startdock: so weit ist die Figur gerade gehoben
+
 func _process(delta: float) -> void:
+	if kind in ["operator", "wait_stand", "wait_sit", "pilot"]:
+		global_position.y -= _lift       # gerechnet wird mit der Ruhelage (Laufweg)
+		_step(delta)
+		_lift = _dock_ride.step(global_position, true, delta)
+		global_position.y += _lift
+	else:
+		_step(delta)
+
+
+func _step(delta: float) -> void:
 	if _rig == null:
 		return
 	_t += delta
@@ -160,7 +175,7 @@ func _process(delta: float) -> void:
 			else:
 				_move_operator(delta)
 		"sup":
-			_phase += delta * 1.6
+			_work_t += delta / SUP_STROKE
 		"filmer", "pilot":
 			_face(_watch_dir(), delta * 2.5)
 	if not _seen(delta):
@@ -587,67 +602,35 @@ func _pose_bather() -> void:
 
 # ---------------------------------------------------------------- SUP
 
+## Brett wie die Leih-SUPs am Steg, umgefärbt, dazu dasselbe Paddel.
 func _build_sup() -> void:
-	var deck := CapsuleMesh.new()
-	deck.radius = 0.4
-	deck.height = 3.2
-	var mi := MeshInstance3D.new()
-	mi.mesh = deck
-	var colors := [Color(0.95, 0.95, 0.92), Color(0.2, 0.6, 0.85), Color(0.95, 0.55, 0.15)]
-	mi.material_override = Util.mat(colors[randi() % colors.size()], 0.4)
-	mi.rotation.x = PI * 0.5
-	mi.scale = Vector3(1.0, 1.0, 0.16)
-	mi.position.y = 0.04
-	add_child(mi)
-	var shaft := CylinderMesh.new()
-	shaft.top_radius = 0.016
-	shaft.bottom_radius = 0.016
-	shaft.height = 1.0
+	var mat := SupStroke.material(_draw("sup", range(SupStroke.COLORS.size())))
+	var board := MeshInstance3D.new()
+	board.mesh = SupStroke.board_mesh()
+	board.material_override = mat
+	board.rotation.y = PI                # Nase nach +Z wie die Figur
+	add_child(board)
 	_paddle = MeshInstance3D.new()
-	_paddle.mesh = shaft
-	_paddle.material_override = Util.mat(Color(0.1, 0.1, 0.12), 0.5)
+	_paddle.mesh = SupStroke.paddle_mesh()
+	_paddle.material_override = mat
 	_paddle.top_level = true
 	add_child(_paddle)
-	var blade := Util.box(_paddle, Vector3(0.2, 0.45, 0.02), Vector3(0, -0.5, 0), Util.mat(Color(0.1, 0.1, 0.12), 0.5))
-	blade.name = "blade"
+	_fig.position.y = SupStroke.DECK
+	_work_t = _seed
+	_fit = SupStroke.fit_of(_rig)
 
 
+## Paddelzug wie beim Spieler (SupStroke): nach SWITCH Zügen geht das Paddel beim Vorholen vor dem Körper auf die andere Seite.
 func _pose_sup() -> void:
-	# Füße nebeneinander, etwas in die Knie
-	var pelvis := _rig.rest_global("pelvis").origin
-	pelvis.y -= 0.05 + 0.03 * sin(_phase * 2.0)
-	_rig.set_pelvis(pelvis, Basis.IDENTITY)
-	for side: String in ["l", "r"]:
-		var foot := _rig.rest_global("foot_" + side).origin
-		foot.y += 0.08
-		_rig.leg(side, foot, foot + Vector3(0.0, 0.5, 1.0))
-	# Paddelzug: Blatt vorne einstechen, am Körper vorbei nach hinten ziehen; alle 4 Züge Seite wechseln
-	var cyc := fmod(_phase, TAU)
-	if cyc < 0.05 and fmod(_phase, TAU * 4.0) < 0.05:
-		_paddle_side = -_paddle_side
-	var pull := 0.5 - 0.5 * cos(cyc) if cyc < PI else 0.5 + 0.5 * cos(cyc - PI)   # 0 vorne -> 1 hinten -> 0
-	var sx := _paddle_side
-	var lower := Vector3(sx * 0.32, 0.95, lerpf(0.55, -0.25, pull))
-	var top := lower + Vector3(-sx * 0.25, 0.6, 0.15)
-	_rig.bend_spine(Quaternion(Vector3.UP, sx * (0.35 - 0.6 * pull)) * Quaternion(Vector3.RIGHT, 0.2))
-	var lower_side := "l" if sx > 0.0 else "r"
-	var top_side := "r" if sx > 0.0 else "l"
-	# untere Hand um den Schaft, obere Hand auf dem Knauf
-	_rig.grip(lower_side, _local(lower), (top - lower).normalized(), _local(Vector3(sx * 0.9, 0.8, -0.3)))
-	_rig.grip(top_side, _local(top), Vector3(sx, 0.0, 0.0), _local(Vector3(-sx * 0.8, 1.2, -0.3)))
-	# Paddel: von der oberen Hand durch die untere bis ins Wasser
-	var a := global_transform * top
-	var b := global_transform * lower
-	var dir := (b - a).normalized()
-	var tip := a + dir * 1.95
-	var mid := (a + tip) * 0.5
-	var up := -dir
-	var side := up.cross(global_basis.z).normalized()
-	if side.length() < 0.1:
-		side = global_basis.x
-	_paddle.global_transform = Transform3D(Basis(side, up, side.cross(up)).scaled_local(Vector3(1.0, a.distance_to(tip), 1.0)), mid)
-	var blade: Node3D = _paddle.get_node("blade")
-	blade.scale = Vector3(1.0, 1.0 / a.distance_to(tip), 1.0)
+	var n := floorf(_work_t)
+	var c := _work_t - n
+	var side := 1.0 if int(n / SupStroke.SWITCH) % 2 == 0 else -1.0
+	var sw := side
+	if int(n) % SupStroke.SWITCH == SupStroke.SWITCH - 1:
+		sw = side * (1.0 - 2.0 * smoothstep(0.58, 0.96, c))
+	var fr := SupStroke.frame(c, 1.0, 0.0, 0.0, sw, 1.0, _fit)
+	SupStroke.pose_body(_rig, fr[2], sw, 1.0, _t)
+	SupStroke.hold(_rig, _paddle, fr[0], fr[1], sw, 1.0, 1.0, _fit)
 
 
 # ---------------------------------------------------------------- Filmteam (Challenges)

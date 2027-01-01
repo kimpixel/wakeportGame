@@ -38,11 +38,13 @@ PITCH = 0.30                # Sprossenabstand
 T1_HEIGHT = 6.5             # T1: Seilhöhe über dem Sand (aus Fotos: gut 21 Sprossen, T2 gut 28)
 # Betonblöcke (Spielkoordinaten x, z, Drehung in Grad um y): T1 direkt am Zaun links neben der Shop-Terrasse, Kanten
 # in Seilrichtung, also leicht schräg zum Zaun (Nutzer; Foto, Stelle der früheren Kiste im Shop-Modell); T2 aus
-# dem Google-Luftbild im Master (vom Nutzer bestätigt)
-T2_MAST = (3.25, 1.4)      # Lake.MAST_T2: wirkliche Stelle, nicht der Ursprung aus den Geodaten
+# dem amtlichen Luftbild (Schatten des Mastes), einem Kameraschwenk und einem Foto von hinten, auf ca. 0,2 m (vom Nutzer freigegeben;
+# die frühere Lage aus dem Google-Bild war gut 1 m zu weit Richtung T1: das Bild liegt dort versetzt)
+T2_MAST = (2.15, 1.1)      # Lake.MAST_T2: wirkliche Stelle, nicht der Ursprung aus den Geodaten
 T2_END = (0.0, -232.57)     # Lake.MAST_B_Z
-BLOCK_POS = {"t1": (33.48, 14.42, -0.895), "t2": (3.2, 10.53, 0.795)}
+BLOCK_POS = {"t1": (33.48, 14.42, -0.895), "t2": (2.4, 10.2, 0.527)}
 ANCHOR = {"t1": (-0.25, 0.12), "t2": (0.0, 0.10)}         # Fuß der Ankereisen im Block: x, Abstand von der Vorderkante
+PLATTE = {"t2": (1.61, 1.92)}                             # Höhe der Fußplatten (links, rechts) auf dem im Master geformten Sand; sonst Geodaten
 BLOCK_DOWN = {"t1": 0.0, "t2": 0.10}                   # so viel sitzt der Block tiefer als das Gelände der Geodaten (T2: Nutzer)
 BLOCK = {"t1": (1.6, 1.4, 1.6), "t2": (1.6, 1.25, 1.6)}   # Breite x, Höhe, Länge z: quadratisch (Nutzer)
 
@@ -314,7 +316,7 @@ def build_mast(t, ground, foot, stay_y, far=False):
                    [(0, 0.249), (0, 0.001), (1, 0.001), (1, 0.249)], out=across)
         # Fußplatte
         if not far:
-            fy = height_model(t, sx * leg_x(ground)) + 0.01
+            fy = PLATTE[t][sx > 0] if t in PLATTE else height_model(t, sx * leg_x(ground)) + 0.01
             p.box((sx * leg_x(fy), fy, 0), (0.34, 0.03, 0.72), "zinc")
 
     # Querträger: je zwei Bleche, an den Enden höher, Unterkante gerade
@@ -519,7 +521,7 @@ def write_json():
         items.append({"model": "ankerblock_" + t, "x": round(q["block"].x, 3) + 0.0, "z": round(q["block"].y, 3) + 0.0,
                       "y": round(q["block_y"], 3), "rot": q["block_rot"], "scale": 1.0,
                       "note": ("Betonblock der Stützseile, direkt am Zaun links neben der Terrasse (Foto); ersetzt die Kiste im "
-                               "Shop-Modell" if t == "t1" else "Betonblock der Stützseile; Lage aus dem Google-Luftbild") + ". Seile im Mast-Modell enden genau hier, nicht verschieben"})
+                               "Shop-Modell" if t == "t1" else "Betonblock der Stützseile; Lage aus dem amtlichen Luftbild, 10 cm tiefer als das Gelände (Nutzer)") + ". Seile im Mast-Modell enden genau hier, nicht verschieben"})
     with open(os.path.join(OUT, "mast.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump({"items": items}, f, ensure_ascii=False, indent=2)
         f.write("\n")

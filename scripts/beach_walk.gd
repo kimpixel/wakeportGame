@@ -6,6 +6,7 @@ extends Node3D
 ##  * Details, die man nur aus der Nähe sieht, gehören in _build_details() (nicht in Beach)
 ##  * Figur: der eigene Fahrer mit seinem Aussehen, Gehen/Rennen per IK
 ## Steuerung: ←↑↓→ / linker Stick laufen (relativ zur Kamera), Leertaste springen, Umschalt/Strg (Handy: RENNEN) rennen,
+## Bild auf / ab bzw. L2 / R2 = Startpunkt wechseln (SPAWNS), R = zurück dorthin,
 ## Maus / rechter Stick / Finger ziehen = umsehen, Mausrad = Abstand. Die Kamera zieht beim Laufen von selbst nach.
 ## Test: --strand[=u,w[,GRAD[,NEIGUNG[,ABSTAND]]]] (Hauskoordinaten, siehe house(); Blickrichtung 0 = +z an Land, 90 = +x, 180 = zum See)
 ## oder --strand-weg=x,z;x,z;… (Spielkoordinaten ablaufen, Ausgabe WEG), dazu --hold=pitch_front@1-3; Ausgabe STRAND.
@@ -31,8 +32,20 @@ const RADIUS := 0.24
 const TALL := 1.8
 const AREA := Rect2(-21.0, -34.0, 69.0, 102.0)   # hier (Spiel-x/z) darf man laufen
 const WAY := Rect2(44.0, -50.0, 53.0, 43.1)       # … und hier: der Weg zum blauen Tor (Wald daneben: Zaun)
+const GAP := 0.35                    # m: so schmale Spalten zwischen Stegen übersteigt man einfach (Weg T2 – T1 am Wasser)
 const SHORE := 0.05                  # tiefer liegendes Gelände = Wasser, dort ist Schluss
-const START := Vector2(2.2, -9.5)    # Hauskoordinaten: auf dem Sand vor der Terrasse
+## Startpunkte (R2 / Bild ab = nächster, L2 / Bild auf = voriger; R = zurück zum zuletzt gewählten): Stelle und Blickziel in Spiel-x/z,
+## y = Höhe des Stegs (nur wo Wasser darunter ist). Nach einem Umbau im Blender-Master prüfen, dass die Stelle frei bleibt.
+const SPAWNS := [
+	{"name": "Blaues Tor", "at": Vector2(91.0, -31.4), "look": Vector2(80.0, -32.0)},                            # i18n
+	{"name": "Terminal 1", "at": Vector2(31.0, -19.2), "look": Vector2(31.0, -60.0), "y": Lake.DOCK_T1_Y},       # i18n
+	{"name": "Terminal 2", "at": Vector2(3.9, -9.6), "look": Vector2(3.0, -60.0), "y": Lake.DOCK_Y},             # i18n
+	{"name": "SUP-Steg", "at": Vector2(-10.0, 8.95), "look": Vector2(-20.0, 6.9), "y": 0.6},                     # i18n
+	{"name": "Strand", "at": Vector2(18.6, 18.8), "look": Vector2(29.0, 21.4)},                                  # i18n
+]
+const SPAWN_DEFAULT := 4               # Strandmitte am Tonnentisch: hier kommt man bei „Strand erkunden“ an
+const SPAWN_GAP := 0.25                # s: so lange zählt kein zweites Umschalten (Zittern des Schultertasters)
+const AT_SPAWN := Vector2(-INF, -INF)  # enter()/respawn() ohne Stelle: am gewählten Startpunkt
 const EYE := 1.42
 const BODY := 0.95                   # Figur nur hier etwas kleiner: 1,76 m statt 1,85 m (wirkte neben den Möbeln zu groß)
 const FOV := 50.0                    # eng und dafür weiter weg: sonst wirkt alles hinter der Figur zu klein
@@ -41,6 +54,8 @@ const CAM_MAX := 8.0
 const CAM_BACK := 1.2                # s nach dem Umsehen, bis die Kamera wieder nachzieht
 
 var active := false
+var _spawn := SPAWN_DEFAULT           # gewählter Startpunkt (SPAWNS)
+var _spawn_t := 0.0
 var game: Node3D                     # main.gd
 var mobile: MobileInput
 
@@ -85,6 +100,9 @@ var _vy := 0.0                       # senkrechtes Tempo im letzten Schritt
 var _leap := 0.0                     # 0 Sprung aus dem Stand mit beiden Beinen .. 1 Satz im Rennen
 var _lead := "l"                     # vorderes Bein beim Satz
 var _jw := 0.0                       # Anteil der Sprunghaltung
+var _dock_ride := FloatDock.Ride.new()
+var _lift := 0.0                     # auf dem schwimmenden Startdock heben sich Figur und Blick (die Kollision bleibt)
+var _safe := Vector3.ZERO            # letzte Stelle mit festem Boden
 var _key := 0.0                      # Stelle in den Sprunghaltungen (JUMP_STAND/JUMP_RUN)
 var _land_t := 9.0                   # s seit der Landung
 var _land_k := 0.0                   # Wucht der Landung 0..1
@@ -95,6 +113,7 @@ var acts: BeachActions               # Taste Alt: setzen, Türen, Brett tragen
 var guests: BeachGuests
 var _doors: BeachDoors
 var _board_shapes := {}              # Leihbrett -> [Kollision, Lage im Brett]
+var boat_shapes: Array[CollisionShape3D] = []      # Kollision des roten Boots (BeachBoatRide nimmt sie mit)
 var people: BeachPeople
 var party: BeachParty                # Feier an der Außenbar
 var fx: BeachWeather                 # Laub im Wind, Blitzkrater
@@ -117,9 +136,10 @@ static func house_dir(u: float, w: float) -> Vector3:
 	return Vector3(d.x, 0.0, d.y).normalized()
 
 
-func enter(at := START) -> void:
+func enter(at := AT_SPAWN) -> void:
 	leave()
 	active = true
+	_spawn = SPAWN_DEFAULT
 	add_to_group("strand_modus")
 	BeachProps.build_near(game.beach)        # vor der Kollision: feine Pfosten, E-Bikes
 	ShopInside.hide_from_collision(game.beach)
@@ -184,6 +204,7 @@ func leave() -> void:
 	_doors = null
 	guests = null
 	_board_shapes.clear()
+	boat_shapes.clear()
 	fx = null
 	people = null
 	party = null
@@ -215,13 +236,34 @@ func refresh_relief() -> void:
 		BeachProps.set_relief(game.beach, BeachProps.RELIEF_ON)
 
 
-## Zurück an den Startplatz (Blick auf den Shop).
-func respawn(at := START) -> void:
+## Nächster bzw. voriger Startpunkt, der Name steht kurz im Bild.
+func _step_spawn(delta: float) -> void:
+	_spawn_t -= delta
+	var step := int(Input.is_action_just_pressed("spawn_next")) - int(Input.is_action_just_pressed("spawn_prev"))
+	if step == 0 or _spawn_t > 0.0:
+		return
+	_spawn_t = SPAWN_GAP
+	_spawn = posmod(_spawn + step, SPAWNS.size())
+	respawn()
+	show_title(tr(SPAWNS[_spawn]["name"]))
+	if game._quit_after > 0.0:
+		print("STARTPUNKT ", SPAWNS[_spawn]["name"])
+
+
+## Zurück an den gewählten Startpunkt; mit Stelle (Hauskoordinaten, nur Test --strand=u,w) dorthin, Blick auf den Shop.
+func respawn(at := AT_SPAWN) -> void:
 	acts.cancel()
-	var p := house(at.x, at.y)
-	_body.position = Vector3(p.x, _floor_at(p.x, p.y) + 0.05, p.y)
+	var s: Dictionary = SPAWNS[_spawn]
+	var p: Vector2 = s["at"]
+	var y := maxf(_floor_at(p.x, p.y), float(s.get("y", -INF)))
+	var d := Vector3(s["look"].x - p.x, 0.0, s["look"].y - p.y)
+	if at != AT_SPAWN:
+		p = house(at.x, at.y)
+		y = _floor_at(p.x, p.y)
+		d = house_dir(0.0, 1.0)
+	_body.position = Vector3(p.x, y + 0.05, p.y)
 	_body.velocity = Vector3.ZERO
-	var d := house_dir(0.0, 1.0)
+	_shove = Vector3.ZERO
 	_yaw = atan2(d.x, d.z)
 	_fig.rotation.y = _yaw
 	_pitch = -0.16
@@ -237,6 +279,8 @@ func respawn(at := START) -> void:
 # ---------------------------------------------------------------- Aufbau
 
 func _build_collision() -> void:
+	FloatDock.still()
+	BoatFloat.still()
 	var solid := StaticBody3D.new()
 	solid.collision_layer = LAYER
 	solid.collision_mask = 0
@@ -259,6 +303,8 @@ func _build_collision() -> void:
 		if mi.get_parent().name == BeachProps.BIKES:
 			col.disabled = not (mi.get_parent() as Node3D).visible
 			col.add_to_group(BeachProps.BIKES)
+		if game.beach.boat and (game.beach.boat as Node3D).is_ancestor_of(mi):
+			boat_shapes.append(col)
 		if mi.get_parent() is Wakeboard:
 			_board_shapes[mi.get_parent()] = [col, mi.transform]
 	var cloth := StaticBody3D.new()
@@ -644,9 +690,9 @@ func show_title(text: String) -> void:
 
 func show_help() -> void:
 	if mobile and mobile.active:
-		_say(tr("Pfeile: laufen     Finger ziehen: umsehen     AKTION: setzen, Tür, Brett     Menü oben links: zurück zur Startseite"), 8.0)
+		_say(tr("Pfeile: laufen     Finger ziehen: umsehen     AKTION: setzen, Tür, Brett, SUP, Boot     Menü oben links: zurück zur Startseite"), 8.0)
 	else:
-		_say(tr("Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Alt: Aktion (setzen, bestellen, Brett …)     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite     K: Outfit würfeln     Z / 1 – 9: Szenario"), 10.0)
+		_say(tr("Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Alt: Aktion (setzen, bestellen, Brett, SUP, Boot …)     Maus (Klick): umsehen     R: zurück zum Startpunkt     Bild auf / ab: Startpunkt wechseln     Tab: Startseite     K: Outfit würfeln     Z / 1 – 9: Szenario"), 10.0)
 
 
 func toggle_help() -> void:
@@ -688,7 +734,8 @@ func _physics_process(delta: float) -> void:
 		_shove = Vector3.ZERO
 		_scare = 0.0
 		return
-	var run := (Input.is_action_pressed("release") and not Input.is_physical_key_pressed(KEY_ALT)) or Input.is_physical_key_pressed(KEY_SHIFT)
+	# L2 liegt auch auf „release“ (Driften), wechselt am Strand aber den Startpunkt
+	var run := (Input.is_action_pressed("release") and not Input.is_physical_key_pressed(KEY_ALT) and not Input.is_action_pressed("spawn_prev")) or Input.is_physical_key_pressed(KEY_SHIFT)
 	var want := _bounded(dir * (RUN if run else WALK) + _shove, delta)
 	_shove *= exp(-5.0 * delta)
 	var v := _body.velocity
@@ -737,14 +784,19 @@ func _physics_process(delta: float) -> void:
 		_fig.rotation.y = lerp_angle(_fig.rotation.y, atan2(h.x, h.z), 1.0 - exp(-TURN * delta))
 	elif _bump and not is_nan(_bump.my_yaw()):         # im Stehen zu dem drehen, der die Faust hinhält
 		_fig.rotation.y = lerp_angle(_fig.rotation.y, _bump.my_yaw(), 1.0 - exp(-8.0 * delta))
+	if ground and _body.position.y > SHORE and _solid(_body.position):
+		_safe = _body.position
+	elif _body.position.y < -0.4 and _safe != Vector3.ZERO:      # doch in einen Spalt gerutscht: zurück auf den Steg
+		_body.position = _safe
+		_body.velocity = Vector3.ZERO
 	if _body.position.y < Geo.height(_body.position.x, _body.position.z) - 1.0:
 		respawn()                            # durch den Boden gefallen (sollte nicht vorkommen)
 	_log += delta
 	if _log >= 0.5 and game._quit_after > 0.0:
 		_log = 0.0
 		var d := Vector2(_body.position.x, _body.position.z) - Terrain.SHOP_CORNER
-		print("STRAND x=%.2f z=%.2f u=%.2f w=%.2f y=%.2f v=%.1f boden=%s" % [_body.position.x, _body.position.z, d.dot(Vector2(-sin(Terrain.SHOP_YAW), cos(Terrain.SHOP_YAW))),
-			d.dot(Vector2(cos(Terrain.SHOP_YAW), sin(Terrain.SHOP_YAW))), _body.position.y, _speed, ground])
+		print("STRAND x=%.2f z=%.2f u=%.2f w=%.2f y=%.2f v=%.1f boden=%s dock=%.3f" % [_body.position.x, _body.position.z, d.dot(Vector2(-sin(Terrain.SHOP_YAW), cos(Terrain.SHOP_YAW))),
+			d.dot(Vector2(cos(Terrain.SHOP_YAW), sin(Terrain.SHOP_YAW))), _body.position.y, _speed, ground, _lift])
 		for r: Rider in [game.npc, game.beach_npc]:
 			print("  FAHRER %s x=%.1f z=%.1f %s %.1f km/h" % ["Terminal 2" if r.cable == game.cable else "Terminal 1", r.pos.x, r.pos.z, Rider.Mode.keys()[r.mode], r.horizontal_speed() * 3.6])
 
@@ -822,17 +874,28 @@ func _allowed(x: float, z: float) -> bool:
 	return AREA.grow(-1.0).has_point(Vector2(x, z)) or WAY.grow(-1.0).has_point(Vector2(x, z))
 
 
-## Ist in dieser Richtung gleich noch Land oder ein Steg?
+## Ist in dieser Richtung gleich noch Land oder ein Steg (auch hinter einem Spalt bis GAP)?
 func _dry(p: Vector3, v: Vector3, delta: float) -> bool:
-	var at := p + v.normalized() * maxf(0.3, v.length() * delta)
+	var reach := maxf(0.3, v.length() * delta)
+	var at := p + v.normalized() * reach
+	if _solid(at):
+		return true
+	var side := v.normalized().cross(Vector3.UP) * 0.2
+	for more: float in [GAP * 0.5, GAP]:        # drüben muss Platz für beide Füße sein, sonst rutscht man an Ecken ab
+		var over := at + v.normalized() * more
+		if _solid(over) and _solid(over + side) and _solid(over - side):
+			return true
 	var h := Geo.height(at.x, at.z)
-	if h >= SHORE:
-		return true
-	var ray := PhysicsRayQueryParameters3D.create(Vector3(at.x, p.y + STEP_UP + 0.1, at.z), Vector3(at.x, SHORE, at.z), LAYER)
-	ray.hit_back_faces = true
-	if not get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
-		return true
 	return h > Geo.height(p.x, p.z) and Geo.height(p.x, p.z) < SHORE and p.y < SHORE     # im Flachen: zurück an Land
+
+
+## Land oder Steg an dieser Stelle (höchstens eine Stufe höher als at)?
+func _solid(at: Vector3) -> bool:
+	if Geo.height(at.x, at.z) >= SHORE:
+		return true
+	var ray := PhysicsRayQueryParameters3D.create(Vector3(at.x, at.y + STEP_UP + 0.1, at.z), Vector3(at.x, SHORE, at.z), LAYER)
+	ray.hit_back_faces = true
+	return not get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 
 
 ## Niedrige Stufe voraus: Körper hinaufheben, wenn oben Platz und wieder Boden ist.
@@ -890,6 +953,7 @@ func _process(delta: float) -> void:
 	if not active:
 		return
 	_t += delta
+	_step_spawn(delta)
 	var look := Input.get_vector("cam_left", "cam_right", "cam_up", "cam_down")
 	if look.length() > 0.1:
 		_turn_view(look.x * 2.5 * delta, look.y * 1.5 * delta)
@@ -900,6 +964,8 @@ func _process(delta: float) -> void:
 		if absf(off) < 2.4:
 			_yaw += off * (1.0 - exp(-delta * 1.1))
 	acts.step(delta)
+	_lift = _dock_ride.step(_body.position, not acts.sup.active() and not acts.boat.active(), delta)
+	_fig.position.y = _lift
 	_place_cam(delta)
 	if _bump and _rig:
 		_bump.step(delta)
@@ -912,7 +978,7 @@ func _process(delta: float) -> void:
 
 
 func _place_cam(delta: float) -> void:
-	var foot_y := _body.global_position.y     # beim Springen und auf Stufen zieht die Kamera weich nach, sonst hüpft das ganze Bild mit
+	var foot_y := _body.global_position.y + _lift     # beim Springen und auf Stufen zieht die Kamera weich nach, sonst hüpft das ganze Bild mit
 	_eye_y = foot_y if is_nan(_eye_y) or absf(foot_y - _eye_y) > 1.2 else lerpf(_eye_y, foot_y, 1.0 - exp(-(6.0 if _air > 0.0 else 11.0) * delta))
 	var eye := Vector3(_body.global_position.x, _eye_y + acts.eye(), _body.global_position.z)
 	var view := Vector3(sin(_yaw) * cos(_pitch), sin(_pitch), cos(_yaw) * cos(_pitch))

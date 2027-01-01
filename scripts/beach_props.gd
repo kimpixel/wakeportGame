@@ -12,6 +12,7 @@ const DIR := "res://assets/buildings/strand/"
 ## einer Art, nicht bis zum einzelnen Teil: weit verstreute Teile einer Art darum in eigene Netze (wie die Palmen am Zugang).
 ## near = ab hier das grobe Netz (nur mit fern-Modell), range = ab hier unsichtbar (0 = immer sichtbar),
 ## tilt = mit dem Hang neigen
+const LOUNGER_RANGE := 50.0
 const KINDS := {
 	"mast": {"near": 60.0},
 	"grillhuette": {},                  # Wimpel- und Lichterketten bewegt der Wind (_build_garlands)
@@ -45,6 +46,8 @@ const KINDS := {
 	"tonnentisch": {"range": 50.0},
 	"ebike": {"near": COARSE, "range": 45.0},     # E-Bikes am Radständer und vor T1 (build_ebike.py), nur im Strand-Modus (WALK_ONLY)
 	"sitzbank": {"range": 40.0},        # links und rechts neben der Shoptür
+	"liegestuhl": {"range": LOUNGER_RANGE},     # Tuch bewegt der Wind (_build_lounger)
+	"wasserpark": {},                   # aufblasbarer Park auf dem Badesee, nur im Sommer (WaterPark)
 	"aussenbar": {},                    # Wimpel, Lichterketten und Pflanzen bewegt der Wind (_build_bar)
 }
 const GAME_MODELS := ["wakeboard", "helm", "weste", "leihweste", "shop_innen", "feier"]    # stellt Beach._boards_and_helmets hin (Leihwesten: Modell aus dem glb, pendeln einzeln), shop_innen: ShopInside, feier: BeachParty, beide nur im Strand-Modus
@@ -60,6 +63,7 @@ const TRUNK_R := 0.16
 const BANNER := preload("res://shaders/banner.gdshader")
 const PARASOL := preload("res://shaders/parasol.gdshader")
 const ROPE := preload("res://shaders/seil.gdshader")
+const LOUNGER := preload("res://shaders/liege.gdshader")
 const SUP_ROPE := preload("res://shaders/sup_leine.gdshader")
 
 ## Palmenstämme (Fußpunkt) für die Kollision im Strand-Modus: gegen die Wedel soll man nicht laufen.
@@ -78,6 +82,11 @@ static func build(parent: Node3D) -> void:
 
 
 static func _build_kind(parent: Node3D, kind: String, flags: bool) -> void:
+	if kind == WaterPark.KIND and flags:   # baut sich selbst zu einem Netz zusammen
+		parent.add_child(WaterPark.new())
+		return
+	if kind == "schwimmsteg" and not FloatDock.docks.is_empty():      # schaukeln einzeln, schon gebaut (FloatDock)
+		return
 	var opt: Dictionary = KINDS.get(kind, {"range": 130.0})
 	var meshes := load_meshes(kind)
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(DIR + kind + ".json"))
@@ -93,6 +102,7 @@ static func _build_kind(parent: Node3D, kind: String, flags: bool) -> void:
 	var near := {}                     # Material -> SurfaceTool
 	var far := {}
 	var way := {}                      # Lampen am Zugang: nur im Strand-Modus
+	var afloat := {}                   # Startdock -> Material -> SurfaceTool: was darauf steht, schaukelt mit
 	for it: Dictionary in data["items"]:
 		var model: String = it["model"]
 		if model == "mast_rolle":
@@ -113,6 +123,22 @@ static func _build_kind(parent: Node3D, kind: String, flags: bool) -> void:
 			continue
 		if _base(model) in ["sonnenschirm", "schirm_schwarz"] and flags:
 			_add(near, _build_parasol(parent, meshes[model], xf), xf)
+			continue
+		if model == "liegestuhl" and flags:
+			var under := FloatDock.of(xf.origin)      # der auf dem Holzsteg schaukelt mit
+			if under and not afloat.has(under):
+				afloat[under] = {}
+			_add(afloat[under] if under else near, _build_lounger(under if under else parent, meshes[model], xf), xf)
+			continue
+		if kind == "holzsteg" and not FloatDock.docks.is_empty():      # schaukelt, der Steg selbst ist schon gebaut (FloatDock)
+			if model == "trittbrett":
+				_build_plank(meshes[model], xf)
+			continue
+		var dock := FloatDock.of(xf.origin + Vector3.UP * (Lake.DOCK_Y if kind == "startsteg" else 0.0)) if not opt.has("near") else null
+		if dock:
+			if not afloat.has(dock):
+				afloat[dock] = {}
+			_add(afloat[dock], meshes[model], xf)
 			continue
 		if kind == "lampe" and flags and at_way(it):
 			_add(way, meshes[model], xf)
@@ -146,6 +172,17 @@ static func _build_kind(parent: Node3D, kind: String, flags: bool) -> void:
 				mi.set_meta(COLLIDE, true)       # gegen die feinen Seile (161000 Dreiecke) rechnet die Kollision nicht
 	if not way.is_empty():
 		_commit(walk_node(parent), way, kind + "_zugang")
+	for dock: FloatDock in afloat:
+		for mi in _commit(dock, afloat[dock], kind, false):
+			mi.visibility_range_end = float(opt.get("range", 0.0))
+
+
+## Trittbrett zwischen Holzsteg und T2-Startdock: jedes Ende geht mit dem mit, worauf es liegt.
+static func _build_plank(mesh: Mesh, xf: Transform3D) -> void:
+	var dock := FloatDock.docks[0]
+	var groups := {}
+	_add(groups, mesh, xf)
+	_commit(dock.add_plank(xf * Vector3(-0.94, Lake.DOCK_Y, 0.0), xf * Vector3(0.94, Lake.DOCK_Y, 0.0)), groups, "trittbrett", false)
 
 
 ## Steht am Zugang (Weg vom blauen Tor)? Den gibt es nur im Strand-Modus.
@@ -266,6 +303,7 @@ static func load_meshes(kind: String) -> Dictionary:
 		return out
 	var scene := (load(path) as PackedScene).instantiate()
 	for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
+		Wood.dress(mi.mesh)
 		out[str(mi.name)] = mi.mesh
 	scene.free()
 	return out
@@ -773,6 +811,48 @@ static func _build_parasol(parent: Node3D, mesh: Mesh, xf: Transform3D) -> Mesh:
 	return rest
 
 
+static var _lounger: ArrayMesh          # Tuch, ein Netz für alle Liegen
+
+## Liegestuhl (tools/strand/build_liegestuhl.py): das Tuch (Material "Stoff_Liege") als eigenes Netz, der Wind bewegt es zwischen den
+## Stangen (liege.gdshader). Zurück kommt das feste Gestell. In Ruhelage zählt das Tuch auch für die Kollision.
+static func _build_lounger(parent: Node3D, mesh: Mesh, xf: Transform3D) -> Mesh:
+	var rest := ArrayMesh.new()
+	for s in mesh.get_surface_count():
+		var mat := mesh.surface_get_material(s) as StandardMaterial3D
+		var arr := mesh.surface_get_arrays(s)
+		if not mat.resource_name.begins_with("Stoff_"):
+			rest.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			rest.surface_set_material(rest.get_surface_count() - 1, mat)
+			continue
+		if _lounger == null:
+			var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+			var free: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV2]
+			var tool := SurfaceTool.new()
+			tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+			tool.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
+			for i: int in arr[Mesh.ARRAY_INDEX]:
+				var up := n[i] if n[i].y > 0.0 else -n[i]
+				tool.set_normal(n[i])
+				tool.set_uv(arr[Mesh.ARRAY_TEX_UV][i])
+				tool.set_custom(0, Color(up.x, up.y, up.z, 1.0 - free[i].y))
+				tool.add_vertex(arr[Mesh.ARRAY_VERTEX][i])
+			tool.index()
+			tool.generate_tangents()
+			var m := ShaderMaterial.new()
+			m.shader = LOUNGER
+			m.set_shader_parameter("bild", mat.albedo_texture)
+			tool.set_material(m)
+			_lounger = tool.commit()
+		var mi := MeshInstance3D.new()
+		mi.name = "Strand_liegestuhl_tuch"
+		mi.mesh = _lounger
+		mi.transform = xf
+		mi.extra_cull_margin = 0.1
+		mi.visibility_range_end = LOUNGER_RANGE
+		parent.add_child(mi)
+	return rest
+
+
 ## Seil-Absperrung (tools/strand/absperrung.py): das feine Seilnetz pendelt mit seil.gdshader; beim Fahren sieht man nur das grobe, das still hängt.
 static func _build_ropes(mi: MeshInstance3D) -> void:
 	var src := mi.material_override as StandardMaterial3D
@@ -929,14 +1009,14 @@ static func _plain_mat(matt: bool) -> StandardMaterial3D:
 	return _plain[matt]
 
 
-static func _commit(parent: Node3D, groups: Dictionary, label: String) -> Array[MeshInstance3D]:
+static func _commit(parent: Node3D, groups: Dictionary, label: String, lamp_shadow := true) -> Array[MeshInstance3D]:
 	var out: Array[MeshInstance3D] = []
 	for mat: StandardMaterial3D in groups:
 		var mi := MeshInstance3D.new()
 		mi.name = "Strand_" + label
 		mi.mesh = (groups[mat] as SurfaceTool).commit()
 		mi.material_override = mat
-		if not label.begins_with("lampe") and mat.resource_name != ROPE_MAT:
+		if lamp_shadow and not label.begins_with("lampe") and mat.resource_name != ROPE_MAT:
 			mi.layers |= BeachLamps.CASTER       # Schatten im Lampenlicht, auch für später Gebautes (vor dem Einhängen: siehe ShopInside.set_layers)
 		parent.add_child(mi)
 		out.append(mi)
@@ -1028,6 +1108,7 @@ static func set_relief(beach: Node, on: bool) -> void:
 		sm.uv2_triplanar = false
 		sm.uv2_world_triplanar = false
 	_raised.clear()
+	beach.get_tree().call_group(WaterPark.KIND, "set_relief", false)
 	if not on or OS.has_feature("web") or RenderingServer.get_current_rendering_method() == "gl_compatibility" \
 			or "--ohne-relief" in OS.get_cmdline_user_args():
 		return
@@ -1036,6 +1117,7 @@ static func set_relief(beach: Node, on: bool) -> void:
 			continue
 		for s in mi.mesh.get_surface_count():
 			_raise(mi.get_active_material(s))
+	beach.get_tree().call_group(WaterPark.KIND, "set_relief", true)
 	print("RELIEF an: %d Materialien" % _raised.size())
 
 
@@ -1049,7 +1131,7 @@ static func _raise(m: Material) -> void:
 			sh.set_shader_parameter("relief", load(Fabric.DIR + "gewebe.png"))
 			sh.set_shader_parameter("relief_an", true)
 			return
-		if not sh.shader in [preload("res://shaders/palm.gdshader"), ROPE, SUP_ROPE]:
+		if not sh.shader in [preload("res://shaders/palm.gdshader"), ROPE, SUP_ROPE, LOUNGER]:
 			return
 		var bark := _maps(sh.get_shader_parameter("bild"))
 		if not bark.is_empty():
@@ -1100,7 +1182,8 @@ static func _raise(m: Material) -> void:
 		sm.uv2_world_triplanar = true
 		sm.uv2_scale = Vector3.ONE / ZINC_TILE
 	# Shop-Wand: glatte Fläche, die hinteren Bretter liegen nur durch die Heightmap tiefer
-	var height := RELIEF + sm.albedo_texture.resource_path.get_file().get_basename() + "_hoehe.jpg"
+	var file := sm.albedo_texture.resource_path.get_file().get_basename()
+	var height := RELIEF + Wood.height_name(file) + ".jpg"
 	if ResourceLoader.exists(height):
 		sm.heightmap_enabled = true
 		sm.heightmap_deep_parallax = true
@@ -1108,7 +1191,7 @@ static func _raise(m: Material) -> void:
 		sm.heightmap_max_layers = 32
 		sm.heightmap_scale = DEPTHS.get(height.get_file().trim_suffix("_hoehe.jpg"), BOARD_DEPTH)
 		sm.heightmap_texture = load(height)
-	var shade := height.replace("_hoehe.jpg", "_ao.jpg")
+	var shade := RELIEF + file + "_ao.jpg"
 	if ResourceLoader.exists(shade):
 		sm.ao_enabled = true
 		sm.ao_texture = load(shade)

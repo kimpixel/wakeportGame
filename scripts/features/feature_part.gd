@@ -64,6 +64,10 @@ var cable: CableSystem
 var s_center := 0.0            # Abstand vom Startmast entlang des Seils
 var x_center := 0.0            # seitlicher Abstand zum Seil
 
+var raft: FeatureRaft          # schwimmt mit den Wellen (nur im Spiel), sonst null = fest
+var rest := Transform3D()      # Lage bei glattem Wasser
+var floating := false          # Kollisionskörper beweglich bauen (setzt FeatureSet)
+var _body: StaticBody3D
 var _reach := 1.0              # Radius für die schnelle Vorauswahl
 var _inv := Transform3D()      # Welt -> lokal (Teile stehen still)
 var _catch_mesh: MeshInstance3D  # Debug: Fangzone
@@ -155,7 +159,42 @@ func line_point(world: Vector3) -> Vector3:
 	var top := height_local(u, v0)
 	if top < CATCH_MIN_TOP:
 		return Vector3.INF
-	return global_transform * Vector3(v0, top, -u)
+	return _on_line(v0, top, u)
+
+
+## Punkt der Oberfläche in der Welt (samt Hebung des Floßes).
+func _on_line(v: float, top: float, u: float) -> Vector3:
+	var p := rest * Vector3(v, top, -u)
+	return p + Vector3.UP * raft.lift(p.x, p.z) if raft else p
+
+
+## Steigt das Teil gerade (schwimmendes Floß, m/s)?
+func rise(world: Vector3) -> float:
+	return raft.rise(world.x, world.z) if raft else 0.0
+
+
+## Kollisionskörper an die Lage des Floßes (starr gedreht, eine Scherung verträgt die Physik-Engine nicht).
+func move_body() -> void:
+	if _body == null:
+		return
+	var t := raft.tilt
+	var b := Basis(Vector3(1.0, t.x, 0.0), Vector3(-t.x, 1.0, -t.y), Vector3(0.0, t.y, 1.0)).orthonormalized()
+	_body.global_transform = Transform3D(b * rest.basis, rest.origin + Vector3.UP * raft.lift(rest.origin.x, rest.origin.z))
+
+
+## Materialien, deren Schmutzrand mit dem Teil mitgeht.
+func float_materials() -> Array[ShaderMaterial]:
+	var out: Array[ShaderMaterial] = []
+	for mi: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+		var list: Array = [mi.material_override]
+		if mi.mesh:
+			for i in mi.mesh.get_surface_count():
+				list.append(mi.mesh.surface_get_material(i))
+				list.append(mi.get_surface_override_material(i))
+		for m: Variant in list:
+			if m is ShaderMaterial and (m as ShaderMaterial).shader in [_shader, _rail_shader] and not m in out:
+				out.append(m)
+	return out
 
 
 ## Liegt world (nur x/z) über dem Slider oder knapp daneben (margin m)? Höhe egal.
@@ -183,9 +222,9 @@ func catch_target(world: Vector3) -> Vector3:
 	var top := height_local(u, v0)
 	if top < CATCH_MIN_TOP:
 		return Vector3.INF
-	if world.y < top - CATCH_DOWN or world.y > top + CATCH_UP:
+	var t := _on_line(v0, top, u)
+	if world.y < t.y - CATCH_DOWN or world.y > t.y + CATCH_UP:
 		return Vector3.INF
-	var t := global_transform * Vector3(v0, top, -u)
 	if on_ramp(t):
 		return Vector3.INF            # nur über dem Slider selbst, nicht über Auffahrt/Safety vorne und hinten
 	return t
@@ -226,11 +265,13 @@ func _paint_surface(pred: Callable, color: Color) -> MeshInstance3D:
 			var mid: Vector3 = pt.call((u0 + u1) * 0.5, (v0 + v1) * 0.5)
 			if mid.y < 0.0 or not pred.call(global_transform * mid):
 				continue
-			any = true
 			var a: Vector3 = pt.call(u0, v0)
 			var b: Vector3 = pt.call(u1, v0)
 			var c: Vector3 = pt.call(u1, v1)
 			var d: Vector3 = pt.call(u0, v1)
+			if minf(minf(a.y, b.y), minf(c.y, d.y)) < NONE * 0.5:
+				continue                     # Ecke neben der Fläche (Rand der Pipe-Auffahrt)
+			any = true
 			for vtx: Vector3 in [a, b, c, a, c, d]:
 				st.add_vertex(vtx)
 	if not any:
@@ -401,9 +442,12 @@ func height_local(u: float, v: float, collision := false) -> float:
 				return NONE
 			return _with_ramps(u, height)
 		"pipe":
-			if absf(v) > radius * 0.8:
+			if absf(v) > radius:
 				return NONE
-			return _with_ramps(u, center_y + sqrt(radius * radius - v * v))
+			# Rohr nur oben auf der Rundung (steiler steht man nicht), die Platte der Auffahrt bis an ihre Kante
+			var hp := _pipe_plate(u)
+			var ht := _pipe_tube(v)
+			return NONE if absf(v) > radius * 0.8 and hp > ht else minf(hp, ht)
 		"transition":
 			# Querschnitt: konkave Transition von der Seilseite (-v) hoch zu einem flachen
 			# Abschluss (TR_FLAT breit), darauf das dicke schwarze Rail (unteres Viertel versenkt); hinten senkrechte
@@ -466,7 +510,7 @@ func contains(x: float, z: float) -> bool:
 func pool_level_at(x: float, z: float) -> float:
 	if type != "pool" or not contains(x, z):
 		return NONE
-	return height
+	return height + (raft.lift(x, z) if raft else 0.0)
 
 
 ## Höhe aus dem Längsprofil (lineare Abschnitte zwischen den Stützpunkten).
@@ -479,6 +523,23 @@ func _profile_h(d: float) -> float:
 			return lerpf(float(prev[1]), float(pt[1]), clampf((d - float(prev[0])) / span, 0.0, 1.0))
 		prev = pt
 	return float(prev[1])
+
+
+## Pipe: Höhe des Rohrs an der Stelle v.
+func _pipe_tube(v: float) -> float:
+	return center_y + sqrt(maxf(radius * radius - v * v, 0.0))
+
+
+## Pipe: Höhe der Auffahrt – eine ebene Platte von lip (unter Wasser) bis zur Oberkante des Rohrs. Sie schneidet das
+## Rohr schräg ab. INF, wo keine Auffahrt ist.
+func _pipe_plate(u: float) -> float:
+	var hl := length * 0.5
+	var h := INF
+	if ramp_in > 0.0 and u < -hl + ramp_in:
+		h = lerpf(lip, center_y + radius, (u + hl) / ramp_in)
+	if ramp_out > 0.0 and u > hl - ramp_out:
+		h = minf(h, lerpf(lip, center_y + radius, (hl - u) / ramp_out))
+	return h
 
 
 ## Übergangsrampen an Anfang/Ende (geschwungen, wie die "Transitions" der echten Features).
@@ -573,7 +634,8 @@ func height_at(x: float, z: float, collision := false) -> float:
 	if absf(x - gp.x) > _reach or absf(z - gp.z) > _reach:
 		return NONE
 	var uv := to_uv(Vector3(x, 0.0, z))
-	return height_local(uv.x, uv.y, collision)
+	var h := height_local(uv.x, uv.y, collision)
+	return h + raft.lift(x, z) if raft and h > NONE else h
 
 
 # ---------------------------------------------------------------- Grafik
@@ -635,6 +697,7 @@ static func debug_changed() -> void:
 
 func _ready() -> void:
 	_inv = global_transform.affine_inverse()
+	rest = global_transform
 	# Kunststoff mit Gebrauchsspuren (Kratzer, Fahrspur, Algenrand an der Wasserlinie)
 	var white := ShaderMaterial.new()
 	white.shader = _feature_shader()
@@ -649,22 +712,7 @@ func _ready() -> void:
 		"rail":
 			_build_rail(white)
 		"pipe":
-			var hl := length * 0.5
-			if ramp_in > 0.0:
-				_build_heightfield(white, 10, 14, -hl, -hl + ramp_in)
-			if ramp_out > 0.0:
-				_build_heightfield(white, 10, 14, hl - ramp_out, hl)
-			var tube := CylinderMesh.new()
-			tube.top_radius = radius
-			tube.bottom_radius = radius
-			tube.height = length - ramp_in - ramp_out
-			tube.radial_segments = 18
-			var mi := MeshInstance3D.new()
-			mi.mesh = tube
-			mi.material_override = white
-			mi.rotation.x = PI * 0.5
-			mi.position = Vector3(0.0, center_y, (ramp_out - ramp_in) * 0.5)   # lokal -Z = Fahrtrichtung
-			add_child(mi)
+			_build_pipe(white)
 		"ball":
 			var ball := SphereMesh.new()
 			ball.radius = radius
@@ -723,11 +771,17 @@ func _build_collider() -> void:
 		_collide_mat = PhysicsMaterial.new()
 		_collide_mat.friction = 0.35
 		_collide_mat.bounce = 0.3
-	var body := StaticBody3D.new()
+	var body: StaticBody3D = AnimatableBody3D.new() if floating else StaticBody3D.new()
+	if floating:
+		(body as AnimatableBody3D).sync_to_physics = false
+		body.top_level = true                    # folgt dem Floß starr (move_body), nicht der Scherung des sichtbaren Teils
+		_body = body
 	body.collision_layer = LAYER_COLLIDE
 	body.collision_mask = 0
 	body.physics_material_override = _collide_mat
 	add_child(body)
+	if floating:
+		body.global_transform = rest
 	var owner_id := body.create_shape_owner(body)
 	if type == "pool" or type == "stairs":
 		# Beckenboden bzw. je Stufe ein massiver Block bis tief unters Wasser
@@ -752,7 +806,7 @@ func _build_collider() -> void:
 	var hw := width * 0.5
 	match type:
 		"pipe":
-			hw = radius * 0.8
+			hw = radius * 0.98
 		"rail":
 			hw = radius + 0.04
 	var u_breaks: Array[float] = [-hl + ramp_in, hl - ramp_out]
@@ -767,6 +821,8 @@ func _build_collider() -> void:
 		v_breaks.append_array([-top_rail, top_rail])
 	var us := _grid_lines(-hl, hl, maxi(ceili(length / COLLIDE_STEP), 1), u_breaks)
 	var h_at := func(u: float, v: float) -> float:
+		if type == "pipe":
+			return minf(_pipe_plate(clampf(u, -hl + 0.001, hl - 0.001)), _pipe_tube(v))
 		var h := height_local(clampf(u, -hl + 0.001, hl - 0.001), clampf(v, -hw + 0.001, hw - 0.001), true)
 		return maxf(h, COLLIDE_BOTTOM)
 	# Quer flach (die meisten Boxen, Kicker, Ledges): eine Säule über die ganze Breite
@@ -802,9 +858,7 @@ func _build_heightfield(mat: Material, nu: int, nv: int, u_from := -INF, u_to :=
 	var u0 := maxf(-hl, u_from)
 	var u1 := minf(hl, u_to)
 	var hw := width * 0.5
-	if type == "pipe":
-		hw = radius * 0.8
-	elif type == "rail":
+	if type == "rail":
 		hw = 0.19
 	# Gitterlinien gleichmäßig plus genau auf den Knickstellen (Ende der Auffahrten, Profil-Stützpunkte,
 	# Kante der seitlichen Auffahrt, Halbrund-Rail) – sonst liegt ein Knick mitten in einer Masche und
@@ -942,6 +996,79 @@ func _build_heightfield(mat: Material, nu: int, nv: int, u_from := -INF, u_to :=
 		mesh = st.commit(mesh)
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
+	mi.material_override = mat
+	add_child(mi)
+
+
+const PIPE_SEG := 48              # Rohr rundum
+const PIPE_PLATE := 0.025        # m: Dicke der Auffahrt-Platte
+
+
+## Pipe: rundes Rohr bis an die Auffahrt, von ihr schräg abgeschnitten (ovale Kante). Die Auffahrt ist eine ebene
+## Platte: oben folgt ihr Rand dem Rohr, ab der halben Rohrhöhe bleibt sie gerade und so breit wie das Rohr. Weil das
+## Rohr dort wieder schmaler wird, ist hinter der Platte unten links und rechts eine kleine Lücke (Fotos des Nutzers).
+func _build_pipe(mat: Material) -> void:
+	var hl := length * 0.5
+	var top_y := center_y + radius
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# lokales u, an dem die Platte die Höhe y hat (sgn -1 vorne, +1 hinten; ohne Auffahrt das gerade Rohrende)
+	var u_at := func(y: float, sgn: float) -> float:
+		var ramp := ramp_in if sgn < 0.0 else ramp_out
+		return sgn * (hl - ramp * inverse_lerp(lip, top_y, y)) if ramp > 0.0 else sgn * hl
+	var tri := func(pts: Array, ns: Array) -> void:
+		var flip := Plane(pts[0], pts[1], pts[2]).normal.dot(ns[0] + ns[1] + ns[2]) < 0.0
+		for k: int in ([0, 2, 1] if flip else [0, 1, 2]):
+			st.set_normal(ns[k])
+			st.add_vertex(pts[k])
+	for i in PIPE_SEG:
+		var a0 := TAU * i / PIPE_SEG
+		var a1 := TAU * (i + 1) / PIPE_SEG
+		var n0 := Vector3(sin(a0), cos(a0), 0.0)
+		var n1 := Vector3(sin(a1), cos(a1), 0.0)
+		var c := Vector3(0.0, center_y, 0.0)
+		var p0 := c + n0 * radius
+		var p1 := c + n1 * radius
+		var f0 := p0 - Vector3(0.0, 0.0, u_at.call(p0.y, -1.0))      # lokal -Z = Fahrtrichtung
+		var f1 := p1 - Vector3(0.0, 0.0, u_at.call(p1.y, -1.0))
+		var b0 := p0 - Vector3(0.0, 0.0, u_at.call(p0.y, 1.0))
+		var b1 := p1 - Vector3(0.0, 0.0, u_at.call(p1.y, 1.0))
+		tri.call([f0, b0, b1], [n0, n0, n1])
+		tri.call([f0, b1, f1], [n0, n1, n1])
+		# gerade Rohrenden (ohne Auffahrt)
+		if ramp_in <= 0.0:
+			tri.call([c + Vector3(0.0, 0.0, hl), f0, f1], [Vector3.BACK, Vector3.BACK, Vector3.BACK])
+		if ramp_out <= 0.0:
+			tri.call([c - Vector3(0.0, 0.0, hl), b0, b1], [Vector3.FORWARD, Vector3.FORWARD, Vector3.FORWARD])
+	for sgn: float in [-1.0, 1.0]:
+		var ramp := ramp_in if sgn < 0.0 else ramp_out
+		if ramp <= 0.0:
+			continue
+		var n := Vector3(0.0, ramp, -sgn * (top_y - lip)).normalized()    # Oberseite, zeigt nach außen oben
+		var rows: Array[Vector2] = [Vector2(lip, radius)]                  # (Höhe, halbe Breite)
+		for k in PIPE_SEG / 4 + 1:
+			var a := PI * 0.5 * k / (PIPE_SEG / 4)
+			rows.append(Vector2(center_y + sin(a) * radius, cos(a) * radius))
+		for k in rows.size() - 1:
+			var q: Array[Vector3] = []
+			for row: Vector2 in [rows[k], rows[k + 1]]:
+				var z: float = -u_at.call(row.x, sgn)
+				q.append_array([Vector3(-row.y, row.x, z), Vector3(row.y, row.x, z)])
+			var d := -n * PIPE_PLATE
+			tri.call([q[0], q[1], q[3]], [n, n, n])
+			tri.call([q[0], q[3], q[2]], [n, n, n])
+			tri.call([q[0] + d, q[1] + d, q[3] + d], [-n, -n, -n])
+			tri.call([q[0] + d, q[3] + d, q[2] + d], [-n, -n, -n])
+			for j in 2:                                                    # Schmalseiten links/rechts
+				var side := Vector3.LEFT if j == 0 else Vector3.RIGHT
+				tri.call([q[j], q[j + 2], q[j + 2] + d], [side, side, side])
+				tri.call([q[j], q[j + 2] + d, q[j] + d], [side, side, side])
+			if k == 0:                                                     # Vorderkante unter Wasser
+				var front := Vector3(0.0, 0.0, -sgn)
+				tri.call([q[0], q[1], q[1] + d], [front, front, front])
+				tri.call([q[0], q[1] + d, q[0] + d], [front, front, front])
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
 	mi.material_override = mat
 	add_child(mi)
 
