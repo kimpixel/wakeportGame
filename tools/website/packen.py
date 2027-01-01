@@ -3,6 +3,7 @@ blender -b --factory-startup --python tools/website/packen.py -- EIN.avi AUS(ohn
 BILDER = Bilder je Sekunde im Video (30). VON,BIS,TEMPO = Zeitlupe, Sekunden ab START, mit weichem Übergang (0,3 s)
 --ton=WAV,START = Geräusche, ab START Sekunden; in der Zeitlupe laufen sie so langsam wie das Bild. --musik=DATEI[|DATEI …] = nacheinander
 darunter, immer in echtem Tempo, --musik-laut=0..1
+--fein=1 = höhere Qualität, wenn aus einem Ordner gepackt wird
 AUS endet auf "-": nur Einzelbilder AUS0000.jpg … (Teile eines Films); EIN ist ein Ordner: daraus den Film packen"""
 import os
 import shutil
@@ -183,7 +184,7 @@ im.file_format = "FFMPEG"
 ff = r.ffmpeg
 ff.format = "MPEG4"
 ff.codec = "H264"
-ff.constant_rate_factor = "LOW" if fertig else "MEDIUM"     # lange Filme aus Teilen sonst zu groß
+ff.constant_rate_factor = "LOW" if fertig and "fein" not in wahl else "MEDIUM"     # lange Filme aus Teilen sonst zu groß
 ff.ffmpeg_preset = "BEST"
 ff.gopsize = bilder
 ff.audio_codec = "AAC" if tondatei else "NONE"

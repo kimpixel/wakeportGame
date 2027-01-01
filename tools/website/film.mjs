@@ -12,6 +12,8 @@
 //   --insta   Hochformat 1080x1920 nach video/film/out/ID.mp4 (nicht für die Webseite)
 //   "ton": false = ohne Geräusche. "musik": "Titel.mp3" aus assets/music, false = keine; ohne Angabe nur bei Clips, die mit Musik
 //   aufgenommen wurden (dann der Titel des Spiels). "musikLaut": 0..1 (0.6). Musik läuft auch in der Zeitlupe und über Schnitte normal weiter
+//   "dlss5": true = DLSS 5 (Neural Rendering) über jedes Bild des fertigen Schnitts legen, nur auf dem Rechner mit dem Filter (dlss5/dlss5.mjs).
+//   Dauert gut eine halbe Sekunde je Bild, bei einer neuen Videogröße einmalig ca. 5 min dazu
 //   "ziel": ["web", "insta"] = wofür der Film gedacht ist (ohne Angabe nur Webseite); ohne ids dreht jeder Lauf nur seine Filme
 // Bearbeiten im Browser: Playback Editor, node tools/playback/server.mjs (video/README.md)
 // Godot/Blender: Umgebungsvariablen GODOT und BLENDER, sonst die üblichen Orte. Rohdaten: Ordner WEBSITE_ROH bzw. Temp.
@@ -22,6 +24,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {HOERBAR, MUSIK, gemeldet, laut, titel, wav} from './ton.mjs';
 import {merke, schnitt, spielstand} from '../playback/stand.mjs';
+import {filtere} from './dlss5/dlss5.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const first = (...p) => p.find(f => f && fs.existsSync(f));
@@ -47,7 +50,7 @@ const stand = spielstand(path.resolve(root, spiel));       // vor dem Drehen: di
 
 // Spielzeit (ab VON) -> Zeit im fertigen Video; Zeitlupe genau wie in packen.py
 function takt(s) {
-  const [von, bis, tempo] = [s.zeitlupe[0] - s.von, s.zeitlupe[1] - s.von, s.zeitlupe[2]], RAMPE = .3, bilder = s.bilder ?? FPS, orte = [];
+  const [von, bis, tempo] = s.zeitlupe ? [s.zeitlupe[0] - s.von, s.zeitlupe[1] - s.von, s.zeitlupe[2]] : [0, 0, 1], RAMPE = .3, bilder = s.bilder ?? FPS, orte = [];
   const weich = x => (x = Math.min(1, Math.max(0, x)), x * x * (3 - 2 * x));
   for (let t = 0; t < s.dauer + 1.5; t += (1 - (1 - tempo) * (weich((t - von) / RAMPE) - weich((t - bis + RAMPE) / RAMPE))) / bilder) orte.push(t);
   return {orte, bilder};
@@ -193,6 +196,23 @@ function fertig(s, mp4, ab, r, mehr = '') {
   else if (!probe) merke(root, s.id, insta ? 'insta' : 'web', {...(onlyPack ? {} : stand), schnitt: schnitte.get(s.id), zeit: new Date().toISOString()});
 }
 
+// DLSS 5 über die Einzelbilder des Schnitts: gefilterte Bilder unter gleichem Namen in einen zweiten Ordner, der Ton daneben. Einer nach dem
+// anderen, zwei Filter zugleich passen nicht in den Grafikspeicher
+let filter = Promise.resolve();
+function dlss5(s, ordner) {
+  const ziel = ordner + '-dlss5';
+  return filter = filter.catch(() => {}).then(async () => {
+    fs.rmSync(ziel, {recursive: true, force: true});
+    let war = '';
+    const r = await filtere(ordner, ziel, {melde: (a, phase) => {
+      const z = `DLSS5 ${s.id} ${a.toFixed(3)} ${phase}`;
+      if (process.env.PLAYBACK && z !== war) console.log(war = z);
+    }});
+    for (const f of fs.readdirSync(ordner)) if (f.endsWith('ton.wav')) fs.copyFileSync(path.join(ordner, f), path.join(ziel, f));
+    console.log(s.id, `DLSS 5: ${r.bilder} Bilder in ${Math.round(r.sekunden)} s`);
+    return ziel;
+  });
+}
 async function mehrteilig(s) {
   const ordner = path.join(raw, probe ? 'probe' : '', s.id), nur = want.filter(w => w.startsWith(s.id + ':')).map(w => +w.split(':')[1]);
   fs.mkdirSync(ordner, {recursive: true});
@@ -200,8 +220,14 @@ async function mehrteilig(s) {
   if (da.includes(false)) return console.log(s.id, 'FEHLER: ein Teil fehlt, das Video bleibt, wie es ist');
   if (s.fahrt) fuege(s);
   if (nurSpur) return;
+  let quelle = ordner;
+  if (s.dlss5) try { quelle = await dlss5(s, ordner); } catch (e) {
+    console.log(s.id, 'FEHLER: das Video bleibt, wie es ist.', e.message);
+    return void (process.exitCode = 1);
+  }
   const ab = Date.now();
-  const r = await run(blender, ['-b', '--factory-startup', '--python', 'tools/website/packen.py', '--', ordner, path.join(out, s.id), '0', '0', String(s.bilder ?? FPS), VIDEO, String(s.bilder ?? FPS), ...musik(s, lief.get(s.id))]);
+  if (s.dlss5 && process.env.PLAYBACK) console.log('PACKT', s.id);
+  const r = await run(blender, ['-b', '--factory-startup', '--python', 'tools/website/packen.py', '--', quelle, path.join(out, s.id), '0', '0', String(s.bilder ?? FPS), VIDEO, String(s.bilder ?? FPS), ...(s.dlss5 ? ['--fein=1'] : []), ...musik(s, lief.get(s.id))]);
   const mp4 = path.join(out, s.id + '.mp4');
   fertig(s, mp4, ab, r, r.text.match(/^BILDER .*/m)?.[0]);
   if (r.text.includes('Traceback')) process.exitCode = 1, console.log(r.text.match(/Traceback[^]{0,600}/)[0]);
@@ -217,4 +243,10 @@ async function platz(f) {
 const alle = [...plan.szenen, ...(want.length || process.argv.includes('--neu') ? plan.drehplan ?? [] : [])];
 const todo = alle.filter(s => want.length ? want.some(w => w.split(':')[0] === s.id) : (s.ziel ?? ['web']).includes(insta ? 'insta' : 'web')).map(s => insta ? {...s, fahrt: false} : s);
 const schnitte = new Map(alle.map(s => [s.id, schnitt(root, s)]));
-await Promise.all(todo.map(s => s.teile ? mehrteilig(s) : platz(() => scene(s))));
+// DLSS 5 braucht die Einzelbilder des Schnitts: ein einzelner Ausschnitt läuft dafür als Film aus einem Teil
+const alsTeil = s => {
+  if (!s.dlss5 || s.teile || nurSpur) return s;
+  const {clip, von, dauer, zeitlupe, ...rest} = s;
+  return {...rest, teile: [JSON.parse(JSON.stringify({clip, von, dauer, zeitlupe}))]};
+};
+await Promise.all(todo.map(alsTeil).map(s => s.teile ? mehrteilig(s) : platz(() => scene(s))));

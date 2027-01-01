@@ -733,11 +733,18 @@ function maleInfo() {
       ${x.clip && clip(nameVon(x)) ? '<button data-i="clip">Clip öffnen</button>' : ''}${n > 1 ? `<div class="paar"><button data-i="links" ${nr ? '' : 'disabled'}>Nach vorn</button><button data-i="rechts" ${nr < n - 1 ? '' : 'disabled'}>Nach hinten</button></div><button data-i="raus" class="weg">Teil entfernen</button>` : ''}</section>
       <section><h3>Bild</h3><div class="paar"><label><span>Bilder je Sekunde</span><select name="bilder">${[30, 60].map(k => `<option ${k === (F.bilder ?? 30) ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
       <label><span>Ausrüstung</span><select name="style"><option value="">jedes Mal neu gewürfelt</option><option value="fest" ${style === 'fest' ? 'selected' : ''}>immer dieselbe gewürfelte</option><option value="clip" ${style === 'clip' ? 'selected' : ''}>wie gefahren</option></select></label></div>
-      <label class="schalter"><span>Anzeigen im Bild</span><input type="checkbox" name="hud" ${F.args?.includes('--hud') ? 'checked' : ''}></label></section>
+      <label class="schalter"><span>Anzeigen im Bild</span><input type="checkbox" name="hud" ${F.args?.includes('--hud') ? 'checked' : ''}></label>
+      ${D.dlss5 || F.dlss5 ? `<label class="schalter" title="Legt den Neural-Rendering-Filter über jedes Bild des fertigen Videos. Die Vorschau hier bleibt ohne Filter."><span>DLSS 5</span><input type="checkbox" name="dlss5" ${F.dlss5 ? 'checked' : ''}></label>
+      ${F.dlss5 ? `<span class="mu klein">${D.dlss5 ? dlss5Dauer() : 'Auf diesem Rechner nicht eingerichtet: Das Video lässt sich so nicht erzeugen.'}</span>` : ''}` : ''}</section>
       ${tonFelder()}<section${f.skript ? '' : ' hidden'}>
       ${f.skript ? `<label><span>Skript: ein Spiel-Argument je Zeile</span><textarea name="args" rows="7" spellcheck="false" style="white-space:pre;overflow-x:auto;font:12px/1.5 ui-monospace,Consolas,monospace">${esc((F.args ?? []).join('\n'))}</textarea></label>` : ''}</section>
       <section>${v?.neu ? '<p class="klein" style="margin:0;color:var(--ho)">Die Vorschau zeigt noch das alte Skript bzw. den alten Clip.</p>' : v?.seit?.length ? `<div class="mk">${markeSeit('Vorschau: Spiel geändert', v.seit, ortVon(F))}</div>` : ''}${vor}<button data-i="filmweg" class="weg">Film löschen</button></section>`;
   }
+}
+// gut eine halbe Sekunde je Bild (RTX 2070 SUPER, 1920 x 1080)
+function dlss5Dauer() {
+  const s = teileVon(F).reduce((x, a) => x + a.dauer + (a.zeitlupe ? (a.zeitlupe[1] - a.zeitlupe[0]) * (1 / a.zeitlupe[2] - 1) : 0), 0), m = Math.ceil(s * (F.bilder ?? 30) * .7 / 60);
+  return `Nur im fertigen Video und in der Probe, nicht in der Vorschau. Dauert etwa ${m} min länger, bei einer neuen Videogröße einmalig noch ca. 5 min.`;
 }
 function tonFelder() {
   const auto = teileVon(F).some(a => a.clip && clip(nameVon(a))?.musik), l = D.musik ?? [], jetzt = musikVon(), w = F.musik === undefined ? 'auto' : F.musik || '', laut = F.musikLaut ?? .6;
@@ -762,6 +769,7 @@ $('#info').addEventListener('change', e => {
   if (name === 'bilder') aendere(s => { s.bilder = x; }, true);
   if (name === 'style') aendere(s => { if (value === 'fest') s.style = Math.floor(Math.random() * 1e6); else if (value === 'clip') s.style = false; else delete s.style; }, true);
   if (name === 'hud') aendere(s => { const l = (s.args ?? []).filter(a => a !== '--hud'); if (e.target.checked) l.push('--hud'); if (l.length) s.args = l; else delete s.args; }, true);
+  if (name === 'dlss5') aendere(s => { if (e.target.checked) s.dlss5 = true; else delete s.dlss5; }, true);
   if (name === 'ton') aendere(s => { if (e.target.checked) delete s.ton; else s.ton = false; }, true);
   if (name === 'musik') aendere(s => { if (value === 'auto') delete s.musik; else s.musik = value || false; }, true);
   if (name === 'musikLaut') aendere(s => { s.musikLaut = x; }, true);

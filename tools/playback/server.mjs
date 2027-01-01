@@ -10,6 +10,7 @@ import {fileURLToPath} from 'node:url';
 import * as liste from './filmliste.mjs';
 import * as stand from './stand.mjs';
 import * as ton from '../website/ton.mjs';
+import * as dlss5 from '../website/dlss5/dlss5.mjs';
 
 const HIER = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HIER, '../..');
 const CLIPS = path.join(ROOT, 'video/clips'), VOR = path.join(ROOT, 'video/vorschau'), AUF = process.argv.includes('--auf');
@@ -103,7 +104,7 @@ function daten() {
     .map(c => ({...c, vorschau: vorschau('clip-' + c.name, c.summe), filme: filme.filter(f => liste.clipsVon(f.szene).includes(c.name)).map(f => f.szene.id)}))
     .sort((a, b) => b.zeit - a.zeit);
   return {ordner: path.basename(ROOT), zweig: zweig(), clips, filme, auftraege: auftraege.map(kurz), aufnahme: aufnahme && {name: aufnahme.name},
-    setups: namen('setups/index.json', '"setups"'), szenarien: namen('scripts/weather.gd', 'const SCENARIOS'), challenges: challenges(), musik: musikListe(), plaetze: namen('scripts/beach_walk.gd', 'const PLACES'),
+    setups: namen('setups/index.json', '"setups"'), szenarien: namen('scripts/weather.gd', 'const SCENARIOS'), challenges: challenges(), musik: musikListe(), dlss5: dlss5.vorhanden(), plaetze: namen('scripts/beach_walk.gd', 'const PLACES'),
     aenderungen: Object.fromEntries([...seitMerk].filter(x => x[1]))};
 }
 function zweig() {
@@ -227,13 +228,15 @@ async function dreheFilm(a) {
   a.phase = 'dreht';
   const r = await lauf(a, process.execPath, ['tools/website/film.mjs', a.key, ...(a.ziel === 'insta' ? ['--insta'] : []), ...(a.probe ? ['--probe'] : [])],
     {PLAYBACK: '1', WEBSITE_ROH: path.join(VOR, 'roh')}, z => {
+      const f = /^DLSS5 \S+ ([\d.]+) (.+)/.exec(z);          // der Filter braucht viel länger als das Drehen
+      if (f) { a.phase = f[2]; a.fortschritt = .3 + .65 * f[1]; return; }
       const m = /^(FORTSCHRITT|PACKT) (\S+) ?([\d.]*)/.exec(z);
       if (!m) return;
-      if (m[1] === 'PACKT') a.phase = 'packt das Video'; else { anteil[m[2]] = +m[3]; a.phase = 'dreht'; }
-      a.fortschritt = Object.values(anteil).reduce((x, y) => x + y, 0) / n * .8;
+      if (m[1] === 'PACKT') { a.phase = 'packt das Video'; if (a.fortschritt > .9) return; } else { anteil[m[2]] = +m[3]; a.phase = 'dreht'; }
+      a.fortschritt = Object.values(anteil).reduce((x, y) => x + y, 0) / n * (s.dlss5 ? .3 : .8);
     });
   aufraeumen();
-  if (r.code) throw Error(r.text.split('\n').filter(z => !/^(FORTSCHRITT|PACKT)/.test(z)).join('\n').slice(-500));
+  if (r.code) throw Error(r.text.split('\n').filter(z => !/^(FORTSCHRITT|PACKT|DLSS5)/.test(z)).join('\n').slice(-500));
   a.meldung = r.text.match(/.*REPLAY ABWEICHUNG.*/)?.[0] ?? '';
 }
 const beende = p => new Promise(ok => execFile('taskkill', ['/PID', String(p.pid), '/T', '/F'], () => { aufraeumen(); ok(); }));

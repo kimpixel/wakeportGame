@@ -32,6 +32,10 @@ Lokale Browserseite (Port 8792) für alles, was unten als Befehl steht:
   läuft auch in Zeitlupe und über Schnitte normal weiter und blendet am Ende aus. Der Movie Maker rechnet den Ton im selben Lauf wie die Bilder
   (`tools/website/ton.mjs`), gemischt wird in `packen.py`. Eigene Musiktitel des Spielers kommen nie in ein Video. Titel mit ¹ in `assets/music/QUELLEN.md`
   sind bei Content ID angemeldet, der Editor weist darauf hin. In `film.json`: `"ton": false`, `"musik": "Titel.mp3"` oder `false`, `"musikLaut": 0.6`.
+- **DLSS 5** (Schalter am Film unter „Bild“, in `film.json`: `"dlss5": true`): legt NVIDIAs Neural Rendering über jedes Bild des fertigen Schnitts, für
+  Webseite, Instagram und Probe. Der Schalter erscheint nur, wenn der Filter auf dem Rechner liegt (Ordner `C:/projecte/dlss5-godot` oder Umgebungsvariable
+  `DLSS5`, gehört nicht ins Repo). Kostet gut eine halbe Sekunde je Bild; bei einer neuen Videogröße übersetzt ReShade einmalig ca. 5 min lang Shader. Code:
+  `tools/website/dlss5/` (`dlss5.mjs` Ablauf, `spieler/` zeigt die Bilder in einem Fenster neben dem Bildschirm, ReShade fotografiert sie).
 - **Was ist veraltet?** Beim Erzeugen merkt sich `video/stand.json` den Stand des Spiels und den Schnitt. Ändert sich danach etwas Sichtbares am
   Spiel, steht am Film „veraltet“ bzw. am Clip „Spiel geändert“. Der Tooltip zeigt alle Änderungen aus dem Git mit Erklärung und schätzt aus den
   geänderten Dateien, ob man sie in diesem Clip sieht (`BEREICHE` in `stand.mjs`, `SICHT` in `editor.html`; neue Dateien dort zuordnen); „nicht aktuelle erzeugen“ dreht alle nach. Ein Clip mit „passt nicht mehr“
