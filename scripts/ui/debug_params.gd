@@ -79,6 +79,7 @@ const GROUPS := [
 		["wetter", "VOL_PUFF", 0.0, 1.5], ["wetter", "VOL_PUFF_SIZE", 300.0, 5000.0], ["wetter", "VOL_WISP", 0.0, 1.0], ["wetter", "VOL_WISP_SIZE", 60.0, 1200.0],
 		["wetter", "VOL_SWIRL", 0.0, 800.0], ["wetter", "VOL_SUN", 0.0, 4.0], ["wetter", "VOL_AMBIENT", 0.0, 3.0], ["wetter", "VOL_RIM", 0.0, 4.0], ["wetter", "VOL_FAR", 1500.0, 30000.0], ["wetter", "VOL_WIND", 0.0, 30.0],
 		["wetter", "SHAFTS", 0.0, 4.0], ["wetter", "SHAFT_HAZE", 0.2, 4.0], ["wetter", "SHAFT_STEPS", 16.0, 300.0], ["wetter", "VOL_STEPS", 16.0, 400.0], ["wetter", "VOL_LIGHT_STEPS", 1.0, 24.0]]],
+	["Sturmböen", [["wetter", "GUSTS_ON", "Böen räumlich (aus = frühere Fahnen)"], ["wetter", "GUST_DENSITY", 0.0, 1.0], ["wetter", "GUST_HEIGHT", 0.2, 4.0], ["wetter", "GUST_SPEED", 2.0, 30.0]]],
 	["Gäste", [["gaeste", "REAGIEREN", "Gäste reagieren aufs Wetter (gehen, packen, Räder)"], ["gaeste", "SCHNELL", 0.5, 3.0], ["gaeste", "ZOEGERN", 0.0, 3.0], ["gaeste", "KOMMEN", 0.0, 40.0], ["gaeste", "LAUT", -20.0, 12.0], ["gaeste", "SCHUETTELN", 0.0, 1.0]]],
 	["SUP", [["sup", "SPEED", 0.5, 4.0], ["sup", "SPEED_FAST", 0.5, 9.0], ["sup", "SPEED_BACK", 0.2, 3.0], ["sup", "PUSH", 1.0, 6.0], ["sup", "DRAG", 0.0, 0.5], ["sup", "DRAG_QUAD", 0.0, 0.4],
 		["sup", "TURN", 0.2, 2.5], ["sup", "STROKE", 0.7, 3.0], ["sup", "FAST_BEAT", 1.0, 3.0]]],
