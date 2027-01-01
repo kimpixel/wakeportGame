@@ -394,7 +394,7 @@ func _process(delta: float) -> void:
 		for m in _mats:
 			m.set_shader_parameter("tag", Vector3(sky.r, sky.g, sky.b) * BAKED_SKY)
 		_door.light_energy = float(DOOR[2]) * minf(sky.g, 1.2) * (0.5 if DemoLook.on() else 1.0)
-		var lamps := DemoLook.shop_lamps(_walk.game.weather.daylight)
+		var lamps := DemoLook.shop_lamps(_walk.game.weather.daylight) / Weather.night_exposure
 		if not is_equal_approx(lamps, _dim):
 			_dim = lamps
 			for l: Light3D in _lamps:
