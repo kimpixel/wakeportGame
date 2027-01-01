@@ -66,6 +66,7 @@ extends Node3D
 ##   --zeit            Bildzeiten messen (ohne --fixed-fps starten): alle 2 s Log „ZEIT t=… Bild X ms (Y FPS), GPU Z ms“
 ##   --tropfen=N       Menge der Tropfen (Spray.DROPS), zum Messen
 ##   --spur=aus|karte  Spur auf dem Wasser (WakeTrail): ohne Spurkarte (alte Schaumspur, zum Vergleich) bzw. Karte unten links einblenden
+##   --boeen=aus       Gewitter: frühere Fahnen aus Partikeln statt der räumlichen Sturmböen (Vergleich, Messen)
 ##   --unschaerfe=TIEFE,BEWEGUNG[,AB]  Filmaufnahmen mit Tiefen- und Bewegungsunschärfe (CameraLens; Faktoren, 1,1 = Standard, 0,0 = aus,
 ##                     gelten auch für die Fotos des Filmteams; AB = ab so vielen Abständen zur Figur weich, Standard 5)
 ##   --fotos=ORDNER    Test: Fotos des Filmteams dort als foto_N.png speichern
@@ -2475,6 +2476,8 @@ func _parse_args() -> void:
 			CameraLens.set_factor(arg.substr(13))
 		elif arg.begins_with("--fotos="):
 			FilmCam.save_dir = arg.substr(8)
+		elif arg == "--boeen=aus":
+			Weather.GUSTS_ON = false
 		elif arg.begins_with("--spur"):
 			# --spur=aus: ohne Spurkarte (Vergleich mit der alten Schaumspur); --spur=karte: Karte unten links einblenden
 			WakeTrail.ON = not arg.ends_with("=aus")

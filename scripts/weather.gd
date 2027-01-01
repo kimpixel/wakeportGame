@@ -201,6 +201,17 @@ var _rain: CPUParticles3D
 var _sheets: Array[MeshInstance3D] = []   # Regenvorhänge im Gewitter (nah, fern)
 var _spindrift: CPUParticles3D    # Sturmwehen: Gischtfahnen, die der Wind flach übers Wasser treibt
 var _spindrift_mat: ShaderMaterial
+# Sturmböen im Gewitter, räumlich gerechnet wie der Morgendampf (sturmboe.gdshader; nur Desktop ab Mittel, sonst die Fahnen aus Partikeln)
+static var GUSTS_ON := true             # aus = frühere Fahnen
+static var GUST_DENSITY := 0.14          # 1/m: wie dicht die Gischt ist
+static var GUST_HEIGHT := 0.7           # m: so hoch reißt der Wind sie vom See
+static var GUST_SPEED := 14.0           # m/s: Tempo der Fahnen
+var _gusts: MeshInstance3D
+var _gust_mat: ShaderMaterial
+var _gust_ready := false                # Rauschbild gerechnet
+var _gust_fade := 0.0
+var _gust_way := 0.0
+var _flash_dir := Vector3.UP
 var volumetric := true            # Grafikqualität: volumetrischer Dunst im Gewitter (nur Desktop-Renderer)
 var _snow: CPUParticles3D
 var _fluff: CPUParticles3D        # Pappelflug im Mai (weiße Samenflocken)
@@ -1127,7 +1138,10 @@ func _storm_rain() -> void:
 	for k in _sheets.size():
 		_sheets[k].visible = _look_storm > 0.01
 		(_sheets[k].material_override as ShaderMaterial).set_shader_parameter("alpha", float(SHEET_ALPHA[k]) * (1.0 if _compat else 0.5) * _look_storm)
-	_spindrift.emitting = on
+	var neu := gusts_on()
+	if neu and _look_storm > 0.0:
+		_build_gusts()
+	_spindrift.emitting = on and not (neu and _gust_ready)
 	_spindrift.visible = _look_storm > 0.01
 	_rain.direction = Vector3(STORM_WIND.x, -1.0, STORM_WIND.z) if on else Vector3(0.08, -1.0, 0.0)
 	_rain.initial_velocity_min = 17.0 if on else 11.0
@@ -1170,6 +1184,50 @@ func _build_spindrift() -> void:
 	_spindrift.mesh = q
 	_spindrift.emitting = false
 	add_child(_spindrift)
+
+
+## Sturmböen räumlich gerechnet? Sonst ziehen die Fahnen aus Partikeln (Browser, Grafik Niedrig).
+func gusts_on() -> bool:
+	return GUSTS_ON and volumetric and not _compat
+
+
+## Erst beim ersten Gewitter; das Rauschbild rechnet im Hintergrund, bis dahin bleiben die Partikel.
+func _build_gusts() -> void:
+	if _gusts:
+		return
+	_gust_mat = ShaderMaterial.new()
+	_gust_mat.shader = load("res://shaders/sturmboe.gdshader")
+	_gust_mat.render_priority = 9                  # nach dem (durchsichtigen) Wasser, vor Tropfen und Regen
+	var d := STORM_WIND.normalized()
+	_gust_mat.set_shader_parameter("wind", Vector2(d.x, d.z))
+	var tex := DemoLook.steam_noise()
+	tex.changed.connect(func() -> void:
+		_gust_ready = true
+		_spindrift.emitting = _spindrift.emitting and not gusts_on())
+	_gust_mat.set_shader_parameter("rauschen", tex)
+	_gusts = screen_quad(_gust_mat)
+
+
+func _step_gusts(delta: float) -> void:
+	if _gusts == null:
+		return
+	_gust_fade = move_toward(_gust_fade, 1.0 if _gust_ready and gusts_on() else 0.0, delta / 1.5)
+	var k := _gust_fade * _look_storm
+	var water := get_tree().get_first_node_in_group("wasser") as Water
+	_gusts.visible = k > 0.01 and GUST_DENSITY > 0.0 and water != null
+	if not _gusts.visible:
+		return
+	_gust_way += delta * GUST_SPEED
+	_gust_mat.set_shader_parameter("weg", _gust_way)
+	_gust_mat.set_shader_parameter("zeit", water.sim_time)
+	_gust_mat.set_shader_parameter("boen_bild", water.foam_picture())
+	_gust_mat.set_shader_parameter("dichte", GUST_DENSITY * k)
+	_gust_mat.set_shader_parameter("hoehe", GUST_HEIGHT)
+	_gust_mat.set_shader_parameter("schritte", 52 if VOL_HALF else 80)       # Stufe Max feiner
+	_gust_mat.set_shader_parameter("farbe", Vector3(0.43, 0.5, 0.54) * lum)
+	var f := _flash * StrikeFx.pulse(_flash_t) if _flash > 0.0 else 0.0
+	_gust_mat.set_shader_parameter("blitz", Vector3(0.5, 0.57, 0.68) * f)
+	_gust_mat.set_shader_parameter("blitz_dir", _flash_dir)
 
 
 ## Gewitter am Desktop: echter volumetrischer Dunst, den die Blitze von innen ausleuchten.
@@ -1286,6 +1344,7 @@ func flash(strength: float, dir := Vector3.UP) -> void:
 	_flash = strength
 	_flash_t = 0.0
 	_sky_mat.set_shader_parameter("flash_dir", dir)
+	_flash_dir = dir
 
 
 ## Wind mit Böen, dreht leicht um die Richtung des Gewitter-Regens (vom See her).
@@ -1360,6 +1419,7 @@ func _process(delta: float) -> void:
 	if _mist.visible:
 		_mist_mat.set_shader_parameter("t", _anim_t)
 	DemoLook.step(self, delta)
+	_step_gusts(delta)
 	if live:
 		_live_t += delta
 		if _live_t > 30.0:

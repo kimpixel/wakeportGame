@@ -316,6 +316,11 @@ func _step_look() -> void:
 
 var _pool_clear := false
 
+## Rauschbild für Schaum und Böen (Weather._step_gusts: Gischt genau über den Schaumstreifen).
+func foam_picture() -> Texture2D:
+	return _tex_foam
+
+
 ## Klares Poolwasser (DemoLook): braucht den Shader mit Szenentiefe, auch wenn die Durchsicht im See aus ist.
 func set_pool_clear(on: bool) -> void:
 	if on == _pool_clear:
