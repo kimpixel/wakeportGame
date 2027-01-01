@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://rojsyrwcmo4g"
+path="res://.godot/imported/bewegung.glsl-23797c6a47d578d7de95566a05a357f3.res"
+
+[deps]
+
+source_file="res://shaders/bewegung.glsl"
+dest_files=["res://.godot/imported/bewegung.glsl-23797c6a47d578d7de95566a05a357f3.res"]
+
+[params]
+

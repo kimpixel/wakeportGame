@@ -598,7 +598,10 @@ func _process(_delta: float) -> void:
 	if follow:
 		var c := follow.global_position
 		var step := _cell * 2.0
-		_patch.position = Vector3(roundf(c.x / step) * step, 0.0, roundf(c.z / step) * step)
+		var at := Vector3(roundf(c.x / step) * step, 0.0, roundf(c.z / step) * step)
+		if at != _patch.position:
+			_patch.position = at
+			RenderingServer.instance_teleport(_patch.get_instance())      # nur das Gitter rückt nach, das Wasser nicht (Bewegungsunschärfe)
 	var hole := Vector2(_patch.position.x, _patch.position.z)
 	for m: ShaderMaterial in [_material, _coarse_material, _pool_material]:
 		m.set_shader_parameter("sim_time", sim_time)
