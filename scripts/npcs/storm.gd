@@ -175,7 +175,11 @@ func strike_mast(i: int) -> void:
 	var dist := Vector2(a.x - here.x, a.z - here.z).length()
 	_fire(a + Vector3.UP * 0.35, dist, false, -9.0)
 	var m := _masts[0] if not _masts[0].busy() else _masts[1]
-	m.start(a, _mast_top(i ^ 1), maxf(Geo.height(a.x, a.z), 0.4), dist)
+	if i % 2 == 0:
+		m.start(a, _mast_top(i ^ 1), maxf(Geo.height(a.x, a.z), 0.4), dist)
+	else:                                    # Endmast: schlank und nach vorne geneigt, der Fuß steht hinter der Rolle
+		var c := cables[i / 2]
+		m.start(a, _mast_top(i ^ 1), 0.4, dist, c.to_global(Vector3(0.0, 0.4, c.mast_b_z + CableSystem.END_MAST_FOOT)), 0.45)
 	if _on_foot() and i % 2 == 0:
 		walk.shock(a)
 	print("MASTBLITZ %d dist %.1f" % [i, dist])

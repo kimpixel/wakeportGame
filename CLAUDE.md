@@ -221,7 +221,7 @@ Dazu Anleitungen: `tools/strand/BLENDER.md` (Blender-Master, PBR, Wind, Holz), `
 | `scripts/main.gd` | Szene aufbauen, Eingabe (`_setup_input`), Spielablauf (Runde, Strafzeiten, Wenden-Wertung), Startseite öffnen/schließen, Test-Argumente |
 | `scripts/rider.gd` | Fahrer: Physik (Wasser, Luft, Slider), Seilzug, Tricks und Punkte, Posen (IK am Menschen-Rig), Raley/Überschlag/Press, Sturz/Schwimmen/Deep-Water-Start, Autopilot/NPC |
 | `scripts/training.gd`, `scripts/challenge.gd`, `scripts/ui/task_panel.gd` | Spielmodi: Aufgaben/Medaillen (Daten), Ablauf eines Versuchs (Platzieren, Countdown, Messen), Aufgaben-Fenster |
-| `scripts/cable_system.gd` | Carrier/Seilbahn einer Anlage (Zustände IDLE, START, RUN, BRAKE, PAUSE, FETCH, HOLD, DONE) |
+| `scripts/cable_system.gd` | Carrier/Seilbahn einer Anlage (Zustände IDLE, START, RUN, BRAKE, PAUSE, FETCH, HOLD, DONE); Endmast im See: `.claude/rules/features.md` |
 | `scripts/features/` | `feature_set.gd` (Setups laden), `feature_part.gd` (Form = Physik = Grafik), `hacks.gd` (Hack-Erkennung/-Namen) |
 | `scripts/ui/start_screen.gd` | Startseite (responsiv, Popups Einstellungen / Features & Hacks / Detail) |
 | `scripts/ui/feature_preview.gd` | drehbare 3D-Vorschau eines Features/Hacks (eigene Welt) |

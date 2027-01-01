@@ -5,6 +5,8 @@ paths:
   - "shaders/{feature*,pool_water}.gdshader*"
   - "setups/{parts,index}.json"
   - "setups/{setup,training}_*.json"
+  - "tools/strand/build_endmast.py"
+  - "tools/entwurf/endmast.html"
 ---
 
 # Features, Hacks und Setups
@@ -16,6 +18,10 @@ paths:
 ## `shaders/feature.gdshader`, `feature_rail.gdshader`, `feature_common.gdshaderinc`
 
 Optik der Features: weißer Kunststoff, **nass glänzend** (Wasserfilm: Klarlack, nass dunkler, Fresnel wie der See; Kratzer und Dreck matt; regelbar im F4-Panel Reiter „Features“: `FeaturePart.WET_DARK`, `WET_FRESNEL`, `WET_ROUGH`, `WET_COAT`, `REFLECT`) und **spiegelt die Umgebung** über Reflection Probes (`FeatureSet.update_reflections`, nahe Teile teilen sich eine – `PROBE_GAP` 3 m, sonst über 60 Probes; UPDATE_ONCE, unsichtbar aufgenommen und danach weich eingeblendet, sonst flackern die Features beim Start; Log `SPIEGELUNG ein`; nur auf die Features über `REFLECT_LAYER`, ab Grafik Mittel, nur im Spiel), mit Kratzern (je Teil eigener Zufall `seed` aus Lage + Bauteil, `FeaturePart._seed`), schwarzes Rail matt mit Längskratzern (`FeaturePart._rail_mat`; graues Pro Rail bleibt Stahl), Verschmutzung vom Wasser aus (`water_dirt`: bis ca. 8 cm über Wasser braun/gelblich, darüber ca. 30 cm grau-fleckiger Verlauf). **Kanten scharf** (`_build_heightfield`): Gitterlinien liegen genau auf den Knickstellen (`_grid_lines`: Auffahrt-Enden, Profilpunkte, seitliche Auffahrt, Bump-Plateau), Maschen werden entlang der passenden Diagonale geteilt, Normalen nur bis `CREASE` 10° geglättet – sonst sahen Kanten rund und am Handy verschwommen aus
+
+## Endmast im See: `tools/strand/build_endmast.py`, `assets/buildings/endmast.glb`, `tools/entwurf/endmast.html`
+
+**Endmast im See** (beide Anlagen gleich; nach unscharfen Fotos und der Beschreibung des Nutzers, Maße geschätzt): einzelner schlanker Gittermast, **12° nach vorne** zum Startmast geneigt (Nutzer), zwei Stützseile nach hinten und je eins zur Seite, die im Wasser verschwinden (der See ist dort 8 bis 12 m tief), Betonsockel. Erst im Entwurf mit Reglern zeigen (`tools/entwurf/endmast.html`, 3D im Browser, ohne Blender), dann die Werte ins Bauskript (`blender -b --factory-startup --python tools/strand/build_endmast.py -- [VORSCHAU]`), `--import`. Bilder stecken nicht im glb: `CableSystem._mast_material` nimmt die der Ufermasten (UV-Spalten `COL` wie in `build_mast.py`; Normalen und Rauheit nur am Desktop). Gesperrt: Rollenmitte bei x = z = 0 auf `Lake.CABLE_Y` (Seil, Fahrphysik). Der Fuß steht `CableSystem.END_MAST_FOOT` hinter der Rolle (gleich `FOOT_Z` im Bauskript; daran läuft der Strom beim Mast-Blitz hinunter, `Storm.strike_mast`). Sturzbereich `Lake.MAST_B_RADIUS` 3 m ist unverändert (Physik)
 
 ## Features unter dem Seil
 
