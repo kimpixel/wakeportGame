@@ -53,12 +53,14 @@ const SCENARIOS := [
 	# Herbst und Winter
 	{"id": "oktober", "name": "Goldener Oktober", "day": 285, "hour": 16.25, "preset": "heiter", "haze": 0.15, "wind": 7.0},
 	{"id": "nikolaus", "name": "Nikolaus-Session", "day": 340, "hour": 15.0, "preset": "schnee", "only": "12-06", "eis": 1.0},
-	# Verrückt (special: „Zufällig“ zieht sie nur selten, SPECIAL_CHANCE). 24. Oktober = Vesuv, Pompeji
+	# Verrückt (special): versteckt, in keiner Auswahl, nie zufällig, nicht mit Z (regular()). Zugang: BeachDream, Entwickler-Tasten. 24. Oktober = Vesuv, Pompeji
 	{"id": "lava", "name": "Der Boden ist Lava", "day": 297, "hour": 16.75, "preset": "bedeckt", "lava": 1.0, "special": true,
 		"cloud": 0.72, "haze": 0.05, "wind": 2.6},
 	# 7. Juli = Tag der Schokolade
 	{"id": "schoko", "name": "Schoko-See, bitte mit Sahne", "day": 188, "hour": 16.5, "preset": "heiter", "schoko": 1.0, "special": true,
 		"cloud": 0.36, "haze": 0.05, "wind": 1.6},
+	# 20. Juli = erste Mondlandung
+	{"id": "weltraum", "name": "Houston, wir haben einen Raley", "day": 201, "hour": 19.0, "preset": "sonnig", "weltall": 1.0, "special": true, "wind": 1.2},
 ]
 # i18n-end
 ## Tasten je Szenario in der Reihenfolge der Liste (1 … 9, 0, dann die Taste links neben der 1 und die rechts neben der 0 = ß;
@@ -66,10 +68,9 @@ const SCENARIOS := [
 ## Neue Szenarien verschieben die Tasten: README nachziehen; verrückte hinten anhängen, dann bleibt alles, wo es ist.
 const SCENARIO_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_0, KEY_QUOTELEFT, KEY_MINUS]
 ## Ziffernblock: jedes Szenario eine eigene Taste (Nutzervorgabe, für Entwicklung und Demos): 1 … 9, 0, dann rechts von unten nach oben
-## Enter, +, −, *, / und zuletzt das Komma. Enter und + / − dort starten also nicht und ändern nicht das Anlagen-Tempo. Die Ziffern brauchen Num an.
+## Enter, +, − und für die versteckten *, / und das Komma (die nur lokal, nicht im Browser). Enter und + / − dort starten also nicht und ändern nicht das Anlagen-Tempo. Die Ziffern brauchen Num an.
 const SCENARIO_KEYS_PAD: Array[Key] = [KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_KP_4, KEY_KP_5, KEY_KP_6, KEY_KP_7, KEY_KP_8, KEY_KP_9, KEY_KP_0,
 	KEY_KP_ENTER, KEY_KP_ADD, KEY_KP_SUBTRACT, KEY_KP_MULTIPLY, KEY_KP_DIVIDE, KEY_KP_PERIOD]
-const SPECIAL_CHANCE := 0.06      # so oft zieht „Zufällig“ ein verrücktes Szenario (special)
 ## Plastische Wolken je Szenario: Größe (m je Kachel der Wolkenkarte), Höhe (m), Faktoren für Dicke, Ballengröße, Verwirbelung.
 ## Auch wolkenlose haben Werte: so lösen sich die Wolken beim Wechsel klein und hoch auf, statt nur zu verblassen.
 const CLOUD_LOOK := {
@@ -80,6 +81,7 @@ const CLOUD_LOOK := {
 	"nikolaus": [5600.0, 300.0, 0.8, 1.6, 0.6],
 	"lava": [5200.0, 420.0, 1.0, 1.1, 1.3],
 	"schoko": [3600.0, 620.0, 0.9, 1.5, 0.7],
+	"weltraum": [3000.0, 900.0, 0.5, 0.7, 1.6],
 }
 ## Wasserfarbe je Szenario (Tiefe, flach/hell), "" = von Hand eingestelltes Wetter (Seeblau). Gewitter: Petrol im Shader.
 const WATER_COLORS := {
@@ -99,9 +101,10 @@ const WATER_COLORS := {
 	"nikolaus": [Color(0.08, 0.13, 0.18), Color(0.23, 0.31, 0.37)],          # Stahlgrau
 	"lava": [Color(0.05, 0.02, 0.015), Color(0.2, 0.05, 0.02)],              # nur im Übergang zu sehen, sonst rechnet der Shader (lava_see)
 	"schoko": [Color(0.05, 0.02, 0.01), Color(0.2, 0.09, 0.04)],             # ebenso (schoko_see)
+	"weltraum": [Color(0.008, 0.008, 0.03), Color(0.03, 0.03, 0.09)],        # ebenso (weltraum_see)
 }
 ## Fester Platz jedes Szenarios auf der Wolkenkarte (unabhängig von der Reihenfolge oben, sonst änderte sich der Himmel). Neue hinten anhängen.
-const CLOUD_PLACE := ["afterhour", "earlybird", "hochsommer", "regen", "nacht", "baumschatten", "regenbogen", "blauestunde", "oktober", "kondens", "gewitter", "strahlen", "nikolaus", "lava", "schoko"]
+const CLOUD_PLACE := ["afterhour", "earlybird", "hochsommer", "regen", "nacht", "baumschatten", "regenbogen", "blauestunde", "oktober", "kondens", "gewitter", "strahlen", "nikolaus", "lava", "schoko", "weltraum"]
 const NIKOLAUS_DAY := 340         # 6. Dezember: im Schnee fahren = geheimer Erfolg "nikolaus"
 const CITY_BEARING := 65.0        # Frankfurt (Stadt + Flughafen) von Raunheim aus: Lichtglocke am Nachthimmel
 const VULKAN_BEARING := 45.0      # Vogelsberg (erloschener Vulkan nordöstlich): bricht im Szenario „Lava“ aus
@@ -172,6 +175,8 @@ var storm := 0.0                  # Gewitter (Blitze: Storm)
 var lava := 0.0                   # See aus Lava (Szenario „lava“, LavaFx): nur Optik, gefahren wird wie auf Wasser
 var eis := 0.0                    # Treibeis und Features aus Eis (Nikolaus-Session, EisFx): nur Optik
 var schoko := 0.0                 # See aus Schokolade, Features aus Waffel (Szenario „schoko“, SchokoFx): nur Optik
+var weltall := 0.0                # See als Spiegel der Sterne, Features als Raumstation (Szenario „weltraum“, WeltraumFx): nur Optik
+var nebel: Texture2D              # Nebelkarte dazu (WeltraumFx.nebel_karte), entsteht beim ersten Mal
 var autumn := 0.0                 # Herbstfärbung der Laubbäume
 var bare := 0.0                   # Laubbäume kahl (Winter)
 
@@ -221,6 +226,8 @@ var _under: DirectionalLight3D    # Lava: Schein des Sees von unten
 var _look_lava := 0.0
 var _look_eis := 0.0
 var _look_schoko := 0.0
+var _look_weltall := 0.0
+var _before := ""                 # normales Szenario vor einem versteckten (next_scenario)
 var _erupt_t := 99.0              # s seit dem letzten Ausbruch des Vulkans
 var _drop_mat: ShaderMaterial
 var _flake_mat: ShaderMaterial
@@ -357,7 +364,7 @@ func _apply_lamps() -> void:
 ## nur Sonne, Glanzlichter und Birnen strahlen aus. Nur Forward+: der Web-Renderer schneidet bei 1 ab,
 ## der Schein wird dort grünlich oder fehlt ganz.
 func _apply_glow() -> void:
-	var on := (near_light or DemoLook.ride_near() or _look_lava > 0.0) and volumetric and GLOW_ON and NEAR_GLOW > 0.0 and not _compat
+	var on := (near_light or DemoLook.ride_near() or _look_lava > 0.0 or _look_weltall > 0.0) and volumetric and GLOW_ON and NEAR_GLOW > 0.0 and not _compat
 	env.glow_enabled = on
 	if not on:
 		return
@@ -370,6 +377,9 @@ func _apply_glow() -> void:
 	if _look_lava > 0.0:                    # glühende Risse, Funken und Flammen strahlen aus, auch beim Fahren
 		env.glow_intensity = lerpf(env.glow_intensity if near_light or DemoLook.ride_near() else 0.0, 0.42 * LavaFx.GLOW, _look_lava)
 		env.glow_hdr_threshold = lerpf(1.35, 1.0, _look_lava)
+	if _look_weltall > 0.0:                 # Leuchtröhren, Spur und Sterne
+		env.glow_intensity = lerpf(env.glow_intensity if near_light or DemoLook.ride_near() else 0.0, 0.55, _look_weltall)
+		env.glow_hdr_threshold = lerpf(1.35, 0.95, _look_weltall)
 	env.glow_hdr_scale = 2.0
 	env.glow_hdr_luminance_cap = 14.0
 	for i in 7:                             # Stufen: enger Schein und weicher Hof
@@ -632,7 +642,19 @@ static func scenario_of_key(event: InputEvent) -> String:
 		i = SCENARIO_KEYS.find(k.physical_keycode)
 		if i >= 0 and k.shift_pressed and i + SCENARIO_KEYS.size() < SCENARIOS.size():
 			i += SCENARIO_KEYS.size()        # Umschalt ohne zweites Szenario (Rennen am Strand) = wie ohne
-	return SCENARIOS[i]["id"] if i >= 0 and i < SCENARIOS.size() else ""
+	if i < 0 or i >= SCENARIOS.size():
+		return ""
+	var id: String = SCENARIOS[i]["id"]
+	return "" if is_special(id) and OS.has_feature("web") else id       # versteckte nur für Entwicklung und Demos
+
+
+## Die normalen Szenarien (Wetter, Jahreszeit, Uhrzeit): nur sie stehen in der Auswahl, werden gewürfelt und mit Z durchgeschaltet.
+static func regular() -> Array:
+	return SCENARIOS.filter(func(s: Dictionary) -> bool: return not s.has("special"))
+
+
+static func is_special(id: String) -> bool:
+	return find_scenario(id).has("special")
 
 
 static func find_scenario(id: String) -> Dictionary:
@@ -642,25 +664,30 @@ static func find_scenario(id: String) -> Dictionary:
 	return {}
 
 
-## Zufälliges Szenario aus allen (nicht wieder avoid); an seinem Kalendertag gewinnt das gebundene (Nikolaus) immer.
+## Zufälliges normales Szenario (nicht wieder avoid); an seinem Kalendertag gewinnt das gebundene (Nikolaus) immer.
 static func random_scenario(avoid := "") -> String:
 	var today := Time.get_datetime_string_from_system().substr(5, 5)    # "MM-TT"
 	for s: Dictionary in SCENARIOS:
 		if s.get("only", "") == today:
 			return s["id"]
-	var special := randf() < SPECIAL_CHANCE
-	var list := SCENARIOS.filter(func(s: Dictionary) -> bool: return s["id"] != avoid and s.has("special") == special)
-	if list.is_empty():
-		list = SCENARIOS.filter(func(s: Dictionary) -> bool: return s["id"] != avoid and not s.has("special"))
+	var list := regular().filter(func(s: Dictionary) -> bool: return s["id"] != avoid)
 	return list[randi() % list.size()]["id"]
 
 
-## Das nächste in der Reihenfolge von SCENARIOS, nach dem letzten wieder das erste (Taste Z). Wetter von Hand: beginnt vorne.
-static func next_scenario(id: String) -> String:
-	for i in SCENARIOS.size():
-		if SCENARIOS[i]["id"] == id:
-			return SCENARIOS[(i + 1) % SCENARIOS.size()]["id"]
-	return SCENARIOS[0]["id"]
+## Das nächste normale in der Reihenfolge von SCENARIOS, nach dem letzten wieder das erste (Taste Z). Wetter von Hand: beginnt vorne.
+## Aus einem versteckten geht es hinter dem weiter, das davor lief.
+func next_scenario() -> String:
+	var list := regular()
+	var id := _before if is_special(scenario) else scenario
+	for i in list.size():
+		if list[i]["id"] == id:
+			return list[(i + 1) % list.size()]["id"]
+	return list[0]["id"]
+
+
+## Das normale Szenario, aus dem man in ein verstecktes kam (nach Wetter von Hand: Hochsommer).
+func regular_before() -> String:
+	return _before if _before != "" else "hochsommer"
 
 
 func scenario_name() -> String:
@@ -678,13 +705,15 @@ func set_scenario(id: String) -> void:
 	else:
 		_blend = 1.0
 		_game_old = false
+	if s.has("special") and not is_special(scenario):
+		_before = scenario
 	scenario = id
 	live = false
 	day = s["day"]
 	hour = s["hour"]
 	preset = find_preset(s["preset"])
 	_extra = {}
-	for k: String in ["cloud", "rain", "haze", "mist", "rainbow", "trails", "hot", "wind", "wet", "beams", "front", "sun", "lava", "eis", "schoko"]:
+	for k: String in ["cloud", "rain", "haze", "mist", "rainbow", "trails", "hot", "wind", "wet", "beams", "front", "sun", "lava", "eis", "schoko", "weltall"]:
 		if s.has(k):
 			_extra[k] = s[k]
 	apply()
@@ -699,7 +728,7 @@ func _can_blend() -> bool:
 func _target() -> Dictionary:
 	var p: Dictionary = PRESETS[preset]
 	var z := {}
-	for k: String in ["cloud", "rain", "haze", "mist", "snow", "rainbow", "trails", "front", "storm", "wind", "sun", "beams", "wet", "lava", "eis", "schoko"]:
+	for k: String in ["cloud", "rain", "haze", "mist", "snow", "rainbow", "trails", "front", "storm", "wind", "sun", "beams", "wet", "lava", "eis", "schoko", "weltall"]:
 		z[k] = _val(p, k)
 	var sp := sun_position()
 	z["el"] = sp.x
@@ -864,17 +893,19 @@ func _apply_game(z: Dictionary) -> void:
 	lava = z["lava"]
 	eis = z["eis"]
 	schoko = z["schoko"]
+	weltall = z["weltall"]
 	rain_now = z["rain"]
 	wet_now = maxf(z["rain"], z["wet"])
 	snow_now = z["snow"]
 	autumn = z["autumn"]
 	bare = z["bare"]
 	daylight = smoothstep(-8.0, 8.0, z["el"])
-	lamps = maxf(1.0 - smoothstep(0.7, 0.85, daylight), maxf(storm, maxf(smoothstep(0.15, 0.35, rain_now), lava)))
+	lamps = maxf(1.0 - smoothstep(0.7, 0.85, daylight), maxf(storm, maxf(smoothstep(0.15, 0.35, rain_now), maxf(lava, weltall))))
 	warm = 0.5 - 0.5 * cos(TAU * (day - 20) / 365.0)
 	var afternoon := smoothstep(10.0, 13.0, hour) * (1.0 - smoothstep(19.0, 21.0, hour))
 	heat = clampf(smoothstep(0.75, 0.97, warm) * afternoon * (1.0 - z["cloud"]) * (1.0 - z["rain"]) * 1.3, 0.0, 1.0)
 	heat = maxf(heat, _val(PRESETS[preset], "hot"))
+	heat *= 1.0 - weltall                                 # niemand badet im Weltraum
 
 
 func apply() -> void:
@@ -917,6 +948,14 @@ func apply() -> void:
 	var schoko_l: float = v["schoko"]
 	_look_schoko = schoko_l
 	RenderingServer.global_shader_parameter_set("schoko", schoko_l)
+	var all_l: float = v["weltall"]
+	_look_weltall = all_l
+	RenderingServer.global_shader_parameter_set("weltall", all_l)
+	if ziel["weltall"] > 0.0 and nebel == null:
+		var zf := Geo.rel_to_game(sin(ziel["az"]), cos(ziel["az"]))
+		var ze := deg_to_rad(ziel["el"])
+		nebel = WeltraumFx.nebel_karte(self, Vector3(zf.x * cos(ze), sin(ze), zf.y * cos(ze)), Vector3(berg.x, 0.0, berg.y))
+		_sky_mat.set_shader_parameter("all_karte", nebel)
 	_sky_mat.set_shader_parameter("vol_blitz_farbe", Color(0.62, 0.7, 1.0).lerp(Color(1.5, 0.36, 0.05), smoothstep(0.0, 0.2, lava_l)))
 	_sky_mat.set_shader_parameter("day", dayf)
 	_sky_mat.set_shader_parameter("golden", golden)
@@ -960,6 +999,8 @@ func apply() -> void:
 	sun.light_energy *= 1.0 + 0.9 * lava_l
 	sun.light_color = sun.light_color.lerp(Color(0.9, 0.95, 1.0), 0.75 * _look_eis)      # durch die Schneewolken: kaltes Licht, sonst wird der Schnee rosa
 	sun.light_color = sun.light_color.lerp(Color(1.0, 0.9, 0.84), 0.6 * schoko_l)
+	sun.light_color = sun.light_color.lerp(Color(0.9, 0.94, 1.0), all_l)             # ohne Luft: hartes, weißes Licht
+	sun.light_energy *= 1.0 - 0.25 * all_l
 	_under.visible = lava_l > 0.0
 	_under.light_energy = 0.55 * lava_l * LavaFx.LIGHT
 	_sun_energy = sun.light_energy
@@ -975,6 +1016,8 @@ func apply() -> void:
 		* (0.7 if _compat else 1.0) * (1.0 - (0.35 if _compat else 0.9) * storm_l))
 	env.ambient_light_color = env.ambient_light_color.lerp(Color(0.62, 0.27, 0.17), lava_l)
 	env.ambient_light_color = env.ambient_light_color.lerp(Color(0.74, 0.58, 0.62), schoko_l)
+	env.ambient_light_color = env.ambient_light_color.lerp(Color(0.34, 0.32, 0.56), all_l)
+	env.ambient_light_energy *= 1.0 + (0.9 if _compat else -0.2) * all_l
 	env.ambient_light_energy *= 1.0 - 0.25 * lava_l
 	if _compat:
 		env.ambient_light_energy *= 1.0 + 1.1 * lava_l                             # im Browser fehlen Rauch und Glow, sonst zu dunkel
@@ -990,11 +1033,13 @@ func apply() -> void:
 	hor = hor.lerp((Color(0.42, 0.49, 0.53) if _compat else Color(0.22, 0.28, 0.3)) * maxf(dayf, 0.06), storm_l * 0.85)  # Gewitter: dunkler, bläulicher Regendunst
 	hor = hor.lerp(Color(0.17, 0.04, 0.014), lava_l)                         # Rauch, von der Glut beschienen
 	hor = hor.lerp(Color(0.93, 0.6, 0.67), schoko_l * 0.9)                   # Schoko-See: rosa Ferne
+	hor = hor.lerp(Color(0.03, 0.02, 0.075), all_l)
 	if _compat:
 		hor = hor * 0.75
 	env.fog_light_color = hor
 	env.fog_density = 0.00022 + haze * 0.0045 + rain * 0.002 + snow * 0.002 + storm_l * 0.0002 + lava_l * 0.0011
 	env.fog_sun_scatter = (haze * 0.08 + mist * 0.12) * up
+	env.fog_density *= 1.0 - 0.4 * all_l
 	# Bodennebel über dem Wasser (_build_mist)
 	_mist.visible = mist > 0.0
 	_mist_mat.set_shader_parameter("density", MIST_DENSITY * mist)
@@ -1003,6 +1048,7 @@ func apply() -> void:
 	_mist_mat.set_shader_parameter("sun_dir", to_sun)
 	# Himmel nur bei Dunst eintrüben (sonst sieht man Wolken, Regenwolken und Abendrot nicht)
 	env.fog_sky_affect = clampf(0.1 + haze * 0.45 + rain * 0.1, 0.0, 1.0) * (1.0 - (0.6 if _compat else 0.85) * storm_l)
+	env.fog_sky_affect *= 1.0 - all_l
 	_apply_volume(v)
 	_apply_shafts(v["beams"], to_sun, color, up)
 	_storm_rain()
@@ -1038,7 +1084,7 @@ func apply() -> void:
 		for pr in get_tree().get_nodes_in_group("feature_probe"):
 			if (pr as ReflectionProbe).reflection_mask != 0:    # noch in der Aufnahme: blendet selbst ein
 				FeatureSet.dim_probe(pr, FeaturePart.REFLECT * reflect)
-	Spray.set_light(lum, sun.light_color if sun else Color(1.0, 0.95, 0.85), lava_l, schoko_l)
+	Spray.set_light(lum, sun.light_color if sun else Color(1.0, 0.95, 0.85), lava_l, schoko_l, all_l)
 	DemoLook.apply(self, v, up)
 	if not _step_only:
 		changed.emit()
@@ -1265,8 +1311,8 @@ func _storm_fog() -> void:
 func _beach_beams(up: float, golden: float, haze: float, mist: float, hor: Color) -> void:
 	sun.light_volumetric_fog_energy = 1.0
 	env.volumetric_fog_gi_inject = 1.0
-	if _look_lava > 0.0:
-		return                               # der Rauch der Lava gilt (_storm_fog)
+	if _look_lava > 0.0 or _look_weltall > 0.0:
+		return                               # der Rauch der Lava gilt (_storm_fog); im Weltraum gibt es keine Luft
 	if _look_storm > 0.0 or not (near_light or DemoLook.ride_fog()) or not volumetric or _compat or not sun.shadow_enabled or up < 0.05 or not BEAMS_ON or NEAR_BEAMS <= 0.0:
 		return
 	var amount := clampf(0.12 + golden * 0.6 + haze * 0.45 + mist * 0.4, 0.0, 1.0)
@@ -1319,6 +1365,15 @@ func eis_look() -> float:
 
 func schoko_look() -> float:
 	return _look_schoko
+
+
+func weltall_look() -> float:
+	return _look_weltall
+
+
+## Weltraum (WeltraumFx): Nebel und Sterne.
+func set_weltall_look(v: Vector2) -> void:
+	_sky_mat.set_shader_parameter("all_look", v)
 
 
 ## Laub nach Tag im Jahr: ab Ende September gelb/rot, ab November kahl, im April wieder grün.

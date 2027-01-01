@@ -32,6 +32,7 @@ global uniform float storm;      // Gewitter: dunkles Petrol, rauere Fläche, Re
 global uniform float lava;       // Szenario „Lava“: 1 = See aus Lava (nur Optik, siehe lava_see)
 global uniform float eis;        // Nikolaus-Session: 1 = Treibeis (nur Optik, siehe eis.gdshaderinc)
 global uniform float schoko;     // Schoko-See: 1 = flüssige Schokolade (nur Optik, siehe schoko.gdshaderinc)
+global uniform float weltall;    // Szenario „Weltraum“: 1 = Spiegel der Sterne (nur Optik, siehe weltraum_see.gdshaderinc)
 uniform vec4 lava_look = vec4(1.0, 1.0, 1.0, 1.0);   // Risse, glühende Spur, Blasen, Helligkeit (F4 „Lava“)
 uniform float lava_tiefe = 0.5;                       // Tiefe der Spalten (Parallaxe und Schatten)
 uniform sampler2D kruste_hoehe : filter_linear_mipmap, repeat_enable, hint_default_black;     // tools/lava/build_kruste.js
@@ -546,6 +547,7 @@ void lava_see(vec2 p, vec3 v, vec3 s, float t, float dist, float offen, float du
 
 #include "res://shaders/eis.gdshaderinc"
 #include "res://shaders/schoko.gdshaderinc"
+#include "res://shaders/weltraum_see.gdshaderinc"
 
 void fragment() {
 	if (boat_on && in_boat(v_world_pos)) {
@@ -803,6 +805,28 @@ void fragment() {
 #endif
 		schaum = mix(schaum, SCHOKO_SAHNE * mix(0.62, 1.08, foam_shade * foam_shade), schoko);       // statt Schaum: Sahne
 	}
+	vec3 schaum_licht = vec3(0.0);
+	if (weltall > 0.0) {
+		vec3 wf;
+		vec3 wl;
+		float spur = max(clamp(tr_calm * 0.5 + tr_foam.y * 0.9, 0.0, 1.0), smoothstep(0.02, 0.45, v_foam) * 0.6);
+		// in der Ferne mitteln sich die Neigungen, sonst zerfällt das Spiegelbild in Punkte
+		vec3 wn = normalize(mix(n, vec3(0.0, 1.0, 0.0), 0.35 + 0.5 * smoothstep(8.0, 70.0, dist)));
+		weltraum_see(p, to_cam, wn, clamp(dot(wn, to_cam), 0.0, 1.0), t, spur, max(length(dFdx(p)), length(dFdy(p))), wf, wl);
+		float flanke = clamp(-dot(tr_grad, normalize(CAMERA_POSITION_WORLD.xz - p)) * 5.0, -1.0, 1.0);
+		wl *= 1.0 - 0.5 * max(max(flanke, lee), 0.0);
+		col = mix(col, wf, weltall);
+		emit = mix(emit, wl, weltall);
+		spec = mix(spec, 0.4, weltall);
+		vec3 ton = mix(vec3(0.16, 0.66, 1.0), vec3(0.6, 0.3, 1.0), smoothstep(0.35, 0.65, texture(foam_noise, p * 0.023).r));
+		schaum = mix(schaum, ton * mix(0.35, 0.8, foam_shade), weltall);
+		schaum_licht = ton * mix(0.2, 0.55, foam_shade) * all_look.w * weltall;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+		emit *= mix(1.0, 2.0, weltall);              // der Browser zeigt dunkle Töne dunkler und hat nur die einfache Schaumspur
+		emit += ton * smoothstep(0.01, 0.3, v_foam) * 0.5 * all_look.w * weltall;
+		schaum_licht *= 1.6;
+#endif
+	}
 
 	float still = glass;
 	if (patchy > 0.0) {
@@ -840,7 +864,7 @@ void fragment() {
 	if (fx_clear) {
 		// im Flachen durchsichtig und heller, schnell trüber mit der Tiefe (Waldsee)
 		alpha = mix(0.6, 1.0, smoothstep(0.0, 1.0, thick));   // trüber Waldsee: nur am Rand etwas durchsichtig
-		col = mix(mix(shallow_c * 1.15, col, schoko), col, smoothstep(0.0, 1.0, thick));      // Schokolade bleibt auch im Flachen braun
+		col = mix(mix(shallow_c * 1.15, col, max(schoko, weltall)), col, smoothstep(0.0, 1.0, thick));      // Schokolade bleibt auch im Flachen braun, der Weltraum dunkel
 	}
 	if (klar > 0.0) {
 		// Pool im Demo-Bild (DemoLook): klares Wasser, flach geschaut spiegelt es
@@ -848,7 +872,7 @@ void fragment() {
 		alpha = mix(alpha, mix(0.22 + 0.16 * smoothstep(0.3, 2.5, thick), 0.95, schraeg), klar);
 	}
 	ALPHA = max(alpha, foam);
-	ALPHA = mix(ALPHA, 1.0, max(max(lava, schoko), eis_decke));
+	ALPHA = mix(ALPHA, 1.0, max(max(max(lava, schoko), weltall), eis_decke));
 	seicht = 1.0 - smoothstep(0.0, 1.6, thick);
 #endif
 
@@ -862,7 +886,7 @@ void fragment() {
 	SPECULAR = mix(spec, 0.3, foam);
 	METALLIC = 0.0;
 	// im fast lichtlosen Gewitter bekommt der Schaum etwas Streulicht dazu, sonst wird er stumpf grau
-	EMISSION = emit * (1.0 - foam) + strike_glow + foam_color * foam * storm * 0.09;
+	EMISSION = emit * (1.0 - foam) + schaum_licht * foam + strike_glow + foam_color * foam * storm * 0.09;
 	if (eis > 0.0) {
 		ALBEDO = mix(ALBEDO, eis_farbe, eis_decke);
 		ROUGHNESS = mix(ROUGHNESS, eis_rau, eis_decke);

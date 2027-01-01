@@ -34,12 +34,12 @@ static func dim_probe(p: ReflectionProbe, v: float) -> void:
 	RenderingServer.global_shader_parameter_set("feature_reflect", v)
 
 
-var _look := -1                  # 0 normal, 1 Lava, 2 Eis, 3 Schoko
+var _look := -1                  # 0 normal, 1 Lava, 2 Eis, 3 Schoko, 4 Weltraum
 
 
 ## Lava und Eis färben die ganze Umgebung um: danach neu aufnehmen, sonst spiegeln die Features weiter den Himmel von vorher.
 func apply_season(w: Weather) -> void:
-	var look := 1 if w.lava > 0.0 else (2 if w.eis > 0.0 else (3 if w.schoko > 0.0 else 0))
+	var look := 1 if w.lava > 0.0 else (2 if w.eis > 0.0 else (3 if w.schoko > 0.0 else (4 if w.weltall > 0.0 else 0)))
 	var old := _look
 	_look = look
 	if old < 0 or old == look or not reflections:

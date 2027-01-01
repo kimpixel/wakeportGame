@@ -60,6 +60,10 @@ eis={
 "type": "float",
 "value": 0.0
 }
+weltall={
+"type": "float",
+"value": 0.0
+}
 schoko={
 "type": "float",
 "value": 0.0

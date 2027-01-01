@@ -489,6 +489,149 @@ func _make_blubb(seed_value: int) -> AudioStreamWAV:
 	return _to_wav(_normalize(s, 0.8))
 
 
+# ---------------------------------------------------------------- Weltraum (WeltraumFx)
+
+var _weltall := false
+var _teppich: AudioStreamPlayer
+var _funk: Array[AudioStreamWAV] = []
+var _klang: AudioStreamWAV
+var _all_zufall := RandomNumberGenerator.new()
+
+
+## Leiser Klangteppich als Schleife, keine Vögel.
+func set_weltall(on: bool) -> void:
+	_weltall = on
+	if on and _teppich == null:
+		_teppich = _player(-60.0)
+		_teppich.stream = _make_teppich()
+		_klang = _make_sternenklang()
+		for i in 3:
+			_funk.append(_make_funk(300 + i))
+	if _teppich:
+		if on and not _teppich.get_meta("loop_on", false):
+			_teppich.volume_db = -21.0 + linear_to_db(maxf(WeltraumFx.SOUND, 0.001))
+			_teppich.play(loop_start(_teppich.stream.get_length()))
+		elif not on:
+			_teppich.stop()
+		_teppich.set_meta("loop_on", on)
+
+
+## Funkspruch aus der Ferne: Piep, Rauschen, unverständliches Gemurmel, Piep.
+func funk() -> void:
+	_all_klang(_funk[_all_zufall.randi() % _funk.size()], -23.0, 1.0)
+
+
+## Der Fahrer fällt in den Sternenstaub: es klingelt.
+func sternenklang(k: float) -> void:
+	_all_klang(_klang, lerpf(-16.0, -7.0, clampf(k, 0.0, 1.0)), _all_zufall.randf_range(0.9, 1.15))
+
+
+func _all_klang(was: AudioStreamWAV, db: float, hoehe: float) -> void:
+	if was == null:
+		return
+	var p := _player(db + linear_to_db(maxf(WeltraumFx.SOUND, 0.001)))
+	p.stream = was
+	p.pitch_scale = hoehe
+	p.finished.connect(p.queue_free)
+	p.play()
+
+
+## Weiter, ruhiger Akkord, der langsam atmet. Alle Töne haben ganze Schwingungen je Schleife, sie ist darum nahtlos; gerechnet
+## wird nur jeder vierte Wert, die Töne sind tief genug.
+func _make_teppich() -> AudioStreamWAV:
+	const LANG := 12
+	const GROB := 4
+	var m := LANG * RATE / GROB
+	var grob := PackedFloat32Array()
+	grob.resize(m + 1)
+	for ton: Array in [[55.0, 1.0, 1], [82.5, 0.6, 2], [110.0, 0.45, 3], [123.5, 0.3, 2], [165.0, 0.28, 4], [247.0, 0.14, 3]]:
+		var zyklen := roundf(float(ton[0]) * LANG)
+		var w := TAU * zyklen / m
+		var w2 := TAU * (zyklen + float(ton[2])) / m          # leicht verstimmt: schwebt
+		var laut: float = ton[1]
+		for i in m + 1:
+			grob[i] += laut * (sin(w * i) + sin(w2 * i + 1.0))
+	var s := PackedFloat32Array()
+	s.resize(m * GROB)
+	for i in m:
+		for k in GROB:
+			s[i * GROB + k] = lerpf(grob[i], grob[i + 1], float(k) / GROB)
+	return _to_wav(_normalize(s, 0.7), true)
+
+
+func _make_funk(seed_value: int) -> AudioStreamWAV:
+	var n := int(2.6 * RATE)
+	var s := PackedFloat32Array()
+	s.resize(n)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	for p: Vector2 in [Vector2(0.0, 2525.0), Vector2(2.3, 2475.0)]:
+		var i0 := int(p.x * RATE)
+		var lang := int(0.22 * RATE)
+		for i in lang:
+			s[i0 + i] += 0.45 * sin(TAU * p.y * i / RATE) * minf(minf(i, lang - i) / 200.0, 1.0)
+	var rausch := _noise(n, seed_value)
+	var tief := _lowpass(rausch, 0.25)
+	var ph := 0.0
+	var silbe := 0.0
+	var ziel := 0.0
+	var f := 130.0
+	var formant := 700.0
+	for i in range(int(0.3 * RATE), int(2.2 * RATE)):
+		if i % (RATE / 7) == 0:                       # Silben
+			ziel = 0.0 if rng.randf() < 0.25 else rng.randf_range(0.5, 1.0)
+			f = rng.randf_range(105.0, 165.0)
+			formant = rng.randf_range(450.0, 1500.0)
+		silbe = lerpf(silbe, ziel, 0.0012)
+		ph = fmod(ph + f / RATE, 1.0)
+		var stimme := exp(-ph * 7.0) * sin(TAU * formant * ph / f)
+		s[i] += silbe * stimme * 0.9 + (rausch[i] - tief[i]) * 0.16
+	return _to_wav(_normalize(s, 0.7))
+
+
+func _make_sternenklang() -> AudioStreamWAV:
+	var n := int(1.8 * RATE)
+	var s := PackedFloat32Array()
+	s.resize(n)
+	var at := 0.0
+	for f: float in [1760.0, 2217.0, 2637.0, 3322.0, 3520.0, 4435.0]:
+		var i0 := int(at * RATE)
+		for i in range(i0, n):
+			var x := float(i - i0) / RATE
+			s[i] += exp(-x * 5.0) * sin(TAU * f * x) * minf(x * 300.0, 1.0) + 0.3 * exp(-x * 9.0) * sin(TAU * f * 2.76 * x)
+		at += 0.07
+	for i in range(n - 1500, n):
+		s[i] *= float(n - i) / 1500.0
+	return _to_wav(_normalize(s, 0.6))
+
+
+## Toilette hebt ab (BeachDream): Grollen schwillt 3,3 s an, steht und verklingt.
+func make_lift_off() -> AudioStreamWAV:
+	var n := int(6.6 * RATE)
+	var raw := _noise(n, 911)
+	var low := _lowpass(_lowpass(raw, 0.03), 0.06)
+	var mid := _lowpass(raw, 0.3)
+	var s := PackedFloat32Array()
+	s.resize(n)
+	for i in n:
+		var x := float(i) / RATE
+		var k := smoothstep(0.0, 3.3, x)
+		s[i] = (low[i] * 3.2 * (1.0 + 0.35 * sin(TAU * 11.0 * x)) * k + (mid[i] - low[i]) * 0.4 * k * k) * (1.0 - smoothstep(4.2, 6.5, x))
+	return _to_wav(_normalize(s, 0.9))
+
+
+## Ufo: auf und ab singender Ton (ganze Schwingungen je Schleife).
+func make_ufo_loop() -> AudioStreamWAV:
+	var n := RATE * 3
+	var s := PackedFloat32Array()
+	s.resize(n)
+	for i in n:
+		var x := float(i) / RATE
+		var w := TAU * 220.0 * x + 14.0 * sin(TAU * 3.0 * x)
+		s[i] = sin(w) * 0.6 + sin(w * 1.5) * 0.25 + sin(TAU * 73.0 * x) * 0.5 * (0.7 + 0.3 * sin(TAU * 6.0 * x))
+	return _to_wav(_normalize(s, 0.5), true)
+
+
 func _make_fire() -> AudioStreamWAV:
 	var n := int(7.0 * RATE)
 	var fade := int(0.5 * RATE)
@@ -705,7 +848,7 @@ func _process(delta: float) -> void:
 
 	# Vögel im Wald rundherum
 	_bird_t -= delta
-	if _bird_t <= 0.0 and not _lava:
+	if _bird_t <= 0.0 and not _lava and not _weltall:
 		_bird_t = _rng.randf_range(2.5, 8.0)
 		var cam := get_viewport().get_camera_3d()
 		if cam:

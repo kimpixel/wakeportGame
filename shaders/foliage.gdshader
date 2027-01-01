@@ -15,6 +15,7 @@ global uniform float autumn;        // Herbstfärbung der Laubbäume 0..1 (Weath
 global uniform float bare;          // Laubbäume kahl 0..1 (Winter)
 global uniform float lava;          // Szenario „Lava“: verkohlt, innen glimmt es
 global uniform float schoko;        // Schoko-See: Zuckerwatte
+global uniform float weltall;       // Szenario „Weltraum“: dunkles Laub, das von innen leuchtet
 global uniform float gi_an;         // Global Illumination läuft (DemoLook): rechnet das Innere der Kronen schwarz
 global uniform float feature_light;
 global uniform vec4 wind_now;       // Wetter-Wind (Weather._step_wind), w = mittlere Stärke in m/s
@@ -77,6 +78,7 @@ void vertex() {
 	v_tone = hash3(floor(origin * 0.5) + 0.5);
 }
 
+#include "res://shaders/weltkraut.gdshaderinc"
 #include "res://shaders/zuckerwatte.gdshaderinc"
 #include "res://shaders/glut.gdshaderinc"
 
@@ -127,6 +129,12 @@ void fragment() {
 		c = mix(c, zuckerwatte(v_tone) * (0.42 + 0.5 * clamp(shade, 0.0, 1.2)) * (0.86 + 0.28 * t.g) * mix(0.93, 1.06, v_clump), schoko);
 		ALBEDO = c;
 		EMISSION = c * 0.3 * gi_an * schoko * feature_light;
+	}
+	if (weltall > 0.0) {
+		float puls = 0.7 + 0.3 * sin(TIME * 0.5 + v_clump * 23.0 + v_tone * 11.0);
+		c = mix(c, weltkraut(v_tone) * (0.35 + 0.8 * clamp(shade, 0.0, 1.2)) * (0.6 + 0.8 * t.g), weltall);
+		ALBEDO = c;
+		EMISSION += weltlicht(v_tone) * (0.012 + 0.3 * smoothstep(0.72, 1.0, v_clump) * puls * smoothstep(0.35, 0.9, v_ao)) * t.g * weltall;
 	}
 	if (cards) {
 		BACKLIGHT = c * 0.45;        // Sonne scheint durch die Blätter

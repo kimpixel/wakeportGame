@@ -8,7 +8,7 @@ extends Node
 ##  * Leihbrett nehmen, unter dem Arm tragen, irgendwo ablegen oder zurückstellen; beim Verlassen des Strands liegt alles wieder am Platz
 ##  * mit dem Brett auf einem Startsteg: Runde an diesem Terminal starten, mit Brett, Helm und Weste, die man gerade hat
 ##  * im Sitzen bei Ava bestellen (MENU, ←/→ wählen): feste Plätze AvaService.ZIELE, sonst sucht _route ihr einen Weg zum Stuhl
-##  * an die Kante der Stege setzen (_edge findet jede Kante über Wasser), auf ein freies Handtuch legen, den Hund streicheln
+##  * an die Kante der Stege setzen (_edge findet jede Kante über Wasser), auf ein freies Handtuch legen (dort und auf der Toilette: BeachDream), den Hund streicheln
 ##  * Helme und Westen, die am Strand liegen, anziehen; in der Umkleide im Shop (CABIN) die eigene Ausrüstung an- und ausziehen
 ##  * Duschen neben dem Shop
 ##  * auf ein Leih-SUP steigen und über den See paddeln (BeachSupRide), mit dem roten Boot fahren (BeachBoatRide)
@@ -83,6 +83,7 @@ var _fade: ColorRect
 var _hinted := false
 var sup: BeachSupRide
 var boat: BeachBoatRide
+var dream: BeachDream
 
 
 func setup(walk: BeachWalk, doors: BeachDoors, shapes: Dictionary) -> void:
@@ -108,12 +109,16 @@ func setup(walk: BeachWalk, doors: BeachDoors, shapes: Dictionary) -> void:
 		for x: float in SHOWER_X:
 			_showers.append({"head": xf * Vector3(x, 2.60, 0.60), "stand": xf * Vector3(x, 0.44, 0.70), "t": 0.0})
 	_build_panel()
+	dream = BeachDream.new()                         # nach _build_panel: die Augenlider liegen über allem
+	add_child(dream)
+	dream.setup(walk)
 	if "--strand-sitze" in OS.get_cmdline_user_args():
 		_test_seats.call_deferred()
 
 
 ## Strand verlassen: alle Bretter wieder an ihren Platz.
 func restore() -> void:
+	dream.reset()
 	sup.reset()
 	boat.reset()
 	for b: Variant in _home:
@@ -136,6 +141,7 @@ func busy() -> bool:
 
 ## Sofort wieder normal stehen (R).
 func cancel() -> void:
+	dream.reset()
 	sup.reset()
 	boat.reset()
 	if state != FREE:
@@ -477,6 +483,7 @@ func _input(event: InputEvent) -> void:
 func step(delta: float) -> void:
 	sup.step(delta)
 	boat.step(delta)
+	dream.step(delta, "" if state != SIT else "tuch" if _seat.has("liegt") else "wc" if _seat.has("wc") else "")
 	_look_t -= delta
 	if _look_t <= 0.0:
 		_look_t = 0.1

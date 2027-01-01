@@ -722,7 +722,7 @@ func _show_icicles() -> void:
 # ---------------------------------------------------------------- Lava („Der Boden ist Lava“, LavaFx)
 
 static var LAVA_GLOW := 1.0      # Helligkeit der Glut auf den Features
-static var hot := false          # Lava oder Schoko-See läuft (setzt LavaFx)
+static var hot := false          # Lava, Schoko-See oder Weltraum läuft (setzt LavaFx)
 var _hot_swap: Array[Array] = []  # was keinen Feature-Shader hat: [Netz, normales Material, Aufruf für das heiße, heißes Material]
 
 
@@ -733,6 +733,17 @@ static func set_hot(on: bool) -> void:
 	if tree:
 		for p in tree.get_nodes_in_group("feature_parts"):
 			(p as FeaturePart)._show_hot()
+
+
+## Weltraum: Helligkeit der Leuchtstreifen und Röhren (F4).
+static func set_neon(k: float) -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree:
+		for p in tree.get_nodes_in_group("feature_parts"):
+			for mi in (p as Node).find_children("*", "MeshInstance3D", true, false):
+				var m := (mi as MeshInstance3D).material_override as ShaderMaterial
+				if m:
+					m.set_shader_parameter("station_licht", k)
 
 
 ## Schoko-See: wie weit der Guss an den Wänden herunterläuft (F4).
