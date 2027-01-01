@@ -77,6 +77,9 @@ Ledge, „cheesewedge“ = Cheese Wedge, „Transitionrail“ = Transition Rail.
 - **Lokale Server (Webseite, Katalog, Playback Editor, Rangliste) laufen im Leitstand, nie in der eigenen Session** (Windows-App des Nutzers, `tools/leitstand/bauen.ps1`):
   `node tools/leitstand/server.js NAME` startet ihn bei Bedarf und nennt die Adresse, die dann mit `preview_start` `{url}` öffnen (nicht `{name}`). Läuft er aus einem
   anderen Checkout (Exit-Code 2), vor `--wechseln` den Nutzer fragen. Neuer Server = Eintrag in `.claude/launch.json`.
+- **Animations-Katalog, Webseite und Playback Editor: eine Datenbasis für alle Branches** (Nutzervorgabe). Aufnahmen, Clips, Vorschauen und Videos liegen im Haupt-Checkout,
+  nie im Worktree: `tools/animation/aufnahmen/` (`orte.js`), `tools/playback/clips/` und `vorschau/` (`clips.mjs`), `build/videos/` (`ablage.mjs`); Pfade immer über diese Skripte. Nicht im Git,
+  nur die Clips zusätzlich in `video/clips/` (mit committen). Neue erzeugte Dateien dieser Werkzeuge genauso ablegen.
 - **Hände/Finger nie einzeln posieren** (Nutzervorgabe): alle Wakeboard-Animationen nehmen die Hand-Vorlagen `assets/poses/haende.json` (offene Hand, Hand am
   Griff, greifen, loslassen; `scripts/hand_pose.gd`, gesetzt von `Rider._step_hands` am Ende jeder Haltung). Einstellen in der Hand-Werkstatt des Katalogs
   (`/haende`), Regeln in `tools/animation/ANLEITUNG.md`, Abschnitt „Hände“.
@@ -127,7 +130,8 @@ Godot selbst, `--path` und die Godot-Version (liegt im Haupt-Checkout) ergänzt 
   großes `timeout`, bei `WARTET` nicht abbrechen und nicht daran vorbei starten. Was läuft: `node tools/godot.js --status`.
 - `--messen` (vor dem `--`; bei `--zeit` von selbst) wartet, bis kein anderer Test läuft, und startet allein mit normaler Priorität: für
   alle Leistungsmessungen. `--max=SEK` begrenzt die Laufzeit (Exit-Code 124). Lädt `main.gd` nicht, endet der Lauf sofort (Exit-Code 3), meist fehlt der Import.
-- Eigene Skripte: `require('…/tools/godot.js').starte(args, opt)` (Vorlage `tools/animation/aufnehmen.js`). Neue Godot-Version: `GODOT` im Skript.
+- Eigene Skripte: `require('…/tools/godot.js').starte(args, opt)` (Vorlage `tools/animation/aufnehmen.js`). Startet ein Skript Godot oder
+  Blender selbst, mit `tools/mitschrift.js` mitschreiben: nur dann sieht der Nutzer die Ausgabe im Leitstand („Läuft“). Neue Godot-Version: `GODOT` im Skript.
 
 ```bash
 # Headless-Smoke-Test (Autopilot, Log mit TRICK:/CRASH:/t=… Zeilen)

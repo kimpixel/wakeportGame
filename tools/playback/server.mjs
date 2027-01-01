@@ -3,6 +3,7 @@
 //   --auf   Browser öffnen; läuft der Editor für diesen Checkout schon, nur dorthin. Beendet sich, wenn 10 min keine Seite offen ist.
 // Quellen: video/clips/*.json (Aufnahmen), tools/website/film.json (Filme). Erzeugt: video/vorschau/ (nur lokal), Videos in die gemeinsame Ablage aller Worktrees (ablage.mjs). Nur dieser Rechner.
 import {execFile, spawn} from 'node:child_process';
+import mitschrift from '../mitschrift.js';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -12,10 +13,12 @@ import * as liste from './filmliste.mjs';
 import * as stand from './stand.mjs';
 import * as ton from '../website/ton.mjs';
 import * as dlss5 from '../website/dlss5/dlss5.mjs';
+import * as ablageClips from './clips.mjs';
 
 const HIER = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HIER, '../..');
-const CLIPS = path.join(ROOT, 'video/clips'), VOR = path.join(ROOT, 'video/vorschau'), AUF = process.argv.includes('--auf');
+const CLIPS = ablageClips.ort(ROOT), VOR = ablageClips.vorschauen(ROOT), AUF = process.argv.includes('--auf');
 const EXE = v => [process.env.GODOT, path.join(ROOT, v), path.resolve(ROOT, '../../..', v)].find(f => f && fs.existsSync(f));
+const {beginne} = mitschrift;
 const GODOT = EXE('Godot_v4.8-stable_win64_console.exe'), GODOT_FENSTER = EXE('Godot_v4.8-stable_win64.exe') ?? GODOT;
 const FPS = 240, VIDEO = {web: webVideos(ROOT, JSON.parse(liste.lies(ROOT)).park), insta: instaVideos(ROOT)};
 anlegen(ROOT, VIDEO.web, VIDEO.insta);
@@ -23,8 +26,7 @@ anlegen(ROOT, VIDEO.web, VIDEO.insta);
 // Viertel Tempo = 240 (weiche Zeitlupe im Video), echtes Tempo und Strand = 60
 const fpsFuer = tempo => tempo >= 1 ? 60 : tempo >= .5 ? 120 : FPS;
 const EINSTIEG = ['dock', 'start', 'start-in', 'mitte', 'mitte-in', 'ende-in'];
-fs.mkdirSync(VOR, {recursive: true});
-fs.mkdirSync(CLIPS, {recursive: true});
+ablageClips.anlegen(ROOT);
 
 // ---------- Daten ----------
 const json = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
@@ -102,6 +104,7 @@ function daten() {
     const skript = liste.teile(szene).some(t => !t.clip);
     return {szene, liste: l, stand: staende, skript, vorschau: skript ? vorschau('szene-' + szene.id, quelle(szene)) : null};
   });
+  ablageClips.abgleich(ROOT);
   const clips = fs.readdirSync(CLIPS).filter(f => f.endsWith('.json') && !f.startsWith('_')).map(f => clipInfo(f.slice(0, -5))).filter(Boolean)
     .map(c => ({...c, vorschau: vorschau('clip-' + c.name, c.summe), filme: filme.filter(f => liste.clipsVon(f.szene).includes(c.name)).map(f => f.szene.id)}))
     .sort((a, b) => b.zeit - a.zeit);
@@ -161,16 +164,19 @@ function lauf(a, cmd, args, env, zeile) {
   return new Promise((ok, nein) => {
     const p = a.proc = spawn(cmd, args, {cwd: ROOT, env: {...process.env, ...env}});
     let text = '', rest = '', zuletzt = 0;
+    const m = cmd === GODOT ? beginne({programm: cmd, args, ordner: ROOT}) : null;      // film.mjs schreibt selbst mit
+    m?.laeuft(p.pid);
     p.stdout.on('data', d => {
       text += d;
+      m?.schreib(d);
       const z = (rest + d).split(/\r?\n/);
       rest = z.pop();
       z.forEach(zeile);
       if (Date.now() - zuletzt > 400) { zuletzt = Date.now(); melde(); }
     });
-    p.stderr.on('data', d => text += d);
+    p.stderr.on('data', d => { text += d; m?.schreib(d); });
     p.on('error', nein);
-    p.on('close', code => a.ab ? nein(Error('abgebrochen')) : ok({code, text}));
+    p.on('close', code => { m?.ende(code); a.ab ? nein(Error('abgebrochen')) : ok({code, text}); });
   });
 }
 async function importiert(a) {
@@ -189,7 +195,7 @@ async function dreheVorschau(a) {
   a.phase = 'Vorschau';
   const r = await lauf(a, GODOT, ['--path', ROOT, '--write-movie', avi, '--fixed-fps', String(fps), // vom AVI zählt nur der Ton (ton.mjs)
     '--quit-after', String(Math.ceil((clip ? lang * 2 + 120 : lang) * fps)),
-    '-s', 'tools/website/film.gd', '--', '--bg', `--vorschau=${roh.replaceAll('\\', '/')},${jedes}`, ...(clip ? [`--replay=video/clips/${name}.json`] : []), ...ton.HOERBAR, '--set=quality=2', ...ton.laut(clip),
+    '-s', 'tools/website/film.gd', '--', '--bg', `--vorschau=${roh.replaceAll('\\', '/')},${jedes}`, ...(clip ? [`--replay=${clipDatei(name)}`] : []), ...ton.HOERBAR, '--set=quality=2', ...ton.laut(clip),
     ...(typeof s?.style === 'number' ? [`--style=${s.style}`] : []), ...(s?.args ?? [])], {}, z => {
     const m = /^FAHRT \[([\d.]+)/.exec(z);
     if (m) a.fortschritt = Math.min(+m[1] / lang, 1);
@@ -262,6 +268,9 @@ async function starte(args, name, fps = FPS) {
   if (!fs.existsSync(path.join(ROOT, '.godot/imported'))) await importiert({});
   const log = path.join(VOR, 'aufnahme.log'), f = fs.openSync(log, 'w');
   const p = spawn(GODOT_FENSTER, ['--path', ROOT, '--fixed-fps', String(fps), '--', ...args], {cwd: ROOT, stdio: ['ignore', f, f]});
+  const m = beginne({programm: GODOT_FENSTER, args: ['--path', ROOT, ...args], ordner: ROOT, datei: log});
+  m.laeuft(p.pid);
+  p.on('close', code => m.ende(code));
   if (!name) { fs.closeSync(f); return p.on('error', () => {}); }
   aufnahme = {name};
   geaendert();
@@ -270,6 +279,7 @@ async function starte(args, name, fps = FPS) {
     aufnahme = null;
     fs.closeSync(f);
     const da = fs.existsSync(clipDatei(name));
+    if (da) ablageClips.insGit(ROOT, name);
     sende('aufnahme', {name, da, meldung: da ? '' : fehler || fs.readFileSync(log, 'utf8').match(/(SCRIPT )?ERROR: (?!Parameter "material").*/)?.[0] || 'Nichts gespeichert.'});
     geaendert();
     if (da) auftrag({art: 'vorschau', key: 'clip-' + name, titel: name}); else weiter();
@@ -305,7 +315,7 @@ const befehle = {
     const fps = b.basis ? clipInfo(b.basis).fps : fpsFuer(tempo), lupe = `--slowmo=${b.basis ? Math.min(tempo, 60 / fps) : tempo}`;
     const basis = b.basis ? clipOk(b.basis) : '';
     const name = frei(sauber(b.name) || basis || 'clip', x => fs.existsSync(clipDatei(x)));
-    if (basis) await starte([`--replay=video/clips/${basis}.json`, `--record=video/clips/${name}.json`, lupe, ...(b.ab > 0 ? [`--takeover=${(+b.ab).toFixed(2)}`] : [])], name, fps);
+    if (basis) await starte([`--replay=${clipDatei(basis)}`, `--record=${clipDatei(name)}`, lupe, ...(b.ab > 0 ? [`--takeover=${(+b.ab).toFixed(2)}`] : [])], name, fps);
     else {
       const wahl = (a, x) => x ? [`--${a}=${sauber(x)}`] : [], [modus, nr] = String(b.challenge ?? '').split(':');
       // Schalter der Leiste. Was der Nutzer dort sieht, gilt; nur „wie im Spiel“ lässt seine Einstellung stehen
@@ -321,11 +331,11 @@ const befehle = {
         if (!/^T[12]$/.test(b.terminal) || !EINSTIEG.includes(b.einstieg)) throw Error('Terminal oder Einstieg fehlt');
         args.push(`--terminal=${b.terminal}`, `--entry=${b.einstieg}`, ...wahl('setup', b.setup), ...(b.uhr === 'frei' ? ['--set=mode=0'] : []));
       }
-      await starte(['--no-screen', `--record=video/clips/${name}.json`, lupe, ...wahl('scenario', b.szenario), ...args], name, fps);
+      await starte(['--no-screen', `--record=${clipDatei(name)}`, lupe, ...wahl('scenario', b.szenario), ...args], name, fps);
     }
     return {name};
   },
-  async abspielen(b) { await starte([`--replay=video/clips/${clipOk(b.clip)}.json`], '', clipInfo(b.clip).fps); },
+  async abspielen(b) { await starte([`--replay=${clipDatei(clipOk(b.clip))}`], '', clipInfo(b.clip).fps); },
   umbenennen(b) {
     const alt = clipOk(b.clip), neu = sauber(b.neu);
     if (!neu) throw Error('Name fehlt');
@@ -335,7 +345,10 @@ const befehle = {
     // Filme zeigen auf den Dateinamen: zusammen ändern. Ihr Video bleibt aktuell, am Bild ändert sich nichts
     const text = liste.lies(ROOT), st = stand.lies(ROOT), betroffen = liste.szenen(text).map(x => x.szene).filter(s => liste.clipsVon(s).includes(alt));
     const passt = betroffen.flatMap(s => ['web', 'insta'].filter(z => st[s.id]?.[z]?.schnitt === stand.schnitt(ROOT, s)).map(z => [s.id, z]));
+    ablageClips.vergiss(ROOT, alt);
     fs.renameSync(clipDatei(alt), clipDatei(neu));
+    fs.rmSync(ablageClips.eigene(ROOT, alt), {force: true});
+    ablageClips.insGit(ROOT, neu);
     liste.speicher(ROOT, text.replaceAll(`"video/clips/${alt}.json"`, `"video/clips/${neu}.json"`));
     for (const e of ['.bin', '.json', '.log', '.wav']) if (fs.existsSync(vor('clip-' + alt, e))) fs.renameSync(vor('clip-' + alt, e), vor('clip-' + neu, e));
     const nachher = liste.szenen(liste.lies(ROOT)).map(x => x.szene);
@@ -346,7 +359,9 @@ const befehle = {
     const n = clipOk(b.clip), filme = liste.szenen(liste.lies(ROOT)).map(x => x.szene).filter(s => liste.clipsVon(s).includes(n)).map(s => s.titel ?? s.id);
     if (filme.length && !b.trotzdem) return {filme};
     besetzt('clip-' + n);
+    ablageClips.vergiss(ROOT, n);
     await papierkorb(clipDatei(n));
+    if (fs.existsSync(ablageClips.eigene(ROOT, n))) await papierkorb(ablageClips.eigene(ROOT, n));
     for (const e of ['.bin', '.json', '.log', '.wav']) fs.rmSync(vor('clip-' + n, e), {force: true});
     return {};
   },
@@ -370,6 +385,7 @@ const befehle = {
     if (b.neu) s.id = frei(sauber(s.titel).toLowerCase() || 'film', x => da.includes(x));
     else if (!da.includes(s.id)) throw Error('Film gibt es nicht mehr');
     liste.speicher(ROOT, liste.setze(text, s.id, filmOk(s)));
+    for (const c of liste.clipsVon(s)) ablageClips.insGit(ROOT, c);
     return {id: s.id};
   },
   rendern(b) {

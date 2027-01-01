@@ -1,7 +1,7 @@
-// Wo die Aufnahmen des Animations-Katalogs liegen: für alle Checkouts an einem Ort, im Haupt-Checkout unter tools/animation/aufnahmen/.
-//   aufnahmen/ID.json           Grundstand = main
-//   aufnahmen/WORKTREE/ID.json  eigene Aufnahmen eines Worktrees (Ordnername); was dort fehlt, kommt aus dem Grundstand
-// Ein frischer Worktree zeigt so sofort alle Tricks, und zwei Sessions überschreiben sich nichts.
+// Wo die Aufnahmen des Animations-Katalogs liegen: ein Ordner für alle Branches (Nutzervorgabe), im Haupt-Checkout unter tools/animation/aufnahmen/.
+//   aufnahmen/ID.json        neueste Aufnahme, egal aus welchem Branch; "von" darin nennt ihn
+//   aufnahmen/ID@STAND.json  Vergleichsstand: von Hand (--stand=vorher) oder die letzte Aufnahme eines anderen Branches (STAND = Branch, siehe ablegen)
+// Nichts hängt an einem Worktree: wird er gelöscht, bleiben seine Aufnahmen.
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '../..'), UNTER = 'tools/animation/aufnahmen';
 
@@ -19,20 +19,46 @@ function checkouts() {
 const gleich = (a, b) => path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase();
 const alle = checkouts(), HIER = alle.find(c => gleich(c.ordner, ROOT)) || alle[0];
 const BASIS = path.join(alle[0].ordner, UNTER);
-// Ordner, in den ein Checkout aufnimmt
-const eigener = c => c.name === 'main' ? BASIS : path.join(BASIS, c.name);
+// Ordner, in den Checkouts mit älterem aufnehmen.js noch ablegen
+const eigener = c => path.join(BASIS, c.name);
+// Name eines Branches als Stand
+const standVon = c => c.name === 'main' ? 'main' : (c.branch || c.name).replace(/[^\w-]/g, '-');
+const MARKE = /,"von":"([\w-]+)"\}\s*$/;
+const herkunft = f => { try { return (fs.readFileSync(f, 'utf8').match(MARKE) || [])[1] || 'main'; } catch { return ''; } };
+const beschrifte = (f, von) => fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(MARKE, '}').replace(/\}\s*$/, `,"von":"${von}"}`));
 
-// Was ein Checkout zeigt: {ID[-goofy][@STAND]: Datei}. Hat er eine eigene Aufnahme, steht die aus main als Stand „main“ daneben.
+// Fertige Aufnahme tmp als k (ID[-goofy]) ablegen. Stammt die bisherige aus einem anderen Branch, bleibt sie als Stand mit dessen Namen daneben.
+function ablegen(tmp, k, von) {
+  const ziel = path.join(BASIS, k + '.json'), alt = herkunft(ziel);
+  beschrifte(tmp, von);
+  if (alt && alt !== von) fs.renameSync(ziel, path.join(BASIS, `${k}@${alt}.json`));
+  fs.renameSync(tmp, ziel);
+  fs.rmSync(path.join(BASIS, `${k}@${von}.json`), { force: true });
+}
+
+// Nach dem Merge in main: die Aufnahmen eines Branches gelten ab jetzt als Stand von main. Gibt die Anzahl zurück.
+function uebernehmen(von, ids) {
+  const namen = fs.readdirSync(BASIS).filter(f => /^[\w-]+(@[\w-]+)?\.json$/.test(f)).map(f => f.slice(0, -5));
+  const pfad = k => path.join(BASIS, k + '.json');
+  let n = 0;
+  for (const k of new Set(namen.map(x => x.split('@')[0]))) {
+    if (ids.length && !ids.includes(k.replace(/-goofy$/, ''))) continue;
+    if (herkunft(pfad(k)) === von) { beschrifte(pfad(k), 'main'); fs.rmSync(pfad(k + '@main'), { force: true }); n++; }
+    else if (namen.includes(k + '@' + von)) { beschrifte(pfad(k + '@' + von), 'main'); fs.renameSync(pfad(k + '@' + von), pfad(k + '@main')); n++; }   // vorne steht schon ein anderer Branch
+  }
+  return n;
+}
+
+// Was ein Checkout zeigt: {ID[-goofy][@STAND]: Datei}, für alle dasselbe.
 function dateien(c) {
   const lies = dir => { try { return Object.fromEntries(fs.readdirSync(dir).filter(f => f.endsWith('.json')).map(f => [f.slice(0, -5), path.join(dir, f)])); } catch { return {}; } };
   const r = lies(BASIS);
   if (c.name === 'main') return r;
-  for (const k of Object.keys(r)) if (k.includes('@')) delete r[k];      // benannte Stände aus main gehören zu einer anderen Arbeit
-  // Checkouts mit älterem aufnehmen.js legen noch bei sich selbst ab: je Aufnahme gilt die neuere
-  const eigen = lies(eigener(c)), zeit = f => fs.statSync(f, { throwIfNoEntry: false })?.mtimeMs || 0;
-  for (const [k, f] of Object.entries(lies(path.join(c.ordner, UNTER)))) if (!eigen[k] || zeit(f) > zeit(eigen[k])) eigen[k] = f;
-  for (const k of Object.keys(eigen)) if (r[k]) r[k + '@main'] = r[k];
-  return Object.assign(r, eigen);
+  // Checkouts mit älterem aufnehmen.js legen noch in eigene Ordner ab: dort zeigen, solange die Aufnahme neuer ist
+  const zeit = f => fs.statSync(f, { throwIfNoEntry: false })?.mtimeMs || 0;
+  for (const dir of [eigener(c), path.join(c.ordner, UNTER)])
+    for (const [k, f] of Object.entries(lies(dir))) if (zeit(f) > zeit(r[k] || '')) { if (r[k] && !k.includes('@')) r[k + '@main'] ??= r[k]; r[k] = f; }
+  return r;
 }
 
-module.exports = { ROOT, BASIS, UNTER, HIER, checkouts, eigener, dateien };
+module.exports = { ROOT, BASIS, UNTER, HIER, checkouts, standVon, ablegen, uebernehmen, dateien };

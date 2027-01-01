@@ -15,6 +15,7 @@
 // Plätze: headless HEADLESS gleichzeitig, mit Fenster FENSTER, Import IMPORT (nutzt kurz alle Kerne); wer keinen bekommt, wartet (Zeile „WARTET …“).
 // Ein Platz ist eine Named Pipe: Windows gibt sie frei, sobald der Prozess endet, auch nach einem Absturz oder Abbruch.
 const fs = require('fs'), net = require('net'), os = require('os'), path = require('path'), { spawn } = require('child_process');
+const { beginne } = require('./mitschrift.js');
 
 const HEADLESS = 6, FENSTER = 1, IMPORT = 1;   // Fenster: je Lauf ca. 3 GB Grafikspeicher (von 8), das Spiel des Nutzers braucht auch welchen
 const TAKT = 400;          // ms zwischen zwei Versuchen, einen Platz zu bekommen
@@ -108,7 +109,8 @@ async function warteAufPlatz(art, info, melde) {
 // Startet Godot, sobald ein Platz frei ist. opt: aus (Funktion für die Ausgabe, sonst stdout/stderr), melde, max (s), messen, ohneImport.
 async function starte(args, opt = {}) {
   const trenner = args.indexOf('--'), motor = trenner < 0 ? args : args.slice(0, trenner), spiel = trenner < 0 ? [] : args.slice(trenner);
-  const melde = opt.melde || (t => console.error(t));
+  let m;                     // Mitschrift für den Leitstand
+  const melde = t => { m?.schreib(t + '\n'); (opt.melde || console.error)(t); };
   const skript = motor.some(a => ['-s', '--script', '--import', '--write-movie'].includes(a) || a.startsWith('--export-'));
   const art = motor.includes('--import') ? 'import' : motor.includes('--headless') ? 'headless' : 'fenster';
   if (art !== 'import' && !opt.ohneImport && importNoetig()) {
@@ -120,13 +122,16 @@ async function starte(args, opt = {}) {
   const info = { pid: process.pid, wo: path.basename(ROOT), seit: Date.now(), was: args.join(' ').slice(0, 160) };
   const ende = spiel.map(a => Number((a.match(/^--(?:quit|shot-time)=([\d.]+)$/) || [])[1]) || 0).reduce((a, b) => Math.max(a, b), 0);
   const plaetze = [];
+  m = beginne({ programm: 'Godot', args: [...(motor.includes('--path') ? [] : ['--path', ROOT]), ...motor, ...spiel], ordner: ROOT });
+  let code = null;
   try {
+    if (!vonHand) m.wartet();
     if (messen) {            // erst der Fenster-Platz: davon gibt es nur einen, darum blockieren sich zwei Messungen nie gegenseitig
       for (const a of ['fenster', 'import', 'headless']) for (let i = 0; i < anzahl[a]; i++) plaetze.push(await warteAufPlatz(a, info, melde));
     } else if (!vonHand) plaetze.push(await warteAufPlatz(art, info, melde));
     if (opt.nurWennNoetig) {      // während des Wartens hat ihn vielleicht schon ein anderer Lauf aus diesem Ordner erledigt
       const grund = importNoetig();
-      if (!grund) return 0;
+      if (!grund) { m.verwirf(); m = null; return 0; }
       melde(`IMPORT läuft (${grund}) …`);
     }
     const gewartet = (Date.now() - info.seit) / 1000;
@@ -136,8 +141,9 @@ async function starte(args, opt = {}) {
     os.setPriority(0, messen || vonHand ? os.constants.priority.PRIORITY_NORMAL : os.constants.priority.PRIORITY_BELOW_NORMAL);
     if (opt.vorStart) opt.vorStart();      // Platz ist da, Godot startet gleich
     const pfad = motor.includes('--path') ? [] : ['--path', ROOT];
-    return await new Promise((ok, fehler) => {
+    return code = await new Promise((ok, fehler) => {
       const p = spawn(godot(), [...pfad, ...motor, ...spiel], { stdio: ['ignore', 'pipe', 'pipe'] });
+      m.laeuft(p.pid);
       if (art === 'fenster' && !messen && !vonHand) {
         spawn('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(__dirname, 'prio_niedrig.ps1'), '-Konsole', String(p.pid)], { stdio: 'ignore', windowsHide: true })
           .on('error', () => {}).on('exit', c => { if (c === 1 && p.exitCode === null) melde('Hinweis: Priorität ließ sich nicht senken'); }).unref();
@@ -145,6 +151,7 @@ async function starte(args, opt = {}) {
       const max = opt.max || (ende ? 120 + 4 * ende : 900);
       let zuLang = false, kaputt = false, rest = '';
       const lies = strom => d => {
+        m.schreib(d);
         if (opt.aus) opt.aus(d); else strom.write(d);
         if (skript || kaputt) return;
         rest = (rest + d).slice(-2000);
@@ -163,6 +170,7 @@ async function starte(args, opt = {}) {
     });
   } finally {
     for (const s of plaetze) s.close();
+    m?.ende(code);
   }
 }
 

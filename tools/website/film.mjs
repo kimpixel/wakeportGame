@@ -24,6 +24,7 @@
 // Blender: Umgebungsvariable BLENDER, sonst der übliche Ort. Rohdaten: Ordner WEBSITE_ROH bzw. Temp.
 import {spawn} from 'node:child_process';
 import {createRequire} from 'node:module';
+import mitschrift from '../mitschrift.js';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -32,6 +33,7 @@ import {HOERBAR, MUSIK, gemeldet, laut, titel, wav} from './ton.mjs';
 import {anlegen, instaVideos, webVideos} from '../playback/ablage.mjs';
 import {GRAFIK, merke, schnitt, spielstand} from '../playback/stand.mjs';
 import {filtere} from './dlss5/dlss5.mjs';
+import {abgleich, mitOrt} from '../playback/clips.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const first = (...p) => p.find(f => f && fs.existsSync(f));
@@ -105,11 +107,14 @@ const clipVon = s => s.clip ? JSON.parse(fs.readFileSync(path.join(root, s.clip)
 const fpsVon = s => s.clip ? clipVon(s).fps || 240 : s.fps ?? FPS;
 const run = (cmd, args) => new Promise(ok => {
   const p = spawn(cmd, args, {cwd: root});
+  const m = mitschrift.beginne({programm: cmd, args, ordner: root});      // für den Leitstand
+  m.laeuft(p.pid);
   let text = '';
-  p.stdout.on('data', d => text += d);
-  p.stderr.on('data', d => text += d);
+  const aus = d => { text += d; m.schreib(d); };
+  p.stdout.on('data', aus);
+  p.stderr.on('data', aus);
   p.on('error', e => ok({code: 1, text: text + e.message}));
-  p.on('close', code => ok({code, text}));
+  p.on('close', code => { m.ende(code); ok({code, text}); });
 });
 // Die override.cfg entsteht erst, wenn die Aufnahme ihren Platz hat, und verschwindet, sobald Godot sie gelesen hat
 const spielen = async (args, log, id, bis) => {
@@ -266,4 +271,6 @@ const alsTeil = s => {
   const {clip, von, dauer, zeitlupe, ...rest} = s;
   return {...rest, teile: [JSON.parse(JSON.stringify({clip, von, dauer, zeitlupe}))]};
 };
-await Promise.all(todo.map(alsTeil).map(s => s.teile ? mehrteilig(s) : platz(() => scene(s))));
+// Clips liegen für alle Branches an einem Ort (clips.mjs); ein anderes Spiel (SPIEL) nimmt seine eigenen
+abgleich(root);
+await Promise.all(todo.map(s => spiel === '.' ? mitOrt(root, s) : s).map(alsTeil).map(s => s.teile ? mehrteilig(s) : platz(() => scene(s))));

@@ -45,7 +45,10 @@ Lokale Browserseite (Port 8792) für alles, was unten als Befehl steht:
   geänderten Dateien, ob man sie in diesem Clip sieht (`BEREICHE` in `stand.mjs`, `SICHT` in `editor.html`; neue Dateien dort zuordnen); „nicht aktuelle erzeugen“ dreht alle nach. Ein Clip mit „passt nicht mehr“
   wurde mit einer anderen Fahrphysik gefahren: neu aufnehmen.
 - Dateien: `tools/playback/` (`server.mjs` Aufträge und Schnittstelle, `editor.html` Seite, `filmliste.mjs` ändert einzelne Szenen in
-  `film.json`, `stand.mjs` was veraltet ist). Vorschaubilder in `video/vorschau/` (nicht im Git, jederzeit neu erzeugbar).
+  `film.json`, `stand.mjs` was veraltet ist). `ablage.mjs` und `clips.mjs` wo alles liegt.
+- **Eine Datenbasis für alle Branches** (Nutzervorgabe): Clips, Vorschauen und Videos liegen im Haupt-Checkout, egal aus welchem Worktree der Editor läuft:
+  `tools/playback/clips/`, `tools/playback/vorschau/`, `build/videos/` (alle nicht im Git). Neue, umbenannte und in Filmen benutzte Clips legt der Editor
+  zusätzlich nach `video/clips/` des eigenen Checkouts: das ist die Sicherung im Git, **mit committen**. Die Filmliste `film.json` gehört zum Branch.
 
 ## 1. Aufnehmen (Zeitlupe)
 

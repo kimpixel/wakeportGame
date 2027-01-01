@@ -21,6 +21,9 @@ tools/animation/aufnahmen/
 # Playback Editor: Vorschau-Bilder und Videos (erzeugt)
 video/vorschau/
 video/film/out/
+# gemeinsame Ablage aller Branches (tools/playback/clips.mjs), zum Committen liegen die Clips in video/clips/
+tools/playback/clips/
+tools/playback/vorschau/
 override.cfg
 # Offizielle Trickliste (fremdes Dokument, nur lokal; unsere Fassung: tools/tricks/TRICKLISTE.md)
 tools/tricks/*.pdf

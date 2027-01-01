@@ -17,7 +17,8 @@ public partial class Fenster : Window
     const string SPIEL = "https://kimpixel.github.io/wakeportGame/";
     const string RUN = @"Software\Microsoft\Windows\CurrentVersion\Run", RUN_NAME = "WakeportLeitstand";
     readonly ObservableCollection<ServerZeile> server = [];
-    readonly ObservableCollection<Instanz> instanzen = [];
+    readonly ObservableCollection<Instanz> instanzen = [], beendete = [];
+    readonly List<Instanz> ohneMitschrift = [];      // beendet, aber aus einem Checkout ohne tools/mitschrift.js
     readonly WF.NotifyIcon tray = new();
     List<Checkout> checkouts = [];
     string liveUrl = "", logRoh = "";
@@ -41,6 +42,7 @@ public partial class Fenster : Window
         using (var k = Registry.CurrentUser.OpenSubKey(RUN)) Autostart.IsChecked = k?.GetValue(RUN_NAME) != null;
         ServerListe.ItemsSource = server;
         InstanzListe.ItemsSource = instanzen;
+        BeendetListe.ItemsSource = beendete;
 
         using (var s = Application.GetResourceStream(new Uri("leitstand.ico", UriKind.Relative)).Stream) tray.Icon = new System.Drawing.Icon(s, WF.SystemInformation.SmallIconSize);
         tray.Text = Title;
@@ -61,6 +63,7 @@ public partial class Fenster : Window
         Takt(1.5, async () => PruefeServer(await Task.Run(Native.Lauscher)));
         Takt(0.5, () => { if (IsVisible && LogReiter.IsSelected) LiesLog(); return Task.CompletedTask; });
         Takt(2, async () => { if (IsVisible) await PruefeInstanzen(); });
+        Takt(0.5, () => { if (IsVisible && LaeuftReiter.IsSelected) foreach (var i in instanzen) i.LiesAusgabe(); return Task.CompletedTask; });
         Takt(4, async () => { if (IsVisible && LaeuftReiter.IsSelected) await PruefeTests(); });
         Takt(20, async () => { if (IsVisible && !holt) await LadeCheckouts(true); });     // Sessions wechseln Branches und legen Worktrees an
         // Web-Build: dauert ca. 3 min, darum öfter nachsehen, solange einer läuft
@@ -355,12 +358,50 @@ public partial class Fenster : Window
     // ---------- Was gerade läuft ----------
     async Task PruefeInstanzen()
     {
-        var neu = await Task.Run(Instanzen.Lies);
+        var (neu, fertig) = await Task.Run(Instanzen.Lies);
         // Zeilen behalten statt neu anlegen, sonst springt die Liste und Klicks gehen verloren
-        for (int i = instanzen.Count - 1; i >= 0; i--) if (!neu.Any(n => n.Pid == instanzen[i].Pid && n.Start == instanzen[i].Start)) instanzen.RemoveAt(i);
+        for (int i = instanzen.Count - 1; i >= 0; i--)
+        {
+            var w = instanzen[i];
+            if (neu.Any(n => n.Pid == w.Pid && n.Start == w.Start)) continue;
+            instanzen.RemoveAt(i);
+            // aufgeklappt bleibt aufgeklappt, auch wenn er jetzt fertig ist oder nach dem Warten wirklich läuft (dann als neuer Prozess)
+            if (w.Offen && w.Id != "" && neu.Concat(fertig).FirstOrDefault(f => f.Id == w.Id) is { Offen: false } f) f.Klappe();
+            if (w.Id != "" || w.Wartet) continue;
+            (w.Fertig, w.Beendbar, w.Ende, w.Ergebnis) = (true, false, DateTime.Now, "beendet");
+            if (w.Aufruf.ordner != "") w.SetzeMedien(Medium.AusBefehl(w.Aufruf.worte, w.Aufruf.ordner, w.Start));
+            ohneMitschrift.Add(w);
+        }
+        ZeigeBeendete(fertig);
         foreach (var n in neu) if (instanzen.FirstOrDefault(i => i.Pid == n.Pid) is { } da) da.Uebernimm(n); else instanzen.Add(n);
         LaeuftReiter.Header = neu.Count == 0 ? "Läuft" : $"Läuft ({neu.Count})";
         NichtsLaeuft.Visibility = neu.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    void ZeigeBeendete(List<Instanz> fertig)
+    {
+        foreach (var w in ohneMitschrift) w.Zeile = Instanzen.ZeileFertig(w);
+        ohneMitschrift.RemoveAll(w => DateTime.Now - w.Ende > TimeSpan.FromDays(1));
+        var soll = fertig.Concat(ohneMitschrift).OrderByDescending(i => i.Ende).Take(40).ToList();
+        for (int i = beendete.Count - 1; i >= 0; i--) if (!soll.Contains(beendete[i])) beendete.RemoveAt(i);
+        for (int i = 0; i < soll.Count; i++)
+        {
+            var da = beendete.IndexOf(soll[i]);
+            if (da < 0) beendete.Insert(i, soll[i]); else if (da != i) beendete.Move(da, i);
+            soll[i].Auffrischen();
+        }
+        BeendetKopf.Visibility = soll.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    void LaufKlappen(object s, RoutedEventArgs e) { e.Handled = true; ((Instanz)((FrameworkElement)s).DataContext).Klappe(); }
+    void MediumOeffnen(object s, RoutedEventArgs e) => Oeffne(((Medium)((FrameworkElement)s).DataContext).Datei);
+    void LaufDatei(object s, RoutedEventArgs e) => Oeffne(((Instanz)((FrameworkElement)s).DataContext).Log);
+
+    async void BeendetLeeren(object s, RoutedEventArgs e)
+    {
+        ohneMitschrift.Clear();
+        foreach (var i in beendete.Where(i => i.Id != "")) Mitschrift.Loesche(i.Id);
+        await PruefeInstanzen();
     }
 
     async void InstanzBeenden(object s, RoutedEventArgs e)
