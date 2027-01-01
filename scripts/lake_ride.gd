@@ -140,17 +140,23 @@ func _contact() -> Dictionary:
 	box.size = Vector3(_half.x * 2.0, _box.y, _half.y * 2.0)
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = box
-	query.transform = Transform3D(Basis(Vector3.UP, _yaw), Vector3(_pos.x, _box.x, _pos.y))
-	query.collision_mask = BeachWalk.LAYER | FeaturePart.LAYER_COLLIDE
 	query.exclude = [_walk._body.get_rid()] + _off
-	var pairs := _walk.get_world_3d().direct_space_state.collide_shape(query, 8)
-	for i in range(0, pairs.size() - 1, 2):
-		var d := pairs[i + 1] - pairs[i]
-		var push := Vector2(d.x, d.z)
-		if push.length() > deep:
-			deep = push.length()
-			best = {"push": push.limit_length(0.25), "at": Vector2(pairs[i].x, pairs[i].z)}
+	for s: Array in _solids():
+		query.transform = s[0]
+		query.collision_mask = s[1]
+		var pairs := _walk.get_world_3d().direct_space_state.collide_shape(query, 8)
+		for i in range(0, pairs.size() - 1, 2):
+			var d := pairs[i + 1] - pairs[i]
+			var push := Vector2(d.x, d.z)
+			if push.length() > deep:
+				deep = push.length()
+				best = {"push": push.limit_length(0.25), "at": Vector2(pairs[i].x, pairs[i].z)}
 	return best
+
+
+## Wo der Kasten (_half, _box) woran anstößt: [Lage, Physik-Ebenen].
+func _solids() -> Array:
+	return [[Transform3D(Basis(Vector3.UP, _yaw), Vector3(_pos.x, _box.x, _pos.y)), BeachWalk.LAYER | FeaturePart.LAYER_COLLIDE]]
 
 
 ## Was sonst noch auf dem Wasser ist: [Mitte, Richtung, halbe Länge des Kerns, Radius].

@@ -245,11 +245,11 @@ class Cut extends Node:
 		var on := boat != null and cam != null and cam.global_position.distance_to(boat.global_position) < CUT_RANGE
 		if on != _on:
 			_on = on
-			for m: ShaderMaterial in [water._material, water._coarse_material]:
+			for m: ShaderMaterial in [water._material, water._coarse_material, water._pool_material]:
 				m.set_shader_parameter("boat_on", on)
 		if on:
 			var inv := Projection(boat.global_transform.affine_inverse())
-			for m: ShaderMaterial in [water._material, water._coarse_material]:
+			for m: ShaderMaterial in [water._material, water._coarse_material, water._pool_material]:
 				m.set_shader_parameter("boat_inv", inv)
 
 
@@ -391,6 +391,14 @@ func emit_boat_wake(pos: Vector3, speed: float, delta: float) -> void:
 	var s := 1.4 * smoothstep(1.5, 9.0, speed)
 	_boat_points[_boat_next] = Vector4(pos.x, pos.z, sim_time, s)
 	_boat_next = (_boat_next + 1) % BOAT_COUNT
+
+
+## Das Boot platscht nach einem Sprung ins Wasser: eine Bootswelle und ein Schaumkranz.
+func boat_splash(pos: Vector3, strength: float) -> void:
+	_boat_points[_boat_next] = Vector4(pos.x, pos.z, sim_time, strength)
+	_boat_next = (_boat_next + 1) % BOAT_COUNT
+	if trail:
+		trail.stamp(pos, strength * 2.0)
 
 
 ## Nur die Bootswellen weg (das Boot vom Strand fährt nicht mehr, gleich beginnt vielleicht eine Runde).
