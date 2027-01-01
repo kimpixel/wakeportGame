@@ -75,6 +75,14 @@ static partial class Instanzen
         return [.. r.OrderBy(i => i.Start)];
     }
 
+    /// Arbeitsordner aller Programme: daran erkennt man, ob in einem Worktree gerade jemand arbeitet
+    public static List<string> Ordner()
+    {
+        var r = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var p in Process.GetProcesses()) using (p) if (p.Id > 4 && Native.Info(p.Id).ordner is var o && o != "") r.Add(o);
+        return [.. r];
+    }
+
     static (string titel, string detail, bool wartet, bool beendbar)? Art(P p, string[] a, bool hatGodot)
     {
         bool Hat(string s) => a.Any(x => x == s || s.EndsWith('=') && x.StartsWith(s));

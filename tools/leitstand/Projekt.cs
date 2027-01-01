@@ -18,6 +18,7 @@ public class Einstellungen
     public Dictionary<string, string> Ordner { get; set; } = [];      // Server -> gewählter Checkout, "" = automatisch
     public List<string> Auto { get; set; } = [];                      // Server, die mit dem Leitstand starten
     public Dictionary<string, Lauf> Laeufe { get; set; } = [];        // Server
+    public long LetzterBuild { get; set; }                            // zuletzt gemeldeter Web-Build
     public Dictionary<string, Lauf> Auftraege { get; set; } = [];     // Spiel, Editor, Rauchtest, Sicherung
 }
 
@@ -42,6 +43,9 @@ static class Daten
     }
 }
 
+public record Build(long Id, bool Ok, string Titel, string Url);
+public record Live(string Text, bool? Ok, string Url, bool Laeuft, Build? Fertig);
+
 /// Ein Eintrag aus .claude/launch.json
 public record Startbefehl(string Name, string Programm, string[] Argumente, int Port)
 {
@@ -62,6 +66,7 @@ public class Checkout
     public required string Ordner { get; init; }
     public required string Branch { get; init; }
     public bool Haupt { get; init; }
+    public bool Gesperrt { get; init; }
     public int Zurueck { get; set; }
     public int Voraus { get; set; }
     public DateTime Zeit { get; set; }
@@ -78,6 +83,8 @@ public class Checkout
 static class Projekt
 {
     public static string Haupt = "";
+    /// Gemeinsame Ablage des Animations-Katalogs (tools/animation/orte.js)
+    public static string Aufnahmen => Path.Combine(Haupt, "tools", "animation", "aufnahmen");
     public static List<Checkout> Liste = [];        // zuletzt gelesene Checkouts
 
     /// Zu welchem Checkout ein Ordner gehört. Worktrees liegen im Haupt-Checkout: der längste passende Pfad gewinnt
@@ -134,7 +141,8 @@ static class Projekt
             string Feld(string f) => Regex.Match(block, $"^{f} (.+)$", RegexOptions.Multiline).Groups[1].Value;
             var ordner = Path.GetFullPath(Feld("worktree"));
             if (!File.Exists(Path.Combine(ordner, "project.godot"))) continue;
-            var k = new Checkout { Ordner = ordner, Branch = Feld("branch").Replace("refs/heads/", ""), Haupt = ordner.Equals(Haupt, StringComparison.OrdinalIgnoreCase) };
+            var k = new Checkout { Ordner = ordner, Branch = Feld("branch").Replace("refs/heads/", ""), Haupt = ordner.Equals(Haupt, StringComparison.OrdinalIgnoreCase),
+                Gesperrt = Regex.IsMatch(block, "^locked", RegexOptions.Multiline) };
             if (stand.TryGetValue(Feld("branch"), out var s))
             {
                 var vz = s[1].Split(' ');
@@ -192,18 +200,23 @@ static class Projekt
         return (false, "Nicht aktualisiert, nichts geändert:\n" + t);
     }
 
-    /// Letzter Web-Build auf GitHub: was gerade öffentlich spielbar ist
-    public static async Task<(string text, bool? ok, string url)> Live()
+    /// Web-Builds auf GitHub: der neueste (was gerade öffentlich spielbar ist oder wird) und der letzte fertige für die Meldung
+    public static async Task<Live> Live()
     {
-        var (c, t) = await Rufe("gh", Haupt, "run", "list", "--workflow", "web.yml", "--branch", "main", "-L", "1", "--json", "status,conclusion,headSha,updatedAt,displayTitle,url");
-        if (c != 0) return ("Web-Build: " + t.Split('\n')[0], null, "");
+        var (c, t) = await Rufe("gh", Haupt, "run", "list", "--workflow", "web.yml", "--branch", "main", "-L", "5", "--json", "databaseId,status,conclusion,headSha,updatedAt,displayTitle,url");
+        if (c != 0) return new("Web-Build: " + t.Split('\n')[0], null, "", false, null);
         using var j = JsonDocument.Parse(t);
-        if (j.RootElement.GetArrayLength() == 0) return ("Web-Build: keiner", null, "");
-        var e = j.RootElement[0];
-        string S(string n) => e.GetProperty(n).GetString() ?? "";
-        var fertig = S("status") == "completed";
-        var wort = !fertig ? "Web-Build läuft" : S("conclusion") == "success" ? "Live" : "Web-Build fehlgeschlagen";
-        return ($"{wort}: {S("displayTitle")}  ({S("headSha")[..7]}, {Vor(e.GetProperty("updatedAt").GetDateTime().ToLocalTime())})", fertig ? S("conclusion") == "success" : null, S("url"));
+        var alle = j.RootElement.EnumerateArray().Select(e =>
+        {
+            string S(string n) => e.GetProperty(n).GetString() ?? "";
+            return (id: e.GetProperty("databaseId").GetInt64(), fertig: S("status") == "completed", ergebnis: S("conclusion"), sha: S("headSha")[..7], zeit: e.GetProperty("updatedAt").GetDateTime().ToLocalTime(), titel: S("displayTitle"), url: S("url"));
+        }).Where(e => e.ergebnis != "cancelled").ToList();        // abgebrochen = ein neuerer Push kam dazwischen
+        if (alle.Count == 0) return new("Web-Build: keiner", null, "", false, null);
+        var n = alle[0];
+        var wort = !n.fertig ? "Web-Build läuft" : n.ergebnis == "success" ? "Live" : "Web-Build fehlgeschlagen";
+        var f = alle.FirstOrDefault(e => e.fertig);
+        return new($"{wort}: {n.titel}  ({n.sha}, {Vor(n.zeit)})", n.fertig ? n.ergebnis == "success" : null, n.url, !n.fertig,
+            f.id == 0 ? null : new(f.id, f.ergebnis == "success", f.titel, f.url));
     }
 
     static string? Godot(string ordner, bool konsole)

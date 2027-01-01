@@ -1,3 +1,4 @@
+using System.Net.Http;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Media;
@@ -103,9 +104,10 @@ public class ServerZeile(string name) : INotifyPropertyChanged
         catch (IOException) { return false; }
     }
 
-    public async Task Starte()
+    public Task Starte() => Ziel is { } z ? Starte(z) : Task.CompletedTask;
+
+    async Task Starte(Checkout z)
     {
-        if (Ziel is not { } z) return;
         if (Lauf?.Prozess() != null) return;
         if (Native.Lauscher().TryGetValue(port, out var wer)) { await Lauf.Beende(wer); await Task.Delay(300); }     // Übernehmen
         var b = z.Befehle.First(b => b.Name == name);
@@ -126,6 +128,40 @@ public class ServerZeile(string name) : INotifyPropertyChanged
         finally { stoppt = false; }
         Pruefe(Native.Lauscher());
     }
+
+    /// Bitte einer Claude-Session (server.js): starten, falls er nicht schon läuft, und die Adresse nennen
+    public async Task<Antwort> Beantworte(Bitte b)
+    {
+        Pruefe(Native.Lauscher());
+        if (b.Tu == "stoppen")
+        {
+            if (zustand == Z.Fremd) return new(2, $"{name} gehört dem Leitstand nicht ({Status}), nicht beendet");
+            await Stoppe();
+            return new(0, $"{name} ist aus");
+        }
+        if (moeglich.FirstOrDefault(c => c.Ordner.Equals(b.Ordner, StringComparison.OrdinalIgnoreCase)) is not { } hier) return new(1, $"{name} gibt es in diesem Checkout nicht (.claude/launch.json)");
+        // Der Katalog zeigt mit einem Server jeden Checkout (/w/ORDNER/), dafür muss er nicht wechseln
+        var katalog = name == "animations-katalog";
+        var adresse = katalog ? $"{Url}/w/{(hier.Haupt ? "main" : Path.GetFileName(hier.Ordner))}/" : Url;
+        if (zustand is Z.An or Z.Startet or Z.Fremd)
+        {
+            var wo = Lauf?.Prozess() != null ? Lauf.Ordner : Native.Info(fremdPid).ordner;
+            if (wo.Equals(hier.Ordner, StringComparison.OrdinalIgnoreCase) && !b.Wechseln || katalog && await KannAlle()) return new(0, $"{name} läuft: {adresse}");
+            if (!b.Wechseln) return new(2, $"{name} läuft schon aus {Projekt.Kurz(wo)}: {Url}\nVon hier starten (beendet ihn dort, vorher den Nutzer fragen): --wechseln");
+            if (Lauf?.Prozess() != null) await Stoppe();
+        }
+        // aus main, sobald er dort jeden Checkout zeigen kann: dann hängt er an keinem Worktree
+        await Starte(katalog && moeglich.FirstOrDefault(c => c.Haupt && File.Exists(Path.Combine(c.Ordner, "tools", "animation", "orte.js"))) is { } m ? m : hier);
+        for (int i = 0; i < 150 && zustand == Z.Startet; i++) { await Task.Delay(200); Pruefe(Native.Lauscher()); }
+        var log = global::Leitstand.Lauf.LogDatei(name);
+        return zustand == Z.An ? new(0, $"{name} gestartet: {adresse}") : new(1, $"{name} startet nicht ({Status}), Log: {log}");
+    }
+
+    async Task<bool> KannAlle()
+    {
+        try { return (await Netz.GetAsync($"http://127.0.0.1:{port}/checkouts")).IsSuccessStatusCode; } catch (Exception e) when (e is HttpRequestException or TaskCanceledException) { return false; }
+    }
+    static readonly HttpClient Netz = new() { Timeout = TimeSpan.FromSeconds(2) };
 
     public Task Druecke() => Eigen ? Stoppe() : Starte();
     public bool IstFremd => zustand == Z.Fremd;

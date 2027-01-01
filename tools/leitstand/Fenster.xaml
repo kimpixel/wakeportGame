@@ -90,6 +90,7 @@
                         </DockPanel>
                     </Border>
                     <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                        <Button DockPanel.Dock="Right" Content="Aufräumen …" Click="AufraeumenKlick" Margin="4,0,0,0" ToolTip="Worktrees löschen, die ganz in main stecken" />
                         <Button DockPanel.Dock="Right" Style="{StaticResource Symbol}" Content="&#xE72C;" Click="StandNeu" ToolTip="Stand neu von GitHub holen" AutomationProperties.Name="Stand neu holen" />
                         <TextBox x:Name="Suche" TextChanged="SucheGeaendert" ToolTip="Worktrees filtern" AutomationProperties.Name="Worktrees filtern" />
                     </DockPanel>

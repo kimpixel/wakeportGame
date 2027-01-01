@@ -7,8 +7,11 @@
 #          „Automatisch“ = main, sobald es das Skript dort gibt, sonst der Checkout mit dem neuesten Commit. „Auto“ = startet mit dem Leitstand.
 #          Jeder Server schreibt selbst in sein Log und hängt weder am Leitstand noch an einer Claude-Session.
 # Stand    origin/main in main oder einen Worktree mergen. Konflikte werden vorher berechnet (git merge-tree), dann passiert im Ordner nichts.
+# Live     Zeile oben = letzter Web-Build; fertig oder fehlgeschlagen kommt als Windows-Meldung.
 # Läuft    alle Godot-, Blender- und Film-Prozesse, egal wer sie gestartet hat; die Art steht in ihrer Befehlszeile (Instanzen.cs, Art()).
+# Aufräumen  löscht Worktrees samt lokalem Branch, nur wenn sie ganz in origin/main stecken, nichts Offenes haben und niemand dort arbeitet (Aufraeumen.xaml.cs).
 # Spiel    über tools/godot.js (importiert bei Bedarf), Rauchtest, Editor.
+# Sessions node tools/leitstand/server.js NAME startet einen Server über den Leitstand (Named Pipe „wakeport-leitstand“, Anfragen.cs).
 # Dateien  build\leitstand\daten: einstellungen.json, logs\*.log (voriger Lauf in logs\vorher), fehler.log (Fehler der App selbst).
 $ErrorActionPreference = "Stop"
 $haupt = Split-Path -Parent (git -C $PSScriptRoot rev-parse --path-format=absolute --git-common-dir)
@@ -33,6 +36,10 @@ for ($i = 1; ; $i++) {
 $link = Join-Path ([Environment]::GetFolderPath("Desktop")) "Wakeport Leitstand.lnk"
 $l = (New-Object -ComObject WScript.Shell).CreateShortcut($link)
 $l.TargetPath = $exe; $l.WorkingDirectory = $ziel; $l.IconLocation = "$exe,0"; $l.Description = "Server, Git und Spielstart für WakeTheHack"
+$l.Save()
+# Dasselbe ohne Fenster, für server.js
+$l = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $ziel "Leitstand leise.lnk"))
+$l.TargetPath = $exe; $l.Arguments = "--tray"; $l.WorkingDirectory = $ziel
 $l.Save()
 # Über den Explorer starten: so gehört die App nicht zu dem Programm, das dieses Skript ausführt (z. B. Claude), und überlebt dessen Ende
 explorer.exe $link

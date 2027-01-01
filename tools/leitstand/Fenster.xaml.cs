@@ -14,6 +14,7 @@ namespace Leitstand;
 
 public partial class Fenster : Window
 {
+    const string SPIEL = "https://kimpixel.github.io/wakeportGame/";
     const string RUN = @"Software\Microsoft\Windows\CurrentVersion\Run", RUN_NAME = "WakeportLeitstand";
     readonly ObservableCollection<ServerZeile> server = [];
     readonly ObservableCollection<Instanz> instanzen = [];
@@ -21,7 +22,9 @@ public partial class Fenster : Window
     List<Checkout> checkouts = [];
     string liveUrl = "", logRoh = "";
     long logPos;
-    bool beenden, holt;
+    bool beenden, holt, buildLaeuft;
+    DateTime liveZeit;
+    Action? meldungKlick;
 
     static Einstellungen E => Daten.E;
 
@@ -43,6 +46,7 @@ public partial class Fenster : Window
         tray.Text = Title;
         tray.Visible = true;
         tray.MouseClick += (_, e) => { if (e.Button == WF.MouseButtons.Left) Zeige(); };
+        tray.BalloonTipClicked += (_, _) => { meldungKlick?.Invoke(); meldungKlick = null; };
         tray.ContextMenuStrip = new();
         tray.ContextMenuStrip.Opening += (_, e) => { FuelleMenue(); e.Cancel = false; };
     }
@@ -53,11 +57,14 @@ public partial class Fenster : Window
         PruefeServer(Native.Lauscher());
         // Was mit dem Leitstand starten soll. Läuft es schon anderswo, bleibt es dort: übernehmen nur von Hand
         foreach (var s in server.Where(s => s.Auto && !s.Eigen && !s.IstFremd)) await s.Starte();
+        _ = Anfragen.Lausche(Beantworte);
         Takt(1.5, async () => PruefeServer(await Task.Run(Native.Lauscher)));
         Takt(0.5, () => { if (IsVisible && LogReiter.IsSelected) LiesLog(); return Task.CompletedTask; });
         Takt(2, async () => { if (IsVisible) await PruefeInstanzen(); });
         Takt(4, async () => { if (IsVisible && LaeuftReiter.IsSelected) await PruefeTests(); });
         Takt(20, async () => { if (IsVisible && !holt) await LadeCheckouts(true); });     // Sessions wechseln Branches und legen Worktrees an
+        // Web-Build: dauert ca. 3 min, darum öfter nachsehen, solange einer läuft
+        Takt(20, async () => { if (!holt && (DateTime.Now - liveZeit).TotalSeconds > (buildLaeuft ? 30 : 120)) await PruefeLive(); });
         Takt(300, HoleStand);
         await HoleStand();
     }
@@ -103,6 +110,7 @@ public partial class Fenster : Window
         {
             e.Cancel = true;
             Hide();
+            if (!E.TrayHinweis) meldungKlick = Zeige;
             if (!E.TrayHinweis) tray.ShowBalloonTip(4000, Title, "Läuft im Infobereich weiter. Rechtsklick auf das Symbol zum Beenden.", WF.ToolTipIcon.None);
             E.TrayHinweis = true;
         }
@@ -161,6 +169,20 @@ public partial class Fenster : Window
 
     async void ServerKnopf(object s, RoutedEventArgs e) => await Druecke(Zeile(s));
     async void ServerNeu(object s, RoutedEventArgs e) { await Zeile(s).Stoppe(); await Zeile(s).Starte(); }
+    async Task<Antwort> Beantworte(Bitte b)
+    {
+        try
+        {
+            await LadeCheckouts(true);       // vielleicht ist der Worktree ganz neu
+            if (b.Tu == "liste") return new(0, string.Join('\n', server.Select(s => $"{s.Name}: {s.Status}{(s.Offen ? "  " + s.Url : "")}")));
+            if (server.FirstOrDefault(s => s.Name == b.Name) is not { } z) return new(1, $"Server „{b.Name}“ gibt es nicht. Bekannt: {string.Join(", ", server.Select(s => s.Name))}");
+            var a = await z.Beantworte(b);
+            Sage($"Claude ({Projekt.Kurz(b.Ordner)}): {a.Text}");
+            return a;
+        }
+        catch (Exception e) { return new(1, "Fehler im Leitstand: " + e.Message); }
+    }
+
     void ServerOeffnen(object s, RoutedEventArgs e) => Oeffne(Zeile(s).Url);
     void ServerLog(object s, RoutedEventArgs e) => ZeigeLog(Zeile(s).Name);
 
@@ -176,7 +198,7 @@ public partial class Fenster : Window
         foreach (var n in namen.Where(n => server.All(s => s.Name != n)))
         {
             var z = new ServerZeile(n);
-            z.Abgestuerzt += t => { tray.ShowBalloonTip(5000, Title, $"{t} wurde unerwartet beendet.", WF.ToolTipIcon.Warning); Sage($"{t} wurde unerwartet beendet"); };
+            z.Abgestuerzt += t => { Melde("Server unerwartet beendet", t, WF.ToolTipIcon.Warning, () => { Zeige(); ZeigeLog(n); }); };
             server.Add(z);
         }
         foreach (var s in server) s.Checkouts(checkouts);
@@ -202,12 +224,36 @@ public partial class Fenster : Window
             var (c, t) = await Projekt.Fetch();
             if (c != 0) Sage("GitHub nicht erreichbar: " + t);
             await LadeCheckouts();
-            var (text, ok, url) = await Projekt.Live();
-            LiveText.Text = text;
-            LiveText.Foreground = (Brush)FindResource(ok switch { true => "Gruen", false => "Rot", _ => "Leise" });
-            liveUrl = url;
+            await PruefeLive();
         }
         finally { holt = false; }
+    }
+
+    async Task PruefeLive()
+    {
+        var l = await Projekt.Live();
+        LiveText.Text = l.Text;
+        LiveText.Foreground = (Brush)FindResource(l.Ok switch { true => "Gruen", false => "Rot", _ => l.Laeuft ? "Gelb" : "Leise" });
+        (liveUrl, buildLaeuft, liveZeit) = (l.Url, l.Laeuft, DateTime.Now);
+        if (l.Fertig is not { } f || f.Id == E.LetzterBuild) return;
+        var erster = E.LetzterBuild == 0;
+        E.LetzterBuild = f.Id;
+        Daten.Speichere();
+        if (!erster) Melde(f.Ok ? "Web-Build fertig, in etwa 1 Minute live" : "Web-Build fehlgeschlagen", f.Titel, f.Ok ? WF.ToolTipIcon.Info : WF.ToolTipIcon.Error, () => Oeffne(f.Ok ? SPIEL : f.Url));
+    }
+
+    /// Windows-Meldung; anklicken führt dorthin, worum es geht
+    void Melde(string titel, string text, WF.ToolTipIcon art, Action klick)
+    {
+        meldungKlick = klick;
+        tray.ShowBalloonTip(8000, titel, text, art);
+        Sage($"{titel}: {text}");
+    }
+
+    void AufraeumenKlick(object s, RoutedEventArgs e)
+    {
+        new Aufraeumen { Owner = this, Topmost = Topmost }.ShowDialog();
+        _ = LadeCheckouts();
     }
 
     async void StandNeu(object s, RoutedEventArgs e) { Sage("Hole Stand …"); await HoleStand(); Sage($"Stand von {DateTime.Now:HH:mm}"); }
