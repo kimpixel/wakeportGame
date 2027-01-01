@@ -87,7 +87,7 @@ const GROUPS := [
 		["sup", "TURN", 0.2, 2.5], ["sup", "STROKE", 0.7, 3.0], ["sup", "FAST_BEAT", 1.0, 3.0]]],
 	["Boot", [["boot", "SPEED", 1.0, 12.0], ["boot", "SPEED_FAST", 2.0, 18.0], ["boot", "SPEED_BACK", 0.5, 4.0], ["boot", "ACC", 0.5, 8.0], ["boot", "BRAKE", 0.5, 8.0], ["boot", "TURN", 0.2, 2.5], ["boot", "SLIP", 0.3, 6.0],
 		["boot", "BOW_UP", 0.0, 0.25], ["boot", "LEAN", 0.0, 0.4], ["boot", "CLIMB", 0.1, 2.0]]],
-	["Wasser", [["wasser", "WAVES", 0.0, 3.0], ["wasser", "MIRROR", 0.0, 1.0], ["wetter", "WIND_SCALE", 0.0, 4.0]]],
+	["Wasser", [["wasser", "WAVES", 0.0, 3.0], ["wasser", "MIRROR", 0.0, 1.0], ["wasser", "ROPES", 0.0, 1.0], ["wetter", "WIND_SCALE", 0.0, 4.0]]],
 	["Features", [["feature", "WET_DARK", 0.0, 1.0], ["feature", "WET_FRESNEL", 0.0, 1.0], ["feature", "WET_ROUGH", 0.0, 0.5],
 		["feature", "WET_COAT", 0.0, 1.0], ["feature", "REFLECT", 0.0, 2.0]]],
 ]

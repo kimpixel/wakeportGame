@@ -323,6 +323,7 @@ vec2 detail_offset(sampler2D tex, vec2 uv) {
 
 #include "res://shaders/rain_rings.gdshaderinc"
 
+
 #ifdef MIRROR
 // Spiegelbild im glatten See: Strahl vom Wasser in die Szene verfolgen, Farbe aus dem fertigen Bild (Wald, Masten, Features,
 // Himmel). a = wie sicher (0 = nicht im Bild, dann gilt die Himmelsspiegelung)
@@ -335,7 +336,130 @@ float scene_z(vec2 uv, mat4 inv_p) {
 	return -v.z / v.w;
 }
 
-vec4 mirror_image(vec3 vp, vec3 dir, mat4 proj, mat4 inv_p, float blur) {
+// Stahlseile, Zugleinen und Carrier: im fertigen Bild trifft der Strahl sie fast nie (zu dünn). Der Ersatz „unendlich weit weg“
+// klappte sie am Horizont um, also an die falsche Stelle. Darum werden sie aus dem Bild weggelassen und aus ihrer wirklichen Lage
+// gerechnet (Water.set_cable, set_tow).
+uniform vec3 seil_a[2];            // Mitte zwischen den beiden Strängen, Ufermast
+uniform vec3 seil_b[2];            // Endmast
+uniform vec4 leine_a[2];           // Griff
+uniform vec4 leine_b[2];           // Aufhängung am Carrier; w = Durchhang
+uniform vec3 leine_farbe = vec3(1.0, 0.69, 0.01);
+uniform float seile_an = 0.0;
+const float STRANG = 0.18;         // wie CableSystem.STRAND
+
+// Kleinster Abstand des Strahls p + d * t zur Strecke a–b (ungefähr: an ihren Enden gekappt)
+float strecke(vec3 p, vec3 d, vec3 a, vec3 b, out float t, out float k) {
+	vec3 v = b - a;
+	vec3 w = p - a;
+	float dv = dot(d, v);
+	k = clamp((dot(v, w) - dv * dot(d, w)) / max(dot(v, v) - dv * dv, 1e-4), 0.0, 1.0);
+	t = max(dot(a + v * k - p, d), 0.0);
+	return length(p + d * t - a - v * k);
+}
+
+vec3 leine_ort(int i, float k) {
+	vec3 q = mix(leine_a[i].xyz, leine_b[i].xyz, k);
+	q.y = max(q.y - 4.0 * leine_b[i].w * k * (1.0 - k), 0.05);
+	return q;
+}
+
+// Abstand zur durchhängenden Leine: erst grob in vier Stücken, dann zweimal entlang der Tangente genauer.
+// rand = ab hier ist es egal (spart fast überall die genaue Rechnung)
+float leine_abstand(int i, vec3 p, vec3 d, float rand, out float t) {
+	float k;
+	float ab = strecke(p, d, leine_a[i].xyz, leine_b[i].xyz, t, k);
+	if (ab > leine_b[i].w + rand) {
+		return ab;
+	}
+	ab = 1e6;
+	float beste = 0.5;
+	for (int j = 0; j < 4; j++) {
+		float h;
+		float a = strecke(p, d, leine_ort(i, float(j) * 0.25), leine_ort(i, float(j + 1) * 0.25), t, h);
+		if (a < ab) {
+			ab = a;
+			beste = (float(j) + h) * 0.25;
+		}
+	}
+	k = beste;
+	for (int j = 0; j < 2; j++) {
+		vec3 v = leine_b[i].xyz - leine_a[i].xyz;
+		v.y -= 4.0 * leine_b[i].w * (1.0 - 2.0 * k);
+		vec3 w = p - leine_ort(i, k);
+		float dv = dot(d, v);
+		k = clamp(k + clamp((dot(v, w) - dv * dot(d, w)) / max(dot(v, v) - dv * dv, 1e-3), -0.15, 0.15), 0.0, 1.0);
+	}
+	vec3 q = leine_ort(i, k);
+	t = max(dot(q - p, d), 0.0);
+	return distance(p + d * t, q);
+}
+
+// Zeigt das Bild in Richtung v (von der Kamera aus) ein Seil? Dann knapp daneben schauen. px = Breite eines Bildpunkts in 1 m
+vec3 am_seil_vorbei(vec3 cam, vec3 v, float px) {
+	for (int i = 0; i < 2; i++) {
+		float t;
+		float k;
+		float ab = strecke(cam, v, seil_a[i], seil_b[i], t, k);
+		vec3 mitte = mix(seil_a[i], seil_b[i], k);
+		float rand = STRANG + 0.05 + px * t * 3.0;
+		for (int j = 0; j < 2 && ab < rand + 0.5; j++) {
+			rand += 0.5 * (1.0 - smoothstep(0.7, 1.0, distance(mitte, leine_b[j].xyz + vec3(0.0, 0.45, 0.0))));      // Carrier
+		}
+		if (ab < rand) {
+			vec3 q = normalize(cross(v, seil_b[i] - seil_a[i]));
+			vec3 zu = cam + v * t - mitte;
+			v = normalize(v * t + q * ((dot(zu, q) < 0.0 ? -rand : rand) - dot(zu, q)));
+		}
+		if (leine_b[i].y <= 0.0) {
+			continue;
+		}
+		ab = leine_abstand(i, cam, v, 0.5, t);
+		rand = 0.02 + px * t * 3.0;
+		if (ab < rand) {
+			vec3 q = normalize(cross(v, leine_b[i].xyz - leine_a[i].xyz));
+			v = normalize(v * t + q * rand * 2.0);
+		}
+	}
+	return v;
+}
+
+// Deckung einer Linie mit Halbmesser r im Bildpunkt (Breite b in ihrer Entfernung)
+float linie(float ab, float r, float b) {
+	return clamp((max(r, 0.5 * b) + 0.5 * b - ab) / b, 0.0, 1.0) * min(1.0, 2.0 * r / b);
+}
+
+// x = Stahl (Seil, Carrier), y = Zugleine; nur was vor dem getroffenen Gegenstand liegt (bis)
+vec2 seile(vec3 p, vec3 d, float weg, float px, float bis) {
+	vec2 s = vec2(0.0);
+	for (int i = 0; i < 2; i++) {
+		float t;
+		float k;
+		float b;
+		float ab = strecke(p, d, seil_a[i], seil_b[i], t, k);
+		if (ab < 0.8 && t < bis) {
+			b = px * (weg + t);
+			vec3 n = normalize(cross(d, seil_b[i] - seil_a[i]));
+			ab = dot(p + d * t - mix(seil_a[i], seil_b[i], k), n);
+			s.x = max(s.x, linie(abs(abs(ab) - STRANG * abs(n.y)), 0.03, b));       // zwei Stränge übereinander
+			ab = strecke(p, d, leine_b[i].xyz, leine_b[i].xyz + vec3(0.0, 0.5, 0.0), t, k);
+			s.x = max(s.x, linie(ab, 0.1, b));
+			ab = strecke(p, d, leine_b[1 - i].xyz, leine_b[1 - i].xyz + vec3(0.0, 0.5, 0.0), t, k);
+			s.x = max(s.x, linie(ab, 0.1, b));
+		}
+		if (leine_b[i].y <= 0.0) {
+			continue;
+		}
+		ab = leine_abstand(i, p, d, 0.5, t);
+		if (t < bis) {
+			s.y = max(s.y, linie(ab, 0.35 * px * (weg + t), px * (weg + t)));
+		}
+	}
+	return s;
+}
+
+// weg = Entfernung des getroffenen Gegenstands
+vec4 mirror_image(vec3 vp, vec3 dir, mat4 proj, mat4 inv_p, mat4 inv_v, float px, float blur, out float weg) {
+	weg = 1e6;
 	float s = 0.25;
 	float prev = 0.0;
 	vec2 uv = vec2(0.5);
@@ -375,7 +499,9 @@ vec4 mirror_image(vec3 vp, vec3 dir, mat4 proj, mat4 inv_p, float blur) {
 			}
 			if (gap < 0.25 + 0.03 * b || b > 40.0) {      // weit weg ist es Wald: dicht, auch wo der Strahl hinter die vorderen Blätter gerät
 				vec2 e = smoothstep(vec2(0.0), vec2(0.1), ub) * smoothstep(vec2(0.0), vec2(0.1), 1.0 - ub);
-				hit = vec4(textureLod(screen_tex, ub, blur).rgb, e.x * e.y);
+				weg = b;
+				uv = ub;
+				hit.a = e.x * e.y;
 				break;
 			}
 			// Strahl läuft hinter etwas Dünnem durch (Seil, Mast): weiter
@@ -384,7 +510,24 @@ vec4 mirror_image(vec3 vp, vec3 dir, mat4 proj, mat4 inv_p, float blur) {
 		s *= 1.115;
 	}
 	// Himmel oder außerhalb des Bilds: Farbe am Rand, je weiter draußen, desto weicher
-	vec4 far = proj * vec4(vp + dir * 2000.0, 1.0);
+	vec3 fern = vp + dir * 2000.0;
+	if (seile_an > 0.5) {
+		vec3 cam = inv_v[3].xyz;
+		if (hit.a > 0.0) {
+			vec3 v = normalize((inv_v * vec4(vp + dir * weg, 1.0)).xyz - cam);
+			if (distance(am_seil_vorbei(cam, v, px), v) > 1e-5) {
+				hit.a = 0.0;            // getroffen ist ein Seil: das zeichnet seile()
+				weg = 1e6;
+			}
+		}
+		if (hit.a < 1.0) {
+			fern = transpose(mat3(inv_v)) * am_seil_vorbei(cam, mat3(inv_v) * dir, px * (1.0 + blur)) * 2000.0;
+		}
+	}
+	if (hit.a > 0.0) {
+		hit.rgb = textureLod(screen_tex, uv, blur).rgb;
+	}
+	vec4 far = proj * vec4(fern, 1.0);
 	uv = far.xy / far.w * 0.5 + 0.5;
 	vec2 inside = clamp(uv, vec2(0.004), vec2(0.996));
 	float out_by = length(uv - inside);
@@ -840,7 +983,14 @@ void fragment() {
 		vec3 rd = reflect(normalize(VERTEX), vn);
 		float up = (INV_VIEW_MATRIX * vec4(rd, 0.0)).y;
 		if (up > 0.0) {
-			vec4 img = mirror_image(VERTEX, rd, PROJECTION_MATRIX, INV_PROJECTION_MATRIX, (1.0 - still) * 2.5);
+			float weg;
+			float px = 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);      // am Desktop ist y umgekehrt
+			vec4 img = mirror_image(VERTEX, rd, PROJECTION_MATRIX, INV_PROJECTION_MATRIX, INV_VIEW_MATRIX, px, (1.0 - still) * 2.5, weg);
+			if (seile_an > 0.5 && img.a > 0.0) {
+				vec2 se = seile(v_world_pos, (INV_VIEW_MATRIX * vec4(rd, 0.0)).xyz, dist, px, weg);
+				img.rgb *= 1.0 - 0.55 * se.x;              // von unten: dunkel vor dem Himmel, passt so zu jedem Wetter
+				img.rgb = mix(img.rgb, leine_farbe, se.y);
+			}
 			float look = clamp(dot(nr, to_cam), 0.0, 1.0);
 			float fr = (0.03 + 0.97 * pow(1.0 - look, 4.0)) * mirror * (1.0 - 0.45 * schoko) * mix(0.55, 1.0, still) * (1.0 - 0.7 * max(lee, 0.0)) * (1.0 - foam) * img.a * MIRROR_MAX * smoothstep(0.0, 0.03, up);
 			col *= 1.0 - fr;
