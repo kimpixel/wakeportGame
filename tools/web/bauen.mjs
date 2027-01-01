@@ -1,5 +1,5 @@
 // Web-Version lokal bauen (build/web), zum Testen vor dem Push: node tools/web/bauen.mjs [--nur-seite] [--ohne-shader]
-//   --nur-seite    nur huelle.html und shader.js neu (das Spiel selbst ist unverändert)
+//   --nur-seite    nur huelle.html, shader.js und Schrift neu (das Spiel selbst ist unverändert)
 //   --ohne-shader  Shader-Liste nicht neu aufnehmen (aufnahme.mjs)
 // Braucht keine Export-Vorlagen von Godot: das Spielpaket entsteht hier, die Engine (index.js, index.wasm; in jedem Build dieselbe) bindet die Seite im
 // Browser von der veröffentlichten Version ein. Nach einem Wechsel der Godot-Version darum erst nach dem ersten Push wieder brauchbar.
@@ -26,5 +26,6 @@ const werte = {GODOT_PROJECT_NAME: 'WakeTheHack (lokal)', GODOT_HEAD_INCLUDE: pr
   GODOT_URL: ENGINE + '.js', GODOT_CONFIG: JSON.stringify(config), GODOT_THREADS_ENABLED: 'false'};
 fs.writeFileSync(path.join(WEB, 'index.html'), fs.readFileSync(path.join(ROOT, 'tools/web/huelle.html'), 'utf8').replace(/\$(GODOT_[A-Z_]+)/g, (_, k) => werte[k]));
 fs.copyFileSync(path.join(ROOT, 'tools/web/shader.js'), path.join(WEB, 'shader.js'));
+fs.cpSync(path.join(ROOT, 'tools/web/schrift'), path.join(WEB, 'schrift'), {recursive: true, filter: d => !d.endsWith('.gdignore')});
 if (!hat('--nur-seite') && !hat('--ohne-shader')) execFileSync(process.execPath, ['tools/web/aufnahme.mjs'], {cwd: ROOT, stdio: 'inherit'});
 console.log('Web-Version gebaut: build/web');

@@ -189,14 +189,11 @@ msgstr "Setas: acelerar, frear, virar     CORRER: aceleração total     no píe
 msgid "↑: Gas     ↓: bremsen, rückwärts     ← / →: lenken     Umschalt: Vollgas     am Steg oder Ufer Alt: aussteigen"
 msgstr "↑: acelerar     ↓: frear, ré     ← / →: virar     Shift: aceleração total     no píer ou na margem Alt: desembarcar"
 
-msgid "Nochmal versuchen"
-msgstr "Tentar novamente"
+msgid "Strand wird geladen"
+msgstr "Carregando a praia"
 
 msgid "Zurück"
 msgstr "Voltar"
-
-msgid "Strand wird geladen"
-msgstr "Carregando a praia"
 
 msgid "%d von %d MB"
 msgstr "%d de %d MB"
@@ -206,6 +203,9 @@ msgstr "Praia não carregada"
 
 msgid "Bitte prüfe deine Internetverbindung."
 msgstr "Verifique sua conexão com a internet."
+
+msgid "Nochmal versuchen"
+msgstr "Tentar novamente"
 
 msgid "Pfeile: paddeln und drehen     RENNEN: kräftiger     am Steg oder Ufer AKTION: absteigen"
 msgstr "Setas: remar e virar     CORRER: mais forte     no píer ou na margem AÇÃO: descer"

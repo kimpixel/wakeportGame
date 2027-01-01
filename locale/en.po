@@ -189,14 +189,11 @@ msgstr "Arrows: throttle, brake, steer     RUN: full throttle     at a dock or t
 msgid "↑: Gas     ↓: bremsen, rückwärts     ← / →: lenken     Umschalt: Vollgas     am Steg oder Ufer Alt: aussteigen"
 msgstr "↑: throttle     ↓: brake, reverse     ← / →: steer     Shift: full throttle     at a dock or the shore Alt: get out"
 
-msgid "Nochmal versuchen"
-msgstr "Try again"
+msgid "Strand wird geladen"
+msgstr "Loading the beach"
 
 msgid "Zurück"
 msgstr "Back"
-
-msgid "Strand wird geladen"
-msgstr "Loading the beach"
 
 msgid "%d von %d MB"
 msgstr "%d of %d MB"
@@ -206,6 +203,9 @@ msgstr "Beach not loaded"
 
 msgid "Bitte prüfe deine Internetverbindung."
 msgstr "Please check your internet connection."
+
+msgid "Nochmal versuchen"
+msgstr "Try again"
 
 msgid "Pfeile: paddeln und drehen     RENNEN: kräftiger     am Steg oder Ufer AKTION: absteigen"
 msgstr "Arrows: paddle and turn     RUN: harder     at a dock or the shore ACTION: get off"

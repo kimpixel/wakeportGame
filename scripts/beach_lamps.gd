@@ -7,7 +7,8 @@ extends Node3D
 ## Aufwand: am Tag ist jedes Licht unsichtbar und kostet nichts. Desktop (Forward+): beim Fahren ohne Schatten, im Strand-Modus ab
 ## Mittel mit. Schatten werfen nur feste Dinge (Ebene CASTER), so bleiben die Schattenkarten stehen und kosten fast nichts. Schatten
 ## nie nach dem Abstand zur Kamera schalten: dann springt die Helligkeit am Boden, als ginge beim Laufen das Licht aus.
-## Web: beim Fahren leuchten nur die Gläser, im Strand-Modus die nächsten WEB_MAX Lichter.
+## Web: beim Fahren leuchten nur die Gläser, im Strand-Modus bei Hoch alle Lichter, sonst die nächsten (WEB_MAX). Der Web-Renderer nimmt je Netz nur
+## limits/opengl/max_lights_per_object (project.godot) und lässt den Rest weg: bei mehr Lampen dort mitziehen.
 
 ## Modell -> Lichter [Ort im Modell, Richtung, Stärke, Reichweite (m), halber Öffnungswinkel (Grad), Farbe (sonst COLOR)],
 ## Lampe zeigt nach +X. Der zweite Kopf am Lichtmast strahlt den Schriftzug PORT grün an (Foto vom Eingang).
@@ -25,8 +26,8 @@ const LIGHTS := {
 const COLOR := Color(1.0, 0.84, 0.64)       # warmweiß
 const RANGE := 150.0                       # m: so weit vom Wasser aus noch Licht
 const CASTER := 1 << 16                    # Ebene: wirft Schatten im Lampenlicht (Häuser, Möbel, Zäune …)
-const WEB_MAX := 8                         # der Web-Renderer rechnet höchstens 8 Lichter je Netz
-const WEB_FADE := 4.0                      # m: über diese Strecke blenden sie dort aus
+const WEB_MAX := [8, 16]                   # Web: so viele Lichter bei Niedrig und Mittel (Handy), Hoch = alle
+const WEB_FADE := 8.0                      # m: über diese Strecke blenden sie dort aus
 const WINDOWS := ["ShopN_Scheibe", "ShopN_Nische"]     # Fenster und Tür des Shops schimmern von innen
 
 static var LAMPS_ON := true                # Lampen am Strand (Dunkelheit, Regen, Gewitter)
@@ -128,11 +129,14 @@ func refresh() -> void:
 		m.emission_enabled = lit
 		m.emission = Color(1.0, 0.72, 0.42)
 		m.emission_energy_multiplier = 0.55 * _on
-	set_process(_compat and near and lit)
+	var all := _compat and near and lit and weather.shadow_splits == 4       # Hoch
+	for s in _lights:
+		s.visible = s.visible or all
+	set_process(_compat and near and lit and not all)
 	print("LAMPEN %.2f (%d Lichter)" % [_on, _lights.size()])
 
 
-## Web, Strand-Modus: nur die nächsten Lichter. Zum neuntnächsten hin blenden sie weich aus, sonst gingen sie beim Laufen sichtbar aus.
+## Web, Strand-Modus, Niedrig und Mittel: nur die nächsten Lichter. Zum ersten, das aus bleibt, hin blenden sie weich aus, sonst gingen sie beim Laufen sichtbar aus.
 func _process(_delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
@@ -142,7 +146,8 @@ func _process(_delta: float) -> void:
 		dist.append(s.global_position.distance_to(cam.global_position))
 	var order := dist.duplicate()
 	order.sort()
-	var edge: float = order[WEB_MAX] if order.size() > WEB_MAX else INF
+	var most: int = WEB_MAX[1 if weather.volumetric else 0]
+	var edge: float = order[most] if order.size() > most else INF
 	for i in _lights.size():
 		var k := clampf((edge - dist[i]) / WEB_FADE, 0.0, 1.0)
 		_lights[i].visible = k > 0.0

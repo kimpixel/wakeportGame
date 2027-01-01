@@ -18,6 +18,8 @@ window.wthShader = (function () {
 	}
 	const VERTEX = 0x8B31, FRAGMENT = 0x8B30, COMPILE_STATUS = 0x8B81, LINK_STATUS = 0x8B82, ACTIVE_UNIFORMS = 0x8B86, FLOAT = 0x1406, FERTIG = 0x91B1;
 
+	const STUECK = 1e5;                               // ein Abschnitt in shader.json: erste Zeile * STUECK + Anzahl
+
 	// Kennung eines Quelltexts: zweimal 32 Bit, dazu die Länge
 	function kennung(s) {
 		let a = 0x811c9dc5, b = 5381;
@@ -38,7 +40,7 @@ window.wthShader = (function () {
 
 	// ---------- Spiel: vorbereiten und weiterreichen ----------
 	function spiel() {
-		let ctx = null, ext = null, liste = null, warte = [], vorrang = 0, laufend = [], noetig = [], gewaehlt = '';
+		let ctx = null, ext = null, liste = null, warte = [], vorrang = 0, laufend = [], noetig = [], gewaehlt = '', uhr = 0;
 		const nach = new Map(), bekannt = new Set();  // „v|f“ → Eintrag, Kennungen aller Shader der Liste
 		const zahl = { bereit: 0, nachgeladen: 0, ruht: 0 }, spaet = [], fehlt = [];  // spaet: in der Liste, aber beim Zeichnen noch nicht fertig (Zuordnung falsch?)
 		const s = { vorbereiten, brauche, offen: 0, gesamt: 0, bericht, spaet, fehlt, teuer, gewaehlt: () => gewaehlt };
@@ -63,11 +65,11 @@ window.wthShader = (function () {
 		const bits = n => { let c = 0; for (; n; n &= n - 1) c++; return c; };
 
 		// Reihenfolge: erst was das Szenario braucht (-1 = noch unbekannt: was alle brauchen), darin die aufwendigen zuerst, sonst wartet am Ende
-		// alles auf einen einzigen. Der Rest dieser Grafikstufe kommt erst, wenn das Spiel läuft (weiter unten in takt), er würde nur bremsen
+		// alles auf einen einzigen. „strand:…“ sind dieselben Szenarien zu Fuß am Strand: die übersetzt erst, wer dorthin geht. Der Rest dieser Grafikstufe kommt erst, wenn das Spiel läuft (weiter unten in takt), er würde nur bremsen
 		function ordne(szenario, stufe) {
-			const m = e => e.wo[stufe] || 0, ueberall = (1 << liste.szenarien.length) - 1, hier = e => szenario >= 0 ? (m(e) >> szenario & 1) === 1 : m(e) === ueberall;
+			const m = e => e.wo[stufe] || 0, fahrt = (1 << liste.szenarien.findIndex(s => s.startsWith('strand:'))) - 1, art = szenario >= 0 && !(fahrt >> szenario & 1) ? ~fahrt : fahrt, hier = e => szenario >= 0 ? (m(e) >> szenario & 1) === 1 : (m(e) & fahrt) === fahrt;
 			const alle = [...nach.values()].filter(m);
-			warte = alle.filter(e => !e.p).sort((a, b) => hier(b) - hier(a) || (hier(a) ? kosten(b) - kosten(a) : bits(m(b)) - bits(m(a))));
+			warte = alle.filter(e => !e.p && m(e) & art).sort((a, b) => hier(b) - hier(a) || (hier(a) ? kosten(b) - kosten(a) : bits(m(b) & art) - bits(m(a) & art)));
 			vorrang = warte.filter(hier).length;
 			noetig = szenario >= 0 ? alle.filter(hier) : [];
 			zaehle();
@@ -79,6 +81,7 @@ window.wthShader = (function () {
 			try { localStorage.setItem('wthStufe', stufe); } catch (e) { /* ohne Speicher */ }
 			if (gewaehlt === (gewaehlt = szenario + '/' + stufe)) return;
 			ordne(liste.szenarien.indexOf(szenario), stufe);
+			if (!uhr) takt();
 		}
 
 		function zaehle() {
@@ -89,7 +92,10 @@ window.wthShader = (function () {
 		function quelle(i) {
 			const aus = [];
 			const t = liste.shader[i];
-			for (let k = 0; k < t.length; k += 2) for (let n = 0; n < t[k + 1]; n++) aus.push(liste.zeilen[t[k] + n]);
+			for (let k = 0; k < t.length; k += 2) for (let n = 0; n < t[k + 1]; n++) {
+				const s = liste.stuecke[t[k] + n], ab = Math.floor(s / STUECK);
+				for (let z = ab; z < ab + s % STUECK; z++) aus.push(liste.zeilen[z]);
+			}
 			return aus.join('\n');
 		}
 
@@ -122,7 +128,8 @@ window.wthShader = (function () {
 		// Höchstens so viele gleichzeitig, damit ein Wechsel der Reihenfolge noch wirkt. Ohne die Erweiterung (kein Browser sagt dann, wann
 		// etwas fertig ist) eins nach dem anderen: blockiert je Shader kurz, nie alles am Stück.
 		function takt() {
-			const t = performance.now(), laeuft = !document.getElementById('laden'), plaetze = ext ? Math.max(2, (navigator.hardwareConcurrency || 4) - 1) : 1;
+			uhr = 0;
+			const t = performance.now(), laeuft = !window.wthLaden?.offen, plaetze = ext ? Math.max(2, (navigator.hardwareConcurrency || 4) - 1) : 1;
 			laufend = laufend.filter(e => {
 				e.da = e.da || gl.getProgramParameter.call(ctx, e.p, ext ? FERTIG : LINK_STATUS) !== false;
 				if (e.da) e.bis = performance.now();
@@ -136,7 +143,7 @@ window.wthShader = (function () {
 				laufend.push(e);
 			}
 			zaehle();
-			if (warte.length || laufend.length || !gewaehlt) setTimeout(takt, laeuft ? 200 : 15);
+			if (warte.length || laufend.length || !gewaehlt) uhr = setTimeout(takt, laeuft && !s.offen ? 200 : 15);
 		}
 
 		function bericht() {
@@ -325,7 +332,7 @@ window.wthShader = (function () {
 		for (const k of Object.keys(gl)) if (/^(draw(Arrays|Elements|Range)|beginTransformFeedback|endTransformFeedback|uniform)/.test(k) && k !== 'uniformBlockBinding') P[k] = nichts;
 		return {
 			vorbereiten: nichts, brauche: nichts, offen: 0, gesamt: 0, bericht: () => 'Aufnahme',
-			// vom Spiel (SoftStart.aufnahme): ab jetzt dieses Szenario in dieser Grafikstufe; "" = Start, zählt überall
+			// vom Spiel (SoftStart.aufnahme): ab jetzt dieses Szenario in dieser Grafikstufe; "" = Start, zählt überall; strand:*/Stufe = jedes am Strand
 			marke(m) { marke = m; },
 			fertig(szenarien) {
 				const ids = szenarien.split(','), texte = [], nr = new Map();
@@ -333,28 +340,32 @@ window.wthShader = (function () {
 				// Nur beim Übersetzen angefasst, nie gezeichnet: Grundfassungen, die Godot zu jedem neuen Material anlegt. Die ruhen (siehe spiel)
 				for (const e of programme.values()) if (e.n < 2) e.wo.clear();
 				const liste = [...programme.values()].map(e => [nummer(e.v), nummer(e.f), ...[0, 1, 2].map(q =>
-					ids.reduce((m, id, i) => e.wo.has('') || e.wo.has(id + '/' + q) ? m | 1 << i : m, 0))]);
+					ids.reduce((m, id, i) => e.wo.has('') || e.wo.has(id + '/' + q) || id.startsWith('strand:') && e.wo.has('strand:*/' + q) ? m | 1 << i : m, 0))]);
 				// Die Shader unterscheiden sich nur in wenigen Zeilen: gemeinsame Zeilen einmal, je Shader Abschnitte [erste Zeile, Anzahl, …].
 				// Gesucht wird eine Zeile zusammen mit ihrer Vorgängerin, sonst zerreißt jede Leerzeile den Abschnitt
-				const zeilen = [], zeile = new Map();
-				const shader = texte.map(t => {
-					const a = [];
-					let vor = '', ende = -1;
-					for (const z of t.split('\n')) {
-						let n = ende;
-						if (n < 0 || zeilen[n] !== z) {
-							n = zeile.get(vor + '\n' + z);
-							if (n === undefined) { n = zeilen.push(z) - 1; zeile.set(vor + '\n' + z, n); }
+				// Dasselbe noch einmal mit den Abschnitten (stuecke): die Folgen sind je Shader fast gleich, sonst wird die Liste 15 MB groß
+				const kuerze = folgen => {
+					const alle = [], wo = new Map();
+					return [alle, folgen.map(folge => {
+						const a = [];
+						let vor = '', ende = -1;
+						for (const z of folge) {
+							let n = ende;
+							if (n < 0 || alle[n] !== z) {
+								n = wo.get(vor + '\n' + z);
+								if (n === undefined) { n = alle.push(z) - 1; wo.set(vor + '\n' + z, n); }
+							}
+							if (n === ende) a[a.length - 1]++;
+							else a.push(n, 1);
+							ende = n + 1;
+							vor = z;
 						}
-						if (n === ende) a[a.length - 1]++;
-						else a.push(n, 1);
-						ende = n + 1;
-						vor = z;
-					}
-					return a;
-				});
-				const k = texte.map(kennung);
-				const daten = { attrs, szenarien: ids, zeilen, shader, kennungen: k, programme: liste };
+						return a;
+					})];
+				};
+				const [zeilen, grob] = kuerze(texte.map(t => t.split('\n')));
+				const [stuecke, shader] = kuerze(grob.map(a => a.flatMap((n, i) => i % 2 ? [] : [n * STUECK + a[i + 1]])));
+				const daten = { attrs, szenarien: ids, zeilen, stuecke, shader, kennungen: texte.map(kennung), programme: liste };
 				return fetch('shader.json', { method: 'POST', body: JSON.stringify(daten) });
 			},
 		};

@@ -249,17 +249,14 @@ msgid "↑: Gas     ↓: bremsen, rückwärts     ← / →: lenken     Umschalt
 msgstr ""
 
 #: scripts/beach_pack.gd
-msgid "Nochmal versuchen"
+#: scripts/soft_start.gd
+msgid "Strand wird geladen"
 msgstr ""
 
 #: scripts/beach_pack.gd
 #: scripts/ui/setup_editor.gd
 #: scripts/ui/task_panel.gd
 msgid "Zurück"
-msgstr ""
-
-#: scripts/beach_pack.gd
-msgid "Strand wird geladen"
 msgstr ""
 
 #: scripts/beach_pack.gd
@@ -272,6 +269,10 @@ msgstr ""
 
 #: scripts/beach_pack.gd
 msgid "Bitte prüfe deine Internetverbindung."
+msgstr ""
+
+#: scripts/beach_pack.gd
+msgid "Nochmal versuchen"
 msgstr ""
 
 #: scripts/beach_sup_ride.gd

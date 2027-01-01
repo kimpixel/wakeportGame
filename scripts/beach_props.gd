@@ -79,7 +79,7 @@ static func build(parent: Node3D) -> void:
 			_build_kind(parent, kind, flags)
 			await SoftStart.atem()
 	if not flags:                         # Blender-Referenz: alles auf einmal
-		build_near(parent)
+		await build_near(parent)
 
 
 static func _build_kind(parent: Node3D, kind: String, flags: bool) -> void:
@@ -208,11 +208,12 @@ const NEAR_BUILT := "nah_gebaut"
 
 ## Was es nur zu Fuß gibt: feine Seile und Pfosten aus zaun_nah.glb, der Zugang und die E-Bikes. Beim Betreten des Strands gebaut, danach bleibt es
 ## (beim Fahren unsichtbar). Die Seile nehmen die Materialien vom groben Netz (gleicher Name), so gelten Relief und Farben für beide.
-static func build_near(beach: Node3D) -> void:
+static func build_near(beach: Node3D) -> void:      # mit await rufen (SoftStart)
 	if beach.has_meta(NEAR_BUILT):
 		return
 	beach.set_meta(NEAR_BUILT, true)
 	for kind: String in NEAR_FILES:
+		await SoftStart.atem()
 		var fine := load_meshes(kind + "_nah")
 		if fine.is_empty():
 			push_error("Strand-Objekt fehlt: " + kind + "_nah")
@@ -234,7 +235,9 @@ static func build_near(beach: Node3D) -> void:
 			mi.visibility_range_end = KINDS[kind]["near"]
 			if not _exporting():
 				_build_ropes(mi)
+	await SoftStart.atem()
 	_build_kind(walk_node(beach), "zugang", not _exporting())
+	await SoftStart.atem()
 	_build_bikes(beach)
 
 

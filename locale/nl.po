@@ -189,14 +189,11 @@ msgstr "Pijlen: gas geven, remmen, sturen     RENNEN: vol gas     bij een steige
 msgid "↑: Gas     ↓: bremsen, rückwärts     ← / →: lenken     Umschalt: Vollgas     am Steg oder Ufer Alt: aussteigen"
 msgstr "↑: gas     ↓: remmen, achteruit     ← / →: sturen     Shift: vol gas     bij een steiger of de oever Alt: uitstappen"
 
-msgid "Nochmal versuchen"
-msgstr "Opnieuw proberen"
+msgid "Strand wird geladen"
+msgstr "Strand wordt geladen"
 
 msgid "Zurück"
 msgstr "Terug"
-
-msgid "Strand wird geladen"
-msgstr "Strand wordt geladen"
 
 msgid "%d von %d MB"
 msgstr "%d van %d MB"
@@ -206,6 +203,9 @@ msgstr "Strand niet geladen"
 
 msgid "Bitte prüfe deine Internetverbindung."
 msgstr "Controleer je internetverbinding."
+
+msgid "Nochmal versuchen"
+msgstr "Opnieuw proberen"
 
 msgid "Pfeile: paddeln und drehen     RENNEN: kräftiger     am Steg oder Ufer AKTION: absteigen"
 msgstr "Pijlen: peddelen en draaien     RENNEN: krachtiger     bij een steiger of de oever ACTIE: afstappen"

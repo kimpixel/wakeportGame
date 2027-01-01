@@ -731,7 +731,10 @@ func _build_game() -> void:
 		_export_scene.call_deferred()
 		return
 	if _strand_arg != Vector2.INF:
-		beach_pack.fetch(_enter_beach.bind(_strand_arg))
+		if BeachPack.missing():
+			beach_pack.fetch(_enter_beach.bind(_strand_arg))
+		else:
+			await _enter_beach(_strand_arg)
 		_begin_replay()
 		return
 	# Das Spiel beginnt mit dem Startbildschirm (Testläufe gehen direkt ins Spiel)
@@ -1023,7 +1026,7 @@ func _shuffle_outfit() -> void:
 
 ## "Spiel starten": Competition beginnt direkt mit Countdown, die Spielmodi mit ihrer Aufgabe.
 func _on_start_pressed() -> void:
-	if beach_pack.visible:                   # Strand wird gerade geladen
+	if beach_pack.busy:                      # Strand wird gerade geladen
 		return
 	_remember_game()
 	_count_start()
@@ -1036,8 +1039,9 @@ func _on_start_pressed() -> void:
 
 ## „Strand erkunden“ auf der Startseite; der gewählte Spielmodus bleibt für danach stehen.
 func _on_beach_pressed() -> void:
-	if beach_pack.visible:                   # Strand wird gerade geladen
+	if beach_pack.busy:                      # Strand wird gerade geladen
 		return
+	SoftStart.strand_shader(weather, settings)
 	if BeachPack.missing():
 		beach_pack.fetch(_on_beach_pressed)
 		return
@@ -1047,8 +1051,9 @@ func _on_beach_pressed() -> void:
 
 
 ## Strand-Modus: zu Fuß am Shop (BeachWalk). Der eigene Fahrer verschwindet vom Steg, seine Anlage steht still; der NPC
-## auf der anderen Anlage und das Leben am See laufen weiter.
+## auf der anderen Anlage und das Leben am See laufen weiter. Im Browser in Häppchen hinter dem Ladefenster, sonst in einem Zug.
 func _enter_beach(at := BeachWalk.AT_SPAWN) -> void:
+	await SoftStart.strand_beginne(self)
 	_session = false
 	_finishing = false
 	hud.visible = false
@@ -1056,8 +1061,9 @@ func _enter_beach(at := BeachWalk.AT_SPAWN) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if touch_pad:
 		touch_pad.set_walk(true)
-	walk.enter(at)
+	await walk.enter(at)
 	_add_beach_npc()
+	await SoftStart.strand_fertig(self, weather, settings)
 
 
 ## Vom Strand aufs Wasser (BeachActions, mit dem Brett am Startsteg): Runde an diesem Terminal mit dem, was man trägt.

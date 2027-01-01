@@ -10,7 +10,7 @@ import {fileURLToPath} from 'node:url';
 import {starte, browser} from './server.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const web = path.resolve(process.argv[2] ?? path.join(ROOT, 'build/web')), MAX = 360;      // s
+const web = path.resolve(process.argv[2] ?? path.join(ROOT, 'build/web')), MAX = 1200;      // s
 
 const profil = fs.mkdtempSync(path.join(os.tmpdir(), 'wth-shader-')), t0 = Date.now();
 let p, ausgabe = '', fertig;

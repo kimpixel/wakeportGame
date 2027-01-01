@@ -282,6 +282,12 @@ func apply_baked() -> void:
 			p.visible = BAKED_ON
 
 
+## Aufnahme der Shader-Liste (SoftStart._aufnahme_strand): nur die ersten n Proben, wie beim Betreten, wo sie nacheinander fertig werden.
+func show_probes(n: int) -> void:
+	for i in _probes.size():
+		_probes[i].visible = i < n
+
+
 static func _warm(w: float) -> Color:
 	return Color(1.0, 0.95, 0.88).lerp(Color(1.0, 0.72, 0.42), w)
 
@@ -345,7 +351,9 @@ func _probe(room: Vector3, mid: Vector3) -> void:
 	_probes.append(probe)
 	# dieselbe Spiegelung ohne Grundlicht für das Netz mit eingebackenem Licht
 	var baked: ReflectionProbe = probe.duplicate()
-	baked.reflection_mask = 0xFFFFF & ~MOVING
+	# Im Browser nur für den Shop selbst: der Sand davor benutzt schon 10 Texturen und hätte mit einer Probe zwei auf demselben Platz,
+	# dann zeichnet WebGL ihn gar nicht (Boden schwarz)
+	baked.reflection_mask = VISUAL if RenderingServer.get_current_rendering_method() == "gl_compatibility" else 0xFFFFF & ~MOVING
 	baked.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
 	add_child(baked)
 	_probes.append(baked)

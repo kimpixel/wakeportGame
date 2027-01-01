@@ -83,7 +83,8 @@ jobs:
       - name: Shader-Liste
         run: |
           cp tools/web/shader.js build/web/
-          timeout 400 node tools/web/aufnahme.mjs build/web || echo "::warning::Shader-Liste fehlt, der erste Start hängt dann lange"
+          mkdir -p build/web/schrift && cp tools/web/schrift/* build/web/schrift/
+          timeout 1300 node tools/web/aufnahme.mjs build/web || echo "::warning::Shader-Liste fehlt, der erste Start hängt dann lange"
 
       # GitHub nimmt keine Datei über 100 MB an (dann scheitert erst das Veröffentlichen, schwer zu sehen)
       - name: Dateigrößen

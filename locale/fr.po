@@ -189,14 +189,11 @@ msgstr "Flèches : accélérer, freiner, diriger     COURIR : plein gaz     au p
 msgid "↑: Gas     ↓: bremsen, rückwärts     ← / →: lenken     Umschalt: Vollgas     am Steg oder Ufer Alt: aussteigen"
 msgstr "↑ : gaz     ↓ : freiner, marche arrière     ← / → : diriger     Maj : plein gaz     au ponton ou à la rive Alt : débarquer"
 
-msgid "Nochmal versuchen"
-msgstr "Réessayer"
+msgid "Strand wird geladen"
+msgstr "Chargement de la plage"
 
 msgid "Zurück"
 msgstr "Retour"
-
-msgid "Strand wird geladen"
-msgstr "Chargement de la plage"
 
 msgid "%d von %d MB"
 msgstr "%d sur %d Mo"
@@ -206,6 +203,9 @@ msgstr "Plage non chargée"
 
 msgid "Bitte prüfe deine Internetverbindung."
 msgstr "Vérifie ta connexion Internet."
+
+msgid "Nochmal versuchen"
+msgstr "Réessayer"
 
 msgid "Pfeile: paddeln und drehen     RENNEN: kräftiger     am Steg oder Ufer AKTION: absteigen"
 msgstr "Flèches : pagayer et tourner     COURIR : plus fort     au ponton ou à la rive ACTION : descendre"

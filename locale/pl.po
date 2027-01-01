@@ -189,14 +189,11 @@ msgstr "Strzałki: gaz, hamowanie, sterowanie     BIEG: pełny gaz     przy pomo
 msgid "↑: Gas     ↓: bremsen, rückwärts     ← / →: lenken     Umschalt: Vollgas     am Steg oder Ufer Alt: aussteigen"
 msgstr "↑: gaz     ↓: hamowanie, wstecz     ← / →: sterowanie     Shift: pełny gaz     przy pomoście lub brzegu Alt: wysiądź"
 
-msgid "Nochmal versuchen"
-msgstr "Spróbuj ponownie"
+msgid "Strand wird geladen"
+msgstr "Wczytywanie plaży"
 
 msgid "Zurück"
 msgstr "Wstecz"
-
-msgid "Strand wird geladen"
-msgstr "Wczytywanie plaży"
 
 msgid "%d von %d MB"
 msgstr "%d z %d MB"
@@ -206,6 +203,9 @@ msgstr "Nie wczytano plaży"
 
 msgid "Bitte prüfe deine Internetverbindung."
 msgstr "Sprawdź połączenie z internetem."
+
+msgid "Nochmal versuchen"
+msgstr "Spróbuj ponownie"
 
 msgid "Pfeile: paddeln und drehen     RENNEN: kräftiger     am Steg oder Ufer AKTION: absteigen"
 msgstr "Strzałki: wiosłowanie i skręcanie     BIEG: mocniej     przy pomoście lub brzegu AKCJA: zejdź"
