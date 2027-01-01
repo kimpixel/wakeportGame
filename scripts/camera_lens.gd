@@ -33,7 +33,7 @@ var _dist := -1.0
 
 
 static func supported() -> bool:
-	return RenderingServer.get_current_rendering_method() == "forward_plus" and RenderingServer.get_rendering_device() != null
+	return RenderingServer.get_current_rendering_method() == "forward_plus" and RenderingServer.call(&"get_rendering_device") != null
 
 
 ## --unschaerfe=TIEFE,BEWEGUNG[,AB]: Faktoren für Film und Fotos (1,1 = Standard, 0,0 = aus), AB = ab so vielen Abständen wird es im

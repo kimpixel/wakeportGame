@@ -621,8 +621,17 @@ msgstr "Jméno: jen písmena, číslice, mezery, . _ -"
 msgid "Diesen Namen bitte nicht"
 msgstr "Tohle jméno prosím ne"
 
+msgid "Gelände und Wald"
+msgstr "Terén a les"
+
+msgid "Fahrer und Features"
+msgstr "Jezdci a features"
+
 msgid "Abgesoffen!"
 msgstr "Potopil ses!"
+
+msgid "Tiere und Gäste"
+msgstr "Zvířata a hosté"
 
 msgid "Was ein Frechdachs!"
 msgstr "To je ale rošťák!"
@@ -841,6 +850,9 @@ msgstr "%s – úhel driftu %d°  (povoleno do %d°)"
 
 msgid "DRIFT – Kante gelöst, Brett rutscht quer (%.1f m/s)"
 msgstr "DRIFT – hrana uvolněna, prkno klouže bokem (%.1f m/s)"
+
+msgid "Grafik wird vorbereitet"
+msgstr "Příprava grafiky"
 
 msgid "{tag}. {monat}"
 msgstr "{tag}. {monat}"

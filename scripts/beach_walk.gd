@@ -164,30 +164,39 @@ func focus_point() -> Vector3:
 	return _body.global_position + Vector3.UP * 1.3
 
 
+## Mit await rufen: im Browser in Häppchen (SoftStart), am Desktop in einem Zug.
 func enter(at := AT_SPAWN) -> void:
 	leave()
 	active = true
 	_spawns = (JSON.parse_string(FileAccess.get_file_as_string(SPAWN_FILE)) as Dictionary)["items"]
 	_spawn = maxi(_spawns.find_custom(func(s: Dictionary) -> bool: return s.has("standard")), 0)
 	add_to_group("strand_modus")
-	BeachProps.build_near(game.beach)        # vor der Kollision: feine Pfosten, E-Bikes
+	await SoftStart.schritt(0.46, "", "Nah-Objekte")
+	await BeachProps.build_near(game.beach)  # vor der Kollision: feine Pfosten, E-Bikes
 	ShopInside.hide_from_collision(game.beach)
 	_doors = BeachDoors.new()                # vor der Kollision: die Türen kommen aus dem Netz der Boxen heraus
 	add_child(_doors)
 	_doors.setup(self)
-	_build_collision()
+	await SoftStart.schritt(0.5, "", "Kollision")
+	await _build_collision()
+	await SoftStart.schritt(0.58, "", "Spuren und Figur")
 	_build_details()
 	_build_tracks()
+	await SoftStart.atem()
 	wear_casual()
 	_build_figure()
+	await SoftStart.schritt(0.61, "", "Feier")
 	party = BeachParty.new()
 	add_child(party)
 	party.setup(self)
-	_build_people()
+	await SoftStart.schritt(0.64, "", "Leute")
+	await _build_people()
+	await SoftStart.schritt(0.72, "", "Shop")
 	shop = ShopInside.new()
 	add_child(shop)
 	var q: int = game.settings.get_v("quality")
 	shop.setup(self, mini(q, 1) if game.mobile.active else q)
+	await SoftStart.schritt(0.76, "", "Aktionen und Wetter")
 	_cam = Camera3D.new()
 	_cam.fov = FOV
 	_cam.near = 0.08
@@ -208,10 +217,12 @@ func enter(at := AT_SPAWN) -> void:
 		var p: Vector2 = test_path.pop_front()       # über Wasser: auf dem Startsteg
 		_body.position = Vector3(p.x, maxf(_floor_at(p.x, p.y), Lake.DOCK_Y) + 0.05, p.y)
 	_cam.current = true
+	await SoftStart.atem()
 	fx = BeachWeather.new()
 	add_child(fx)
 	fx.setup(self, clampi(mini(q, 1) if game.mobile.active else q, 0, 2))
 	BeachProps.show_bikes(game.beach, BeachGuests.raeder_da(game.weather))    # sofort, nicht erst wenn alle Gäste aufgestellt sind
+	await SoftStart.schritt(0.79, "", "Licht für die Nähe")
 	_set_near_light(true)
 
 
@@ -279,6 +290,20 @@ func _step_spawn(delta: float) -> void:
 		print("STARTPUNKT ", _spawns[_spawn]["name"])
 
 
+## Aufnahme der Shader-Liste (SoftStart._aufnahme_strand): jeden Startpunkt ansehen und sich umdrehen.
+func spawn_count() -> int:
+	return _spawns.size()
+
+
+func show_spawn(i: int) -> void:
+	_spawn = i
+	respawn()
+
+
+func turn(a: float) -> void:
+	_yaw += a
+
+
 ## Zurück an den gewählten Startpunkt; mit Stelle (Hauskoordinaten, nur Test --strand=u,w) dorthin, Blick auf den Shop.
 func respawn(at := AT_SPAWN) -> void:
 	acts.cancel()
@@ -318,6 +343,7 @@ func _build_collision() -> void:
 	solid.collision_mask = 0
 	add_child(solid)
 	for mi: MeshInstance3D in (game.beach as Beach).find_children("*", "MeshInstance3D", true, false):
+		await SoftStart.atem()
 		var box := mi.global_transform * mi.get_aabb()
 		var plan := Rect2(box.position.x, box.position.z, box.size.x, box.size.z)
 		if not (plan.intersects(AREA) or plan.intersects(WAY)) or mi.skin != null \
@@ -359,8 +385,8 @@ func _build_collision() -> void:
 		tc.position = foot + Vector3(0.0, 1.2, 0.0)
 		solid.add_child(tc)
 	# Gelände rundherum (gleiche Höhen wie die Grafik) in Kacheln, damit ein Blitzkrater nur seine eigene neu baut
-	_build_ground(AREA)
-	_build_ground(WAY)
+	await _build_ground(AREA)
+	await _build_ground(WAY)
 
 
 const TILE := 8.0                    # m
@@ -369,6 +395,7 @@ const TILE := 8.0                    # m
 func _build_ground(area: Rect2) -> void:
 	for iz in range(floori((area.position.y - 3.0) / TILE), ceili((area.end.y + 3.0) / TILE)):
 		for ix in range(floori((area.position.x - 3.0) / TILE), ceili((area.end.x + 3.0) / TILE)):
+			await SoftStart.atem()
 			if _ground.has(Vector2i(ix, iz)):            # Strand und Weg überlappen sich
 				continue
 			var body := StaticBody3D.new()
@@ -633,10 +660,12 @@ func _build_people() -> void:
 	people = BeachPeople.new()
 	add_child(people)
 	people.setup(self, _rig.rest_global("pelvis").origin.y)
+	await SoftStart.atem()
 	guests = BeachGuests.new()
 	add_child(guests)
 	var q: int = game.settings.get_v("quality")
 	guests.setup(self, mini(q, 1) if game.mobile.active else q)
+	await SoftStart.atem()
 	_bump = FistBump.new()
 	add_child(_bump)
 	_bump.setup(self)

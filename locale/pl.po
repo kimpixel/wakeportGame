@@ -621,8 +621,17 @@ msgstr "Nazwa: tylko litery, cyfry, spacje, . _ -"
 msgid "Diesen Namen bitte nicht"
 msgstr "Wybierz proszę inną nazwę"
 
+msgid "Gelände und Wald"
+msgstr "Teren i las"
+
+msgid "Fahrer und Features"
+msgstr "Riderzy i features"
+
 msgid "Abgesoffen!"
 msgstr "Zatonąłeś!"
+
+msgid "Tiere und Gäste"
+msgstr "Zwierzęta i goście"
 
 msgid "Was ein Frechdachs!"
 msgstr "Ale łobuz!"
@@ -841,6 +850,9 @@ msgstr "%s – kąt driftu %d°  (dozwolone do %d°)"
 
 msgid "DRIFT – Kante gelöst, Brett rutscht quer (%.1f m/s)"
 msgstr "DRIFT – krawędź puszczona, deska sunie bokiem (%.1f m/s)"
+
+msgid "Grafik wird vorbereitet"
+msgstr "Przygotowywanie grafiki"
 
 msgid "{tag}. {monat}"
 msgstr "{tag} {monat}"

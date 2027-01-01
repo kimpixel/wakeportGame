@@ -38,6 +38,16 @@ global uniform float weltall;     // Szenario „Weltraum“: schwarzer Himmel m
 uniform sampler2D all_karte : filter_linear, repeat_enable, hint_default_black;      // Nebelkarte (WeltraumFx.nebel_karte)
 uniform vec2 all_look = vec2(1.0, 1.0);      // Nebel, Sterne (F4 „Weltraum“)
 #include "res://shaders/glut.gdshaderinc"
+// Schleifengrenzen im Browser als Uniform statt als feste Zahl: sonst rollt der Übersetzer von Windows jede Schleife aus (das Rauschen steckt
+// 15-mal im Himmel) und braucht je Fassung des Himmels 17 statt 7 s. Gleiches Bild. Nie setzen
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+uniform int fuenf = 5;
+uniform int bahnen = 26;
+#else
+const int fuenf = 5;
+const int bahnen = 26;
+#endif
+#define ALL_STUFEN fuenf
 
 // Hash ohne sin (sin mit großen Werten ist auf der GPU ungenau: Wolken bekamen kantige Facetten)
 float h2(vec2 p) {
@@ -60,7 +70,7 @@ float fbm(vec2 p) {
 	float v = 0.0;
 	float a = 0.5;
 	mat2 rot = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));   // jede Stufe gedreht: keine Gitterkanten
-	for (int k = 0; k < 5; k++) {
+	for (int k = 0; k < fuenf; k++) {
 		v += a * n2(p);
 		p = rot * p * 2.03 + vec2(1.7, 9.2);
 		a *= 0.5;
@@ -261,7 +271,7 @@ vec3 vulkan(vec3 d, vec3 col, vec3 hor) {
 		float unter = KEGEL - h;                       // vom Krater abwärts
 		vec3 fels = vec3(0.022, 0.012, 0.011) * (0.5 + 1.2 * fbm(vec2(a * 30.0, h * 45.0)));
 		float hitze = 0.0;
-		for (int k = 0; k < 5; k++) {
+		for (int k = 0; k < fuenf; k++) {
 			float fk = float(k);
 			float s = (h2(vec2(fk, 11.0)) - 0.5) * 1.5 + (fk - 2.0) * 0.35;
 			float weg = s * unter * 1.35 + (n2(vec2(unter * 16.0, fk * 5.0)) - 0.5) * 0.05 * smoothstep(0.0, 0.08, unter);
@@ -365,7 +375,7 @@ void sky() {
 		float fade = smoothstep(0.0, 0.1, h) * (1.0 - cloud * 0.8);
 		vec3 tc = mix(vec3(0.9, 0.92, 0.96), vec3(1.0, 0.85, 0.7), twilight * 0.6) * mix(0.05, 1.0, day);
 		float acc = 0.0;
-		for (int k = 0; k < 26; k++) {
+		for (int k = 0; k < bahnen; k++) {
 			float fk = float(k);
 			float th = h2(vec2(fk, 1.0)) * 6.2832;
 			vec3 n = normalize(vec3(cos(th), (h2(vec2(fk, 2.0)) - 0.5) * 3.2, sin(th)));

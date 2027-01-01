@@ -282,6 +282,12 @@ func apply_baked() -> void:
 			p.visible = BAKED_ON
 
 
+## Aufnahme der Shader-Liste (SoftStart._aufnahme_strand): nur die ersten n Proben, wie beim Betreten, wo sie nacheinander fertig werden.
+func show_probes(n: int) -> void:
+	for i in _probes.size():
+		_probes[i].visible = i < n
+
+
 static func _warm(w: float) -> Color:
 	return Color(1.0, 0.95, 0.88).lerp(Color(1.0, 0.72, 0.42), w)
 
@@ -345,7 +351,9 @@ func _probe(room: Vector3, mid: Vector3) -> void:
 	_probes.append(probe)
 	# dieselbe Spiegelung ohne Grundlicht für das Netz mit eingebackenem Licht
 	var baked: ReflectionProbe = probe.duplicate()
-	baked.reflection_mask = 0xFFFFF & ~MOVING
+	# Im Browser nur für den Shop selbst: der Sand davor benutzt schon 10 Texturen und hätte mit einer Probe zwei auf demselben Platz,
+	# dann zeichnet WebGL ihn gar nicht (Boden schwarz)
+	baked.reflection_mask = VISUAL if RenderingServer.get_current_rendering_method() == "gl_compatibility" else 0xFFFFF & ~MOVING
 	baked.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
 	add_child(baked)
 	_probes.append(baked)
@@ -386,7 +394,7 @@ func _process(delta: float) -> void:
 		for m in _mats:
 			m.set_shader_parameter("tag", Vector3(sky.r, sky.g, sky.b) * BAKED_SKY)
 		_door.light_energy = float(DOOR[2]) * minf(sky.g, 1.2) * (0.5 if DemoLook.on() else 1.0)
-		var lamps := DemoLook.shop_lamps(_walk.game.weather.daylight)
+		var lamps := DemoLook.shop_lamps(_walk.game.weather.daylight) / Weather.night_exposure
 		if not is_equal_approx(lamps, _dim):
 			_dim = lamps
 			for l: Light3D in _lamps:

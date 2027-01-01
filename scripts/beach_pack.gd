@@ -1,11 +1,13 @@
 class_name BeachPack
-extends CanvasLayer
+extends Node
 ## Nachladen im Browser: Figuren, die es nur im Strand-Modus gibt (NPCs, zusätzliche Badegäste, ihre Sachen), stecken nicht in der
-## Spieldatei, sondern in strand.pck daneben und kommen erst bei „Strand erkunden“ (Fenster mit Fortschritt).
+## Spieldatei, sondern in strand.pck daneben und kommen erst bei „Strand erkunden“. Fortschritt, Abbrechen und Fehler zeigt dieselbe
+## Ladeseite wie beim Start (SoftStart.seite, tools/web/huelle.html).
 ## Was hinein gehört, steht nur an einer Stelle: exclude_filter in export_presets.cfg; tools/build_strand_pack.gd packt genau das.
 ## Lokal aus dem Projekt gestartet ist alles da, dann passiert hier nichts.
 
 const FILE := "strand.pck"
+const DOWNLOAD := 0.45           # Anteil der Ladeseite wie beim Start, danach baut BeachWalk.enter auf
 const PROBE := "res://assets/characters/npc/ava.glb"
 
 ## Im Browser lädt JavaScript: HTTPRequest liest dort je gezeichnetem Bild nur ein Stück (ca. 64 KB), bei wenigen Bildern je Sekunde
@@ -41,11 +43,9 @@ window.strandLader = (function () {
 
 static var test_url := ""        # Test --strand-paket=URL (Spiel mit --main-pack ohne Strand-Dateien gestartet)
 
-var _dim: ColorRect
-var _title: Label
-var _text: Label
-var _bar: ProgressBar
-var _retry: Button
+var busy := false                # lädt gerade oder wartet nach einem Fehler auf „Nochmal versuchen“
+
+var _failed_now := false
 var _req: HTTPRequest            # nur im Test am Desktop
 var _js: JavaScriptObject        # Browser: Download in JavaScript (JS_LOADER)
 var _file: FileAccess
@@ -59,73 +59,7 @@ static func missing() -> bool:
 
 
 func _init() -> void:
-	layer = 30
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	visible = false
-
-
-func _ready() -> void:
-	_dim = ColorRect.new()
-	_dim.color = Color(0, 0, 0, 0.5)
-	_dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(_dim)
-	var panel := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.05, 0.07, 0.09, 0.95)
-	sb.set_corner_radius_all(16)
-	sb.border_width_bottom = 3
-	sb.border_color = Hud.ACCENT
-	sb.content_margin_left = 28
-	sb.content_margin_right = 28
-	sb.content_margin_top = 18
-	sb.content_margin_bottom = 22
-	panel.add_theme_stylebox_override("panel", sb)
-	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
-	_dim.add_child(panel)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 14)
-	panel.add_child(box)
-	_title = _label(box, 32, Hud.ACCENT)
-	_bar = ProgressBar.new()
-	_bar.custom_minimum_size = Vector2(400, 22)
-	_bar.show_percentage = false
-	var back := StyleBoxFlat.new()
-	back.bg_color = Color(1, 1, 1, 0.14)
-	back.set_corner_radius_all(11)
-	_bar.add_theme_stylebox_override("background", back)
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = Hud.ACCENT
-	fill.set_corner_radius_all(11)
-	_bar.add_theme_stylebox_override("fill", fill)
-	box.add_child(_bar)
-	_text = _label(box, 22, Color.WHITE)
-	_retry = _button(box, tr("Nochmal versuchen"), _load)
-	_button(box, tr("Zurück"), cancel)
-	MenuNav.add_scope(_dim, 40)
-
-
-func _label(box: Control, font_size: int, color: Color) -> Label:
-	var l := Label.new()
-	l.add_theme_font_size_override("font_size", font_size)
-	l.add_theme_color_override("font_color", color)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size.x = 400
-	box.add_child(l)
-	return l
-
-
-func _button(box: Control, text: String, on_press: Callable) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.custom_minimum_size = Vector2(320, 56)
-	b.add_theme_font_size_override("font_size", 24)
-	b.add_theme_stylebox_override("focus", MenuNav.focus_box(4))
-	b.pressed.connect(on_press)
-	box.add_child(b)
-	return b
 
 
 ## Paket holen und danach then aufrufen. Ist es schon da, sofort.
@@ -133,16 +67,17 @@ func fetch(then: Callable) -> void:
 	if not missing():
 		then.call()
 		return
-	if visible:
+	if busy:
 		return
 	_then = then
-	visible = true
+	busy = true
 	_load()
 
 
 func cancel() -> void:
 	_stop()
-	visible = false
+	busy = false
+	SoftStart.seite_weg(self)
 
 
 func _stop() -> void:
@@ -158,11 +93,8 @@ func _stop() -> void:
 
 func _load() -> void:
 	_stop()
-	_title.text = tr("Strand wird geladen")
-	_text.text = ""
-	_bar.value = 0.0
-	_bar.visible = true
-	_retry.visible = false
+	SoftStart.seite(self, tr("Strand wird geladen"), tr("Zurück"))
+	_failed_now = false
 	_got = 0
 	if OS.has_feature("web"):
 		_file = FileAccess.open(_target(), FileAccess.WRITE)
@@ -195,6 +127,16 @@ static func _target() -> String:
 
 
 func _process(_delta: float) -> void:
+	if not busy:
+		return
+	var wish := SoftStart.seite_wunsch()
+	if wish == "zurueck" or Input.is_action_just_pressed("ui_cancel"):       # Gamepad
+		cancel()
+		return
+	if _failed_now:
+		if wish == "nochmal" or Input.is_action_just_pressed("ui_accept"):
+			_load()
+		return
 	if _js:
 		var ready: bool = _js.done                # vor dem Abholen fragen: danach kommt nichts mehr
 		if str(_js.error) != "":
@@ -215,8 +157,7 @@ func _process(_delta: float) -> void:
 
 func _progress(got: int, all: int) -> void:
 	if all > 0:
-		_bar.value = 100.0 * got / all
-		_text.text = tr("%d von %d MB") % [roundi(got / 1e6), roundi(all / 1e6)]
+		SoftStart.seite_stand(DOWNLOAD * got / all, tr("Strand wird geladen") + " (" + tr("%d von %d MB") % [roundi(got / 1e6), roundi(all / 1e6)] + ")")
 
 
 func _done(result: int, code: int, _headers: PackedStringArray, _body: PackedByteArray) -> void:
@@ -235,7 +176,7 @@ func _mount() -> void:
 		return
 	_add_uids()
 	print("STRAND-PAKET geladen")
-	visible = false
+	busy = false
 	_then.call()
 
 
@@ -254,14 +195,5 @@ func _add_uids() -> void:
 func _failed(why: String) -> void:
 	push_warning("Strand-Paket nicht geladen (%s)" % why)
 	_stop()
-	_title.text = tr("Strand nicht geladen")
-	_text.text = tr("Bitte prüfe deine Internetverbindung.")
-	_bar.visible = false
-	_retry.visible = true
-	_retry.grab_focus()
-
-
-func _input(event: InputEvent) -> void:
-	if visible and event.is_action_pressed("ui_cancel"):
-		get_viewport().set_input_as_handled()
-		cancel()
+	_failed_now = true
+	SoftStart.seite_fehler(tr("Strand nicht geladen") + "\n" + tr("Bitte prüfe deine Internetverbindung."), tr("Nochmal versuchen"), tr("Zurück"))

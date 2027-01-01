@@ -620,8 +620,17 @@ msgstr "Naam: alleen letters, cijfers, spaties, . _ -"
 msgid "Diesen Namen bitte nicht"
 msgstr "Liever niet deze naam"
 
+msgid "Gelände und Wald"
+msgstr "Terrein en bos"
+
+msgid "Fahrer und Features"
+msgstr "Riders en features"
+
 msgid "Abgesoffen!"
 msgstr "Weggezakt!"
+
+msgid "Tiere und Gäste"
+msgstr "Dieren en gasten"
 
 msgid "Was ein Frechdachs!"
 msgstr "Wat een deugniet!"
@@ -840,6 +849,9 @@ msgstr "%s – drifthoek %d°  (toegestaan tot %d°)"
 
 msgid "DRIFT – Kante gelöst, Brett rutscht quer (%.1f m/s)"
 msgstr "DRIFT – kant los, board glijdt dwars (%.1f m/s)"
+
+msgid "Grafik wird vorbereitet"
+msgstr "Graphics worden voorbereid"
 
 msgid "{tag}. {monat}"
 msgstr "{tag} {monat}"
