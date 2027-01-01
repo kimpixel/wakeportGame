@@ -213,11 +213,11 @@ msgstr "Arrows: paddle and turn     RUN: harder     at a dock or the shore ACTIO
 msgid "↑ / ↓: paddeln     ← / →: drehen     Umschalt: kräftiger     am Steg oder Ufer Alt: absteigen"
 msgstr "↑ / ↓: paddle     ← / →: turn     Shift: harder     at a dock or the shore Alt: get off"
 
-msgid "Pfeile: laufen     Finger ziehen: umsehen     AKTION: setzen, Tür, Brett, SUP, Boot     Menü oben links: zurück zur Startseite"
-msgstr "Arrows: walk     Drag a finger: look around     ACTION: sit, door, board, SUP, boat     Menu top left: back to the home screen"
+msgid "Pfeile: laufen     Finger ziehen: umsehen     AKTION: setzen, Tür, Brett, SUP, Boot"
+msgstr "Arrows: walk     Drag a finger: look around     ACTION: sit, door, board, SUP, boat"
 
-msgid "Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Alt: Aktion (setzen, bestellen, Brett, SUP, Boot …)     Maus (Klick): umsehen     R: zurück zum Startpunkt     Bild auf / ab: Startpunkt wechseln     Tab: Startseite     K: Outfit würfeln     Z / 1 – 9: Szenario"
-msgstr "Arrows / WASD: walk     Shift: run     Space: jump     Alt: action (sit, order, board, SUP, boat …)     Mouse (click): look around     R: back to the start point     Page Up / Down: change start point     Tab: home screen     K: shuffle outfit     Z / 1 – 9: scenario"
+msgid "Pfeile / WASD: laufen     Umschalt: rennen     Alt: Aktion     H: alle Tasten"
+msgstr "Arrows / WASD: walk     Shift: run     Alt: action     H: all keys"
 
 msgid "Weiter geht es hier noch nicht."
 msgstr "You can't go any further here yet."
@@ -502,42 +502,6 @@ msgstr "SPEED"
 
 msgid "SEILZUG"
 msgstr "ROPE TENSION"
-
-msgid ""
-"← / →   lenken   (in der Luft und beim Raley: drehen; auf dem Slider: Boardslide ↔ 50-50 umspringen; auf dem Slider Leertaste halten + ←/→: seitlich auf den Nachbar-Slider springen = Rail to Rail)\n"
-"↑ / ↓   in der Luft: Frontroll / Backroll (beim Invert gleich nach dem Absprung: ↑ S-Bend, ↓ Backroll)     auf dem Slider (schon im Anflug): Nosepress / Tailpress     im Drift: Drift-Press     Sprung-Start: auf dem Steg ↓ halten, bis das Seil losreißt (Brett längs: Nolli, quer: Raley Start)\n"
-"Strg (oder Alt)   Driften: man rutscht geradeaus weiter (lenken geht nicht), das Brett dreht frei, etwas schneller; quer vom Slider ins Wasser nur mit Drift; Treppe am Pool nur im Drift\n"
-"Leertaste halten + loslassen   Absprung (Ollie; voll aufgeladen mit Seilzug über der Marke RALEY und ohne Feature voraus: Invert = Raley – Höhe aus Seilzug + Tempo)\n"
-"Start mit Countdown 3 – 2 – 1 – GO (Runde 7:30)     R  zurück zum Steg (−2:00, dann Countdown), in den Spielmodi: neuer Versuch     + / -  Anlagentempo\n"
-"Nach Sturz:  Leertaste halten = zur Handle schwimmen     Strg = sofort weiter (−1:00)     R = Steg (−2:00)\n"
-"C  Kamera     Maus: umsehen (Klick fängt Maus), Rad: Zoom     Esc  Pause     P  Pause ohne Menü     O  Einstellungen\n"
-"Z  Nächstes Szenario     1 – 9, 0, die Taste links neben der 1 und ß  Szenario direkt (Reihenfolge wie auf der Startseite), mit Umschalt die weiteren     Ziffernblock  Szenario direkt, auch Enter, +, −     K  Outfit würfeln     I  Autopilot     M  Ton aus/an     G  Seil-Abreißen an/aus (aus: keine Rangliste)     H  Hilfe ein/aus     F11  Vollbild     F3  Hitboxen + Drift-Winkel (Debug)     F4  Parameter (Debug, nur lokal)\n"
-"Tab  Startseite (Terminal, Feature-Setup, Einstellungen)     Menüs: Tab / Pfeile wählen, Leertaste drücken, Enter Start, Esc zurück\n"
-"Gamepad: Stick/Steuerkreuz lenken, Kreuz oder R2 (analog) Sprung, Kreis Drift, L1/R1 in der Luft: schnelle 180, rechter Stick umsehen (R3 halten + ↕: Zoom = Kamera-Abstand, R3 tippen: Zoom zurück), Touchpad Nächstes Szenario, Share Outfit würfeln, PS Pause, Options Einstellungen"
-msgstr ""
-"← / →   steer   (in the air and during a Raley: spin; on a slider: switch Boardslide ↔ 50-50; on a slider hold Space + ←/→: hop sideways onto the neighbouring slider = Rail to Rail)\n"
-"↑ / ↓   in the air: Frontroll / Backroll (Invert right after take-off: ↑ S-Bend, ↓ Backroll)     on a slider (already on approach): Nosepress / Tailpress     in a drift: Drift Press     Dock start: hold ↓ on the dock until the rope rips you off (board in line: Nolli, sideways: Raley Start)\n"
-"Ctrl (or Alt)   Drift: you keep sliding straight on (no steering), the board spins freely, a bit faster; sideways off a slider into the water only with drift; pool stairs only in a drift\n"
-"Hold Space + release   Pop (Ollie; fully charged with rope tension above the RALEY mark and no feature ahead: Invert = Raley – height from rope tension + speed)\n"
-"Start with countdown 3 – 2 – 1 – GO (round 7:30)     R  back to the dock (−2:00, then countdown), in the game modes: new attempt     + / -  cable speed\n"
-"After a crash:  hold Space = swim to the handle     Ctrl = continue right away (−1:00)     R = dock (−2:00)\n"
-"C  Camera     Mouse: look around (click captures the mouse), wheel: zoom     Esc  Pause     P  Pause without menu     O  Settings\n"
-"Z  Next scenario     1 – 9, 0, the key left of 1 and the key right of 0 (unless it is −)  Pick scenario (order as on the home screen), more with Shift     Numpad  Pick scenario, also Enter, +, −     K  Shuffle outfit     I  Autopilot     M  Sound off/on     G  Rope rip on/off (off: no leaderboard)     H  Help on/off     F11  Fullscreen     F3  Hitboxes + drift angle (debug)     F4  Parameters (debug, local only)\n"
-"Tab  Home screen (terminal, feature setup, settings)     Menus: Tab / arrows to choose, Space to press, Enter start, Esc back\n"
-"Gamepad: stick/D-pad steer, Cross or R2 (analog) jump, Circle drift, L1/R1 in the air: quick 180, right stick look around (hold R3 + ↕: zoom = camera distance, tap R3: reset zoom), touchpad next scenario, Share shuffle outfit, PS pause, Options settings"
-
-msgid ""
-"Start mit Countdown          ← / → (bzw. Handy neigen mit Lenkung: Gyro)   lenken (auf dem Slider: Tipp bzw. deutlich neigen = Boardslide ↔ 50-50; SPRUNG halten + ← / → = seitlich auf den Nachbar-Slider, Rail to Rail)\n"
-"SPRUNG (links) halten + loslassen   Absprung (voll aufgeladen, Seilzug über RALEY: Raley)\n"
-"Pfeil ↑ / ↓   in der Luft Frontroll / Backroll (Invert: ▲ S-Bend, ▼ Backroll), auf dem Slider (schon im Anflug) Nose- / Tailpress, im Drift Drift-Press, auf dem Steg ▼ halten = Sprung-Start (längs Nolli, quer Raley Start)\n"
-"DRIFT (links, über SPRUNG)   Kante lösen (Treppe am Pool nur im Drift)        Nach Sturz: SCHWIMMEN halten = schwimmen, SKIP = sofort weiter (−1:00)\n"
-"☰   Menü (pausiert): Einstellungen, Hilfe, Zurück zum Steg (Spielmodi: neuer Versuch), Startseite, Ton, Nächstes Szenario, Seil-Abreißen an/aus (aus: keine Rangliste)"
-msgstr ""
-"Start with countdown          ← / → (or tilt the phone with steering: Gyro)   steer (on a slider: tap or tilt clearly = Boardslide ↔ 50-50; hold JUMP + ← / → = hop sideways onto the neighbouring slider, Rail to Rail)\n"
-"Hold JUMP (left) + release   Pop (fully charged, rope tension above RALEY: Raley)\n"
-"Arrow ↑ / ↓   in the air Frontroll / Backroll (Invert: ▲ S-Bend, ▼ Backroll), on a slider (already on approach) Nose- / Tailpress, in a drift Drift Press, on the dock hold ▼ = dock start (in line Nolli, sideways Raley Start)\n"
-"DRIFT (left, above JUMP)   release the edge (pool stairs only in a drift)        After a crash: hold SWIM = swim, SKIP = continue right away (−1:00)\n"
-"☰   Menu (paused): settings, help, back to the dock (game modes: new attempt), home screen, sound, next scenario, rope rip on/off (off: no leaderboard)"
 
 msgid "Runde %s"
 msgstr "Round %s"
@@ -1891,6 +1855,285 @@ msgstr "On the pipe hold JUMP, press → (side), release JUMP = hop – do it ag
 msgid "Pipe 2 ist kurz: sofort nach der Landung wieder laden. Ein kurzer Druck reicht für den Hop – voll aufladen muss man nicht."
 msgstr "Pipe 2 is short: charge again right after landing. A short press is enough for the hop – no need to charge fully."
 
+msgid "Hilfe"
+msgstr "Help"
+
+msgid "Tastatur"
+msgstr "Keyboard"
+
+msgid "Gamepad"
+msgstr "Gamepad"
+
+msgid "FERTIG"
+msgstr "DONE"
+
+msgid "← → Reiter wechseln, H oder Esc schließt"
+msgstr "← → switch tabs, H or Esc closes"
+
+msgid "L1 / R1 Reiter wechseln"
+msgstr "L1 / R1 switch tabs"
+
+msgid "Fahren"
+msgstr "Riding"
+
+msgid "Auf dem Wasser"
+msgstr "On the water"
+
+msgid "Lenken"
+msgstr "Steer"
+
+msgid "In der Luft und auf dem Slider drehst du damit."
+msgstr "Also turns you in the air and on the slider."
+
+msgid "In der Luft und auf dem Slider drehst du damit. Mit „Lenkung: Gyro“ das Handy neigen."
+msgstr "Also turns you in the air and on the slider. With gyro steering, tilt the phone."
+
+msgid "Springen"
+msgstr "Jump"
+
+msgid "Halten lädt auf, loslassen springt ab."
+msgstr "Hold to charge, release to pop."
+
+msgid "Die Kante löst sich: Du rutschst weiter, das Brett dreht frei."
+msgstr "The edge lets go: you keep sliding and the board spins freely."
+
+msgid "Nach einem Sturz"
+msgstr "After a crash"
+
+msgid "Halten, bis du dort bist."
+msgstr "Hold until you get there."
+
+msgid "Sofort weiter"
+msgstr "Continue right away"
+
+msgid "Kostet 1:00 Spielzeit."
+msgstr "Costs 1:00 of playing time."
+
+msgid "Kostet 2:00 Spielzeit. In den Challenges: neuer Versuch."
+msgstr "Costs 2:00 of playing time. In challenges: new attempt."
+
+msgid "Gut zu wissen"
+msgstr "Good to know"
+
+msgid "An der roten Boje rauskanten, dann außen um eine weiße Boje herum."
+msgstr "Edge out at the red buoy, then ride around the outside of a white buoy."
+
+msgid "Seilzug"
+msgstr "Rope tension"
+
+msgid "Das Seil gespannt halten. Hängt es durch und du wirst langsam, sinkst du ein."
+msgstr "Keep the rope tight. If it goes slack and you slow down, you sink."
+
+msgid "Tricks"
+msgstr "Tricks"
+
+msgid "In der Luft"
+msgstr "In the air"
+
+msgid "Drehen und gerade landen."
+msgstr "Spin and land straight."
+
+msgid "Schnelle 180"
+msgstr "Quick 180"
+
+msgid "Mehrmals tippen: 360, 540 …"
+msgstr "Tap repeatedly: 360, 540 …"
+
+msgid "Halten dreht, loslassen dreht zu Ende."
+msgstr "Hold to rotate, release to finish the flip."
+
+msgid "Raley und Inverts"
+msgstr "Raley and inverts"
+
+msgid "Voll aufladen, Seilzug über der Marke RALEY, kein Feature voraus."
+msgstr "Charge fully, rope tension above the RALEY mark, no feature ahead."
+
+msgid "Gleich nach dem Absprung zum Raley drücken."
+msgstr "Press right after popping into the Raley."
+
+msgid "Nach der Streckung drehen: halbe oder ganze Drehung."
+msgstr "Spin after the stretch: half or full turn."
+
+msgid "Auf dem Slider"
+msgstr "On the slider"
+
+msgid "Einmal tippen dreht das Brett um 90°."
+msgstr "One tap turns the board by 90°."
+
+msgid "Geht schon im Anflug."
+msgstr "Works before you land, too."
+
+msgid "Seitlich auf den Nachbar-Slider springen."
+msgstr "Hop sideways onto the slider next to you."
+
+msgid "Quer abgehen"
+msgstr "Exit sideways"
+
+msgid "Quer ins Wasser geht nur im Drift, die Treppe am Pool auch."
+msgstr "Landing sideways in the water only works while drifting, and so do the pool stairs."
+
+msgid "Spezial"
+msgstr "Special"
+
+msgid "Tailpress auf dem Wasser. Den Winkel mit links und rechts halten."
+msgstr "Tailpress on the water. Hold the angle with left and right."
+
+msgid "Auf dem Steg nach unten halten, bis das Seil losreißt. Brett längs: Nolli, quer: Raley Start."
+msgstr "Hold down on the dock until the rope breaks loose. Board lengthwise: Nolli, sideways: Raley Start."
+
+msgid "Zu Fuß"
+msgstr "On foot"
+
+msgid "Laufen"
+msgstr "Walk"
+
+msgid "Rennen"
+msgstr "Run"
+
+msgid "Aktion"
+msgstr "Action"
+
+msgid "Setzen, Tür, bestellen, Brett, SUP, Boot."
+msgstr "Sit, door, order, board, SUP, boat."
+
+msgid "Umsehen"
+msgstr "Look around"
+
+msgid "Auf SUP und Boot"
+msgstr "On the SUP and boat"
+
+msgid "Paddeln, Gas und Bremse"
+msgstr "Paddle, throttle and brake"
+
+msgid "Mehr Tempo"
+msgstr "More speed"
+
+msgid "Am Steg oder am Ufer."
+msgstr "At a dock or the shore."
+
+msgid "Startpunkt"
+msgstr "Starting point"
+
+msgid "Zurück zum Startpunkt"
+msgstr "Back to the starting point"
+
+msgid "Startpunkt wechseln"
+msgstr "Change starting point"
+
+msgid "Zur Startseite"
+msgstr "To the start screen"
+
+msgid "Spiel"
+msgstr "Game"
+
+msgid "Pause und Fenster"
+msgstr "Pause and windows"
+
+msgid "Pause"
+msgstr "Pause"
+
+msgid "Pause ohne Menü"
+msgstr "Pause without menu"
+
+msgid "Einstellungen"
+msgstr "Settings"
+
+msgid "Vollbild"
+msgstr "Fullscreen"
+
+msgid "Welt und Fahrer"
+msgstr "World and rider"
+
+msgid "Nächstes Szenario"
+msgstr "Next scenario"
+
+msgid "Szenario direkt wählen"
+msgstr "Pick a scenario directly"
+
+msgid "Auch auf dem Ziffernblock."
+msgstr "Also on the numpad."
+
+msgid "Outfit würfeln"
+msgstr "Shuffle outfit"
+
+msgid "Tempo der Anlage"
+msgstr "Cable speed"
+
+msgid "Nicht in den Challenges."
+msgstr "Not in challenges."
+
+msgid "Seil-Abreißen an/aus"
+msgstr "Rope break on/off"
+
+msgid "Aus: keine Rangliste."
+msgstr "Off: no leaderboard."
+
+msgid "Ton aus/an"
+msgstr "Sound off/on"
+
+msgid "In Menüs"
+msgstr "In menus"
+
+msgid "Auswählen"
+msgstr "Select"
+
+msgid "Knopf drücken"
+msgstr "Press button"
+
+msgid "Spiel starten"
+msgstr "Start game"
+
+msgid "Kamera"
+msgstr "Camera"
+
+msgid "Zoom"
+msgstr "Zoom"
+
+msgid "Kamera wechseln"
+msgstr "Change camera"
+
+msgid "Verfolger, Orbit oder Ufer."
+msgstr "Chase, orbit or shore."
+
+msgid "Leertaste"
+msgstr "Space"
+
+msgid "Strg"
+msgstr "Ctrl"
+
+msgid "Umschalt"
+msgstr "Shift"
+
+msgid "Maus"
+msgstr "Mouse"
+
+msgid "Mausrad"
+msgstr "Wheel"
+
+msgid "Bild ↑"
+msgstr "PgUp"
+
+msgid "Bild ↓"
+msgstr "PgDn"
+
+msgid "SPRUNG"
+msgstr "JUMP"
+
+msgid "DRIFT"
+msgstr "DRIFT"
+
+msgid "SCHWIMMEN"
+msgstr "SWIM"
+
+msgid "RENNEN"
+msgstr "RUN"
+
+msgid "AKTION"
+msgstr "ACTION"
+
+msgid "Wischen"
+msgstr "Swipe"
+
 msgid ""
 "RANG-\n"
 "LISTE\n"
@@ -1944,12 +2187,6 @@ msgstr "PAUSE"
 
 msgid "Weiter  (Esc)"
 msgstr "Continue  (Esc)"
-
-msgid "Einstellungen"
-msgstr "Settings"
-
-msgid "Hilfe ein/aus"
-msgstr "Help on/off"
 
 msgid "Nächster Titel"
 msgstr "Next track"
@@ -2350,9 +2587,6 @@ msgstr "Best: %s"
 msgid "EINSTELLUNGEN"
 msgstr "SETTINGS"
 
-msgid "Spiel"
-msgstr "Game"
-
 msgid "Fahrer"
 msgstr "Rider"
 
@@ -2364,9 +2598,6 @@ msgstr "Tech"
 
 msgid "Wasser"
 msgstr "Water"
-
-msgid "FERTIG"
-msgstr "DONE"
 
 msgid "Automatisch (System)"
 msgstr "Automatic (system)"
@@ -2799,9 +3030,6 @@ msgstr "Controls:"
 msgid "Tipp:"
 msgstr "Tip:"
 
-msgid "Leertaste"
-msgstr "Space"
-
 msgid "Neue Bestleistung!"
 msgstr "New personal best!"
 
@@ -2817,32 +3045,11 @@ msgstr "PLAY AGAIN"
 msgid "Trag deinen Namen ein – sonst stehst du als „Anonym“ in der Rangliste."
 msgstr "Enter your name – otherwise you are listed as “Anonym” on the leaderboard."
 
-msgid "DRIFT"
-msgstr "DRIFT"
-
-msgid "SPRUNG"
-msgstr "JUMP"
-
-msgid "AKTION"
-msgstr "ACTION"
-
-msgid "RENNEN"
-msgstr "RUN"
-
-msgid "SCHWIMMEN"
-msgstr "SWIM"
-
 msgid "Weiter"
 msgstr "Continue"
 
 msgid "Zurück zum Steg  (−2:00)"
 msgstr "Back to the dock  (−2:00)"
-
-msgid "Ton aus/an"
-msgstr "Sound off/on"
-
-msgid "Nächstes Szenario"
-msgstr "Next scenario"
 
 msgid "Seil-Abreißen an/aus  (aus: keine Rangliste)"
 msgstr "Rope rip on/off  (off: no leaderboard)"

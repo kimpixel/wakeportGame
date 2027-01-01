@@ -29,8 +29,8 @@ const POLLED := ["steer_left", "steer_right", "pitch_front", "pitch_back", "rele
 const RUN := "run"             # am Strand rennen (Umschalt oder Strg, BeachWalk.wants_run), steht bei den Eingaben
 ## Tasten, die als Ereignis wirken (main._unhandled_input): Start, R, nächstes Szenario, Outfit, Anlagen-Tempo
 const EVENTS := ["start", "reset", "shuffle", "outfit", "speed_up", "speed_down"]
-## Davon ab Version 3 aufgenommen (der Rest steckt in Einstellungen und Wetter), dazu Kamera, Autopilot, Hilfe
-const REC_EVENTS := ["start", "reset", "camera", "autopilot", "help"]
+## Davon ab Version 3 aufgenommen (der Rest steckt in Einstellungen und Wetter), dazu Kamera, Autopilot
+const REC_EVENTS := ["start", "reset", "camera", "autopilot"]
 const SKIP_SETTINGS := ["scenario", "lang", "mode", "preset_ver"]     # Szenario kommt als Wetter; Sprache baute die Szene neu auf
 const TRACK_EVERY := 3         # Ticks zwischen zwei Punkten von Weg und Kamera (dazwischen gerade Linie)
 const PANEL_SHOW := 1.5        # s: so lange steht das Challenge-Fenster bei der Wiedergabe, dann geht es weiter
@@ -314,6 +314,8 @@ func _finish_play() -> void:
 
 ## Eine Ereignis-Taste ausführen und (bei der Aufnahme) festhalten – immer genau zu Beginn eines Ticks.
 func _exec(what: String) -> void:
+	if what == "help":                   # alte Aufnahmen: die Hilfe pausiert heute das Spiel
+		return
 	if record_path != "" and (what in REC_EVENTS or what == "again"):
 		_rec["events"].append([tick, what])
 	if what == "again":

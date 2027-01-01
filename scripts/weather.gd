@@ -339,7 +339,7 @@ func _apply_near_light() -> void:
 	_apply_lamps()
 
 
-## Lichterketten am Strand (garland.gdshader): tags wie gemalt, in der Dämmerung und nachts im Strand-Modus deutlich heller,
+## Birnen der Lichterketten am Strand (birne.gdshader): tags klares Glas, in der Dämmerung und nachts im Strand-Modus deutlich heller,
 ## sonst reicht es nicht zum Ausstrahlen.
 static var _lamps: Array[ShaderMaterial] = []
 
@@ -366,6 +366,7 @@ func _apply_lamps() -> void:
 	var on := (near_light or DemoLook.ride_near()) and volumetric and GLOW_ON and NEAR_GLOW > 0.0 and not _compat
 	for m in _lamps:
 		m.set_shader_parameter("kraft", lerpf(1.0, 9.0 if on else 4.0, lamps))
+		m.set_shader_parameter("an", lamps)
 
 
 ## Ausstrahlen heller Stellen (Strand-Modus, ab Mittel). Die Schwelle liegt über hellem Sand und angestrahlter Kleidung im Shop:

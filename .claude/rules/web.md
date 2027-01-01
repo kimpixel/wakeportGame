@@ -35,5 +35,5 @@ Regeln:
   Spiegelungs-Proben auf Platz 7 und 8. Ein Shader mit mehr als 7 eigenen Texturen (der Boden hat 10) darf im Browser keine `ReflectionProbe` abbekommen:
   `reflection_mask` der Probe eng halten (Beispiel `ShopInside._probe`).
 - **`limits/opengl/…` in `project.godot` stehen im Text aller Shader**: nach einer Änderung passt die Liste nicht mehr, der Start hängt bis zur neuen Aufnahme
-  (`bauen.mjs` ohne `--ohne-shader`). `max_lights_per_object` 48, weil ein Netz am Strand bis zu 46 Lampen trifft (`BeachLamps`; kostete am PC keine Bildrate).
+  (`bauen.mjs` ohne `--ohne-shader`). `max_lights_per_object` 48, weil ein Netz am Strand bis zu 47 Lampen trifft (`BeachLamps`; kostete am PC keine Bildrate).
 - Test ohne Browser: `--softstart` (auch headless), Log `LADEN <Abschnitt>: ms`.

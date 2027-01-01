@@ -1,6 +1,5 @@
 # Flaggen und Schilder am Strand (Collections Neu_fahne, Neu_schild im Blender-Master), nach den Fotos in fotos/wakeport und
-# zwei Schrägluftbildern: sechs Beachflags an der Absperrung, Australien-Flagge hinter dem T2-Betonblock, zwei Wakeport-Fahnen
-# am Shop, Schild „Badenverboten“ in der Absperrung, Wegweiser vor dem Shop-Eingang (Schrift aus bilder/wegweiser.jpg).
+# zwei Schrägluftbildern: sechs Beachflags an der Absperrung, Australien-Flagge hinter dem T2-Betonblock, Schild „Badenverboten“ in der Absperrung, Wegweiser vor dem Shop-Eingang (Schrift aus bilder/wegweiser.jpg).
 #
 # 1. Bild mit allen Aufdrucken: blender -b --factory-startup --python tools/strand/build_flaggen.py -- atlas BILD.png
 #    Bild des Wegweisers mit Rückseiten: WAKEPORT_ROOT setzen, ebenso mit „-- wegweiser“.
@@ -526,8 +525,8 @@ def wegweiser(name, mat=None):
     return me
 
 
-# Objekt: (Sammlung, Name, Modell, x, y, Drehung in Grad)
-def stehen(u_links, u_rechts):
+# Objekt: (Sammlung, Name, Modell, x, y, Drehung in Grad). Die zwei WAKEPORT-Fahnen am Shop hat der Nutzer gelöscht: nicht wieder aufstellen
+def stehen():
     return [
         ("Neu_fahne", "flagge_lounge_1", "flagge_petrol", 28.0, 1.9, 8),
         ("Neu_fahne", "flagge_lounge_2", "flagge_liquid", 27.2, 1.6, -4),
@@ -537,14 +536,12 @@ def stehen(u_links, u_rechts):
         ("Neu_fahne", "flagge_huette_3", "flagge_slingshot", 8.75, 3.7, 12),
         ("Neu_fahne", "flagge_ufer", "flagge_tropfen", -2.7, 1.6, 20),
         ("Neu_fahne", "australien", "flagge_australien", 3.55, -11.9, -20),
-        ("Neu_fahne", "wakeport_links", "flagge_wakeport", *u_links),
-        ("Neu_fahne", "wakeport_rechts", "flagge_wakeport", *u_rechts),
         ("Neu_schild", "badenverboten", "schild_badenverboten", -3.55, -4.5, 70.9),
         ("Neu_schild", "wegweiser", "schild_wegweiser", 22.1, -25.2, -90),
     ]
 
 
-def bauen(u_links, u_rechts):
+def bauen():
     mat = druck()
     netze = {"flagge_liquid": feder("flagge_liquid", "liquid", mat), "flagge_slingshot": feder("flagge_slingshot", "slingshot", mat),
              "flagge_nissan": feder("flagge_nissan", "nissan", mat),
@@ -555,7 +552,7 @@ def bauen(u_links, u_rechts):
              "schild_badenverboten": verbot("schild_badenverboten", mat), "schild_wegweiser": wegweiser("schild_wegweiser", mat)}
     root = bpy.data.collections["Strand_Objekte"]
     grund = [(o, o.matrix_world.inverted()) for o in bpy.data.collections["Gelaende"].objects if o.type == "MESH"]
-    for samml, name, modell, x, y, dreh in stehen(u_links, u_rechts):
+    for samml, name, modell, x, y, dreh in stehen():
         col = bpy.data.collections.get(samml) or bpy.data.collections.new(samml)
         if col.name not in root.children:
             root.children.link(col)
