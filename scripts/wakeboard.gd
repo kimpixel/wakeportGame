@@ -155,12 +155,7 @@ func _init(design: Dictionary = {}) -> void:
 		if design.has("boot_panel"):
 			panel = _boot_mat(design["boot_panel"], 0.75)
 		else:
-			var camo := ShaderMaterial.new()
-			camo.shader = load("res://shaders/camo.gdshader")
-			if design.has("camo"):
-				for i in 4:
-					camo.set_shader_parameter("c%d" % (i + 1), design["camo"][i])
-			panel = camo
+			panel = _camo_mat(design.get("camo", []))
 		var upper: Material = _boot_mat(design["boot_upper"], 0.7) if design.has("boot_upper") else null
 		var accent: Material = _boot_mat(design["boot_accent"], 0.55) if design.has("boot_accent") else null
 		var shaft := _shaft_offset(boot_path, scene)
@@ -172,7 +167,7 @@ func _init(design: Dictionary = {}) -> void:
 			add_child(boot)
 			_style_boot(boot, {"camo": panel, "olive": upper, "orange": accent})
 			var parts: Array[MeshInstance3D] = []
-			_flexible(boot, parts, {})
+			_flexible(boot, parts)
 			_boots.append({"node": boot, "front": front, "meshes": parts})
 
 
@@ -216,11 +211,30 @@ static func _shaft_offset(path: String, scene: PackedScene) -> Vector3:
 	return off
 
 
+## Materialien der Bindungen, gemeinsam für alle Bretter: gleiche Schuhe mit gleichem Material zeichnet Godot am Desktop von selbst in einem
+## Aufruf (Instancing). Der Knick am Knöchel steht je Schuh in Instanz-Werten, darum nie an diesen Materialien etwas je Brett ändern.
+static var _mats := {}
+
+
 ## Schuh-Material: beidseitig (man sieht oben in den Schaft hinein).
 static func _boot_mat(color: Color, rough: float) -> StandardMaterial3D:
-	var m := Util.mat(color, rough)
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	return m
+	var key := [color, rough]
+	if not _mats.has(key):
+		var m := Util.mat(color, rough)
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_mats[key] = m
+	return _mats[key]
+
+
+static func _camo_mat(colors: Array) -> ShaderMaterial:
+	var key := ["camo", colors]
+	if not _mats.has(key):
+		var camo := ShaderMaterial.new()
+		camo.shader = load("res://shaders/camo.gdshader")
+		for i in colors.size():
+			camo.set_shader_parameter("c%d" % (i + 1), colors[i])
+		_mats[key] = camo
+	return _mats[key]
 
 
 ## Bindungsfarben: Materialien des Schuh-Modells nach Namen ersetzen (null = Original lassen).
@@ -239,7 +253,7 @@ func _style_boot(n: Node, by_name: Dictionary) -> void:
 
 
 ## Alle Schuh-Materialien gegen Varianten mit Knöchel-Knick tauschen (boot.gdshader / camo).
-func _flexible(n: Node, out: Array[MeshInstance3D], done: Dictionary) -> void:
+func _flexible(n: Node, out: Array[MeshInstance3D]) -> void:
 	if n is MeshInstance3D:
 		var mi := n as MeshInstance3D
 		out.append(mi)
@@ -248,7 +262,7 @@ func _flexible(n: Node, out: Array[MeshInstance3D], done: Dictionary) -> void:
 			if m == null:
 				m = mi.mesh.surface_get_material(i)
 			if m is BaseMaterial3D:      # gebauter Schuh: StandardMaterial3D, KI-Bindung (glTF mit ORM): ORMMaterial3D
-				if not done.has(m):
+				if not _mats.has(m):
 					var bm := m as BaseMaterial3D
 					var sm := ShaderMaterial.new()
 					sm.shader = load("res://shaders/boot.gdshader")
@@ -263,10 +277,10 @@ func _flexible(n: Node, out: Array[MeshInstance3D], done: Dictionary) -> void:
 					if m is ORMMaterial3D and (m as ORMMaterial3D).orm_texture:
 						sm.set_shader_parameter("orm_tex", (m as ORMMaterial3D).orm_texture)
 						sm.set_shader_parameter("use_orm", true)
-					done[m] = sm
-				mi.set_surface_override_material(i, done[m])
+					_mats[m] = sm
+				mi.set_surface_override_material(i, _mats[m])
 	for c in n.get_children():
-		_flexible(c, out, done)
+		_flexible(c, out)
 
 
 ## Schäfte der Bindungen folgen den Schienbeinen: Richtung Knöchel -> Knie (Welt) für

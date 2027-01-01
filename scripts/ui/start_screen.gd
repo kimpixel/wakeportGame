@@ -807,6 +807,9 @@ func _page_rider(page: VBoxContainer) -> void:
 	var preview := RiderPreview.new()
 	preview.settings = settings
 	settings.changed.connect(func(_k: String) -> void: preview.refresh())
+	settings.costume_changed.connect(func() -> void:
+		preview.refresh()
+		sync_settings())
 	var p := VBoxContainer.new()
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	p.add_theme_constant_override("separation", 10)
@@ -830,6 +833,11 @@ func _page_rider(page: VBoxContainer) -> void:
 		boards.append(tr(BoardLibrary.design(i)["name"]))
 	_opt_row(p, tr("BRETT"), boards, "board")
 	_opt_row(p, tr("STANCE   (Regular: links vorne)"), [tr("Regular"), tr("Goofy")], "goofy", [false, true])
+	var locked := _small(tr("Nikolaus-Session: Das Kostüm bleibt an. Beim nächsten Szenario trägst du wieder deine Kleidung."))
+	locked.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	locked.add_theme_color_override("font_color", Hud.ACCENT)
+	p.add_child(locked)
+	_syncers.append(func() -> void: locked.visible = settings.costume)
 	var helmets: Array = []
 	for d: Dictionary in Helmet.DESIGNS:
 		helmets.append([d["left"], d["right"]])
@@ -895,6 +903,8 @@ func _page_world(p: VBoxContainer) -> void:
 	p.add_child(std)
 	_opt_row(p, tr("FLUGZEUGE"), [tr("Aus"), tr("Normal"), tr("Rush Hour")], "planes", [0, 1, 2])
 	_opt_row(p, tr("FAHRER AUF DER ANDEREN ANLAGE"), [tr("An"), tr("Aus")], "npc", [true, false])
+	_opt_row(p, tr("HOLZ AM STRAND"), [tr("Verwittert"), tr("Neu")], "wood", [0, 1])
+	_opt_row(p, tr("BÄUME"), [tr("Neu"), tr("Klassisch")], "trees", [0, 1])
 	_opt_row(p, tr("CHALLENGE: FILMTEAM"), [tr("Zufall"), tr("Boot"), tr("Drohne"), tr("Aus")], "film", [0, 1, 2, 3])
 
 
@@ -1017,21 +1027,25 @@ func _opt_row(p: VBoxContainer, title: String, labels: Array, key: String, value
 		var cur: Variant = settings.get_v(key)
 		for i in labels.size():
 			if _same(cur, values[i] if i < values.size() else i):
-				sel.select(i))
+				sel.select(i)
+		if key in GameSettings.WEAR:                # im Kostüm gesperrt, zeigt weiter die eigene Kleidung
+			sel.disabled = settings.costume)
 
 
-## Grafikstufe (Reiter Technik und Wasser): Niedrig/Mittel/Hoch setzen auch die Wasser-Effekte;
+## Grafikstufe (Reiter Technik und Wasser): Niedrig … Max (im Browser bis Hoch) setzen auch die Wasser-Effekte;
 ## "Custom" erscheint von selbst, wenn ein Wasser-Effekt von der Stufe abweicht (wählen ändert nichts).
 func _quality_row(p: VBoxContainer) -> void:
 	var sel := _select(18)
-	for n: String in GameSettings.QUALITY_NAMES:
-		sel.add_item(tr(n))
+	var n := GameSettings.max_quality() + 1
+	for i in n:
+		sel.add_item(tr(GameSettings.QUALITY_NAMES[i]))
+	sel.add_item(tr(GameSettings.QUALITY_NAMES[GameSettings.QUALITY_CUSTOM]))
 	sel.item_selected.connect(func(i: int) -> void:
-		if i != GameSettings.QUALITY_CUSTOM:
+		if i < n:
 			settings.set_quality(i)
 		sync_settings())
 	_row(p, tr("GRAFIK   (niedrig = flüssiger, schont den Akku; stellt auch das Wasser ein)")).add_child(sel)
-	_syncers.append(func() -> void: sel.select(settings.quality_shown()))
+	_syncers.append(func() -> void: sel.select(mini(settings.quality_shown(), n)))
 
 
 ## Gleicher Einstellungswert? (Zahlen aus der Datei können als float zurückkommen)
@@ -1838,7 +1852,7 @@ func _input(event: InputEvent) -> void:
 	elif event.is_action_pressed("shuffle") and _shuffle_btn and not _popup_open():
 		_shuffle_btn.pressed.emit()          # Z / Touchpad: nächstes Szenario
 	elif weather and settings and not _popup_open() and Weather.scenario_of_key(event) != "":
-		var id := Weather.scenario_of_key(event)     # 1 – 9, 0, Taste links neben der 1, ß: Szenario direkt
+		var id := Weather.scenario_of_key(event)     # Ziffernreihe und Ziffernblock: Szenario direkt
 		settings.set_v("scenario", id)
 		weather.set_scenario(id)
 		sync_settings()

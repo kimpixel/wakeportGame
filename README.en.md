@@ -1,8 +1,8 @@
 # WakeTheHack
 
-**Wake the Hack** is a small 3D wakeboarding game made with **Godot 4.7**: wakeboarding on a **2-tower cable system** on a lake, as you often find them in Europe – so no boat involved.
+**Wake the Hack** is a small 3D wakeboarding game made with **Godot 4.8**: wakeboarding on a **2-tower cable system** on a lake, as you often find them in Europe – so no boat involved.
 
-![Godot 4.7](https://img.shields.io/badge/Godot-4.7-478cbf) [![Ko-fi](https://img.shields.io/badge/Ko--fi-Buy_me_a_coffee-ff5e5b?logo=ko-fi&logoColor=white)](https://ko-fi.com/kimpixel)
+![Godot 4.8](https://img.shields.io/badge/Godot-4.8-478cbf) [![Ko-fi](https://img.shields.io/badge/Ko--fi-Buy_me_a_coffee-ff5e5b?logo=ko-fi&logoColor=white)](https://ko-fi.com/kimpixel)
 
 Deutsch: [README.md](README.md)
 
@@ -51,7 +51,7 @@ Gamepad names as on the PS4 controller (Xbox: ✕ = A, ○ = B, Options = Start,
 | Hold Space + release | ✕, or R2 (analog) | Pop: an **Ollie**; fully charged with rope tension above the **RALEY** mark and no feature ahead an **Invert** (Raley; with ↑/↓ S-Bend or Backroll). Raley 180 = **Blind Judge** (left) / **Krypt** (right), Raley 360 = **313** / **BS 313** |
 | R | – | back to the start dock (costs 2:00) |
 | Z | Touchpad (press) | next **scenario** |
-| K | Share | shuffle your **outfit** |
+| K | Share | shuffle your **outfit**, board and bindings (locked in the St. Nicholas Session: you always wear the Santa costume there and get your own clothes back with the next scenario) |
 | Hold Space | ✕ | after a crash: swim to the handle |
 | + / − | – | cable speed (16–40 km/h) |
 | – | L1 / R1 (in the air) | quick 180 left / right |
@@ -81,7 +81,7 @@ Gamepad names as on the PS4 controller (Xbox: ✕ = A, ○ = B, Options = Start,
 
 ## Run locally
 
-1. Download [Godot 4.7.2](https://godotengine.org/download/archive/) (exactly this version, see [CONTRIBUTING.md](CONTRIBUTING.md)).
+1. Download [Godot 4.8](https://godotengine.org/download/archive/) (exactly this version, see [CONTRIBUTING.md](CONTRIBUTING.md)).
 2. Import this folder in the project manager (`project.godot`).
 3. Start with **F5**.
 
@@ -109,7 +109,7 @@ Based on the **open geodata of Hesse** by the Hessian administration for land ma
 
 ## Project structure
 
-The most important files are listed in [README.md](README.md#projektaufbau) and in detail (all files, rules and decisions, in German) in [CLAUDE.md](CLAUDE.md).
+The most important files are listed in [README.md](README.md#projektaufbau) and in detail (all files, rules and decisions, in German) in [CLAUDE.md](CLAUDE.md) and by topic in [.claude/rules/](.claude/rules/).
 
 ## Support
 

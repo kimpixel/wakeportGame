@@ -22,6 +22,9 @@ const VISUAL := 1 << 14              # Sichtbarkeits-Ebene für die Lampen
 const MOVING := 1 << 15              # dazu alles ohne eingebackenes Licht (Figuren, Bretter, Helme)
 const SEE := 32.0                    # m vor der Front
 const ROOM := AABB(Vector3(0.0, 0.0, 0.05), Vector3(7.5, 2.5, 6.6))      # u, Höhe, w
+const STORE := AABB(Vector3(-2.65, -0.05, 7.15), Vector3(12.3, 3.1, 2.95))     # Lager dahinter (build_dach.py lager()), gehört zum Gebäude
+const STORE_LAMP := 1.1              # Deckenleuchten dort: brennen wie im Shop immer (die am Strand nur im Dunkeln, BeachLamps)
+const STORE_LIGHT := 0.4             # Himmelslicht im Lager gegenüber draußen: kommt nur durch Ritzen und den Durchgang
 const GASTRO := AABB(Vector3(-6.2, 0.0, 3.6), Vector3(6.3, 2.5, 2.6))
 ## Material der Fassade, das im Strand-Modus verschwindet (Türnische, Scheiben der beiden Fenster und des Verkaufsfensters)
 const FACADE := ["ShopN_Nische", "ShopN_Scheibe"]
@@ -49,6 +52,8 @@ const LIGHT_H := 21
 const BAKED_LAMPS := 1.0
 const BAKED_SKY := 8.0               # über 1: das Auge gewöhnt sich drinnen ans Dunkle
 
+const REFLECT := 0.6                 # Helligkeit der Spiegelung im Raum
+
 static var BAKED_ON := true          # Shop: eingebackenes Licht; aus = gleichmäßiges Grundlicht zum Vergleich
 
 var _walk: BeachWalk
@@ -58,8 +63,11 @@ var _mats: Array[ShaderMaterial] = []
 var _probes: Array[ReflectionProbe] = []
 var _fill: Array[OmniLight3D] = []
 var _grid: ImageTexture3D
+var _store: ReflectionProbe
 var _seen := -1.0                    # Tageslicht bei der letzten Aufnahme der Spiegelung
 var _door: SpotLight3D
+var _lamps := {}                     # Light3D -> Stärke laut Tabellen oben (ohne Tageslicht der Tür)
+var _dim := 1.0                      # davon gerade gezeigt (DemoLook.shop_lamps)
 var _inside := {}                    # Instanz-Nummer -> true: hat gerade die Innen-Ebene
 var _t := 0.0
 
@@ -96,6 +104,7 @@ func setup(walk: BeachWalk, quality: int) -> void:
 			var mi := MeshInstance3D.new()
 			mi.mesh = meshes[model]
 			_materials(mi, quality)
+			mi.gi_mode = GeometryInstance3D.GI_MODE_DYNAMIC           # sein Licht ist schon gerechnet, nur empfangen
 			mi.transform = xf
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED     # Wände haben nur eine Seite
 			add_child(mi)
@@ -147,6 +156,7 @@ func _materials(mi: MeshInstance3D, quality: int) -> void:
 		m.set_shader_parameter("licht_von", LIGHT_FROM)
 		m.set_shader_parameter("licht_zelle", LIGHT_CELL)
 		m.set_shader_parameter("lampen", BAKED_LAMPS)
+		m.set_shader_parameter("spiegel", REFLECT)
 		mi.set_surface_override_material(i, m)
 		_mats.append(m)
 
@@ -235,6 +245,7 @@ func _lights(quality: int) -> void:
 	_door.visible = _door.shadow_enabled             # ohne Schatten schiene es durch die Wand
 	for l: Array in FILL:
 		var o := OmniLight3D.new()
+		o.shadow_contact_shadows_allow = false
 		o.position = at(l[0], l[1], l[2])
 		o.light_energy = l[3]
 		o.omni_range = l[4]
@@ -244,6 +255,10 @@ func _lights(quality: int) -> void:
 		add_child(o)
 	_probe(Vector3(7.36, 2.6, 6.55), at(3.75, 1.2, 3.36))
 	_probe(Vector3(6.1, 2.6, 2.44), at(-3.05, 1.2, 4.89))
+	_store_light(quality > 0 and not web)
+	for l: Light3D in find_children("*", "Light3D", true, false):
+		if l != _door:
+			_lamps[l] = l.light_energy
 	add_to_group("shop_innen")
 	apply_baked()
 
@@ -262,6 +277,7 @@ func apply_baked() -> void:
 	for p in _probes:
 		if p.ambient_mode == ReflectionProbe.AMBIENT_COLOR:
 			p.reflection_mask = MOVING if BAKED_ON else 0xFFFFF
+			Util.probe_dim(p, REFLECT)               # die schwarze Probe gilt für dieselben Ebenen
 		else:
 			p.visible = BAKED_ON
 
@@ -271,8 +287,9 @@ static func _warm(w: float) -> Color:
 
 
 ## Deckenleuchte im Gastro-Raum.
-func _tube(p: Vector3, energy: float, warm: float) -> void:
+func _tube(p: Vector3, energy: float, warm: float) -> OmniLight3D:
 	var o := OmniLight3D.new()
+	o.shadow_contact_shadows_allow = false
 	o.position = p
 	o.light_energy = energy
 	o.omni_range = 5.0
@@ -285,11 +302,13 @@ func _tube(p: Vector3, energy: float, warm: float) -> void:
 	o.shadow_bias = 0.04
 	o.shadow_normal_bias = 1.2
 	add_child(o)
+	return o
 
 
 ## Spot von a nach b (u, Höhe, w).
 func _spot(a: Vector3, b: Vector3, energy: float, angle: float, warm: float, shadow: bool) -> SpotLight3D:
 	var s := SpotLight3D.new()
+	s.shadow_contact_shadows_allow = false
 	var p := at(a.x, a.y, a.z)
 	var dir := (at(b.x, b.y, b.z) - p).normalized()
 	s.transform = Transform3D(Basis.looking_at(dir, Vector3.UP if absf(dir.y) < 0.95 else BeachWalk.house_dir(1.0, 0.0)), p)
@@ -319,7 +338,6 @@ func _probe(room: Vector3, mid: Vector3) -> void:
 	probe.ambient_mode = ReflectionProbe.AMBIENT_COLOR
 	probe.ambient_color = Color(1.0, 0.93, 0.84)
 	probe.ambient_color_energy = AMBIENT
-	probe.intensity = 0.6
 	probe.cull_mask = VISUAL
 	probe.reflection_mask = MOVING
 	probe.update_mode = ReflectionProbe.UPDATE_ONCE
@@ -331,6 +349,35 @@ func _probe(room: Vector3, mid: Vector3) -> void:
 	baked.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
 	add_child(baked)
 	_probes.append(baked)
+	Util.probe_dim(probe, REFLECT)
+	Util.probe_dim(baked, REFLECT)
+
+
+## Lager: das Netz gehört zum Gebäude und bekäme sonst drinnen das volle Himmelslicht von draußen.
+func _store_light(shadow: bool) -> void:
+	for it: Dictionary in BeachProps.items("lampe"):
+		var p := BeachProps.place(it).origin
+		if not STORE.has_point(local(p)):
+			continue
+		var l: Light3D
+		if shadow:
+			l = _tube(p + Vector3.DOWN * 0.16, STORE_LAMP, 0.45)
+		else:
+			var q := local(p) + Vector3.DOWN * 0.16
+			l = _spot(q, Vector3(q.x, 0.0, q.z), STORE_LAMP * 1.6, 56.0, 0.45, false)
+		l.light_cull_mask = 0xFFFFF                  # das Haus liegt nicht auf den Ebenen des Shops
+	_store = ReflectionProbe.new()
+	_store.interior = true
+	_store.box_projection = true
+	_store.size = STORE.size
+	_store.blend_distance = 0.05
+	var mid := STORE.get_center()
+	_store.transform = Transform3D(Basis(BeachWalk.house_dir(1.0, 0.0), Vector3.UP, BeachWalk.house_dir(1.0, 0.0).cross(Vector3.UP)), at(mid.x, mid.y, mid.z))
+	_store.ambient_mode = ReflectionProbe.AMBIENT_COLOR
+	_store.update_mode = ReflectionProbe.UPDATE_ONCE
+	_store.visible = RenderingServer.get_current_rendering_method() != "gl_compatibility"     # Web: nur zwei Probes je Netz, das Haus ist eines
+	add_child(_store)
+	Util.probe_dim(_store, REFLECT)
 
 
 func _process(delta: float) -> void:
@@ -338,7 +385,16 @@ func _process(delta: float) -> void:
 		var sky := _sky()
 		for m in _mats:
 			m.set_shader_parameter("tag", Vector3(sky.r, sky.g, sky.b) * BAKED_SKY)
-		_door.light_energy = float(DOOR[2]) * minf(sky.g, 1.2)
+		_door.light_energy = float(DOOR[2]) * minf(sky.g, 1.2) * (0.5 if DemoLook.on() else 1.0)
+		var lamps := DemoLook.shop_lamps(_walk.game.weather.daylight)
+		if not is_equal_approx(lamps, _dim):
+			_dim = lamps
+			for l: Light3D in _lamps:
+				l.light_energy = _lamps[l] * lamps
+			for m in _mats:
+				m.set_shader_parameter("lampen", BAKED_LAMPS * lamps)
+		for m in _mats:
+			m.set_shader_parameter("dazu", DemoLook.shop_fill())
 	_t -= delta
 	if _t > 0.0:
 		return
@@ -347,14 +403,17 @@ func _process(delta: float) -> void:
 	if cam == null:
 		return
 	var c := local(cam.global_position)
-	_show(_in_rooms(c, 0.2) or ((c.z < 0.3 or (c.x < 0.0 and c.z < 3.6)) and Vector2(c.x - 3.75, c.z).length() < SEE))
+	_show(_in_rooms(c, 0.2) or STORE.has_point(c) or ((c.z < 0.3 or (c.x < 0.0 and c.z < 3.6)) and Vector2(c.x - 3.75, c.z).length() < SEE))
 	var day: float = (_walk.game.weather as Weather).daylight
 	var out := _sky()
+	_store.ambient_color = (out * STORE_LIGHT).lerp(Color(0.2, 0.16, 0.12), 0.5)     # dazu Widerschein der Leuchten am Holz
 	for p in _probes:
 		if p.ambient_mode == ReflectionProbe.AMBIENT_COLOR:
 			p.ambient_color = Color(0.85, 0.77, 0.68) + out * 0.35
 		if _seen >= 0.0 and absf(day - _seen) > 0.15:    # Wetter oder Uhrzeit umgestellt: neu aufnehmen (UPDATE_ONCE löst nur das Verschieben aus)
 			p.position.y += 0.001
+	if _seen >= 0.0 and absf(day - _seen) > 0.15:
+		_store.position.y += 0.001
 	if _seen < 0.0 or absf(day - _seen) > 0.15:
 		_seen = day
 	for f in _walk.figures():

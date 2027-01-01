@@ -12,7 +12,9 @@ uniform sampler3D licht : filter_linear, repeat_disable;
 uniform bool gebacken = false;
 uniform vec3 licht_von;              // u, Höhe, w
 uniform float licht_zelle = 0.12;
+uniform float dazu = 0.0;            // Global Illumination (DemoLook) ersetzt IRRADIANCE: so viel vom eingebackenen Licht kommt dann obendrauf
 uniform float lampen = 1.0;
+uniform float spiegel = 1.0;         // Helligkeit der Spiegelung, nur im Web gebraucht (ShopInside.REFLECT)
 uniform vec3 tag = vec3(1.0);        // Farbe und Stärke des Himmels, setzt ShopInside nach Wetter und Uhrzeit
 
 const vec2 ATLAS = vec2(1024.0, 2048.0);
@@ -191,6 +193,9 @@ void fragment() {
 			NORMAL = dot(neu, neu) < 100.0 ? normalize(neu) : NORMAL;      // auch bei NaN die alte
 		}
 	}
+	if (CURRENT_RENDERER == RENDERER_COMPATIBILITY) {
+		RADIANCE = vec4(0.0, 0.0, 0.0, 1.0 - spiegel);      // Web: Spiegelung dämpfen (Desktop: Util.probe_dim)
+	}
 	if (gebacken) {
 		mat3 zu_haus = transpose(mat3(MODEL_MATRIX)) * mat3(INV_VIEW_MATRIX);
 		vec3 n = zu_haus * NORMAL * vec3(1.0, 1.0, -1.0);
@@ -199,6 +204,8 @@ void fragment() {
 		f = dot(f, f) > 0.01 ? normalize(f) : vec3(0.0, 1.0, 0.0);
 		n = dot(n, n) > 0.01 ? normalize(n) : f;
 		// eine Zelle vor der Fläche ablesen, sonst mischt sich das Licht von der anderen Seite der Wand hinein
-		IRRADIANCE = vec4(gitter(haus + f * licht_zelle, n), 1.0);
+		vec3 hell = gitter(haus + f * licht_zelle, n);
+		IRRADIANCE = vec4(hell, 1.0);
+		EMISSION = hell * ALBEDO * (1.0 - METALLIC) * dazu;
 	}
 }

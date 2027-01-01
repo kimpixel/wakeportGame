@@ -10,9 +10,9 @@
   {"model": "palmstrahler", "x": 18.023, "z": 1.116, "rot": -163.5, "scale": 1.0, "note": "aus dem Blender-Master"},
   {"model": "bodenstrahler", "x": 70.31, "z": -33.134, "rot": 65.8, "scale": 1.0, "note": "aus dem Blender-Master"},
   {"model": "bodenstrahler", "x": 74.21, "z": -34.234, "rot": 65.8, "scale": 1.0, "note": "aus dem Blender-Master"},
-  {"model": "fluter", "x": 29.358, "z": 20.417, "rot": -169.0, "scale": 1.0, "y": 8.17, "note": "aus dem Blender-Master"},
-  {"model": "fluter", "x": 27.676, "z": 27.161, "rot": 141.0, "scale": 1.0, "y": 8.17, "note": "aus dem Blender-Master"},
-  {"model": "fluter", "x": 34.324, "z": 15.214, "rot": 166.0, "scale": 1.0, "y": 8.08, "note": "aus dem Blender-Master"},
+  {"model": "fluter", "x": 29.358, "z": 20.417, "rot": -169.0, "scale": 1.0, "y": 8.29, "note": "aus dem Blender-Master"},
+  {"model": "fluter", "x": 27.676, "z": 27.251, "rot": -133.2, "scale": 1.0, "y": 8.366, "note": "aus dem Blender-Master"},
+  {"model": "fluter", "x": 34.324, "z": 15.214, "rot": 166.0, "scale": 1.0, "y": 8.195, "note": "aus dem Blender-Master"},
   {"model": "deckenleuchte", "x": 28.62, "z": 21.46, "rot": 0.0, "scale": 1.0, "y": 6.989, "note": "aus dem Blender-Master"},
   {"model": "deckenleuchte", "x": 28.07, "z": 23.8, "rot": 0.0, "scale": 1.0, "y": 7.014, "note": "aus dem Blender-Master"},
   {"model": "deckenleuchte", "x": 27.5, "z": 26.08, "rot": 0.0, "scale": 1.0, "y": 7.013, "note": "aus dem Blender-Master"},
@@ -37,9 +37,11 @@
   {"model": "leuchtstab", "x": 33.099, "z": 45.266, "rot": 159.1, "scale": 1.0, "y": 7.56, "note": "aus dem Blender-Master"},
   {"model": "leuchtstab", "x": 34.883, "z": 40.595, "rot": 159.1, "scale": 1.0, "y": 7.56, "note": "aus dem Blender-Master"},
   {"model": "fluter", "x": 0.094, "z": 17.629, "rot": 80.0, "scale": 1.0, "y": 3.25, "note": "aus dem Blender-Master"},
-  {"model": "fluter", "x": 36.308, "z": 7.258, "rot": 50.0, "scale": 1.0, "y": 8.08, "note": "aus dem Blender-Master"},
+  {"model": "shopfluter", "x": 36.604, "z": 7.063, "rot": 76.0, "scale": 1.0, "y": 7.95, "note": "aus dem Blender-Master"},
   {"model": "bodenstrahler", "x": 68.413, "z": -32.668, "rot": 162.0, "scale": 1.0, "note": "aus dem Blender-Master"},
   {"model": "mastglas", "x": 60.9, "z": -18.0, "rot": 130.0, "scale": 1.0, "y": 5.201, "note": "aus dem Blender-Master"},
   {"model": "bodenstrahler", "x": 57.502, "z": -16.101, "rot": -62.0, "scale": 1.0, "note": "aus dem Blender-Master"},
-  {"model": "hangstrahler", "x": 37.7, "z": -18.1, "rot": 176.0, "scale": 1.0, "note": "aus dem Blender-Master"}
+  {"model": "hangstrahler", "x": 37.7, "z": -18.1, "rot": 176.0, "scale": 1.0, "note": "aus dem Blender-Master"},
+  {"model": "deckenleuchte", "x": 37.892, "z": 23.555, "rot": 0.0, "scale": 1.0, "y": 7.356, "note": "aus dem Blender-Master"},
+  {"model": "deckenleuchte", "x": 36.736, "z": 28.193, "rot": 0.0, "scale": 1.0, "y": 7.356, "note": "aus dem Blender-Master"}
 ]}

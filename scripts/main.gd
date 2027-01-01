@@ -54,6 +54,7 @@ extends Node3D
 ##   --lb-url=URL      Test: Rangliste über diesen Worker (z. B. lokal http://127.0.0.1:8787), --lb-name=NAME, --lb-id=32HEX
 ##   --dpress-hold=GRAD Test: im Drift-Press den Drift-Winkel automatisch halten, Ausgabe DPRESS …
 ##   --dpress=W        Test: Drift-Press fest zeigen (-1 Tailpress … +1 Nosepress), auch ohne Drift
+##   --features-fest   Vergleich: Features schwimmen nicht (FeatureRaft); --docks-fest ebenso für Startdocks und Stege (FloatDock)
 ##   --passive         Test (mit --autotest): Fahrer ohne Autopilot und ohne Eingaben
 ##   --hop=±1[,N]      Test (mit --autotest): Autopilot springt auf jedem Slider gleich seitlich ab (Rail to Rail, +1 rechts; höchstens N-mal je Versuch)
 ##   --no-screen       ohne Startbildschirm direkt ins Spiel
@@ -62,11 +63,19 @@ extends Node3D
 ##   --debug-params[=BEREICH]  Debug-Overlay (Parameter-Regler, im Spiel F4) gleich offen, z. B. =Strand-Licht
 ##   --anim-record=KATALOG.json,ID,ZIEL.json  Trick für den Animations-Katalog aufnehmen und beenden (AnimRecorder, tools/animation/ANLEITUNG.md)
 ##   --hitbox          Fangzonen der Slider zeigen (im Spiel: F3)
+##   --zeit            Bildzeiten messen (ohne --fixed-fps starten): alle 2 s Log „ZEIT t=… Bild X ms (Y FPS), GPU Z ms“
+##   --tropfen=N       Menge der Tropfen (Spray.DROPS), zum Messen
+##   --spur=aus|karte  Spur auf dem Wasser (WakeTrail): ohne Spurkarte (alte Schaumspur, zum Vergleich) bzw. Karte unten links einblenden
+##   --boeen=aus       Gewitter: frühere Fahnen aus Partikeln statt der räumlichen Sturmböen (Vergleich, Messen)
+##   --unschaerfe=TIEFE,BEWEGUNG[,AB]  Filmaufnahmen mit Tiefen- und Bewegungsunschärfe (CameraLens; Faktoren, 1,1 = Standard, 0,0 = aus,
+##                     gelten auch für die Fotos des Filmteams; AB = ab so vielen Abständen zur Figur weich, Standard 5)
+##   --fotos=ORDNER    Test: Fotos des Filmteams dort als foto_N.png speichern
 ##   --set=NAME=WERT   Test: Einstellung setzen (ohne zu speichern), z. B. --set=goofy=true
 ##   --music=DATEI[,…] Test: Musik aus diesen Dateien (nichts kopiert; eigene Titel werden im Test nie gespielt)
 ##   --ohne-relief     Strand-Modus ohne Relief auf Holz und Beton (Vergleich); --view=… gilt mit --strand auch dort
 ##   --strand[=u,w]    Strand-Modus (BeachWalk) direkt starten, wahlweise an Hauskoordinaten des Shops; laufen mit --hold=pitch_front@1-3
 ##   --strand-licht=STRAHLEN,DUNST,GLOW  Faktoren für das Licht im Strand-Modus (Weather.NEAR_*, Vergleich ohne: 0,0,0)
+##   --demo-bild[=NAME=WERT,…]  Demo-Bild an (F4 „Demo-Bild“, scripts/demo_look.gd), wahlweise einzelne Werte, z. B. =GI=0,TONE=1
 ##   --romy=WARE       Romy zeigt im Shop immer dieses Teil und gleich (bindung, brett, helm; mit --strand)
 ##   --strand-paket=URL  Strand-Figuren von dort nachladen (Spiel ohne sie gestartet: --main-pack DATEI.pck, siehe scripts/beach_pack.gd)
 ##   --mode=ID[:N]     Spielmodus (wende, kicker, slider, raley, sprungstart, drift, transfer) mit Aufgabe N (ab 1) direkt starten;
@@ -147,6 +156,9 @@ var ambient: Ambient
 var wildlife: Wildlife
 var bathers: Bathers
 var storm: Storm
+var lava_fx: LavaFx
+var eis_fx: EisFx
+var schoko_fx: SchokoFx
 var film: FilmCrew                 # Filmteam der Challenges (rotes Boot oder FPV-Drohne)
 var weather: Weather
 var airplanes: Airplanes
@@ -219,8 +231,13 @@ var _debug_page := ""
 var _anim_record := ""          # Test: Trick für den Animations-Katalog aufnehmen (--anim-record)
 var _debug_params_arg := false  # Test: Debug-Overlay gleich offen (--debug-params)
 var _hitbox_arg := false        # Test: Fangzonen der Slider zeigen
+var _zeit := false              # Test --zeit: Bildzeiten ins Log (ZEIT …)
+var _zeit_t := 0                # µs: Beginn des Messfensters
+var _zeit_n := 0
+var _zeit_gpu := 0.0            # Summe der Rechenzeit der Grafikkarte (ms)
 var _set_args: Array[String] = []   # Test: --set=NAME=WERT
 var _music_args := PackedStringArray()   # Test: --music=DATEI[,DATEI]
+const FILM_FOCUS := 25.0        # m: bis hier stellt eine Filmaufnahme auf die Figur scharf (--unschaerfe)
 var _hold: Array = []           # Test: [Aktion, von, bis] (--hold)
 var _jump_at := -1.0           # Test: zu dieser Zeit abspringen
 var _peak_y := 0.0             # Test-Ausgabe: größte Höhe des laufenden Sprungs
@@ -292,6 +309,7 @@ func _ready() -> void:
 
 	features = FeatureSet.new()
 	features.reflections = int(settings.values["quality"]) >= 1
+	features.floating = _export_path == ""
 	add_child(features)
 	_setups = FeatureSet.list_setups()
 	_setup_idx = _initial_setup()
@@ -346,6 +364,7 @@ func _ready() -> void:
 		if _test_log:
 			print("HANDLE GEGRIFFEN at ", rider.pos.snapped(Vector3.ONE * 0.1)))
 	rider.trick_landed.connect(_on_trick)
+	rider.restarted.connect(_forget_run)
 	rider.wall_bumped.connect(func(k: float) -> void:
 		if _test_log:
 			print("BUMP abgefangen %.2f at %s" % [k, rider.pos.snapped(Vector3.ONE * 0.1)]))
@@ -365,6 +384,7 @@ func _ready() -> void:
 	cam.water = water
 	add_child(cam)
 	cam.current = true
+	CameraLens.for_film(self, _film_focus)
 	# Zoom im Spiel = Einstellung „Kamera-Abstand“ (Mausrad, R3 + rechter Stick; R3 kurz = Standard)
 	cam.zoom_changed.connect(func(d: float) -> void: _set_cam_dist(snappedf(d, ChaseCamera.DIST_STEP)))
 	cam.zoom_reset.connect(func() -> void: _set_cam_dist(float(settings.default_of("cam_dist"))))
@@ -397,7 +417,7 @@ func _ready() -> void:
 		add_child(touch_pad)
 		mobile.pad = touch_pad
 		touch_pad.menu_action.connect(_on_pad_menu)
-		touch_pad.menu_toggled.connect(func(open: bool) -> void: get_tree().paused = open)
+		touch_pad.menu_toggled.connect(func(open: bool) -> void: get_tree().paused = open or challenge.counting)   # ☰ im Countdown zu: steht weiter bis GO
 	sfx = Sfx.new()
 	sfx.rider = rider
 	sfx.people = beach.people
@@ -432,13 +452,39 @@ func _ready() -> void:
 	storm.walk = walk
 	storm.cables = [cable, cable_t1]
 	add_child(storm)
+	lava_fx = LavaFx.new()                    # Szenario Lava: Flammen, Glut, Qualm (entsteht erst bei Bedarf)
+	lava_fx.weather = weather
+	lava_fx.water = water
+	lava_fx.terrain = terrain
+	lava_fx.sfx = sfx
+	lava_fx.riders = [rider, npc]
+	add_child(lava_fx)
+	eis_fx = EisFx.new()                      # Nikolaus-Session: Treibeis, Splitter, Eiszapfen (entsteht erst bei Bedarf)
+	eis_fx.weather = weather
+	eis_fx.water = water
+	eis_fx.sfx = sfx
+	eis_fx.riders = [rider, npc]
+	add_child(eis_fx)
+	schoko_fx = SchokoFx.new()                # Schoko-See: Streusel, Lutscher, Donuts (entsteht erst bei Bedarf)
+	schoko_fx.weather = weather
+	schoko_fx.water = water
+	schoko_fx.terrain = terrain
+	schoko_fx.buoys = buoys
+	schoko_fx.sfx = sfx
+	schoko_fx.riders = [rider, npc]
+	add_child(schoko_fx)
 	var season := func() -> void:
 		ambient.apply_season(weather)
 		wildlife.apply_season(weather)
 		bathers.apply_season(weather)
 		storm.apply_season(weather)
-		BeachProps.season(beach, weather)
+		lava_fx.apply_season(weather)
+		eis_fx.apply_season(weather)
+		schoko_fx.apply_season(weather)
+		features.apply_season(weather)
+		get_tree().call_group(WaterPark.KIND, "apply_season", weather)
 	weather.changed.connect(season)
+	weather.changed.connect(_update_costume)
 	var lampen := BeachLamps.new()
 	beach.add_child(lampen)
 	lampen.setup(beach, weather)
@@ -462,7 +508,6 @@ func _ready() -> void:
 	film.game = self
 	add_child(film)
 	film.build()
-	film.cam.mobile = mobile.active      # Handy: kein Livebild links
 	# Einflugschneise Frankfurt: Jets im Landeanflug über dem See
 	airplanes = Airplanes.new()
 	airplanes.jet_sound = sfx.make_jet_loop()
@@ -497,6 +542,9 @@ func _ready() -> void:
 		if _lang_web != "-" and settings.values["lang"] != _lang_web:   # Browser: Sprache aus dem localStorage gilt
 			settings.values["lang"] = _lang_web
 			settings.save_file()
+	Wood.set_look(int(settings.get_v("wood")))
+	Terrain.OLD_TREES = int(settings.get_v("trees")) == 1
+	Terrain.debug_changed()
 	if OS.get_cmdline_user_args().is_empty() and str(settings.get_v("scenario")) != "":
 		weather.set_scenario(str(settings.get_v("scenario")))   # fest gewähltes Szenario
 	# eigene Musik des Spielers (an/aus kommt mit den Einstellungen)
@@ -597,6 +645,8 @@ func _ready() -> void:
 			var t := typeof(GameSettings.DEFAULTS[kv[0]])
 			settings.values[kv[0]] = kv[1] if t == TYPE_STRING else type_convert(str_to_var(kv[1]), t)   # Text: wie geschrieben
 	settings.emit_all()
+	if start_screen and not _set_args.is_empty():
+		start_screen.sync_settings()         # Menü zeigt auch die Werte aus --set
 	if _view_arg.size() == 6:
 		# Testansicht: feste Kamera (x,y,z -> Blickpunkt x,y,z)
 		cam.set_process(false)
@@ -803,10 +853,44 @@ func _pick_scenario(id: String) -> void:
 	print("SZENARIO ", title)
 
 
+## Nikolaus-Szenario: die eigene Figur trägt das Kostüm, solange es läuft; danach wieder ihre Kleidung. Die Einstellungen bleiben unberührt
+## (GameSettings.dressed). Einziger Ort, der das Kostüm an- und auszieht: bei jedem Wetterwechsel, egal auf welchem Weg.
+func _update_costume() -> void:
+	if not settings.set_costume(weather.is_nikolaus()):
+		return
+	_dress_rider()
+	if walk.active:
+		walk.rebuild_look()
+
+
+func _dress_rider() -> void:
+	var o := settings.outfit()
+	rider.set_outfit(o["helmet"], o["vest"], o["pants"], o["top"])
+	if _test_log:
+		print("KLEIDUNG ", o, " Kostüm ", settings.costume, ", eingestellt ", GameSettings.WEAR.map(func(k: String) -> int: return settings.get_v(k)))
+
+
+## Im Kostüm lässt sich die Kleidung nicht wechseln: dann true und ein kurzer Hinweis.
+func costume_locked() -> bool:
+	if not settings.costume:
+		return false
+	var text := tr("Ho ho ho! Das Kostüm bleibt an.")
+	if walk.active:
+		walk.show_title(text)
+	else:
+		hud.show_trick(text)
+	if _quit_after > 0.0:
+		print("KOSTÜM gesperrt")
+	return true
+
+
 ## Outfit würfeln (K, Share): beim Fahren und am Strand, bleibt gespeichert wie von Hand gewählt.
 func _shuffle_outfit() -> void:
+	if costume_locked():
+		return
 	var o := settings.random_outfit()
 	rider.set_outfit(o["helmet"], o["vest"], o["pants"], o["top"])
+	rider.set_board(o["board"], o["boots"])
 	settings.set_many(o)
 	start_screen.sync_settings()
 	if _test_log:
@@ -1138,7 +1222,7 @@ func _set_cam_dist(d: float) -> void:
 
 ## Eine Einstellung anwenden (beim Start alle, danach bei jeder Änderung).
 func _apply_setting(key: String) -> void:
-	if walk.active and key in ["vest", "pants", "top", "helmet"]:
+	if walk.active and key in GameSettings.WEAR:
 		walk.refresh_look()
 	var v: Variant = settings.get_v(key)
 	match key:
@@ -1156,14 +1240,8 @@ func _apply_setting(key: String) -> void:
 			rider.set_boots(clampi(int(v), 0, Wakeboard.BOOTS.size() - 1))
 		"goofy":
 			rider.goofy = bool(v)
-		"helmet":
-			rider.set_helmet(int(v))
-		"vest":
-			rider.set_vest(clampi(int(v), 0, RiderLook.VEST_DESIGNS.size() - 1))
-		"pants":
-			rider.set_pants(clampi(int(v), 0, GameSettings.PANTS - 1))
-		"top":
-			rider.set_top(clampi(int(v), 0, GameSettings.TOPS - 1))
+		"helmet", "vest", "pants", "top":
+			_dress_rider()
 		"assist_lock", "assist_flip":
 			rider.assist_lock = bool(settings.get_v("assist_lock"))
 			rider.assist_flip = bool(settings.get_v("assist_flip"))
@@ -1177,6 +1255,12 @@ func _apply_setting(key: String) -> void:
 		"npc":
 			if not walk.active:                # am Strand fahren immer beide
 				_set_npc(bool(v))
+		"wood":
+			Wood.set_look(int(v))
+			walk.refresh_relief()
+		"trees":
+			Terrain.OLD_TREES = int(v) == 1
+			Terrain.debug_changed()
 		"vol_fx":
 			Sfx.set_volume(Sfx.BUS_FX, float(v))
 		"vol_cheer":
@@ -1234,12 +1318,16 @@ func _set_npc(on: bool) -> void:
 ## Grafikqualität: Auflösung der 3D-Szene, Schatten, Baumdichte, Kantenglättung, Gischt.
 ## Die Wasser-Effekte setzt GameSettings.set_quality mit (eigene Schlüssel w_*).
 func _apply_quality(q: int) -> void:
-	q = clampi(q, 0, 2)
+	DemoLook.set_level(q)
+	q = clampi(q, 0, 2)                      # Ultra und Max: sonst wie Hoch
 	Spray.set_quality(q)
 	SpraySheet.set_quality(q)
 	StrikeFx.quality = q
+	if lava_fx:
+		lava_fx.set_quality(q)
 	var vp := get_viewport()
 	vp.scaling_3d_scale = [0.6, 0.8, 1.0][q]
+	DemoLook.base_scale([0.6, 0.8, 1.0][q])
 	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_DISABLED, _msaa_default][q]
 	weather.shadow_distance = [0.0, 110.0, 200.0][q]
 	weather.shadow_splits = [2, 2, 4][q]
@@ -1434,8 +1522,30 @@ func _check_buoy(r: Rider) -> void:
 	_on_steg[id] = on
 
 
+## Test --zeit: mittlere Bildzeit über 2 s echte Zeit (ohne --fixed-fps starten; Testläufe haben kein VSync). Zum
+## Vergleichen denselben Lauf mit und ohne das Gemessene nacheinander starten, nie zwei zugleich; die Werte schwanken
+## von Lauf zu Lauf um ca. 0,5 ms.
+func _step_zeit() -> void:
+	var now := Time.get_ticks_usec()
+	var vp := get_viewport().get_viewport_rid()
+	if _zeit_t == 0:
+		_zeit_t = now
+		return
+	_zeit_n += 1
+	_zeit_gpu += RenderingServer.viewport_get_measured_render_time_gpu(vp)
+	if now - _zeit_t < 2000000:
+		return
+	var ms := (now - _zeit_t) / 1000.0 / _zeit_n
+	print("ZEIT t=%.0f Bild %.2f ms (%d FPS), GPU %.2f ms" % [_elapsed, ms, roundi(1000.0 / ms), _zeit_gpu / _zeit_n])
+	_zeit_t = now
+	_zeit_n = 0
+	_zeit_gpu = 0.0
+	RenderingServer.viewport_set_measure_render_time(vp, true)   # je Fenster: das F4-Overlay schaltet es beim Start ab
+
+
 func _physics_process(delta: float) -> void:
 	water.step(delta)
+	features.step_float(delta, water, rider.pos)
 	if not walk.active:
 		pc.step(delta, pc.local_vz(rider.vel) if rider.attached else 0.0, rider.rope_slack())
 	if _npc_on:
@@ -1470,8 +1580,8 @@ func _physics_process(delta: float) -> void:
 			_fake_touch(false)
 	for h: Array in _hold:
 		if _elapsed >= h[1] and _elapsed < h[2]:
-			if h[0] in ["reset", "start"] and _elapsed - delta < h[1]:
-				# Tasten, die als Ereignis wirken (R, Start): einmal als Tastendruck schicken
+			if h[0] in ["reset", "start", "outfit", "overview"] and _elapsed - delta < h[1]:
+				# Tasten, die als Ereignis wirken (R, Start, K, Tab): einmal als Tastendruck schicken
 				var ev := InputEventAction.new()
 				ev.action = h[0]
 				ev.pressed = true
@@ -1764,6 +1874,8 @@ func _fake_touch(pressed: bool) -> void:
 
 
 func _process(_delta: float) -> void:
+	if _zeit:
+		_step_zeit()
 	Analytics.tick(_delta)
 	if _closeup != Vector3.INF:
 		cam.set_process(false)
@@ -1868,6 +1980,20 @@ func _process(_delta: float) -> void:
 		_pick_scenario(_wetter_folge.pop_front()[1])
 	if _shot_path != "" and not _shot_taken and _elapsed >= _shot_time:
 		_take_shot()
+
+
+## Worauf eine Filmaufnahme scharf stellt (--unschaerfe): auf die eigene Figur, solange sie groß genug im Bild ist, sonst auf das,
+## was in der Bildmitte liegt.
+func _film_focus(c: Camera3D) -> Vector3:
+	var p := walk.focus_point() if walk.active else rider.visual_position() + Vector3.UP
+	if c.is_position_in_frustum(p) and c.global_position.distance_to(p) < FILM_FOCUS:
+		return p
+	var from := c.global_position
+	var dir := -c.global_basis.z
+	var far := minf(-from.y / dir.y, 200.0) if dir.y < -0.001 else 200.0       # See
+	var q := PhysicsRayQueryParameters3D.create(from, from + dir * far, BeachWalk.LAYER | FeaturePart.LAYER_COLLIDE)
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	return hit["position"] if hit else from + dir * far
 
 
 func _take_shot() -> void:
@@ -1979,13 +2105,24 @@ func _track_turn() -> void:
 			print("WENDE abgesoffen – keine Punkte")
 
 
-func _reset() -> void:
+## Neustart (Steg oder neuer Versuch einer Challenge, `Rider.restarted`): angefangene Wende und Bergung der letzten Fahrt
+## vergessen – sonst gab es im neuen Versuch gleich Punkte für die alte Wende.
+func _forget_run() -> void:
 	_turn_active = false
+	_turn_sank = false
+	_turn_around = false
+	var id := rider.get_instance_id()
+	_lost_t.erase(id)
+	_fetch_lock.erase(id)
+	_on_steg.erase(id)
+	_crash_t = 0.0
+
+
+func _reset() -> void:
 	rider.reset()
 	pc.reset()
 	water.clear_wake()
 	cam.snap()                       # Kamera gleich am Steg, nicht vom letzten Ort herüberschwenken
-	_crash_t = 0.0
 
 
 func _on_crashed(reason: String) -> void:
@@ -2020,8 +2157,8 @@ func _setup_input() -> void:
 	_bind("rope_rip", [KEY_G], [], [])  # Seil-Abreißen an/aus
 	_bind("start", [KEY_SPACE], [JOY_BUTTON_A], [])
 	_bind("reset", [KEY_R], [], [])         # nur Tastatur (Handy: ☰)
-	_bind("speed_up", [KEY_PAGEUP], [], [], [KEY_PLUS, KEY_KP_ADD])        # Anlagen-Tempo nur Tastatur
-	_bind("speed_down", [KEY_PAGEDOWN], [], [], [KEY_MINUS, KEY_KP_SUBTRACT])
+	_bind("speed_up", [KEY_PAGEUP], [], [], [KEY_PLUS])        # Anlagen-Tempo nur Tastatur (Ziffernblock: Szenarien)
+	_bind("speed_down", [KEY_PAGEDOWN], [], [], [KEY_MINUS])
 	_bind("spawn_prev", [KEY_PAGEUP], [], [[JOY_AXIS_TRIGGER_LEFT, 1.0]])      # nur am Strand: Startpunkt wechseln (BeachWalk.SPAWNS)
 	_bind("spawn_next", [KEY_PAGEDOWN], [], [[JOY_AXIS_TRIGGER_RIGHT, 1.0]])
 	_bind("jump_analog", [], [], [[JOY_AXIS_TRIGGER_RIGHT, 1.0]])   # R2: Sprung analog aufladen
@@ -2032,7 +2169,7 @@ func _setup_input() -> void:
 	_bind("tab_next", [], [JOY_BUTTON_RIGHT_SHOULDER], [])
 	_bind("cam_zoom", [], [JOY_BUTTON_RIGHT_STICK], [])   # R3 halten: rechter Stick ↕ zoomt
 	# Menüs (MenuNav): Enter / PS = Start, O / Options = Einstellungen, Esc / PS = Pause
-	_bind("menu_start", [KEY_ENTER, KEY_KP_ENTER], [JOY_BUTTON_GUIDE], [])
+	_bind("menu_start", [KEY_ENTER], [JOY_BUTTON_GUIDE], [])        # Enter auf dem Ziffernblock ist ein Szenario
 	_bind("settings", [KEY_O], [JOY_BUTTON_START], [])
 	_bind("shuffle", [], [JOY_BUTTON_TOUCHPAD], [], [KEY_Z])   # nächstes Szenario (Z, Touchpad drücken): Startseite und im Spiel
 	_bind("outfit", [KEY_K], [JOY_BUTTON_BACK], [])   # Outfit würfeln (K wie Klamotten, Share): beim Fahren und am Strand
@@ -2124,7 +2261,10 @@ func _check_boat() -> void:
 		return                                      # schwimmend zählt nicht
 	var hit := false
 	for b: Node3D in [film.boat, beach.boat]:
-		if b and b.is_visible_in_tree() and FilmCrew.in_boat(b, rider.pos, 0.0 if crashed else 0.25):
+		if b == null or not b.is_visible_in_tree():
+			continue
+		# Das festgemachte Boot schaukelt nur zur Ansicht: es zählt die Ruhelage (der Liegeplatz)
+		if FilmCrew.in_boat(b if b == film.boat else b.get_parent() as Node3D, rider.pos, 0.0 if crashed else 0.25):
 			hit = true
 	if hit and not _in_boat:
 		if not crashed:
@@ -2328,6 +2468,20 @@ func _parse_args() -> void:
 			_debug_page = arg.substr(15)
 		elif arg.begins_with("--anim-record="):
 			_anim_record = arg.substr(14)
+		elif arg == "--zeit":
+			_zeit = true
+		elif arg.begins_with("--tropfen="):
+			Spray.DROPS = arg.substr(10).to_float()
+		elif arg.begins_with("--unschaerfe="):
+			CameraLens.set_factor(arg.substr(13))
+		elif arg.begins_with("--fotos="):
+			FilmCam.save_dir = arg.substr(8)
+		elif arg == "--boeen=aus":
+			Weather.GUSTS_ON = false
+		elif arg.begins_with("--spur"):
+			# --spur=aus: ohne Spurkarte (Vergleich mit der alten Schaumspur); --spur=karte: Karte unten links einblenden
+			WakeTrail.ON = not arg.ends_with("=aus")
+			WakeTrail.SHOW = arg.ends_with("=karte")
 		elif arg == "--hitbox":
 			_hitbox_arg = true
 		elif arg.begins_with("--set="):
@@ -2423,6 +2577,8 @@ func _parse_args() -> void:
 				walk.test_pitch = deg_to_rad(sa[3])
 			if sa.size() > 4:
 				walk.test_dist = sa[4]
+		elif arg == "--demo-bild" or arg.begins_with("--demo-bild="):
+			DemoLook.parse(arg.substr(12))
 		elif arg.begins_with("--strand-licht="):
 			var la := arg.substr(15).split_floats(",")
 			Weather.NEAR_BEAMS = la[0]

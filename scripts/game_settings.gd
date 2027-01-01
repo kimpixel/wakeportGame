@@ -6,6 +6,7 @@ extends RefCounted
 ## main.gd hört auf `changed` und wendet den jeweiligen Wert an.
 
 signal changed(key: String)
+signal costume_changed                # Kostüm an oder aus (set_costume)
 
 const FILE := "user://settings.cfg"
 const SECTION := "optionen"
@@ -17,6 +18,10 @@ const PANTS := 4
 ## Oberteil über der Weste (RiderLook.TOPS): nur Weste, T-Shirt schwarz, T-Shirt weiß, Hoodie;
 ## dazu Longsleeve unter der Weste und Funktionsshirt ohne Weste
 const TOPS := 6
+## Kleidung der eigenen Figur (Brett und Bindung gehören nicht dazu)
+const WEAR := ["helmet", "vest", "pants", "top"]
+## Nikolaus-Kostüm (Nummern hinter den wählbaren: man kann es weder auswählen noch würfeln)
+const NIKOLAUS := {"helmet": Helmet.SANTA_HAT, "vest": -1, "pants": PANTS, "top": TOPS}
 ## Seilzug-Grenze: ab so viel Zug wird einem die Handle aus der Hand gerissen
 ## Wählbar nur noch 1 = An und 3 = Aus (für die Rangliste gleiche Bedingungen); 0 locker und 2 streng aus
 ## früheren Versionen werden beim Laden zu An.
@@ -25,11 +30,11 @@ const GRIP_TENSION := [7200.0, 5400.0, 4300.0, INF]   # INF = Seil reißt nie ab
 const TILT_DEG := [35.0, 25.0, 16.0]
 ## Profi-Bonus auf alle Tricks je ausgeschalteter Hilfe
 const ASSIST_BONUS := 0.15
-## Grafikstufen Niedrig, Mittel, Hoch; "Custom" = Wasser-Effekte weichen von der Stufe ab (nur Anzeige,
+## Grafikstufen für Fahren und Strand; Ultra und Max = Demo-Bild (DemoLook.LEVELS), nur am Desktop (max_quality); "Custom" = Wasser-Effekte weichen von der Stufe ab (nur Anzeige,
 ## gespeichert bleibt die Stufe für Auflösung, Schatten, Bäume, Gischt)
-const QUALITY_NAMES := ["Niedrig", "Mittel", "Hoch", "Custom"]  # i18n
-const QUALITY_CUSTOM := 3
-## Wasser-Effekte je Grafikstufe (Wasserfarbe gehört nicht dazu)
+const QUALITY_NAMES := ["Niedrig", "Mittel", "Hoch", "Ultra", "Max", "Custom"]  # i18n
+const QUALITY_CUSTOM := 5
+## Wasser-Effekte je Grafikstufe, ab Hoch gleich (Wasserfarbe gehört nicht dazu)
 const WATER_PRESETS := [
 	{"w_detail": false, "w_fresnel": true, "w_glitter": false, "w_crest": false, "w_foam": false,
 		"w_sharp": false, "w_clear": false, "w_ssr": false},
@@ -58,6 +63,8 @@ const DEFAULTS := {
 	"speed": 30.0,          # km/h Anlagen-Tempo
 	"planes": 1,            # 0 aus, 1 normal, 2 Rush Hour
 	"npc": true,            # Fahrer auf der anderen Anlage
+	"wood": 0,              # Holz am Strand: 0 verwittert (wie in echt), 1 neu (Wood.LOOKS)
+	"trees": 0,             # Bäume: 0 neu, 1 früher (Terrain.OLD_TREES)
 	"film": 0,              # Challenge-Filmteam: 0 Zufall, 1 Boot, 2 FPV-Drohne, 3 aus
 	"scenario": "",         # Szenario (Weather.SCENARIOS): "" = zufällig, bei jedem Spiel neu
 	"vol_fx": 1.0,          # Lautstärke Effekte (0..1)
@@ -66,7 +73,7 @@ const DEFAULTS := {
 	"music": true,          # Hintergrundmusik an/aus (siehe Music)
 	"music_src": 2,         # Music.Source: 0 Spiel-Musik, 1 eigene Titel, 2 beides
 	"vol_music": 0.6,       # Lautstärke Musik
-	"quality": 2,           # Grafik 0 niedrig, 1 mittel, 2 hoch
+	"quality": 2,           # Grafik 0 niedrig, 1 mittel, 2 hoch, 3 ultra, 4 max
 	"steer": 1,             # Handy: Lenkung 0 Neigung (Gyro), 1 Tasten (Steuerkreuz rechts)
 	"tilt": 1,              # Handy: Neigungs-Empfindlichkeit 0 niedrig, 1 mittel, 2 hoch
 	"tilt_invert": false,   # Handy: Neigung umkehren
@@ -97,6 +104,7 @@ const DEFAULT_CHANGES := {
 
 var values := DEFAULTS.duplicate()
 var no_save := false               # Tests: nie speichern (sie laufen mit Standardwerten und löschten sonst die echten Einstellungen)
+var costume := false               # Nikolaus-Szenario: Kostüm liegt über der eigenen Kleidung (dressed), values bleiben unberührt; nie gespeichert
 var _mobile := false
 
 
@@ -183,6 +191,32 @@ func get_v(key: String) -> Variant:
 	return values[key]
 
 
+## Kostüm an- oder ausziehen (main.gd, sobald das Szenario wechselt). true = hat sich geändert.
+func set_costume(on: bool) -> bool:
+	if on == costume:
+		return false
+	costume = on
+	costume_changed.emit()
+	return true
+
+
+## Was die Figur wirklich trägt: own (helmet, vest, pants, top; helmet/vest -1 = keine), darüber das Kostüm.
+func dressed(own: Dictionary) -> Dictionary:
+	if costume:
+		return NIKOLAUS
+	return {
+		"helmet": int(own["helmet"]),
+		"vest": clampi(int(own["vest"]), -1, RiderLook.VEST_DESIGNS.size() - 1),
+		"pants": clampi(int(own["pants"]), 0, PANTS - 1),
+		"top": clampi(int(own["top"]), 0, TOPS - 1),
+	}
+
+
+## Kleidung auf dem Wasser: die Einstellungen, im Nikolaus-Szenario das Kostüm.
+func outfit() -> Dictionary:
+	return dressed(values)
+
+
 ## Wert setzen, speichern und melden (nur bei Änderung).
 func set_v(key: String, v: Variant) -> void:
 	if values.get(key) == v:
@@ -192,22 +226,29 @@ func set_v(key: String, v: Variant) -> void:
 	changed.emit(key)
 
 
+## Höchste Grafikstufe: im Browser und am Handy Hoch.
+static func max_quality() -> int:
+	return 4 if DemoLook.supported() else 2
+
+
 ## Grafikstufe wählen: setzt auch alle Wasser-Effekte auf die Voreinstellung der Stufe.
 func set_quality(q: int) -> void:
-	q = clampi(q, 0, 2)
-	var news: Dictionary = WATER_PRESETS[q].duplicate()
+	q = clampi(q, 0, max_quality())
+	var news: Dictionary = WATER_PRESETS[mini(q, 2)].duplicate()
 	news["quality"] = q
 	set_many(news)
 
 
-## Zufälliges Outfit (Helm, Weste, Hose, Oberteil). Helm und Oberteil wechseln immer, damit man jeden Druck sieht
-## (manche Oberteile verdecken die Weste). Brett und Bindung gehören nicht dazu.
+## Zufälliges Outfit (Helm, Weste, Hose, Oberteil, Brett, Bindung). Helm, Oberteil und Brett wechseln immer, damit man
+## jeden Druck sieht (manche Oberteile verdecken die Weste).
 func random_outfit() -> Dictionary:
 	return {
 		"helmet": _other(int(values["helmet"]), Helmet.DESIGNS.size()),
 		"top": _other(int(values["top"]), TOPS),
 		"vest": randi() % RiderLook.VEST_DESIGNS.size(),
 		"pants": randi() % PANTS,
+		"board": _other(int(values["board"]), BoardLibrary.count()),
+		"boots": randi() % Wakeboard.BOOTS.size(),
 	}
 
 
@@ -232,8 +273,8 @@ func set_many(news: Dictionary) -> void:
 
 ## Angezeigte Grafikstufe: die gespeicherte, oder QUALITY_CUSTOM, wenn ein Wasser-Effekt abweicht.
 func quality_shown() -> int:
-	var q := clampi(int(values["quality"]), 0, 2)
-	var p: Dictionary = WATER_PRESETS[q]
+	var q := clampi(int(values["quality"]), 0, max_quality())
+	var p: Dictionary = WATER_PRESETS[mini(q, 2)]
 	for k: String in p:
 		if bool(values[k]) != bool(p[k]):
 			return QUALITY_CUSTOM

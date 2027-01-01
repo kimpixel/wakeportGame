@@ -1,15 +1,12 @@
 class_name FilmCam
-extends CanvasLayer
-## Kamera des Filmteams in den Challenges: Livebild links als kleine Vorschau (Boot: Camcorder der
-## Kamerafrau, Drohne: Action-Kamera der FPV-Drohne). Während eines Versuchs drückt sie an den
-## besten Stellen ab (Absprung, höchster Punkt, Landung, auf dem Slider); die Fotos eines gewerteten
-## Versuchs zeigt das Ergebnisfenster.
-## Eigener SubViewport mit eigener Kamera in derselben Welt (rendert nur, solange er zu sehen ist).
+extends Node
+## Kamera des Filmteams in den Challenges (Boot: Camcorder der Kamerafrau, Drohne: Action-Kamera der
+## FPV-Drohne). Während eines Versuchs drückt sie an den besten Stellen ab (Absprung, höchster Punkt,
+## Landung, auf dem Slider); die Fotos eines gewerteten Versuchs zeigt das Ergebnisfenster.
+## Kein Livebild während der Fahrt (Nutzervorgabe).
+## Eigener SubViewport mit eigener Kamera in derselben Welt (rendert nur, solange das Filmteam da ist).
 
-const RES := Vector2i(480, 270)  # Auflösung von Livebild und Fotos
-const PREVIEW_W := 220.0         # Breite der Vorschau (bei 720 px Bildhöhe)
-const MARGIN := 16.0
-const TOP := 128.0               # unter der HUD-Leiste und der Aufgabenzeile
+const RES := Vector2i(480, 270)  # Auflösung der Fotos
 const PHOTO_GAP := 0.3           # s Mindestabstand zwischen zwei Fotos
 const TAKEOFF_SHOT := 0.12       # s nach dem Absprung abdrücken
 const LAND_SHOT := 0.12          # s nach der Landung abdrücken ...
@@ -18,17 +15,15 @@ const MAX_PHOTOS := 3            # so viele Fotos zeigt das Ergebnis
 const SLIDE_SHOT := 0.35         # s auf dem Slider, dann abdrücken
 const FRAME := 2.6               # Bildhöhe (m) am Fahrer – Zoom passt sich der Entfernung an (Fahrer bildfüllend)
 
+static var save_dir := ""        # Test: Fotos dort als PNG speichern (--fotos)
+
 var crew: FilmCrew
-var mobile := false               # Handy: Livebild ausgeblendet
 var recording := false
 var photos: Array[Texture2D] = []
 
 var _vp: SubViewport
 var _cam: Camera3D
 var _live := false                # Filmteam da, Kamera läuft
-var _live_box: PanelContainer
-var _live_title: Label
-var _rec_dot: Label
 var _t := 0.0
 var _last_shot := -99.0
 var _prev_vy := 0.0
@@ -36,19 +31,13 @@ var _slide_t := 0.0
 var _air_t := 0.0
 var _land_t := -1.0
 var _look := Vector3.ZERO
-var _font: Font
 
 
 func _init() -> void:
-	layer = 4
-	process_mode = Node.PROCESS_MODE_ALWAYS     # Livebild läuft auch im Countdown (Pause) weiter
+	process_mode = Node.PROCESS_MODE_ALWAYS     # Kamera folgt auch im Countdown (Pause)
 
 
 func _ready() -> void:
-	var sf := SystemFont.new()
-	sf.font_names = PackedStringArray(["Segoe UI", "Roboto", "Helvetica Neue", "Arial"])
-	sf.font_weight = 700
-	_font = sf
 	_vp = SubViewport.new()
 	_vp.size = RES
 	_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
@@ -59,64 +48,17 @@ func _ready() -> void:
 	_cam.far = 1500.0
 	_cam.current = true
 	_vp.add_child(_cam)
-
-	# Livebild: dunkler Rahmen, oben "● REC  BOOT" bzw. "DROHNE"
-	_live_box = _frame(Color(0.05, 0.07, 0.09, 0.85), Hud.ACCENT)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 4)
-	_live_box.add_child(v)
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 6)
-	v.add_child(head)
-	_rec_dot = _label(14, Color(1.0, 0.2, 0.15))
-	_rec_dot.text = "● REC"
-	head.add_child(_rec_dot)
-	_live_title = _label(14, Color(1, 1, 1, 0.85))
-	head.add_child(_live_title)
-	var live := TextureRect.new()
-	live.texture = _vp.get_texture()
-	live.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	live.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	live.custom_minimum_size = Vector2(PREVIEW_W, PREVIEW_W * RES.y / RES.x)
-	live.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_child(live)
-
-	_set_live(false)
+	CameraLens.for_photos(_cam, func(_c: Camera3D) -> Vector3: return crew.game.rider.visual_position() + Vector3.UP * 0.9)
 
 
-func _frame(bg: Color, border: Color) -> PanelContainer:
-	var p := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.set_corner_radius_all(8)
-	sb.border_width_bottom = 2
-	sb.border_color = border
-	sb.set_content_margin_all(6)
-	p.add_theme_stylebox_override("panel", sb)
-	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(p)
-	return p
-
-
-func _label(size: int, color: Color) -> Label:
-	var l := Label.new()
-	l.add_theme_font_override("font", _font)
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", color)
-	return l
-
-
-## Am Handy kein Livebild (zu wenig Platz) – die Kamera läuft trotzdem für die Fotos im Ergebnis.
 func _set_live(on: bool) -> void:
 	_live = on
-	_live_box.visible = on and not mobile
 	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
 
 
 ## Filmteam ist da (Boot oder Drohne) bzw. weg.
 func set_source(mode: String) -> void:
 	var on := mode == "boat" or mode == "drone"
-	_live_title.text = tr("BOOT") if mode == "boat" else tr("DROHNE")
 	_set_live(on)
 	if not on:
 		recording = false
@@ -149,12 +91,8 @@ func stop_recording() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	if not _live:
-		return
-	_update_cam(delta, false)
-	if _live_box.visible:
-		_rec_dot.modulate.a = 1.0 if fmod(_t, 1.0) < 0.6 else 0.25
-		_layout()
+	if _live:
+		_update_cam(delta, false)
 
 
 func _physics_process(delta: float) -> void:
@@ -200,6 +138,8 @@ func _shoot() -> Texture2D:
 	_last_shot = _t
 	var tex := ImageTexture.create_from_image(img)
 	photos.append(tex)
+	if save_dir != "":
+		img.save_png(save_dir.path_join("foto_%d.png" % photos.size()))
 	if crew.game._test_log:
 		print("FOTO %d (%.1f s)" % [photos.size(), _t])
 	return tex
@@ -224,17 +164,3 @@ func _update_cam(delta: float, snap: bool) -> void:
 	_cam.fov = clampf(rad_to_deg(2.0 * atan(FRAME * 0.5 / d)), 6.0, 70.0)   # Fahrer füllt das Bild
 	if crew.mode == "drone":
 		_cam.rotate_object_local(Vector3.FORWARD, crew.drone_roll())   # FPV: Bild kippt mit der Drohne
-
-
-func _layout() -> void:
-	var vs := get_viewport().get_visible_rect().size
-	var k := clampf(vs.y / 720.0, 0.8, 2.5)
-	var top := TOP * k
-	if vs.x < vs.y:                              # hochkant: schmaler
-		k = clampf(vs.x / 900.0, 0.6, 2.0)
-	# nie in die HUD-Leiste (hochkant zweispaltig und höher), Aufgabenzeile und Brettzustand
-	var hud: Hud = crew.game.hud
-	top = maxf(top, (hud.info_bottom() if vs.x < vs.y else hud.bar_bottom()) + 8.0 * k)
-	top = maxf(top, hud.left_reserved + 8.0 * k)    # Handy: unter das ☰
-	_live_box.scale = Vector2(k, k)
-	_live_box.position = Vector2(MARGIN, top)

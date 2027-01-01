@@ -2,13 +2,10 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bkvs1acx7d4q0"
+uid="uid://cv5l7b5bkautk"
 path="res://.godot/imported/holzsteg_Riffeldielen.png-e2b1269136c1b80c9c0923b4ae43eaa1.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "b5422d3acf110c574865b5c8addd4a7b"
 }
 
 [deps]
@@ -20,14 +17,17 @@ dest_files=["res://.godot/imported/holzsteg_Riffeldielen.png-e2b1269136c1b80c9c0
 
 compress/mode=0
 compress/high_quality=false
+compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
+mipmaps/preserve_alpha_test_coverage=false
+mipmaps/alpha_test_threshold=0.5
 roughness/mode=0
 roughness/src_normal=""
 process/channel_remap/red=0

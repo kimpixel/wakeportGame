@@ -158,6 +158,7 @@ func _lampe(at: Vector3, farbe: Color, kraft: float, weit: float) -> void:
 	if weit < 2.0 and RenderingServer.get_current_rendering_method() == "gl_compatibility":
 		return
 	var l := OmniLight3D.new()
+	l.shadow_contact_shadows_allow = false
 	l.light_color = farbe
 	l.omni_range = weit
 	l.omni_attenuation = 1.2

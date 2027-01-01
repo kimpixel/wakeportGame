@@ -14,6 +14,14 @@ const FETCH_SPEED := 2.5
 
 const CARRIER_HANG := 0.45                # Zugseil hängt so weit unter dem Stahlseil
 const CARRIER_MODEL := "res://assets/buildings/carrier.glb"   # tools/strand/build_carrier.py, Ursprung = unterer Strang
+const END_MAST_MODEL := "res://assets/buildings/endmast.glb"  # tools/strand/build_endmast.py
+const END_MAST_FOOT := -2.05              # der Mastfuß steht so weit hinter der Rolle (12° Neigung; FOOT_Z im Bauskript)
+## Netz im Modell -> [Farbbild, Rauheit]: die Bilder der Ufermasten
+const END_MAST_IMAGES := {
+	"endmast": ["res://assets/buildings/strand/mast_mast_textur.jpg", 0.55],
+	"endmast_sockel": ["res://assets/buildings/strand/mast_ankerblock_beton.jpg", 0.9],
+}
+static var _mast_mats := {}
 const STRAND := 0.18                      # Stränge so weit über/unter der Rollenmitte (nur Optik)
 
 ## Geometrie im lokalen Raum der Anlage (Seil entlang -z). Vor add_child() setzen.
@@ -75,11 +83,9 @@ func _ready() -> void:
 	_prev_s = s
 	var steel := Util.mat(Color(0.6, 0.62, 0.66), 0.35)
 	steel.metallic = 0.8
-	var galv := Util.mat(Color(0.72, 0.74, 0.76), 0.45)   # verzinkter Gittermast
-	galv.metallic = 0.6
 
 	_add_pulley(mast_a_z + shore_back)
-	_build_lake_mast(mast_b_z, galv)
+	_build_lake_mast(mast_b_z)
 	_add_pulley(mast_b_z)
 
 	# Die zwei Stränge der Stahlseil-Schlaufe (oben und unten an den Rollen)
@@ -97,57 +103,39 @@ func _ready() -> void:
 		_carrier.add_child(model)
 
 
-## Endmast im See: A-förmiger Gittermast (zwei Leiter-Beine) auf einer kleinen Plattform über Pfählen.
-func _build_lake_mast(z: float, galv: Material) -> void:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var tube := CylinderMesh.new()
-	tube.top_radius = 1.0
-	tube.bottom_radius = 1.0
-	tube.height = 1.0
-	tube.radial_segments = 6
-	tube.rings = 1
-	var top_y := Lake.CABLE_Y - 0.35
-	var foot_y := 0.45
-	for side: float in [-1.0, 1.0]:
-		var foot := Vector3(side * 2.3, foot_y, z)
-		var top := Vector3(side * 0.28, top_y, z)
-		for o: float in [-0.3, 0.3]:
-			var off := Vector3(0.0, 0.0, o)
-			st.append_from(tube, 0, Util.beam_transform(foot + off, top + off * 0.6, 0.05))
-		# Sprossen und Diagonalen
-		var n := 12
-		for i in n:
-			var t0 := float(i) / n
-			var t1 := float(i + 1) / n
-			var p0 := foot.lerp(top, t0)
-			var p1 := foot.lerp(top, t1)
-			var w0 := lerpf(0.3, 0.18, t0)
-			var w1 := lerpf(0.3, 0.18, t1)
-			st.append_from(tube, 0, Util.beam_transform(p0 + Vector3(0, 0, -w0), p0 + Vector3(0, 0, w0), 0.025))
-			st.append_from(tube, 0, Util.beam_transform(p0 + Vector3(0, 0, -w0), p1 + Vector3(0, 0, w1), 0.02))
-	# Querstreben zwischen den Beinen
-	for t: float in [0.35, 0.7]:
-		var y := lerpf(foot_y, top_y, t)
-		var half := lerpf(2.3, 0.28, t)
-		st.append_from(tube, 0, Util.beam_transform(Vector3(-half, y, z), Vector3(half, y, z), 0.04))
-	# Kopfplatte und Halter der Rolle
-	st.append_from(tube, 0, Util.beam_transform(Vector3(-0.45, top_y, z), Vector3(0.45, top_y, z), 0.09))
-	for px: float in [-0.17, 0.17]:
-		st.append_from(tube, 0, Util.beam_transform(Vector3(px, top_y, z), Vector3(px, Lake.CABLE_Y + 0.28, z), 0.035))
-	# Plattform + Pfähle
-	for px: float in [-2.5, 2.5]:
-		for pz: float in [-1.2, 1.2]:
-			st.append_from(tube, 0, Util.beam_transform(Vector3(px, -3.0, z + pz), Vector3(px, 0.4, z + pz), 0.18))
-	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
-	mi.material_override = galv
-	add_child(mi)
-	Util.box(self, Vector3(5.8, 0.15, 3.2), Vector3(0.0, 0.45, z), Util.mat(Color(0.5, 0.42, 0.32)))
+## Endmast im See: einzelner Gittermast, 12° nach vorne geneigt, hinten und seitlich mit Stahlseilen gehalten, auf einem
+## Betonsockel (tools/strand/build_endmast.py; Ursprung = Wasserfläche unter der Rollenmitte, +z = zum Startmast).
+func _build_lake_mast(z: float) -> void:
+	if not ResourceLoader.exists(END_MAST_MODEL):
+		return
+	var model := (load(END_MAST_MODEL) as PackedScene).instantiate() as Node3D
+	model.position = Vector3(0.0, 0.0, z)
+	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		mi.material_override = _mast_material(str(mi.name))
+	add_child(model)
 
-	Util.box(self, Vector3(0.45, 0.06, 0.45), Vector3(0.0, Lake.CABLE_Y + 0.3, z), galv)
-	# Signallampe oben (orange, wie auf den Fotos)
-	Util.box(self, Vector3(0.25, 0.3, 0.25), Vector3(0.0, Lake.CABLE_Y + 0.48, z), Util.mat(Color(1.0, 0.45, 0.1), 0.5))
+
+## Materialien des Endmasts: dieselben Bilder wie die Ufermasten (die UVs im Modell passen dazu), für beide Anlagen gemeinsam.
+## Normalen und Rauheit gibt es nur am Desktop (die Karten stecken nicht im Browser-Paket).
+static func _mast_material(part: String) -> StandardMaterial3D:
+	if _mast_mats.has(part):
+		return _mast_mats[part]
+	var m := StandardMaterial3D.new()
+	_mast_mats[part] = m
+	if not END_MAST_IMAGES.has(part):          # Signallampe oben (orange, wie auf den Fotos)
+		m.albedo_color = Color(1.0, 0.45, 0.1)
+		m.roughness = 0.5
+		return m
+	var image: String = END_MAST_IMAGES[part][0]
+	m.albedo_texture = load(image)
+	m.roughness = END_MAST_IMAGES[part][1]
+	var maps := BeachProps.RELIEF + image.get_file().get_basename()
+	if RenderingServer.get_current_rendering_method() != "gl_compatibility" and ResourceLoader.exists(maps + "_relief.jpg"):
+		m.normal_enabled = true
+		m.normal_texture = load(maps + "_relief.jpg")
+		m.roughness = 1.0
+		m.roughness_texture = load(maps + "_rau.jpg")
+	return m
 
 
 ## Gelbe Umlenkrolle (Modell aus BeachProps), Achse quer zum Seil.
@@ -232,6 +220,8 @@ func reset() -> void:
 	state = State.IDLE
 	finishing = false
 	_brake_z = NAN
+	_after_turn = false
+	_pause_t = 0.0
 
 
 ## Spielmodi: Carrier mitten in der Fahrt absetzen (lokales z, Richtung -1 = zum Endmast).

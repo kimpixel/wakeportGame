@@ -21,6 +21,7 @@ var _radius: Array[float] = []
 var _dip: Array[float] = []        # wie tief die Boje gerade unter Wasser gedrückt ist
 var _dip_v: Array[float] = []      # Geschwindigkeit dieser Auf-/Abbewegung (Feder)
 var _touched := {}                 # "fahrer:boje" -> gerade berührt (nur einmal "Ups" je Überfahrt)
+var _nasch: Array[Node3D] = []     # Schoko-See: Kirschen und Marshmallows an der Stelle der Bojen
 
 
 func add_cable(cable: CableSystem) -> void:
@@ -52,6 +53,44 @@ func _place(cable: CableSystem, s: float, x: float, mat: Material, r: float) -> 
 	_dip.append(0.0)
 	_dip_v.append(0.0)
 	return p
+
+
+## Schoko-See: rote Bojen werden Kirschen, weiße Marshmallows (gleich groß, nur Optik).
+func set_schoko(on: bool) -> void:
+	if on and _nasch.is_empty():
+		var rot := Util.mat(Color(0.72, 0.02, 0.06), 0.12)
+		rot.clearcoat_enabled = true
+		var gruen := Util.mat(Color(0.25, 0.4, 0.1), 0.6)
+		var weiss := ShaderMaterial.new()
+		weiss.shader = load("res://shaders/zuckerzeug.gdshader")
+		weiss.set_shader_parameter("art", 2)
+		for i in _floats.size():
+			var n := Node3D.new()
+			_floats[i].add_child(n)
+			var r := _radius[i]
+			if i % 3 == 0:                 # _place: erst die rote, dann zwei weiße
+				Util.sphere(n, r * 1.05, Vector3(0, 0.05 * SIZE, 0), rot)
+				Util.beam(n, Vector3(0, r, 0), Vector3(r * 0.3, r * 1.9, 0), 0.018, gruen)
+				Util.beam(n, Vector3(r * 0.3, r * 1.9, 0), Vector3(r * 1.0, r * 2.6, 0), 0.018, gruen)
+			else:
+				var z := CylinderMesh.new()
+				z.top_radius = r
+				z.bottom_radius = r * 1.06
+				z.height = r * 1.9
+				var mi := MeshInstance3D.new()
+				mi.mesh = z
+				mi.material_override = weiss
+				mi.position.y = r * 0.45
+				mi.rotation = Vector3(0.12, i * 1.3, 0.1)
+				n.add_child(mi)
+			_nasch.append(n)
+	for n in _nasch:
+		n.visible = on
+	if not _nasch.is_empty():
+		for i in _floats.size():
+			for c in _floats[i].get_children():
+				if c != _nasch[i]:
+					(c as Node3D).visible = not on
 
 
 ## Fährt ein Fahrer (Brett-Radius r) über eine Boje? Dann wird sie unter Wasser gedrückt.

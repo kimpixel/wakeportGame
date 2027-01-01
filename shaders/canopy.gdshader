@@ -7,6 +7,9 @@ uniform float brightness = 1.0;
 global uniform float autumn;
 global uniform float bare;
 global uniform float snow;          // Schneedecke 0..1 (Weather, project.godot [shader_globals])
+global uniform float lava;          // Szenario „Lava“: der ferne Wald glimmt
+global uniform float schoko;        // Schoko-See: Zuckerwatte
+#include "res://shaders/zuckerwatte.gdshaderinc"
 
 varying float v_n;
 
@@ -39,6 +42,9 @@ void fragment() {
 	vec3 col = mix(base_color, vec3(0.2, 0.13, 0.04), autumn * 0.45);   // ferner Mischwald: Herbstton
 	col = mix(col, vec3(0.13, 0.11, 0.09), bare * 0.5);                // Winter: kahle Laubbäume grau-braun
 	ALBEDO = mix(col, vec3(0.62, 0.64, 0.68), snow * 0.55) * (0.7 + 0.6 * v_n) * brightness;
+	ALBEDO = mix(ALBEDO, vec3(0.02, 0.015, 0.014), lava * 0.95);
+	EMISSION = vec3(1.0, 0.16, 0.02) * lava * 0.35 * smoothstep(0.5, 0.2, v_n);
+	ALBEDO = mix(ALBEDO, zuckerwatte(fract(v_n * 3.0)) * (0.35 + 0.6 * v_n), schoko);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.1;
 }

@@ -257,6 +257,35 @@ def sonne():
     return o
 
 
+HOLZ = ("holz_verwittert", "holz_neu")            # die zwei Looks des Holzes, Bilder aus build_holz.py; der Export nimmt immer den ersten
+
+
+def holz_look(look=None):
+    """Alle Holz-Materialien (Merker "holz") auf einen Look stellen; gibt den Look zurück, der jetzt zu sehen ist"""
+    for ma in bpy.data.materials:
+        if "holz" not in ma:
+            continue
+        for n in ma.node_tree.nodes:
+            if n.type == "TEX_IMAGE" and n.image and n.image.name.startswith(HOLZ):
+                jetzt = next(h for h in HOLZ if n.image.name.startswith(h))
+                if look is None:
+                    return jetzt
+                n.image = bpy.data.images[look + n.image.name[len(jetzt):]]
+    return look
+
+
+class STRAND_OT_holz(bpy.types.Operator):
+    bl_idname = "strand.holz"
+    bl_label = "Holz"
+    bl_description = "Look des Holzes an allen Gebäuden und Möbeln: verwittert (wie am See) oder neu. Nur die Ansicht, das Spiel bekommt beide"
+    bl_options = {"REGISTER", "UNDO"}
+    look: bpy.props.StringProperty()
+
+    def execute(self, context):
+        holz_look(self.look)
+        return {"FINISHED"}
+
+
 class STRAND_OT_sonne(bpy.types.Operator):
     bl_idname = "strand.sonne"
     bl_label = "Sonne"
@@ -362,7 +391,7 @@ class STRAND_OT_fertig(bpy.types.Operator):
         return {"FINISHED"}
 
 
-PFLANZEN = (("schilf", "Schilf"), ("ufergras", "Ufergras"), ("gras", "Wiesengras"), ("strauch", "Strauch"), ("busch", "Busch groß"), ("laubbaum", "Laubbaum"),
+PFLANZEN = (("schilf", "Schilf"), ("schilf_braun", "Schilf braun"), ("ufergras", "Ufergras"), ("gras", "Wiesengras"), ("strauch", "Strauch"), ("busch", "Busch groß"), ("laubbaum", "Laubbaum"),
             ("kiefer", "Kiefer"), ("stein_platte", "Steinplatte"), ("stein_mittel", "Stein klein"), ("stein_gross", "Stein groß"))
 # Bretter, Helme und Westen aus dem Spiel (Vorlagen: wear_vorlagen.py); auch auf Bänke, Tische und Stege
 WEAR = (("brett_0", "Brett Zeitung"), ("brett_1", "Brett Sunset"), ("brett_2", "Brett Ice"), ("brett_3", "Brett Topo"), ("brett_4", "Brett Dots"),
@@ -892,6 +921,12 @@ class STRAND_PT_boden(bpy.types.Panel):
         r = l.row(align=True)
         for w, text in ((1, "Sat 1"), (2, "Sat 2"), (0, "Aus")):
             r.operator("strand.sonne", text=text, depress=jetzt == w).wert = w
+        jetzt = holz_look()
+        if jetzt:
+            l.label(text="Holz")
+            r = l.row(align=True)
+            for look, text in zip(HOLZ, ("Verwittert", "Neu")):
+                r.operator("strand.holz", text=text, depress=jetzt == look).look = look
         l.separator()
         malt = context.mode == "PAINT_TEXTURE" and context.object is o
         b = pinsel(context) if malt else None
@@ -966,7 +1001,7 @@ def strand_farbe(context):
     return (ups if ups is not None and getattr(ups, "use_unified_color", False) else ip.brush).color
 
 
-KLASSEN = (STRAND_OT_ansicht, STRAND_OT_sonne, STRAND_OT_wasser, STRAND_OT_malen, STRAND_OT_fertig, STRAND_OT_setzen, STRAND_OT_setzen_ende, STRAND_OT_linie,
+KLASSEN = (STRAND_OT_ansicht, STRAND_OT_holz, STRAND_OT_sonne, STRAND_OT_wasser, STRAND_OT_malen, STRAND_OT_fertig, STRAND_OT_setzen, STRAND_OT_setzen_ende, STRAND_OT_linie,
           STRAND_OT_linien_neu, STRAND_OT_linien_sicht, STRAND_OT_form, STRAND_PT_boden)
 
 

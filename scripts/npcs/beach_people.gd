@@ -68,6 +68,8 @@ func setup(w: BeachWalk, hip: float) -> void:
 		for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):     # Kappe: Stofffarbe steht je Eckpunkt, der Import wendet sie nicht an
 			for i in mi.mesh.get_surface_count():
 				var m := mi.mesh.surface_get_material(i) as BaseMaterial3D
+				if m and m.resource_name.ends_with("_koerper"):
+					DemoLook.skin(m)
 				if m and m.resource_name.ends_with("_kappe"):
 					m = m.duplicate()
 					m.vertex_color_use_as_albedo = true
@@ -139,6 +141,7 @@ func _process(delta: float) -> void:
 	for s: Dictionary in _all:
 		s["t"] += delta
 		var yaw: float = (s["fig"] as Node3D).rotation.y
+		(s["fig"] as Node3D).position.y -= s.get("hub", 0.0)      # gerechnet wird mit der Ruhelage
 		if FistBump.held(s["fig"]):
 			_wait_for_me(s, delta, me)
 		elif s.get("safe", false):
@@ -151,6 +154,11 @@ func _process(delta: float) -> void:
 			_turn_to(s, s["yaw"], delta)
 		s["turn"] = lerpf(s["turn"], absf(angle_difference(yaw, (s["fig"] as Node3D).rotation.y)) / maxf(delta, 0.001), 1.0 - exp(-10.0 * delta))
 		var fig: Node3D = s["fig"]
+		if s["service"]:                      # Ava auf dem schwimmenden T1-Dock
+			if not s.has("ride"):
+				s["ride"] = FloatDock.Ride.new()
+			s["hub"] = (s["ride"] as FloatDock.Ride).step(fig.position, true, delta)
+			fig.position.y += s["hub"]
 		var dist := fig.position.distance_to(me)
 		_pose(s, delta, me, dist)
 		(s["cloth"] as ClothSim).step(delta, dist)

@@ -2,13 +2,10 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cxoppoiwpnulv"
+uid="uid://0jtdt65m5r66"
 path="res://.godot/imported/startsteg_Startsteg_Kunststoff.png-1807b7b06b923485ef161ae3ff6ee44a.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "fd5874de1e8c5e78b721b1a123fd7af1"
 }
 
 [deps]
@@ -20,14 +17,17 @@ dest_files=["res://.godot/imported/startsteg_Startsteg_Kunststoff.png-1807b7b06b
 
 compress/mode=0
 compress/high_quality=false
+compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
+mipmaps/preserve_alpha_test_coverage=false
+mipmaps/alpha_test_threshold=0.5
 roughness/mode=0
 roughness/src_normal=""
 process/channel_remap/red=0

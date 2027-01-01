@@ -15,6 +15,7 @@ const LIGHTS := {
 	"palmstrahler": [[Vector3(0.18, 0.13, 0.0), Vector3(0.375, 0.927, 0.0), 1.8, 8.0, 34.0]],
 	"bodenstrahler": [[Vector3(0.05, 0.17, 0.0), Vector3(0.766, 0.643, 0.0), 5.0, 6.0, 48.0]],
 	"fluter": [[Vector3(0.19, -0.03, 0.0), Vector3(0.766, -0.643, 0.0), 6.0, 14.0, 58.0]],
+	"shopfluter": [[Vector3(0.2, -0.02, 0.0), Vector3(0.94, -0.342, 0.0), 9.0, 16.0, 60.0]],
 	"hangstrahler": [[Vector3(0.23, 0.46, 0.0), Vector3(0.766, -0.643, 0.0), 6.0, 14.0, 58.0]],
 	"deckenleuchte": [[Vector3(0.0, -0.1, 0.0), Vector3.DOWN, 3.0, 5.5, 74.0]],
 	"leuchtstab": [[Vector3(0.0, -0.08, 0.0), Vector3.DOWN, 3.0, 5.5, 74.0]],
@@ -70,6 +71,7 @@ func setup(beach: Node3D, w: Weather) -> void:
 		var xf := BeachProps.place(it)
 		for l: Array in LIGHTS.get(it["model"], []):
 			var s := SpotLight3D.new()
+			s.shadow_contact_shadows_allow = false
 			var dir := (xf.basis * (l[1] as Vector3)).normalized()
 			s.transform = Transform3D(Basis.looking_at(dir, Vector3.UP if absf(dir.y) < 0.99 else Vector3.RIGHT), xf * (l[0] as Vector3))
 			s.light_color = l[5] if l.size() > 5 else COLOR
@@ -86,6 +88,7 @@ func setup(beach: Node3D, w: Weather) -> void:
 			s.distance_fade_shadow = RANGE
 			s.shadow_caster_mask = CASTER
 			s.set_meta("kraft", l[2])
+			s.set_meta("zugang", BeachProps.at_way(it))      # Zugang samt Lampen nur im Strand-Modus
 			s.visible = false
 			add_child(s)
 			_lights.append(s)
@@ -117,7 +120,7 @@ func refresh() -> void:
 	for s in _lights:
 		s.light_energy = _energy(s)
 		s.shadow_enabled = near and weather.volumetric and not _compat
-		s.visible = lit and not _compat
+		s.visible = lit and not _compat and (near or not s.get_meta("zugang"))
 	_atlas(near and lit and weather.volumetric and not _compat)
 	for m in _glass:
 		m.emission_energy_multiplier = _on * (6.0 if near and not _compat else 2.5)

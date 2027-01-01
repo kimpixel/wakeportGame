@@ -18,11 +18,38 @@ var colliders := true          # Kollisionskörper für die Ragdoll (Katalog der
 var reflections := false       # Spiegelung der Umgebung auf den nassen Features (nur im Spiel, je Grafikstufe)
 var _probes: Array[ReflectionProbe] = []
 var _probe_gen := 0
+var floating := false          # im Spiel: Features schwimmen mit den Wellen (FeatureRaft)
+var rafts: Array[FeatureRaft] = []
 
+const SHOW_RANGE := 180.0        # m: weiter weg sieht man das Schaukeln nicht
 const PROBE_FRAMES := 7          # Bilder je Probe für die Aufnahme (6 Würfelseiten, großzügig), danach einblenden
 const PROBE_GAP := 3.0          # Teile mit weniger Abstand teilen sich eine Reflection Probe
 
 const REFLECT_LAYER := 1 << 10   # Sichtbarkeits-Ebene der Features: nur sie bekommen die Probe-Spiegelung (nicht der See)
+
+
+## Helligkeit der Spiegelung einer Feature-Probe (Desktop über die Probe, im Web über den Shader).
+static func dim_probe(p: ReflectionProbe, v: float) -> void:
+	Util.probe_dim(p, v)
+	RenderingServer.global_shader_parameter_set("feature_reflect", v)
+
+
+var _look := -1                  # 0 normal, 1 Lava, 2 Eis, 3 Schoko
+
+
+## Lava und Eis färben die ganze Umgebung um: danach neu aufnehmen, sonst spiegeln die Features weiter den Himmel von vorher.
+func apply_season(w: Weather) -> void:
+	var look := 1 if w.lava > 0.0 else (2 if w.eis > 0.0 else (3 if w.schoko > 0.0 else 0))
+	var old := _look
+	_look = look
+	if old < 0 or old == look or not reflections:
+		return
+	var gen := _probe_gen
+	for p in _probes:
+		p.create_tween().tween_method(func(v: float) -> void: dim_probe(p, v), FeaturePart.REFLECT * Weather.reflect, 0.0, 0.5)
+	await get_tree().create_timer(Weather.BLEND_TIME * 0.5 + 0.3).timeout
+	if gen == _probe_gen and is_inside_tree():
+		update_reflections()
 
 
 ## Nasse Features spiegeln die Umgebung wie ein nasser Boden: je Feature eine Reflection Probe, die beim Laden
@@ -34,6 +61,7 @@ func update_reflections() -> void:
 	for p in _probes:
 		p.queue_free()
 	_probes.clear()
+	RenderingServer.global_shader_parameter_set("feature_reflect", 1.0)      # ohne Probe volle Himmelsspiegelung
 	for part in parts:
 		for c in part.get_children():
 			if c is MeshInstance3D:
@@ -80,15 +108,15 @@ func update_reflections() -> void:
 		probe.max_distance = 400.0
 		probe.enable_shadows = false
 		probe.reflection_mask = 0                        # erst nach der Aufnahme wirksam (siehe unten)
-		probe.intensity = 0.0
 		probe.add_to_group("feature_probe")              # Weather.apply dimmt sie nachts
 		add_child(probe)
 		var c := r.get_center()
 		probe.global_transform = cable.transform * Transform3D(Basis.IDENTITY, Vector3(c.x, 1.6, c.y))   # etwa Augenhöhe
+		Util.probe_dim(probe, 0.0)
 		_probes.append(probe)
 	# Die Probes werden über mehrere Bilder nacheinander aufgenommen; währenddessen würde die Spiegelung auf den
 	# Features flackern. Darum unsichtbar aufnehmen und danach weich einblenden.
-	for _i in _probes.size() * PROBE_FRAMES + 15:
+	for _i in _probes.size() * 2 * PROBE_FRAMES + 15:      # × 2: je Probe die schwarze aus Util.probe_dim
 		if not is_inside_tree():
 			return                                       # Szene neu aufgebaut (z. B. Sprachwechsel)
 		await get_tree().process_frame
@@ -96,7 +124,7 @@ func update_reflections() -> void:
 			return                                       # inzwischen neu geladen
 	for p in _probes:
 		p.reflection_mask = REFLECT_LAYER
-		create_tween().tween_property(p, "intensity", FeaturePart.REFLECT * Weather.reflect, 0.8)   # nachts gedämpft
+		p.create_tween().tween_method(func(v: float) -> void: dim_probe(p, v), 0.0, FeaturePart.REFLECT * Weather.reflect, 0.8)   # nachts gedämpft
 	print("SPIEGELUNG ein: %d Probes nach %.1f s" % [_probes.size(), Time.get_ticks_msec() / 1000.0])
 
 
@@ -189,6 +217,7 @@ func load_data(setup: Dictionary, terminals: Dictionary, s_offset := {}, label :
 		part.queue_free()
 	parts.clear()
 	pools.clear()
+	rafts.clear()
 	if _catalog.is_empty():
 		_catalog = _read_json(PARTS_FILE)
 	setup_name = setup.get("name", label)
@@ -200,7 +229,22 @@ func load_data(setup: Dictionary, terminals: Dictionary, s_offset := {}, label :
 			r["s"] = float(r.get("s", 0.0)) + off
 			r["_row"] = i
 			_place(r, terminals[terminal], label)
+	if floating:
+		rafts = FeatureRaft.build(parts)
 	update_reflections()
+
+
+## Schwimmende Features: je Physik-Schritt vor den Fahrern (main.gd); at = Fahrer bzw. Figur.
+func step_float(delta: float, water: Water, at: Vector3) -> void:
+	for r in rafts:
+		r.step(delta, water, at)
+
+
+func _process(_delta: float) -> void:
+	var cam := get_viewport().get_camera_3d()
+	for r in rafts:
+		if not r.shown_still and (cam == null or Vector2(cam.global_position.x, cam.global_position.z).distance_to(r.mid) < SHOW_RANGE):
+			r.show_parts()
 
 
 func _place(row: Dictionary, cable: CableSystem, file: String, parent := Transform3D.IDENTITY) -> void:
@@ -265,6 +309,7 @@ func _place(row: Dictionary, cable: CableSystem, file: String, parent := Transfo
 	part.row_index = row.get("_row", -1)
 	part.cable = cable
 	part.collide = colliders
+	part.floating = floating
 	var world := cable.transform * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, cable.mast_a_z)) * local
 	part.transform = world
 	var on_cable := cable.transform.affine_inverse() * world.origin

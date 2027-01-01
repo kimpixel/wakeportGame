@@ -5,6 +5,7 @@
 #   sup_paddel      Verstellpaddel, Ursprung am Blattende, Griff nach oben (wird im Shop ausgegeben, liegt nie am Steg)
 #   bojenleine_N    Abschnitte zu ca. 40 m, Ursprung in der Mitte auf der Wasserlinie
 # 1) blender -b --factory-startup --python tools/strand/build_sup.py -- ZIEL.blend [ORDNER_RELIEF|-] [VORSCHAU-PRÄFIX]
+#    nur das Paddel fürs Spiel: … -- paddel assets/characters/sup_paddel.glb
 # 2) im offenen Master: Skript laden (__name__ nicht "__main__"), in_master(ZIEL.blend)
 import math
 import os
@@ -386,7 +387,7 @@ def leine(mat):
     return m.bauen("sup_leine", [mat], True)
 
 
-def paddel(mat):
+def paddel(mat, aus=0.):
     m = Netz()
     # Blatt: Tropfenform, leicht gewölbt, beidseitig
     prof = [(0, .055), (.02, .078), (.10, .092), (.22, .088), (.33, .062), (.42, .026), (.46, .016)]
@@ -401,10 +402,10 @@ def paddel(mat):
     m.rohr([(0, 0, .48), (0, 0, .80), (0, 0, 1.14)], .0145, 8, "blau")
     m.rohr([(0, 0, .86), (0, 0, 1.10)], .024, 8, "schaum", deckel=True)
     m.rohr([(0, 0, 1.13), (0, 0, 1.18)], .019, 8, "schwarz", deckel=True)       # Klemme
-    m.rohr([(0, 0, 1.17), (0, 0, 1.40), (0, 0, 1.72)], .013, 8, "blau")
-    m.rohr([(0, 0, 1.33), (0, 0, 1.66)], .024, 8, "schaum", deckel=True)
-    m.rohr([(0, 0, 1.70), (0, 0, 1.76)], .015, 8, "schwarz")
-    m.rohr([(-.055, 0, 1.768), (-.03, 0, 1.775), (.03, 0, 1.775), (.055, 0, 1.768)], .015, 8, "schwarz", deckel=True)
+    m.rohr([(0, 0, 1.17), (0, 0, 1.40 + aus), (0, 0, 1.72 + aus)], .013, 8, "blau")
+    m.rohr([(0, 0, 1.33 + aus), (0, 0, 1.66 + aus)], .024, 8, "schaum", deckel=True)
+    m.rohr([(0, 0, 1.70 + aus), (0, 0, 1.76 + aus)], .015, 8, "schwarz")
+    m.rohr([(-.055, 0, 1.768 + aus), (-.03, 0, 1.775 + aus), (.03, 0, 1.775 + aus), (.055, 0, 1.768 + aus)], .015, 8, "schwarz", deckel=True)
     return m.bauen("sup_paddel", [mat])
 
 
@@ -602,10 +603,19 @@ def vorschau(prefix, brett_o, leine_o, paddel_o, bojen):
         bpy.ops.render.render(write_still=True)
 
 
+def paddel_glb(ziel):
+    """Nur das Paddel fürs Spiel (SUP fahren, scripts/beach_sup_ride.gd). Ohne Bild: das Spiel nimmt das Material vom Brett."""
+    paddel(bpy.data.materials.new("Sup"), .22)                          # auf Stehhöhe ausgezogen: Griff bei 1,995 m (PADDLE im Skript)
+    bpy.ops.export_scene.gltf(filepath=os.path.abspath(ziel), export_format="GLB", export_apply=True, export_yup=True)
+
+
 def main():
     arg = sys.argv[sys.argv.index("--") + 1:]
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o)
+    if arg[0] == "paddel":
+        paddel_glb(arg[1])
+        return
     f, n, r = bilder()
     tmp = os.path.dirname(os.path.abspath(arg[0]))
     ordner = os.path.abspath(arg[1]) if len(arg) > 1 and arg[1] != "-" else tmp

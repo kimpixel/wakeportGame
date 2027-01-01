@@ -8,6 +8,21 @@ extends CanvasLayer
 ## Gruppen: [Name, [[Skript, Parameter, min, max], …]]. min/max weglassen = automatisch (0 … 3 × Standard).
 ## bool-Werte werden Ein/Aus-Schalter: [Skript, Parameter, Beschriftung].
 const GROUPS := [
+	["Demo-Bild", [["demo", "ON", "DEMO-BILD (an bei Ultra und Max; Vorher/Nachher)"],
+		["demo", "TONE", 0.0, 2.0], ["demo", "EXPOSURE", 0.5, 2.5], ["demo", "CONTRAST", 0.8, 1.5], ["demo", "SATURATION", 0.5, 1.8], ["demo", "POLAR", 0.0, 1.0], ["demo", "WARMTH", -1.0, 1.0], ["demo", "SPLIT", 0.0, 1.0],
+		["demo", "RIDE_NEAR", "Fahren: Kontaktschatten (SSAO), Glow, feine Schatten"], ["demo", "RIDE_FOG", "Fahren: Lichtstrahlen im Dunst"], ["wetter", "RIDE_HAZE", 0.0, 1.5], ["wetter", "RIDE_BEAMS", 0.0, 4.0], ["demo", "CONTACT", "Feinste Kontaktschatten"],
+		["demo", "GI", "Global Illumination"], ["demo", "GI_POWER", 0.0, 3.0], ["demo", "GI_WARM", 0.0, 1.0], ["demo", "GI_SHOP", 0.0, 1.5], ["demo", "SHOP_LAMPS", 0.0, 1.5], ["demo", "HUTS", 0.0, 1.5],
+		["demo", "SSS", "Haut: Licht dringt ein (heller Rand vor Wasser!)"], ["demo", "SSS_POWER", 0.0, 1.0],
+		["demo", "POOL", "Pool: klares Wasser mit Lichtlinien"], ["demo", "POOL_POWER", 0.0, 3.0], ["demo", "SHARP", 1.0, 2.0]]],
+	["Bäume", [["boden", "OLD_TREES", "Frühere Bäume zeigen (aus = neue)"]]],
+	["Lava", [["lava", "DEPTH", 0.0, 3.0], ["lava", "CRACKS", 0.0, 3.0], ["lava", "TRAIL", 0.0, 2.0], ["lava", "BUBBLES", 0.0, 2.0], ["lava", "BRIGHT", 0.0, 3.0], ["lava", "GLOW", 0.0, 3.0], ["lava", "LIGHT", 0.0, 4.0],
+		["lava", "FLAMES", 0.0, 3.0], ["lava", "FLAME_SIZE", 0.0, 3.0], ["lava", "SMOKE", 0.0, 4.0], ["lava", "FIRELIGHT", 0.0, 4.0], ["feature", "LAVA_GLOW", 0.0, 3.0]]],
+	["Eis", [["eis", "COVER", 0.0, 2.0], ["eis", "SNOW", 0.0, 2.0], ["eis", "CHANNEL", 0.0, 2.0], ["eis", "BRASH", 0.0, 1.5], ["eis", "CHIPS", 0.0, 3.0], ["eis", "SOUND", 0.0, 2.0],
+		["feature", "ICE_DEPTH", 0.0, 2.5], ["feature", "ICE_SNOW", 0.0, 1.5]]],
+	["Schoko", [["schoko", "MARBLE", 0.0, 1.5], ["schoko", "CREAM", 0.0, 2.0], ["schoko", "SPRINKLES", 0.0, 2.0], ["schoko", "FOLDS", 0.0, 3.0], ["schoko", "CHIPS", 0.0, 3.0], ["schoko", "DRIP", 0.0, 2.5], ["schoko", "SOUND", 0.0, 2.0]]],
+	["Features schwimmen", [["floss", "ON", "Features schwimmen (Fahrphysik)"], ["floss", "AMOUNT", 0.0, 3.0], ["floss", "RATE", 1.0, 15.0], ["floss", "POOL", 0.0, 1.0]]],
+	["Fotos", [["objektiv", "PHOTO_BLUR", 0.0, 1.0], ["objektiv", "PHOTO_FAR", 1.0, 8.0], ["objektiv", "PHOTO_SOFT", 0.5, 20.0],
+		["objektiv", "PHOTO_SHUTTER", 0.0, 8.0], ["objektiv", "PHOTO_FIGURE", 0.0, 1.0]]],
 	["Haut (Test)", [["look", "SKIN_NEW", 0.0, 1.0], ["rig", "SHOULDERS", 0.0, 0.5], ["walk", "GAIT_NEW", 0.0, 1.0], ["walk", "PEOPLE_ON", 0.0, 1.0], ["wetter", "WIND_SCALE", 0.0, 4.0], ["strandwetter", "DEBRIS", 0.0, 3.0], ["strandwetter", "CRATER_SIZE", 0.4, 2.0], ["stoff", "WIND", 0.0, 3.0], ["stoff", "ON", 0.0, 1.0]]],
 	["Drift-Press", [
 		["rider", "DPRESS_SPEED", 0.0, 30.0], ["rider", "DPRESS_SPEED_BAND", 0.0, 5.0], ["rider", "DPRESS_DRAG", 0.0, 8.0], ["rider", "DPRESS_SWEET", 0.0, 0.8], ["rider", "DPRESS_NOSE_REF", -3.15, 3.15], ["rider", "DPRESS_DIR_RATE", 1.0, 40.0], ["rider", "DPRESS_CRASH_MIN", 0.0, 8.0], ["rider", "DPRESS_FALL_ANG", 0.2, 1.57], ["rider", "DPRESS_TURN", 0.05, 2.0],
@@ -15,12 +30,20 @@ const GROUPS := [
 		["challenge", "DPRESS_FULL", 0.0, 1.0]]],
 	["Wasserwand", [["sheet", "WALL_BASE", 0.0, 3.0], ["sheet", "WALL_SPEED_MIN", 0.0, 10.0], ["sheet", "WALL_SPEED_MAX", 0.0, 14.0],
 		["sheet", "WALL_ANG_LOW", 0.0, 1.5], ["sheet", "WALL_ANG_HIGH", 0.3, 2.4], ["sheet", "WALL_ROPE_MIN", 0.0, 1500.0], ["sheet", "WALL_ROPE_FULL", 200.0, 4000.0],
-		["sheet", "WALL_TEMPO_FULL", 1.0, 20.0], ["sheet", "WALL_W_ROPE", 0.0, 2.0], ["sheet", "WALL_W_TEMPO", 0.0, 2.0], ["sheet", "WALL_W_ANGLE", 0.0, 2.0], ["sheet", "WALL_W_JUMP", 0.0, 2.0]]],
+		["sheet", "WALL_TEMPO_FULL", 1.0, 20.0], ["sheet", "WALL_W_ROPE", 0.0, 2.0], ["sheet", "WALL_W_TEMPO", 0.0, 2.0], ["sheet", "WALL_W_ANGLE", 0.0, 2.0], ["sheet", "WALL_W_JUMP", 0.0, 2.0],
+		["sheet", "WALL_TEAR", 0.0, 2.0], ["sheet", "WALL_GLASS", 0.0, 1.0], ["sheet", "WALL_DENSE", 0.0, 2.0]]],
+	["Spur", [["spur", "ON", "Spurkarte (Schaum, Rinne, Glätte hinter dem Brett)"], ["spur", "SHOW", "Karte einblenden"],
+		["spur", "FOAM", 0.0, 3.0], ["spur", "LACE", 0.0, 1.0], ["spur", "AIR", 0.0, 1.5], ["spur", "RELIEF", 0.0, 4.0], ["spur", "CALM", 0.0, 1.0], ["spur", "ROUGH", 0.0, 2.0],
+		["spur", "SPREAD_MIN", 0.0, 3.0], ["spur", "SPREAD_PRESS", 0.0, 4.0], ["spur", "SPREAD_EDGE", 0.0, 6.0], ["spur", "SPREAD_T", 0.2, 5.0], ["spur", "LINE_W", 0.03, 0.5], ["spur", "LINE_LIFE", 1.0, 20.0],
+		["spur", "REACH", 0.0, 12.0], ["spur", "FIELD_LIFE", 0.3, 8.0], ["spur", "RIDGE_H", 0.0, 0.4], ["spur", "RIDGE_LIFE", 0.5, 10.0], ["spur", "SLICK_LIFE", 2.0, 40.0], ["spur", "TURB_LIFE", 0.5, 8.0],
+		["spur", "WAVE_V", 0.3, 4.0], ["spur", "WAVE_H", 0.0, 0.2], ["spur", "WAVE_LIFE", 0.5, 14.0]]],
+	["Tropfen", [["tropfen", "DROPS", 0.0, 150.0], ["tropfen", "DROP_SIZE", 0.005, 0.12], ["tropfen", "STRETCH", 0.0, 8.0], ["tropfen", "GLINT", 0.0, 4.0],
+		["tropfen", "MIST", 0.0, 1.0], ["tropfen", "MIST_SIZE", 0.2, 3.0]]],
 	["Drift", [["rider", "DRIFT_DRAG", 0.0, 2.0], ["rider", "DRIFT_SPIN", 0.0, 4.0], ["rider", "DRIFT_ROPE_GIVE", 0.5, 30.0], ["rider", "DRIFT_ROPE_SETTLE", 0.0, 10.0],
 		["rider", "DRIFT_DIP", 0.0, 0.3], ["rider", "DRIFT_TALL", 0.0, 0.08], ["rider", "DRIFT_BOW", 0.0, 1.0]]],
 	["Fahren", [
 		["rider", "ONE_ON", "Einhändig fahren"], ["rider", "ONE_PULL", 100.0, 3000.0], ["rider", "ONE_ANGLE", 10.0, 90.0], ["rider", "TOE_HIP", 0.0, 90.0],
-		["rider", "HEEL_EDGE", 0.3, 1.2], ["rider", "HEEL_LEGS", 0.5, 0.95], ["rider", "HEEL_BACK", 0.0, 0.3], ["rider", "HEEL_TORSO", 0.0, 1.0],
+		["rider", "HEEL_EDGE", 0.3, 1.2], ["rider", "HEEL_FRONT", 90.0, 175.0], ["rider", "HEEL_REAR", 60.0, 150.0], ["rider", "HEEL_SIT", 0.0, 1.0], ["rider", "HEEL_TORSO", 0.0, 1.0],
 		["rider", "DRAG_QUAD"], ["rider", "DRAG_LIN"], ["rider", "PLOW_DRAG"], ["rider", "PLANE_SPEED"],
 		["rider", "GRIP_QUAD"], ["rider", "GRIP_LIN"], ["rider", "TURN_RATE"]]],
 	["Anprall", [["rider", "BUMP_SAVE_SPEED", 0.0, 8.0], ["rider", "BUMP_BOUNCE", 0.0, 1.0], ["rider", "BUMP_LOSS", 0.0, 0.6],
@@ -37,9 +60,10 @@ const GROUPS := [
 	["Luft", [
 		["rider", "SPIN_RATE"], ["rider", "QUICK_SPIN_RATE"], ["rider", "AIR_ASSIST"], ["rider", "FLIP_RATE"], ["rider", "FLIP_LAND_TOL", 0.0, 1.6],
 		["rider", "PREPRESS_MARGIN", 0.0, 2.5], ["rider", "PREPRESS_TILT", 0.0, 1.0],
-		["rider", "RALEY_TENSION", 0.0, 5400.0], ["rider", "RALEY_LOAD", 0.0, 1.0], ["rider", "RALEY_ROPE", 0.0, 3.0], ["rider", "RALEY_PER_SPEED", 0.0, 0.5], ["rider", "RALEY_MAX_VY", 4.0, 14.0], ["rider", "RALEY_MAX", 0.0, 3.2], ["rider", "INVERT_SPIN_RALEY", 0.3, 0.95], ["rider", "RALEY_STRETCH", 0.1, 0.8], ["rider", "SBEND_CUT", 0.22, 0.72], ["rider", "SBEND_SWING", 0.5, 1.3], ["rider", "SBEND_HANDLE", 0.6, 2.0], ["rider", "RALEY_CUT_RATE", 2.0, 30.0], ["rider", "RALEY_SPIN_ANG", 0.0, 2.8], ["rider", "IBACK_SPEED", 0.5, 3.0], ["rider", "IBACK_FAST", 1.0, 4.0], ["rider", "IBACK_LAND_OK", 0.5, 1.0], ["rider", "INVERT_SPIN_BACK", 0.3, 0.95]]],
+		["rider", "RALEY_TENSION", 0.0, 5400.0], ["rider", "RALEY_LOAD", 0.0, 1.0], ["rider", "RALEY_ROPE", 0.0, 3.0], ["rider", "RALEY_PER_SPEED", 0.0, 0.5], ["rider", "RALEY_MAX_VY", 4.0, 14.0], ["rider", "RALEY_MAX", 0.0, 3.2], ["rider", "REL_HOLD", 0.08, 0.6], ["rider", "REL_WATER", 0.0, 0.5], ["rider", "REL_UP", 0.1, 1.2], ["rider", "INVERT_SPIN_RALEY", 0.3, 0.95], ["rider", "RALEY_STRETCH", 0.1, 0.8], ["rider", "SBEND_CUT", 0.22, 0.72], ["rider", "SBEND_SWING", 0.5, 1.3], ["rider", "SBEND_HANDLE", 0.6, 2.0], ["rider", "RALEY_CUT_RATE", 2.0, 30.0], ["rider", "RALEY_SPIN_ANG", 0.0, 2.8], ["rider", "IBACK_SPEED", 0.5, 3.0], ["rider", "IBACK_FAST", 1.0, 4.0], ["rider", "IBACK_LAND_OK", 0.5, 1.0], ["rider", "INVERT_SPIN_BACK", 0.3, 0.95]]],
 	["Slider", [
 		["rider", "SLIDE_FRICTION", 0.0, 1.0], ["rider", "PRESS_ANG", 0.0, 1.2], ["rider", "PRESS_BEND", 0.0, 1.2], ["rider", "SNAP_RATE"],
+		["rider", "SLIDE_OPEN", 0.0, 90.0], ["rider", "SLIDE_KNEES", 0.0, 0.2], ["rider", "SLIDE_LEAN", 0.0, 25.0], ["rider", "SLIDE_SWING", 0.0, 25.0], ["rider", "SLIDE_SWING_RATE", 0.0, 12.0],
 		["rider", "SLIDE_TURN"], ["rider", "LOCK_RATE"], ["rider", "LOCK_PULL"], ["rider", "CATCH_SMOOTH", 0.0, 0.6], ["rider", "CATCH_GLIDE"],
 		["rider", "CATCH_RISE"], ["rider", "HOP_SPEED", 0.0, 4.0], ["rider", "HOP_MAX", 0.5, 6.0], ["rider", "HOP_RANGE", 0.5, 5.0], ["rider", "HOP_LEAN", 0.0, 1.2], ["rider", "HOP_LEAN_LOAD", 0.0, 0.8]]],
 	["Sprung-Start", [["rider", "DOCK_BRACE_MAX", 0.1, 1.0], ["rider", "DOCK_YANK_LIFT"], ["rider", "NOLLI_ANG", 0.0, 1.6]]],
@@ -55,12 +79,17 @@ const GROUPS := [
 		["wetter", "VOL_PUFF", 0.0, 1.5], ["wetter", "VOL_PUFF_SIZE", 300.0, 5000.0], ["wetter", "VOL_WISP", 0.0, 1.0], ["wetter", "VOL_WISP_SIZE", 60.0, 1200.0],
 		["wetter", "VOL_SWIRL", 0.0, 800.0], ["wetter", "VOL_SUN", 0.0, 4.0], ["wetter", "VOL_AMBIENT", 0.0, 3.0], ["wetter", "VOL_RIM", 0.0, 4.0], ["wetter", "VOL_FAR", 1500.0, 30000.0], ["wetter", "VOL_WIND", 0.0, 30.0],
 		["wetter", "SHAFTS", 0.0, 4.0], ["wetter", "SHAFT_HAZE", 0.2, 4.0], ["wetter", "SHAFT_STEPS", 16.0, 300.0], ["wetter", "VOL_STEPS", 16.0, 400.0], ["wetter", "VOL_LIGHT_STEPS", 1.0, 24.0]]],
+	["Sturmböen", [["wetter", "GUSTS_ON", "Böen räumlich (aus = frühere Fahnen)"], ["wetter", "GUST_DENSITY", 0.0, 1.0], ["wetter", "GUST_HEIGHT", 0.2, 4.0], ["wetter", "GUST_SPEED", 2.0, 30.0]]],
 	["Gäste", [["gaeste", "REAGIEREN", "Gäste reagieren aufs Wetter (gehen, packen, Räder)"], ["gaeste", "SCHNELL", 0.5, 3.0], ["gaeste", "ZOEGERN", 0.0, 3.0], ["gaeste", "KOMMEN", 0.0, 40.0], ["gaeste", "LAUT", -20.0, 12.0], ["gaeste", "SCHUETTELN", 0.0, 1.0]]],
+	["SUP", [["sup", "SPEED", 0.5, 4.0], ["sup", "SPEED_FAST", 0.5, 9.0], ["sup", "SPEED_BACK", 0.2, 3.0], ["sup", "PUSH", 1.0, 6.0], ["sup", "DRAG", 0.0, 0.5], ["sup", "DRAG_QUAD", 0.0, 0.4],
+		["sup", "TURN", 0.2, 2.5], ["sup", "STROKE", 0.7, 3.0], ["sup", "FAST_BEAT", 1.0, 3.0]]],
+	["Boot", [["boot", "SPEED", 1.0, 12.0], ["boot", "SPEED_FAST", 2.0, 18.0], ["boot", "SPEED_BACK", 0.5, 4.0], ["boot", "ACC", 0.5, 8.0], ["boot", "BRAKE", 0.5, 8.0], ["boot", "TURN", 0.2, 2.5], ["boot", "SLIP", 0.3, 6.0],
+		["boot", "BOW_UP", 0.0, 0.25], ["boot", "LEAN", 0.0, 0.4], ["boot", "CLIMB", 0.1, 2.0]]],
 	["Wasser", [["wasser", "WAVES", 0.0, 3.0], ["wasser", "MIRROR", 0.0, 1.0], ["wetter", "WIND_SCALE", 0.0, 4.0]]],
 	["Features", [["feature", "WET_DARK", 0.0, 1.0], ["feature", "WET_FRESNEL", 0.0, 1.0], ["feature", "WET_ROUGH", 0.0, 0.5],
 		["feature", "WET_COAT", 0.0, 1.0], ["feature", "REFLECT", 0.0, 2.0]]],
 ]
-const SCRIPTS := {"gaeste": "res://scripts/npcs/guest_flow.gd", "gewebe": "res://scripts/fabric.gd", "boden": "res://scripts/terrain.gd", "lampen": "res://scripts/beach_lamps.gd", "props": "res://scripts/beach_props.gd", "shop": "res://scripts/shop_inside.gd", "wetter": "res://scripts/weather.gd", "wasser": "res://scripts/water.gd", "rig": "res://scripts/human_rig.gd", "walk": "res://scripts/beach_walk.gd", "strandwetter": "res://scripts/beach_weather.gd", "stoff": "res://scripts/npcs/cloth_sim.gd", "look": "res://scripts/rider_look.gd", "rider": "res://scripts/rider.gd", "challenge": "res://scripts/challenge.gd", "sheet": "res://scripts/spray_sheet.gd",
+const SCRIPTS := {"schoko": "res://scripts/schoko_fx.gd", "demo": "res://scripts/demo_look.gd", "eis": "res://scripts/eis_fx.gd", "objektiv": "res://scripts/camera_lens.gd", "lava": "res://scripts/lava_fx.gd", "floss": "res://scripts/features/feature_raft.gd", "sup": "res://scripts/beach_sup_ride.gd", "boot": "res://scripts/beach_boat_ride.gd", "gaeste": "res://scripts/npcs/guest_flow.gd", "gewebe": "res://scripts/fabric.gd", "boden": "res://scripts/terrain.gd", "lampen": "res://scripts/beach_lamps.gd", "props": "res://scripts/beach_props.gd", "shop": "res://scripts/shop_inside.gd", "wetter": "res://scripts/weather.gd", "wasser": "res://scripts/water.gd", "rig": "res://scripts/human_rig.gd", "walk": "res://scripts/beach_walk.gd", "strandwetter": "res://scripts/beach_weather.gd", "stoff": "res://scripts/npcs/cloth_sim.gd", "look": "res://scripts/rider_look.gd", "rider": "res://scripts/rider.gd", "challenge": "res://scripts/challenge.gd", "sheet": "res://scripts/spray_sheet.gd", "spur": "res://scripts/wake_trail.gd", "tropfen": "res://scripts/spray.gd",
 	"feature": "res://scripts/features/feature_part.gd"}
 
 var rider: Rider                 # Live-Werte oben im Fenster

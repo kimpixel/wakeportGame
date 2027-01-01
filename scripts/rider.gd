@@ -235,14 +235,32 @@ static var TOE_HIP := 45.0         # Grad: so weit dreht das Becken dabei höchs
 const HEEL_FULL := 1.0             # rad: ab dieser Neigung volle Haltung
 const HEEL_LEAN := 1.35            # rad: weiter lehnt man sich nicht hinaus (sonst läge der Po im Wasser)
 static var HEEL_EDGE := 0.95       # so weit stellt sich das Brett mit dem Körper auf die Fersenkante (1 = genauso weit)
-static var HEEL_LEGS := 0.86       # m: Abstand Becken–Füße, wenn man dabei den Sprung lädt (größer = Beine gestreckter)
-static var HEEL_BACK := 0.2        # m: Becken dann zum hinteren Fuß, dadurch drückt sich das vordere Bein durch
+## Sprung geladen (Raley, nach Video): man setzt sich wie auf einen Stuhl, Oberkörper fast senkrecht, Knie nach oben, Handle nah vor der Brust;
+## beim Auslösen steht man explosiv auf, danach erst schwingt das Brett nach hinten
+static var HEEL_FRONT := 135.0     # Grad: Kniewinkel vorne im Sitzen (180 = ganz gestreckt)
+static var HEEL_REAR := 95.0       # Grad: hinten bleibt das Knie stärker gebeugt
+static var HEEL_POP_FRONT := 165.0 # Grad: vorne nach dem Aufstehen
+static var HEEL_POP_REAR := 158.0  # Grad: hinten nach dem Aufstehen
+## Lösen beim Raley (nur Optik, nach Video, Haltung in ReleasePose): beim Absprung tritt man das Brett blitzschnell unter sich durch nach außen
+## (weg vom Seil) und fliegt dabei schon hoch. Bewusst kurz (Nutzer): 0,5 s auf dem Wasser fühlten sich im Spiel träge an
+static var REL_HOLD := 0.2         # s: bis das Brett außen ist; danach Übergang in den Raley-Schwung
+static var REL_WATER := 0.06       # s: so lange bleibt die Kante dabei noch im Wasser
+static var REL_UP := 0.4           # s: so lange gleitet die Hüfte vom Sitzen auf die Flugbahn der Physik
+const REL_KNEE := 168.0            # Grad: weiter streckt sich dabei kein Knie
+const HEEL_POP := 0.13             # Anteil der Flugzeit, bis man steht (ca. 0,2 s)
+static var HEEL_SIT := 0.12        # Oberkörper lehnt im Sitzen nur noch diesen Anteil mit
+static var HEEL_GRIP := Vector2(0.37, 0.12)      # m: Handle dabei vor der Schultermitte Richtung Seil / darunter
 static var HEEL_TORSO := 0.6       # Oberkörper lehnt nur diesen Anteil mit, er bleibt aufrechter als die Beine
 const TOE_ROUND := 225.0          # Grad (180 = Seil genau hinter dem Rücken): darüber wechselt der Griff zur anderen Hüfte
 const TOE_BAR_TILT := 0.7          # rad: so weit kippt die Stange dabei höchstens (vorderes Ende hoch)
 const TOE_ARM := 0.42              # m: so weit bleibt der Griff dabei mindestens von der vorderen Schulter weg
 const HAND_NEAR := 0.07            # m: so nah an der Stange beginnt die Hand zuzugreifen
-const HAND_TOUCH := 0.015          # m: Hand liegt auf der Stange, jetzt schließen
+const HAND_TOUCH := 0.02           # m: Hand liegt auf der Stange, jetzt schließen
+const HAND_SNAP := 0.045           # s: so schnell schließt die Hand bei der Berührung bzw. öffnet sie, bevor sie weggeht
+const HAND_READY := 0.1            # s: so schnell macht sich die Hand auf dem Weg zur Übergabe bereit
+const HAND_FREE := 0.7             # Fingerstellung, ab der die Hand von der Stange weg darf (1 = zu)
+const BACK_RATE := 11.0            # rad/s: so schnell kommt die losgelassene Hand hinter dem Rücken auf ihre Seite zurück
+const HAND_FIRM := 0.97            # … und ab der sie allein hält: vorher lässt die andere nicht los
 const HAND_GAP := 0.045            # m: weiter weg = losgelassen ...
 const HAND_OFF := 0.04             # s: ... wenn es so lange anhält
 const ONE_WRIST_RATE := 14.0        # rad/s, so schnell dreht die freie Hand dabei höchstens
@@ -253,6 +271,8 @@ const HANDLE_SPEED := 9.0           # m/s: schneller wandert der Griff auf dem W
 const ONE_HAND_SPEED := 6.5         # m/s: schneller bewegt sich die Hand dabei nie
 const ONE_LOOSE := 0.55             # s bis sie wieder locker hängt
 const DRIFT_PASS_GAP := 0.09      # m: Drehen im Drift, so weit neben Hüfte und Rücken liegt der Griff (Hand passt dazwischen)
+const PRESS_POSE_RATE := 10.0      # 1/s: so schnell geht der Körper in den Press im Boardslide und heraus
+const PRESS_ARM_RATE := 11.0       # rad/s: dasselbe für den FS Nose-/Tailpress auf dem Slider
 const DRIFT_ARM_RATE := 24.0       # rad/s: schneller dreht dabei kein Armgelenk
 const DRIFT_CALM := 0.4           # s: so lange gilt das nach dem Drift noch
 const DRIFT_PASS_UP := 0.1         # m über dem Becken (im Kreuz)
@@ -261,6 +281,38 @@ static var DRIFT_DIP := 0.12       # m: so tief geht das Becken zum Schwungholen
 static var DRIFT_TALL := 0.04      # m: so viel höher als im normalen Stand streckt man sich danach
 static var DRIFT_BOW := 0.65       # rad: Oberkörper nach vorne, solange die Handle hinter dem Rücken ist
 const HPASS_RATE := 16.0        # Handle Pass: so schnell (1/s) bewegt sich eine Hand zum Griff bzw. von ihm weg
+# Drehen in der Luft: umgegriffen wird nur, wenn der Arm nicht weiter kann. Winkel = Seil gegen die Brust des Oberkörpers, zur Seite der
+# haltenden Hand gezählt (0 vor der Brust, 90 neben der eigenen Hüfte, 180 genau hinter dem Rücken, darüber auf der fremden Seite)
+const AIR_PASS_FROM := 0.45        # rad: erst ab so viel Drehung nach dem Absprung (kleine Korrekturen bleiben beidhändig)
+const AIR_FRONT := 25.0            # Grad: so weit greift eine Hand vor der Brust auf die andere Seite, dann lässt sie los
+const AIR_BEHIND := 205.0          # Grad gegen die Fahrtrichtung: wer hier noch weiterdreht und genug Höhe für eine 360 hat, greift hinter dem Rücken um
+const AIR_FULL := 300.0            # Grad: so weit muss die Drehung bis zur Landung noch kommen können, sonst bleibt es eine 180 und umgegriffen wird erst nach der Landung
+const AIR_WRAP := 218.0            # Grad: so weit reicht der Arm hinter dem Rücken herum; eine 180 landet so und greift erst danach um
+const AIR_SOON := 150.0            # Grad: wer hier noch weiterdreht und eine 360 schafft, führt die freie Hand schon hinter den Rücken
+const ROLL_HOLD := 0.14            # s nach dem Absprung zur Frontroll: so lange bleibt die hintere Hand noch an der Handle
+const ROLL_GRAB := 0.3             # s bis sie davor zugreift ...
+static var BACK_HEAD := 50.0       # Backroll: so weit geht der Kopf beim Absprung in den Nacken (Grad)
+const BACK_HEAD_IN := 0.2          # s bis dahin ...
+const BACK_HEAD_OUT := 0.35        # ... und ab der halben Drehung wieder zurück
+const ROLL_LOOSE := 0.4            # ... und danach wieder weg ist
+const AIR_REACH := 0.25            # s: einhändig abgesprungen kommt die freie Hand von weiter weg und greift vor der Brust entsprechend früher zu
+static var AIR_GRAB := 0.16        # s vor der Landung: bis dahin balanciert die freie Hand locker vor dem Körper, dann geht sie zur Handle hinter dem Rücken
+static var BACK_ACROSS := 0.27      # m
+static var SLIDE_OPEN := 65.0      # Grad: im FS Boardslide (Rücken voran) dreht sich der Oberkörper so weit zum Seil auf, die vordere Hand hält neben der Hüfte
+const SLIDE_HIP := 0.35            # davon macht das Becken so viel mit
+static var SLIDE_KNEES := 0.05     # m: so viel tiefer steht man auf dem Slider in den Knien
+static var SLIDE_LEAN := 6.0       # Grad: im Boardslide lehnt sich der Oberkörper gegen den Seilzug
+static var SLIDE_SWING := 8.0      # Grad: so weit wippt der freie Arm auf dem Slider zum Ausbalancieren
+static var SLIDE_SWING_RATE := 5.2 # rad/s: Takt dabei (5,2 = einmal auf und ab in 1,2 s)
+const SLIDE_FRONT := Vector2(0.4, 0.27)      # m: Umgreifen vor der Brust (Slider), Handle so weit vor der Wirbelsäule und so hoch über dem Becken
+const SLIDE_REACH := 0.55          # Tempo der übernehmenden Hand beim Umgreifen auf dem Slider (Anteil von HPASS_RATE)
+const SLIDE_LOOSE := 0.3           # s, bis die zweite Hand auf dem Slider losgelassen hat (beidhändig angefahren)
+const AIR_LAG := 0.45              # rad: dabei bleibt der Oberkörper so weit zum Seil zurück, nach dem Umgreifen läuft er vor
+const AIR_ROLL_SPIN := 1.2         # rad: im Überschlag zwingt erst so viel Drehung zum Umgreifen, sonst bleiben beide Hände dran
+const GLIDE_KINK := 0.006          # m je Bild: so stark darf sich der Weg der Handle von Bild zu Bild ändern, mehr gleitet nach
+const GLIDE_RATE := 14.0           # 1/s: so schnell ist der Rest ausgeglichen
+const AIR_WAIT := 0.4              # Anteil der Vorlage, solange die Handle nur hinter dem Rücken gehalten wird
+const AIR_ONE := 0.7               # s: nach der Landung bleibt die Hand mindestens so lange allein, auch bei mehr Zug
 const TORSO_DEPTH := 0.15       # Rumpf als Ellipse um die Wirbelsäule: halbe Tiefe (Brust–Rücken) …
 const TORSO_WIDTH := 0.2        # … und halbe Breite; Hände und Griff bleiben außerhalb
 const BOARD_HALF := 0.35
@@ -301,6 +353,8 @@ var _drift_len := -1.0          # Drift: Radius des Karussells (m), -1 = noch ni
 var _tension_prev := 0.0         # Seilzug vor diesem Schritt (Drift: eigene Berechnung)
 var rope_dir := Vector3.FORWARD
 var autopilot := false
+var _settling := false          # settle_pose läuft: nur die Haltung, keine Gischt, kein Stoff
+var input_locked := false       # Neustart einer Challenge bis GO: Tasten wirken nicht (sonst lädt oder springt man schon davor)
 
 ## Pro Fahrer einstellbar (der NPC auf T1 bekommt eigene Werte, vor add_child setzen)
 var start_pos := START_POS
@@ -411,6 +465,7 @@ var press_body := Vector3.ZERO  # Welt: Becken in der Press-Pose (Kamera)
 var _press_lead := 1.0          # +1: Nose zeigt in Fahrtrichtung, -1: switch (bleibt im Boardslide stehen)
 var _press_nose_t := 0.0
 var _press_tail_t := 0.0
+var _board_t := 0.0            # s: so lange liegt das Gewicht schon auf Nose bzw. Tail (Boardslide, BoardPressPose)
 var _release := 0.0
 var _edge_vis := 0.0
 var _release_vis := 0.0
@@ -428,7 +483,10 @@ var _yank_fit := 1.0            # wie genau die Stellung war (1 = genau längs b
 var _nolli_lead := 1.0          # Nolli: +1 Nose = lokal -Z (Ende Richtung Seil beim Riss), -1 andersherum
 var _nolli_vis := 0.0           # sichtbarer Nolli-Kippwinkel des Bretts (rad)
 var _jump_start := ""           # aktueller Sprung ist ein Sprung-Start: "nolli" / "raley" (Name, Bonus)
-var _spin_accum := 0.0
+var _spin_accum := 0.0          # rad, um die sich das Brett seit dem Absprung gedreht hat (auch von selbst zur Flugrichtung)
+var _turn := 0.0                # rad, die der Fahrer selbst gedreht hat, gegenüber der Flugrichtung: daraus Name und Punkte (180, 360 …)
+var _turn_on := false           # er hat in diesem Flug schon selbst gedreht; vorher zählt nichts
+var _turn_way := 0.0            # Flugrichtung im letzten Schritt
 var _raley := false            # aktueller Sprung ist ein Raley
 var _spin_lead := 1.0           # Absprung: +1 wie Regular (linker Fuß führt), -1 wie Goofy (auch Regular switch) – für die Tricknamen
 var _raley_toe := false        # von der Zehenkante abgesprungen (Rücken zum Seil): Toeside Raley, eigene Haltung und eigener Name
@@ -459,11 +517,35 @@ var _toe_end := 1.0               # dabei vorderes Brettende: 1 Nose, -1 Tail (b
 var _toe_side := 1.0              # dasselbe weich (-1 … 1)
 var _heel := 0.0                  # heelside gekantet (0 … 1, wächst mit der Neigung): Brett aufgestellt
 var _heel_push := 0.0             # dabei Sprung gedrückt (0 … 1): statt in die Knie zu gehen, drückt sich das vordere Bein durch
+var _rel_on := false              # Raley löst sich noch vom Wasser (nur Optik)
+var _rel_mix := 0.0               # Anteil der Haltung beim Lösen (ReleasePose)
+var _rel_cut := 0.0               # 1 = Schwung abgebrochen, Haltung beim Lösen schnell weg
+var _rel_board := Transform3D()   # Brett ohne diese Haltung
+var _rel_low := NAN               # m: so weit ist die Hüfte beim Absprung noch unter der Flugbahn (NAN = noch nicht gemessen)
+var _rel_start := Vector3.ZERO    # Ort der Hüfte beim Absprung und ihr Tempo geradeaus
+var _rel_go := Vector3.ZERO
+var _hip_at := Vector3.ZERO       # Hüfte im letzten Bild (Welt)
+var _hip_seat := Vector3.ZERO     # dieselbe auf dem Wasser vom Brett aus (im Fahrer)
+var _rel_y := 0.0                 # m: Höhe der Figur über der Physik im letzten Bild
+var _rel_from := Vector3.ZERO     # Weg der Figur ohne den Seilruck beim Abheben
+var _rel_gap := Vector3.ZERO      # Abstand dieses Wegs zur Physik (waagrecht), letzter und voriger Physik-Schritt
+var _rel_gap_prev := Vector3.ZERO
+var _heel_hold := 0.0             # hinteres Knie bleibt gebeugt (0 … 1): wie `_heel_push`, beim Raley auch in der Luft bis zum Durchschwingen
 var _heel_side := 1.0             # dabei vorderes Brettende: 1 Nose, -1 Tail (weich)
 var _toe_wrist: Array[Quaternion] = [Quaternion.IDENTITY, Quaternion.IDENTITY]   # Handgelenke im letzten Bild (links, rechts)
+var _twist_vel := 0.0             # rad/s
+var _glide_goal := Vector3.INF     # Handle beim Drehen in der Luft (Skelettraum): gewünschter Platz im letzten Bild …
+var _glide_step := Vector3.ZERO    # … sein Weg je Bild …
+var _glide_off := Vector3.ZERO     # … und der Abstand, der noch ausgeglichen wird
 var _twist_vis := 0.0             # Rumpfdrehung zum Seil, auf dem Wasser zeitlich begrenzt
 var _one_wrist := Quaternion.IDENTITY   # Handgelenk der freien Hand im letzten Bild
 var _one_turn := 0.0              # s, in denen es noch begrenzt dreht
+var _press_arm: Array[Quaternion] = []      # Arme im letzten Bild, Übergang vom Umgreifen in den FS-Press
+var _board_w := 0.0             # 0..1: Haltung im Boardslide-Press (BoardPressPose)
+var _board_end := 1.0           # … für dieses gedrückte Ende (Vorzeichen von _press_local)
+var _press_calm := 0.0          # s, in denen sie noch begrenzt nachlaufen
+var _mid_vis := 0.0             # 0..1: Handle zum Übergeben in der Rückenmitte (FS-Press)
+var _press_back := 0.0          # 0 = BS Boardslide (Brust voran), 1 = FS (Rücken voran), geglättet: Haltung und Kippung im Press
 var _press_hold := "l"             # Hand, die im Press die Handle hält
 var _hand_x := Vector2.ONE         # Finger links/rechts: 0 offen … 1 um den Griff geschlossen
 var _hand_shut := Vector2.ONE      # wohin sie gerade gehen (0 öffnen, 1 schließen)
@@ -471,6 +553,11 @@ var _hand_gap := Vector2.ZERO      # m, Abstand Handfläche–Stange im letzten 
 var _hand_off := Vector2.ZERO      # s, seit wann die Hand weg ist
 var _handle_was := Vector3.INF    # Griff im letzten Bild (Skelettraum), INF = noch keiner
 var _reach_at := Vector3.INF      # freie Hand unterwegs zum/vom Griff: Ort im letzten Bild (Skelettraum), INF = nicht unterwegs
+var _head_back := 0.0             # Backroll: Kopf im Nacken 0..1
+var _roll_two := false            # Frontroll: hintere Hand rund um den Absprung mit an der Handle
+var _roll_arm: Array[Quaternion] = []      # Frontroll: Armhaltung beim Loslassen der hinteren Hand ...
+var _roll_from := 0.0             # ... und _one in diesem Moment
+var _one_air := 0.0               # einhändig in der Luft (Sprung ohne Raley) 0..1: freie Hand balanciert locker vor dem Körper
 var _one_was := 0.0                # `_one` im letzten Bild
 var _one_calm := 0.0              # s, seit das Seil locker genug für eine Hand ist
 var _drift_vis := 0.0             # Drift-Haltung 0..1: Handle Pass eng hinter dem Rücken, Kopf waagrecht
@@ -484,7 +571,30 @@ var _dpress_arm: Array[Quaternion] = []    # dasselbe nach dem Drift-Press
 var _pass_calm := 0.0             # s, in denen die Arme nach dem Drehen im Drift noch begrenzt nachlaufen
 var _pass_w := 0.0                # davon für Griff und Arme
 var _pass_psi := 0.0              # Seilrichtung zur Brust des Oberkörpers (rad, + = linke Körperseite, ±PI = genau hinten)
+var _front_vis := 0.0             # 0..1: Umgreifen auf dem Slider vor der Brust, die Handle bleibt dort, bis die andere Hand fest zugegriffen hat
 var _pass_thumb := Vector3.UP     # dahin zeigt der Daumen der haltenden Hand: seitlich nach vorne, im Kreuz nach oben
+var _back_phi := Vector2.INF      # losgelassene Hand hinter dem Rücken: Winkel um den Rumpf (0 eigene Seite, -90° Rücken, -180° fremde Seite)
+var _hand_go: Array[bool] = [false, false]    # Handle Pass: diese Hand soll loslassen
+var _hand_take: Array[bool] = [false, false]  # … diese ist auf dem Weg zur Stange
+var _toeray_arm: Array[Quaternion] = []      # Arme im letzten Bild des Toeside Raley
+var _air_on := false              # Drehung in der Luft: Handle Pass mit fester haltender Hand
+var _air_vis := 0.0               # davon sichtbar 0..1
+var _air_spin := 0.0              # rad seit dem Absprung gedreht
+var _air_roll := 0.0              # Überschlag ohne Drehung 0..1: beide Hände an der Handle, Oberkörper gerade
+var _air_base := 0.0              # rad: so schräg zur Flugrichtung stand das Brett beim Absprung (Raley: fast quer)
+var _air_yaw := 0.0
+var _air_hold := -1               # haltende Hand: 0 links, 1 rechts, -1 beide (nur vor der Brust)
+var _air_to := -1                 # Hand, die hinter dem Rücken gerade zugreift (-1 keine)
+var _air_single := false        # einhändig abgesprungen
+var _air_ready := false         # freie Hand soll schon hinter den Rücken (360 oder kurz vor der Landung)
+var _air_own := 0.0               # rad: Seilwinkel zur Seite der haltenden Hand, läuft über 180 Grad stetig weiter
+var _air_psi := 0.0
+var _air_rate := 0.0              # rad/s, geglättet
+var _air_down := 0.0              # s seit der Landung
+var _wave := 0.0                  # freier Arm wippt auf dem Slider 0..1 (_step_balance) …
+var _wave_t := 0.0                # … seit so vielen Sekunden
+var _slide_vis := 0.0             # auf dem Slider 0..1 (Haltung)
+var _one_keep := 0.0              # s, so lange bleibt es nach einer gedrehten Landung einhändig
 var _hpass_on := 0.0              # Handle Pass erlaubt (0 bei Raley, Inverts, Wasserstart)
 var _hpass_yaw := 0.0             # Körper-Gierwinkel im letzten Bild (Drehtempo für die Vorausschau)
 var _hpass_back := 0.0            # Handle hinter dem Rücken (0 vorne/seitlich … 1 Rückenmitte)
@@ -538,6 +648,9 @@ var _spray: CPUParticles3D
 var _dspray: CPUParticles3D     # Drift-Press: große Gischt am Brett-Ende im Wasser
 var _spray_main: CPUParticles3D # Hauptgischt: von der Kante zur Seilseite, hoch und weit (je nach Kantendruck)
 var _sheet: SpraySheet          # Gischt-Vorhang der Hauptgischt (Wasserwand, siehe SpraySheet)
+var _trail_ok := false          # Brett liegt auf dem See bzw. im Becken (nicht Steg, nicht Feature): hinterlässt eine Spur (WakeTrail)
+var _wall_out := Vector3.ZERO   # dorthin fliegt die Wasserwand gerade (ZERO = keine), für die Spur
+var _churn_spray: CPUParticles3D   # Tropfen, wenn das Brett quer durchs Wasser schiebt (Drift, Einsinken)
 var _land_spray: CPUParticles3D # Spritzer-Kranz beim Landen im Wasser
 var _body_sprays: Array[CPUParticles3D] = []   # Sturz: Körper klatscht ins Wasser
 var _body_spray_i := 0
@@ -671,78 +784,61 @@ func _ready() -> void:
 	add_child(_sheet)
 	Spray.register(_spray_main)
 	Spray.register(_dspray)
+	_churn_spray = _dspray.duplicate() as CPUParticles3D
+	_churn_spray.amount = 110
+	_churn_spray.lifetime = 0.8
+	_churn_spray.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_churn_spray.emission_box_extents = Vector3(0.08, 0.02, 0.6)   # über die Brettlänge
+	_churn_spray.spread = 42.0
+	add_child(_churn_spray)
+	Spray.register(_churn_spray)
+	_fresh = run_state()
 
 
+## Was einen Neustart überlebt: Einstellungen, Anlage, Aussehen, Punkte und feste Knoten. **Alles andere** in diesem
+## Skript gilt nur für die laufende Fahrt und steht nach reset() wieder auf dem Anfangswert (Variablen mit test_ und
+## Verweise auf Knoten bleiben auch). Neue Einstellung = hier eintragen, neuer Fahrzustand = nichts zu tun.
+const KEEP := ["start_pos", "start_yaw", "dock_rect", "dock_run", "mast_b", "rope_length", "crash_tension", "assist_lock",
+	"assist_flip", "trick_bonus", "goofy", "vest_color", "vest_design", "model_path", "shirt_color", "shorts_color", "pants",
+	"top", "board_design", "boots", "helmet_design", "is_npc", "autopilot", "auto_lane", "score", "input_locked",
+	"_bridle", "_body_sprays", "_body_spray_i", "_fresh"]
+var _fresh := {}                 # Fahrzustand direkt nach dem Aufbau
 
+
+## Fahrzustand (alle Werte, die nicht in KEEP stehen): Name -> Wert.
+func run_state() -> Dictionary:
+	var out := {}
+	for p: Dictionary in get_property_list():
+		var n: String = p["name"]
+		if not (int(p["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE) or n in KEEP or n.begins_with("test_"):
+			continue
+		if int(p["type"]) == TYPE_OBJECT and p["class_name"] != &"FeaturePart":
+			continue                     # Knoten, Wasser, Anlage …; Verweise auf Features gehören zur Fahrt
+		var v: Variant = get(n)
+		out[n] = v.duplicate() if v is Array or v is Dictionary else v
+	return out
+
+
+## Neustart: der ganze Fahrzustand zurück auf Anfang (Haltung, Sprung, Slide, Drift, Kombination, Eingabe …), damit nichts
+## vom letzten Versuch weiterläuft oder sichtbar ausklingt. Was bleibt, steht in KEEP.
 func reset() -> void:
-	_clear_air_pose()
-	mode = Mode.WATER
+	for n: String in _fresh:
+		var v: Variant = _fresh[n]
+		set(n, v.duplicate() if v is Array or v is Dictionary else v)
 	pos = start_pos
 	_prev_pos = pos
-	vel = Vector3.ZERO
 	yaw = start_yaw
 	_prev_yaw = start_yaw
-	attached = true
-	tension = 0.0
-	tension_smooth = 0.0
-	_load = 0.0
-	_end_brace()
-	_spin_accum = 0.0
-	crash_reason = ""
-	air_time = 0.0
-	_rope_dist = 0.0
-	swimming = false
-	_crash_t = 0.0
-	_getup = 1.0
-	# Neustart: Gischt und Wasserwand vom letzten Versuch sofort weg (nicht erst ausklingen lassen)
-	for p: CPUParticles3D in [_spray, _spray_main, _dspray, _land_spray, _skid_spray]:
+	_jump_block = true               # eine noch gehaltene Sprungtaste zählt erst nach dem Loslassen wieder
+	# Gischt, Tropfen und Wasserwand sofort weg (nicht erst ausklingen lassen)
+	for p: CPUParticles3D in [_spray, _spray_main, _dspray, _land_spray, _skid_spray, _churn_spray] + _body_sprays:
 		if p:
-			p.restart()
-			p.emitting = false
+			Spray.clear(p)
 	if _sheet:
 		_sheet.clear()
 	if _ragdoll:
 		_ragdoll.stop()
-	# Neustart: keine Haltung, kein Sprung und keine Bewegung vom letzten Versuch übernehmen
-	# (die sichtbaren Werte werden sonst weich weitergeblendet – z. B. halber Raley am Steg)
-	mode = Mode.WATER
-	sink_level = 0.0
-	_sink_vis = 0.0
-	_combo = 0
-	_pool_reset()
-	_popped = false
-	_flip_lock = false
-	_jump_held = false
-	_jump_start = ""
-	_yank_kind = ""
-	_ups = 0.0
-	_bump = 0.0
-	_lean_roll = 0.0
-	_heel = 0.0
-	_heel_push = 0.0
-	_lean_pitch = 0.0
-	_crouch = 0.0
-	_edge_vis = 0.0
-	_release_vis = 0.0
-	_swim_blend = 1.0
-	_grab_blend = 1.0
-	_grab_from = []
-	_swim_path.clear()
-	_swim_heading = Vector2.ZERO
-	_prev_on_feature = false
-	last_exit_drift = false
-	_drop_slide()
-	_on_slider = false
-	_catch_part = null
-	_hop_side = 0.0
-	_cv_t = -1.0
-	_hop_from = null
-	_hop_dir = Vector3.ZERO
-	_hop_landed = false
-	_slide_hop = false
-	_xfer_chain = 0
-	_test_hop_part = null
-	_test_hop_n = 0
+	_look.settle()
 	_log("—— neuer Start ——")
 	restarted.emit()
 
@@ -751,20 +847,12 @@ func reset() -> void:
 func place(p: Vector3, facing: float, velocity: Vector3) -> void:
 	reset()
 	pos = p
-	_prev_pos = p
 	yaw = facing
+	pos.y = _board_surface()         # auf die Welle: unter einem Kamm abgesetzt, warf es ihn gleich hoch
+	_prev_pos = pos
 	_prev_yaw = facing
 	vel = velocity
-	sink_level = 0.0
-	_combo = 0
-	_prev_on_feature = false
-	last_exit_drift = false
-	_slide_part = null
-	_slide_time = 0.0
-	_slide_seq.clear()
-	_slide_dist = 0.0
-	_bs_dist = 0.0
-	_bs_time = 0.0
+	_cloth_vel = velocity            # sonst reißt der Stoff im ersten Bild, als würde man aus dem Stand beschleunigt
 
 
 # ---------------------------------------------------------------- Helfer
@@ -989,7 +1077,7 @@ func horizontal_speed() -> float:
 
 
 func visual_position() -> Vector3:
-	return _prev_pos.lerp(pos, Engine.get_physics_interpolation_fraction()) + _catch_offset() + Vector3.UP * _wave_lift
+	return _prev_pos.lerp(pos, Engine.get_physics_interpolation_fraction()) + _catch_offset() + _rel_offset() + Vector3.UP * _wave_lift
 
 
 ## Brett ist ein Twin-Tip: liefert target oder target+180°, je nachdem was näher liegt.
@@ -1336,6 +1424,15 @@ func _grab() -> void:
 
 
 func _read_input(delta: float) -> void:
+	if input_locked:
+		_steer = 0.0
+		_pitch_in = 0.0
+		_edge = 0.0
+		_release = 0.0
+		_load = 0.0
+		_jump_held = false
+		_jump_block = true
+		return
 	if autopilot:
 		_pitch_in = test_pitch if (mode == Mode.AIR and air_time < 0.6) or _slide_part != null else 0.0   # Test: auch Press auf dem Slider
 		_autopilot_input(delta)
@@ -1782,7 +1879,7 @@ func _step_water(delta: float, rope: Vector3) -> void:
 		var lip := _lip_slope(delta)
 		if lip > 0.05:
 			# über die Kante: die Schräge wirft proportional zu ihrer (gemittelten) Steigung und dem Tempo
-			vel.y = _kick_vy(lip)
+			vel.y = _kick_vy(lip) + (_ground_feat.rise(pos) if _ground_feat else 0.0)
 		elif vel.y > 0.0:
 			vel.y *= 0.85                 # Rampe wirft etwas flacher ab
 		_enter_air()
@@ -1791,6 +1888,7 @@ func _step_water(delta: float, rope: Vector3) -> void:
 		vel.y = lerpf(vel.y, clampf((surf - old_y) / delta, -4.0, 4.0), 0.5)
 		pos.y = surf
 
+	_trail_ok = not on_dock and not on_feature
 	if not on_dock and not on_feature:
 		water.emit_wake(pos, clampf(speed / 8.0, 0.0, 1.2), delta, get_instance_id())
 	_track_slide(delta, on_feature and not slick)
@@ -1856,6 +1954,11 @@ func _is_boardslide(rail: FeaturePart) -> bool:
 	return absf(forward().dot(ax)) < 0.7
 
 
+## Boardslide vorwärts (Brust voran) = "BS ", rückwärts (Rücken voran) = "FS ". Nur für den Namen, gezählt wird beides gleich.
+func _boardslide_way() -> String:
+	return "BS " if (global_basis.x * _facing()).dot(vel) > 0.0 else "FS "
+
+
 ## Punkte für Slides: wer eine Weile auf Box/Rail/Pipe rutscht, bekommt sie beim Verlassen.
 func _track_slide(delta: float, on_feature: bool) -> void:
 	var part := features.part_at(pos.x, pos.z) if (features and on_feature) else null
@@ -1871,11 +1974,11 @@ func _track_slide(delta: float, on_feature: bool) -> void:
 		_slide_part = part
 		# Stellungen in der Reihenfolge merken (Boardslide / 50-50), Boardslide-Zeit zählen
 		var stance := "Boardslide" if _is_boardslide(part) else "50-50"
-		if _slide_seq.is_empty() or _slide_seq[-1] != stance:
+		if _slide_seq.is_empty() or not _slide_seq[-1].ends_with(stance):
 			if _slide_seq.is_empty() or _slide_time > 0.25:
-				_slide_seq.append(stance)
+				_slide_seq.append(_boardslide_way() + stance if stance == "Boardslide" else stance)
 			else:
-				_slide_seq[-1] = stance        # Einrasten am Anfang zählt nicht als Wechsel
+				_slide_seq[-1] = _boardslide_way() + stance if stance == "Boardslide" else stance        # Einrasten am Anfang zählt nicht als Wechsel
 		var step := horizontal_speed() * delta
 		_slide_dist += step
 		if stance == "Boardslide":
@@ -1895,7 +1998,7 @@ func _finish_slide() -> void:
 	if _slide_part and _slide_time > 0.3:
 		if _slide_seq.is_empty():
 			_slide_seq.append("50-50")
-		# Name aus der Folge der Stellungen, z. B. "Boardslide to 50-50 to Boardslide"
+		# Name aus der Folge der Stellungen, z. B. "BS Boardslide to 50-50 to FS Boardslide"
 		var shown := _slide_seq.slice(maxi(_slide_seq.size() - 4, 0))
 		var trick := " to ".join(shown)
 		var switches := _slide_seq.size() - 1
@@ -2043,9 +2146,19 @@ func award(trick_name: String, points: int) -> void:
 	trick_landed.emit(trick_name, points)
 
 
-## Rutscht der Fahrer gerade auf einem Feature (für den Grind-Sound)?
+## Rutscht der Fahrer gerade auf einem Slider (Auffahrt und glatte Flächen zählen nicht)?
 func is_sliding() -> bool:
 	return _slide_part != null and mode == Mode.WATER
+
+
+## Feature unter dem Brett, auch Auffahrt, Kicker und glatte Flächen (nur für den Ton).
+func feature_under() -> FeaturePart:
+	return _ground_feat if mode == Mode.WATER and _prev_on_feature and is_instance_valid(_ground_feat) else null
+
+
+## Sichtbarer Press auf dem Slider: + Nose, - Tail (nur für den Ton).
+func press_shown() -> float:
+	return _press_vis
 
 
 func _part_name(x: float, z: float) -> String:
@@ -2082,15 +2195,16 @@ func _pop() -> void:
 	# Auf der Schräge (Kicker, Wedge, Safety, Bump): Höhen addieren – Wurfhöhe der Kante, anteilig wie weit
 	# oben man abspringt (stufenlos: ganz vorne kaum, an der Kante voll), plus die Sprunghöhe (Ladung + Tempo)
 	var lip := _ramp_lip() if _slope_here() > 0.05 else []
+	var rise := _ground_feat.rise(pos) if is_instance_valid(_ground_feat) else 0.0      # das Feature schwimmt: steigt es gerade, wirft es mit
 	if not lip.is_empty():
 		var kick := _kick_vy(float(lip[1]))
 		var part_up := clampf(pos.y / maxf(float(lip[0]), 0.1), 0.0, 1.0)
 		var jump := POP_ON_KICK * lift * maxf(1.0, horizontal_speed() / KICK_POP_SPEED)
 		# nie schwächer als ein Ollie
-		vel.y = maxf(sqrt(part_up * kick * kick + jump * jump), lift)
+		vel.y = maxf(sqrt(part_up * kick * kick + jump * jump), lift) + rise
 	else:
-		var up := maxf(vel.y, 0.0)
-		vel.y = maxf(up, lift) + POP_ON_RAMP * minf(up, lift)
+		var up := maxf(vel.y - rise, 0.0)
+		vel.y = maxf(up, lift) + POP_ON_RAMP * minf(up, lift) + rise
 	_enter_air()
 	_popped = true
 	_spin_lead = _lead_foot()
@@ -2107,6 +2221,13 @@ func _pop() -> void:
 		_raley_side = -signf(side) if absf(side) > 0.05 else -1.0
 		_raley_toe = side * _facing() < -0.05
 		_raley_lead = -1.0 if vel.dot(forward()) < 0.0 else 1.0
+		_rel_on = not _raley_toe and _jump_start == "" and _launch_feat == null
+		_rel_from = pos
+		_rel_gap = Vector3.ZERO
+		_rel_gap_prev = Vector3.ZERO
+		_rel_cut = 0.0
+		_rel_low = NAN
+		_rel_y = 0.0
 	jumped.emit({"raley": fast, "tension": tension_smooth, "speed": horizontal_speed(), "load": _load, "vy": vel.y})
 
 
@@ -2138,9 +2259,13 @@ func _clear_air_pose() -> void:
 	_flip = 0.0
 	_prepress = false
 	_tuck = 0.0
+	_head_back = 0.0
 	_press_vis = 0.0
 	_press_bs_vis = 0.0
 	_tail_t = 0.0
+	_board_t = 0.0
+	_press_back = 0.0
+	_board_w = 0.0
 	_dpress_vis = 0.0
 	_jump_start = ""
 	_nolli_vis = 0.0
@@ -2205,7 +2330,10 @@ func _enter_air() -> void:
 	mode = Mode.AIR
 	air_time = 0.0
 	_spin_accum = 0.0
+	_turn = 0.0
+	_turn_on = false
 	_raley = false
+	_rel_on = false
 	_invert = ""
 	_iback_t = -1.0
 	_raley_cut = false
@@ -2232,6 +2360,10 @@ func _step_air(delta: float, rope: Vector3) -> void:
 	var old_obstacle := _obstacle_height(pos.x, pos.z, true)
 	pos += vel * delta
 	air_time += delta
+	if _rel_on:
+		_rel_from += vel * delta
+		_rel_gap_prev = _rel_gap
+		_rel_gap = Vector3(_rel_from.x - pos.x, 0.0, _rel_from.z - pos.z)
 	_air_top = maxf(_air_top, pos.y)
 
 	var old_yaw := yaw
@@ -2260,6 +2392,10 @@ func _step_air(delta: float, rope: Vector3) -> void:
 		_hop_steer_lock = false             # ←/→ vom Hop losgelassen: ab jetzt dreht es wieder
 	if _hop_steer_lock:
 		can_spin = false
+	var way := atan2(-vel.x, -vel.z) if Vector2(vel.x, vel.z).length() > 1.0 else _turn_way
+	if not _turn_on and can_spin and (_quick_spin != 0.0 or absf(_steer) > 0.1):
+		_turn_on = true
+		_turn_way = way
 	if _quick_spin != 0.0 and can_spin:
 		# L1/R1: halbe Drehung am Stück; beim Invert nur normales Drehtempo (313 bleibt schwer)
 		var rate := SPIN_RATE if _raley else QUICK_SPIN_RATE
@@ -2277,6 +2413,11 @@ func _step_air(delta: float, rope: Vector3) -> void:
 		if vh.length() > 1.0 and not raley_start and (autopilot or not (features and features.slider_ahead(pos, vh, AIR_ASSIST_SLIDER))):
 			yaw = rotate_toward(yaw, _aligned_yaw(atan2(-vh.x, -vh.z)), AIR_ASSIST * delta)
 	_spin_accum += wrapf(yaw - old_yaw, -PI, PI)
+	# Nur die eigene Drehung zählt: dass sich das Brett nach dem Absprung von selbst zur Flugrichtung ausrichtet und die Bahn
+	# am Seil einen Bogen macht, hat früher mitgezählt und aus einer 360 eine 180 gemacht
+	if _turn_on:
+		_turn += wrapf(yaw - old_yaw, -PI, PI) - wrapf(way - _turn_way, -PI, PI)
+		_turn_way = way
 	# ↑/↓: Frontroll/Backroll (Überschlag um die Brettlängsachse). Losgelassen läuft die
 	# Drehung zur nächsten ganzen Umdrehung aus (bzw. zurück, wenn kaum angefangen).
 	if _flip_lock and absf(_pitch_in) <= 0.1:
@@ -2449,6 +2590,7 @@ func _catch_glide(_delta: float) -> bool:
 
 
 var _wave_lift := 0.0                # m: Figur hebt sich mit den sichtbaren Wellen (Wind, Blitzeinschläge) (nur Optik, pos bleibt)
+var _dock_ride := FloatDock.Ride.new()     # auf dem schwimmenden Startdock hebt sich die Figur mit ihm
 var _wave_on := 0.0                  # 0 in der Luft/auf Features … 1 auf dem Wasser
 
 
@@ -2464,7 +2606,32 @@ func _step_wave_lift(delta: float) -> void:
 		h = water.wave_lift(pos.x, pos.z)
 		if h != 0.0 and water.swell >= 1.0:
 			h = maxf(h, maxf(water.wave_lift(pos.x + f.x, pos.z + f.z), water.wave_lift(pos.x - f.x, pos.z - f.z)))
-	_wave_lift = h * smoothstep(0.0, 1.0, _wave_on)
+	_wave_lift = h * smoothstep(0.0, 1.0, _wave_on) + _dock_ride.step(pos, mode != Mode.AIR and mode != Mode.CRASHED, delta)
+
+
+## Zeit seit dem Absprung, wie sie gerade zu sehen ist.
+func _rel_time() -> float:
+	return maxf(air_time - (1.0 - Engine.get_physics_interpolation_fraction()) / float(Engine.physics_ticks_per_second), 0.0)
+
+
+## Lösen beim Raley: 1 = die Figur ist noch auf dem Wasser, 0 = auf der Flugbahn der Physik.
+func _rel_weight() -> float:
+	if not _rel_on or mode != Mode.AIR:
+		return 0.0
+	var end := 1.0 - smoothstep(0.55, 0.75, _air_phase())         # kurzer Flug: zur Landung sicher auf der Flugbahn
+	return end * (1.0 - smoothstep(0.0, 1.0, pow(clampf((_rel_time() - REL_WATER) / REL_UP, 0.0, 1.0), 0.5)))      # reißt gleich kräftig los, läuft weich aus
+
+
+## Optischer Versatz beim Lösen (Welt): Höhe bis aufs Wasser zurück, waagrecht ohne den Seilruck beim Abheben.
+func _rel_offset() -> Vector3:
+	if not _rel_on or mode != Mode.AIR or _invert == "backroll":
+		return Vector3.UP * _rel_y if mode != Mode.CRASHED else Vector3.ZERO
+	var w := _rel_weight()
+	var frac := Engine.get_physics_interpolation_fraction()
+	var at := _prev_pos.lerp(pos, frac)
+	var o := _rel_gap_prev.lerp(_rel_gap, frac) * w
+	o.y = (water.height_at(at.x + o.x, at.z + o.z, 1.0) - at.y) * w      # ohne die eigene frische Heckwelle, wie in der Fahrphysik
+	return o
 
 
 ## Optischer Versatz der Figur beim Hineingleiten (Welt), läuft zur Slide-Linie aus.
@@ -2531,7 +2698,7 @@ func _land(surf: float) -> void:
 		touched_down.emit(last_land_fall)
 	if air_time > 0.3 and _in_dock(pos.x, pos.z):
 		landed_on_dock.emit()
-	var half_turns := int(round(absf(_spin_accum) / PI))
+	var half_turns := int(absf(_turn) / PI + 0.445)      # ab 100° eine 180, ab 280° eine 360: ein quer stehendes Brett gerade zu stellen ist keine Drehung
 	var rolls := int(round(absf(_flip) / TAU))
 	var flip_dir := signf(_flip)
 	_flip = 0.0
@@ -2549,8 +2716,8 @@ func _land(surf: float) -> void:
 			pts += RALEY_POINTS
 			match _invert:
 				"sbend":
-					# S-Bend mit halber Drehung nach links (Goofy: rechts) landet blind: „S-Bend to Blind“
-					if half_turns == 1 and _spin_accum * _spin_lead > 0.0:
+					# S-Bend mit halber Drehung backside (Regular rechts, Goofy links) landet blind: „S-Bend to Blind“
+					if half_turns == 1 and _turn * _spin_lead < 0.0:
 						parts.append("S-Bend to Blind")
 						spin_named = true
 					else:
@@ -2561,14 +2728,15 @@ func _land(surf: float) -> void:
 					pts += INVERT_POINTS
 				_:
 					# Raley mit Drehung hat eigene Namen: Drehsinn vom Körper aus, Goofy spiegelverkehrt zu Regular
-					var left := _spin_accum * _spin_lead > 0.0
+					# (offizielle Liste: tools/tricks/TRICKLISTE.md). Frontside = Brust dreht zuerst zum Seil: Regular links, Goofy rechts
+					var fs := _turn * _spin_lead > 0.0
 					if _raley_toe:
 						parts.append("Toeside Raley")      # mit Drehung vorerst „Toeside Raley 180“ usw.
 					elif half_turns == 1:
-						parts.append("Blind Judge" if left else "Krypt")
+						parts.append("Krypt" if fs else "Blind Judge")
 						spin_named = true
 					elif half_turns == 2:
-						parts.append("313" if left else "BS 313")
+						parts.append("313" if fs else "BS 313")
 						spin_named = true
 					else:
 						parts.append("Raley Start" if jump_start == "raley" else "Raley")
@@ -2680,7 +2848,11 @@ func _check_bounds() -> void:
 func _process(delta: float) -> void:
 	var frac := Engine.get_physics_interpolation_fraction()
 	_step_wave_lift(delta)
-	var vpos := _prev_pos.lerp(pos, frac) + _catch_offset() + Vector3.UP * _wave_lift   # Fang: Figur gleitet noch sichtbar auf den Slider
+	var vpos := _prev_pos.lerp(pos, frac) + _catch_offset() + _rel_offset() + Vector3.UP * _wave_lift   # Fang: Figur gleitet noch sichtbar auf den Slider
+	if _rel_on and mode == Mode.AIR and _invert != "backroll":
+		_rel_y = _rel_offset().y
+	else:
+		_rel_y = move_toward(_rel_y, 0.0, 3.0 * delta) if mode != Mode.CRASHED else 0.0
 	position = vpos
 	basis = Basis(Vector3.UP, lerp_angle(_prev_yaw, yaw, frac))
 
@@ -2809,6 +2981,14 @@ func _process(delta: float) -> void:
 	var own_vis := _sbend_vis if _invert == "sbend" else _toeray_vis
 	var own_p := _sbend_p if _invert == "sbend" else _toeray_p
 	_raley_ang = _gate_swing if not own_pose else (0.0 if own_vis >= 1.0 or mode != Mode.AIR else minf(_raley_ang, _gate_swing) if own_p > 0.5 else _gate_swing)
+	# Lösen: der Körper kommt schon Richtung Seil, während das Brett noch außen im Wasser ist
+	if _rel_on and mode == Mode.AIR and _invert != "backroll":
+		var x := _rel_time() / REL_HOLD
+		if _raley_cut:
+			_rel_cut = move_toward(_rel_cut, 1.0, delta / 0.25)
+		_rel_mix = maxf(smoothstep(0.0, 0.3, x), 0.001) * (1.0 - smoothstep(1.2, 2.5, x)) * (1.0 - smoothstep(0.0, 1.0, _rel_cut))
+	else:
+		_rel_mix = 0.0
 	# Invert-Backroll: Clip ein- und ausblenden (aus, sobald er durch ist oder man nicht mehr fliegt)
 	var clip_on := mode == Mode.AIR and _invert == "backroll" and _iback_t >= 0.0 and _iback_t < _iback_len()
 	_iback_vis = move_toward(_iback_vis, 1.0 if clip_on else 0.0, delta / IBACK_BLEND)
@@ -2817,6 +2997,11 @@ func _process(delta: float) -> void:
 	if mode == Mode.AIR and _flip > 0.2:
 		tuck_target = clampf(absf(wrapf(_flip, -PI, PI)) / 0.6, 0.0, 1.0)
 	_tuck = lerpf(_tuck, tuck_target, 1.0 - exp(-delta * 14.0))
+	# Backroll: Kopf beim Absprung in den Nacken (er zieht die Rolle an), ab der halben Drehung zurück
+	var turned_back := fposmod(-_flip, TAU)
+	var nape := mode == Mode.AIR and not _raley and _flip < -0.02 and turned_back < PI \
+		and (-_flip < PI or turned_back > 0.5)      # nach der fertigen Rolle nicht noch einmal, erst bei einer zweiten
+	_head_back = move_toward(_head_back, 1.0 if nape else 0.0, delta / (BACK_HEAD_IN if nape else BACK_HEAD_OUT))
 	if _tuck > 0.01:
 		target_crouch = maxf(target_crouch, _tuck)
 		_crouch = maxf(_crouch, _tuck * 0.95)
@@ -2826,6 +3011,9 @@ func _process(delta: float) -> void:
 	_press_vis = lerpf(_press_vis, press_target, 1.0 - exp(-delta * 10.0))
 	var bs_target := 1.0 if (mode == Mode.WATER and _slide_part != null and _is_boardslide(_slide_part)) else 0.0
 	_press_bs_vis = lerpf(_press_bs_vis, bs_target, 1.0 - exp(-delta * 10.0))
+	if bs_target > 0.0:
+		_press_back = move_toward(_press_back, 1.0 if absf(_slide_own(0)) > PI * 0.5 else 0.0, delta * 5.0)
+	_board_t = minf(_board_t + delta, BoardPressPose.END) if absf(_press_vis) > 0.5 and press_target != 0.0 else maxf(_board_t - delta * 4.0, 0.0)
 	_tail_t = minf(_tail_t + delta, TailpressPose.END) if _press_vis < -0.5 and press_target < 0.0 else maxf(_tail_t - delta * 4.0, 0.0)
 	_bend = Vector2(PRESS_BEND * absf(_press_tilt()), 1.0 if _press_local() * _facing() < 0.0 else -1.0)
 	var dp_in := _pitch_in if (DPRESS_NOSE_ON or _pitch_in < 0.0) else 0.0   # Nosepress vorerst abgeschaltet
@@ -2845,12 +3033,33 @@ func _process(delta: float) -> void:
 	_swim_blend = minf(_swim_blend + delta / 0.8, 1.0)
 	_grab_blend = minf(_grab_blend + delta / 0.7, 1.0)
 	_swim_phase += delta * TAU / 1.3 * (1.0 if swimming else 0.3)
+	_slide_vis = move_toward(_slide_vis, 1.0 if _slide_one() else 0.0, delta * 6.0)
 	_step_one_hand(delta)
 	# Körper-Pivot vor der Pose setzen: die Pose rechnet in Weltkoordinaten über die Skelettlage
 	# (sonst springt die Figur beim Wechsel Schwimmen -> Seil ein Bild lang um 36 cm)
 	_body_pivot.rotation = Vector3(_lean_pitch, 0.0, _lean_roll)
 	_body_pivot.scale = Vector3(1.0, 1.0 - 0.5 * minf(_crouch, 1.0) * (1.0 - _raley_ang / RALEY_MAX), 1.0)   # beim Raley nicht stauchen
 	_body_pivot.position.y = -0.3 if mode == Mode.CRASHED else 0.06
+	if _rel_on and mode == Mode.AIR and _rig and _invert != "backroll":
+		# eine einzige Bewegung: die Hüfte startet, wo sie beim Loslassen ist, und gleitet weich auf die Flugbahn der Physik; das Brett folgt den Beinen
+		# (bleibt dadurch von selbst noch einen Augenblick im Wasser). Eine Sekunde lang ausklingend, weil der Schwung um den Griff den Körper sonst ungleichmäßig hebt.
+		var lt := _rel_time()
+		var hip := 0.84 - 0.36 * _crouch
+		var up := _pose_frame().basis.orthonormalized() * Vector3(0.0, hip, 0.0)
+		var path := pos.y - vel.y * (air_time - lt) + hip + _wave_lift      # nicht zwischen den Schritten gemischt: beim Absprung hebt die Physik in einem Schritt um 0,5 m
+		if is_nan(_rel_low):
+			_rel_low = path - vel.y * lt - _hip_at.y
+			_rel_go = Vector3(vel.x, 0.0, vel.z)
+			_rel_start = _hip_at - _rel_go * lt
+		var w := smoothstep(0.0, REL_UP, lt)
+		var now := _rel_pelvis(_board_stand_xf(), up)
+		var goal := (_rel_start + _rel_go * lt).lerp(now, w)       # seitlich zuerst geradeaus weiter
+		goal.y = path - _rel_low * (1.0 - w)
+		var add := goal - now
+		add.y *= (1.0 - smoothstep(0.3, 1.0, lt)) * (1.0 - smoothstep(0.55, 0.75, _air_phase()))      # kurzer Flug: zur Landung sicher auf der Flugbahn
+		add *= 1.0 - smoothstep(0.0, 1.0, own_vis)
+		position += add
+		vpos += add
 	if _rig:
 		_pose_human()
 	if _ragdoll and _ragdoll.active:
@@ -2919,6 +3128,9 @@ func _process(delta: float) -> void:
 		var hard := smoothstep(deg_to_rad(140.0), deg_to_rad(175.0), _toe_angle(global_basis.x * _facing(), to_anchor))
 		var up_turn := signf(to_anchor.cross(bar_axis).y * bar_axis.dot(ahead_h))
 		bar_axis = bar_axis.rotated(to_anchor, TOE_BAR_TILT * hard * absf(_toe_side) * _toe * _hpass_on * up_turn)
+	if absf(_flip) > 0.001 and mode == Mode.AIR:
+		# Frontroll/Backroll: Hand und Handle drehen sich mit dem Körper um die Seilachse (eingerollt ist der Oberkörper voraus)
+		bar_axis = bar_axis.rotated(to_anchor, (_flip + _tuck * 0.8) * _facing() * (1.0 if vel.dot(forward()) >= 0.0 else -1.0))
 	_arm_l.visible = attached and _rig == null
 	_arm_r.visible = attached and _rig == null
 	if _rig and attached and mode != Mode.CRASHED:
@@ -2936,29 +3148,78 @@ func _process(delta: float) -> void:
 		handle_pos += _held_points()[holds] - at_bar[holds]
 		# Press: Körper aus der Blender-Pose, die Handle in der vorderen Hand
 		var pw := smoothstep(0.1, 0.8, absf(_press_vis))
-		if pw > 0.001:
+		# Boardslide-Press: von Tail auf Nose (oder zurück) geht der Körper erst aus der einen Haltung heraus, dann in die andere
+		var end_now := signf(_press_local())
+		if _board_w <= 0.0 and end_now != 0.0:
+			_board_end = end_now
+		_board_w = move_toward(_board_w, pw * smoothstep(0.0, 1.0, _press_bs_vis) if end_now == _board_end else 0.0, delta * PRESS_POSE_RATE)
+		if pw > 0.001 or _board_w > 0.0:
 			var was := _held_points()
-			var hand := _apply_tailpress(pw, bar_axis, delta) if _press_vis < 0.0 and _press_bs_vis < 0.5 else _apply_press_pose(pw, bar_axis, delta)
-			if hand != Vector3.INF:
-				var j := 0 if _press_hold == "l" else 1
-				handle_pos = _held_points()[j] + (handle_pos - was[j]) * (1.0 - pw)      # bleibt auch beim Überblenden in der Hand
-				_flex_boots()          # Beine stehen jetzt anders: Bindungsschäfte neu knicken
+			var arms := _rig.snapshot()
+			var trunk := _rig.skeleton.global_transform * _rig.global_pose("spine_03")
+			var with_arms := [handle_pos, bar_axis]
+			var bw := smoothstep(0.0, 1.0, _press_bs_vis)              # Boardslide: eigene Haltungen für BS und FS
+			if bw < 0.999:
+				if _press_vis < 0.0:
+					_apply_tailpress(pw, bar_axis, delta)
+				else:
+					_apply_press_pose(pw, bar_axis, delta)
+			if _board_w > 0.0:
+				var pressed := _apply_board_press(_board_w, bar_axis, delta)
+				bar_axis = bar_axis.lerp(pressed, _board_w * (1.0 - smoothstep(0.0, 1.0, _air_vis))).normalized()
+			pw = lerpf(pw, _board_w, bw)
+			if _air_vis > 0.0:                 # beim Umgreifen auf dem Slider führen weiter die Arme aus _pose_arms
+				_rig.blend_arms_from(arms, smoothstep(0.0, 1.0, _air_vis))
+				if _air_on and _air_hold >= 0:
+					_press_hold = "l" if _air_hold == 0 else "r"
+			var j := 0 if _press_hold == "l" else 1
+			handle_pos = _held_points()[j] + (handle_pos - was[j]) * (1.0 - pw)      # bleibt auch beim Überblenden in der Hand
+			if _air_vis > 0.0 and _press_bs_vis > 0.0:
+				# beim Umgreifen gehört die Stange zu den Armen: sie geht mit dem Oberkörper in die Press-Haltung mit, sonst läge sie neben der anderen Hand
+				var moved := _rig.skeleton.global_transform * _rig.global_pose("spine_03") * trunk.affine_inverse()
+				var carried := smoothstep(0.0, 1.0, _air_vis)
+				handle_pos = handle_pos.lerp(moved * (with_arms[0] as Vector3), carried)
+				var bar := (moved.basis * (with_arms[1] as Vector3)).normalized()
+				bar_axis = bar_axis.slerp(bar if bar.dot(bar_axis) >= 0.0 else -bar, carried)      # Enden gleichwertig: immer auf dem kurzen Weg
+				var held := _held_points()[j]
+				handle_pos += held - (handle_pos + bar_axis * clampf((held - handle_pos).dot(bar_axis), -0.12, 0.12))
+			_flex_boots()          # Beine stehen jetzt anders: Bindungsschäfte neu knicken
 		else:
 			_pose_t = 0.0
 			press_body = Vector3.ZERO
+		# FS-Press: die Arme schwingen hinein, beim Umgreifen und wieder heraus, die Ellbogen klappen nicht um; die Handle bleibt in der haltenden Hand
+		_press_calm = 0.5 if absf(_press_vis) > 0.01 and is_sliding() and _press_bs_vis > 0.5 and _press_back > 0.5 else maxf(_press_calm - delta, 0.0)
+		if _press_calm > 0.0 and mode == Mode.WATER:
+			var j := _air_hold if _air_on and _air_hold >= 0 else _one_hand
+			var was := _held_points()[j]
+			_press_arm = _swing_arms(_press_arm, true, delta, PRESS_ARM_RATE / maxf(_press_calm * 2.0, 0.02) if _air_to < 0 else DRIFT_ARM_RATE)      # am Ende immer schneller: läuft aus, ohne zu springen
+			handle_pos += _held_points()[j] - was
+		else:
+			_press_arm.clear()
 		# Invert-Backroll: ganzer Körper aus dem Mocap-Clip, Brett an den Füßen, Handle zwischen den Händen
 		if _iback_vis > 0.001:
 			var cw := smoothstep(0.0, 1.0, _iback_vis)
 			var grip := _apply_backroll_clip(cw, bar_axis)
 			if grip != Vector3.INF:
 				handle_pos = handle_pos.lerp(grip, cw)
+				if cw < 1.0:                 # beim Überblenden bleibt die Handle in den Händen
+					var held := _held_points()
+					handle_pos = (held[0] + held[1]) * 0.5
 				_flex_boots()
 		# Toeside Raley: ganzer Körper aus der Bewegungstabelle
 		if _toeray_vis > 0.001:
 			var held := _apply_toe_raley(smoothstep(0.0, 1.0, _toeray_vis), bar_axis)
 			handle_pos = held[0]
 			bar_axis = held[1]
+			# mit Drehung danach: Arme schwingen aus der Raley-Haltung in die Übergabe, die Handle bleibt in der haltenden Hand
+			var was := _held_points()
+			_toeray_arm = _swing_arms(_toeray_arm, true, delta)
+			var j := _air_hold if _air_hold >= 0 else (0 if was[0].distance_to(handle_pos) < was[1].distance_to(handle_pos) else 1)
+			handle_pos += _held_points()[j] - was[j]
+			_pass_arm = _toeray_arm.duplicate()
 			_flex_boots()
+		else:
+			_toeray_arm = _pass_arm.duplicate()
 		# S-Bend: ganzer Körper aus der Bewegungstabelle, hängt an der Handle; der Griff dreht mit den Schultern mit
 		if _sbend_vis > 0.001:
 			var held := _apply_sbend(smoothstep(0.0, 1.0, _sbend_vis), handle_pos, bar_axis)
@@ -2967,7 +3228,9 @@ func _process(delta: float) -> void:
 			_flex_boots()
 	if _rig:
 		_step_hands(delta, handle_pos, bar_axis)
-		_step_cloth(delta)             # erst nach den Armen: die Ärmel hängen daran
+		_step_balance(delta)
+		if not _settling:
+			_step_cloth(delta)             # erst nach den Armen: die Ärmel hängen daran
 	Util.place_beam(_handle, handle_pos - bar_axis * 0.2, handle_pos + bar_axis * 0.2)
 	if attached and _rig == null:     # Ersatzarme nur ohne Figur (place_beam macht sichtbar!)
 		var body := _body_pivot.global_transform
@@ -2985,7 +3248,19 @@ func _process(delta: float) -> void:
 	_draw_line_segs(BRIDLE_SEGS, end_r, knot, side)
 	_draw_rope(handle_pos, anchor, sag, t0)
 
-	_update_spray(speed)
+	if not _settling:
+		_update_spray(speed)
+		_update_trail(speed)
+
+
+## Haltung sofort fertig einnehmen (alle weichen Übergänge zu Ende rechnen), ohne dass sich der Fahrer bewegt: eine Challenge
+## hält gleich nach dem Absetzen an, sonst steht die Figur den ganzen Countdown mit halb gehobenen Armen da.
+func settle_pose() -> void:
+	_settling = true
+	for i in 40:
+		_process(0.05)
+	_settling = false
+	_look.settle()
 
 
 ## Kurzer Zustandstext für das HUD.
@@ -3014,11 +3289,12 @@ func _update_dpress_spray(speed: float) -> void:
 
 func _update_spray(speed: float) -> void:
 	_update_dpress_spray(speed)
-	var on_water := mode == Mode.WATER and speed > 3.0 and not _in_dock(pos.x, pos.z) and pos.y < 0.2
+	var on_water := mode == Mode.WATER and speed > 3.0 and not _in_dock(pos.x, pos.z) and pos.y < 0.2 or _rel_weight() > 0.6
 	if not on_water or _release > 0.3:
 		_spray.emitting = false
 		_spray_main.emitting = false
 		spray_strength = 0.0
+		_wall_out = Vector3.ZERO
 		_sheet.water = water
 		_sheet.feed(Vector3.ZERO, Vector3.ZERO, 0.0, false, get_process_delta_time())
 		return
@@ -3046,6 +3322,8 @@ func _update_spray(speed: float) -> void:
 	var f_angle := absf(rope_h.dot(travel.cross(Vector3.UP)))    # 0 = Seil in Fahrtrichtung, 1 = quer
 	var w := clampf(SpraySheet.WALL_W_ROPE * f_rope + SpraySheet.WALL_W_TEMPO * f_speed
 		+ SpraySheet.WALL_W_ANGLE * f_angle + SpraySheet.WALL_W_JUMP * _load, 0.0, 1.0)
+	if _rel_weight() > 0.0:
+		w = maxf(w, spray_strength * exp(-get_process_delta_time() * 2.0))      # beim Lösen drückt die Kante weiter, die Wand reißt nicht ab
 	spray_strength = w
 	# Lage: an der Kante auf der Gischtseite, etwas hinter der Brettmitte, knapp über dem Wasser
 	var board := _board_pivot.global_position
@@ -3070,6 +3348,7 @@ func _update_spray(speed: float) -> void:
 	var main_at := board - side * 0.2   # Kantenmitte; die Wand setzt über die ganze Kante an
 	main_at.y = water.visible_height_at(main_at.x, main_at.z) + 0.03
 	var mx := -side
+	_wall_out = mx
 	var mz := mx.cross(Vector3.UP).normalized()
 	_spray_main.global_transform = Transform3D(Basis(mx, Vector3.UP, mz), main_at)
 	var mout := 1.5 + 5.5 * w
@@ -3088,6 +3367,45 @@ func _update_spray(speed: float) -> void:
 	if edge_axis.dot(travel) < 0.0:
 		edge_axis = -edge_axis
 	_sheet.feed(main_at, mx, w, w > 0.02, get_process_delta_time(), edge_axis)
+
+
+## Spur auf dem Wasser (WakeTrail, nur Optik): je Bild melden, wo das Brett das Wasser verlässt und wie – Kantendruck und
+## Seite kommen von der Wasserwand (das Gischtfeld liegt dort, wo sie zurückfällt), quer gestellt (Drift) oder beim
+## Einsinken wühlt das Brett eine breite weiße Fläche auf.
+func _update_trail(speed: float) -> void:
+	if not water:
+		return
+	var id := get_instance_id()
+	if mode != Mode.WATER or not _trail_ok or speed < 0.6:
+		_churn_spray.emitting = false
+		if water.trail:
+			water.trail.feed(id, false)
+		return
+	var travel := Vector3(vel.x, 0.0, vel.z).normalized()
+	var axis := Vector3(forward().x, 0.0, forward().z).normalized()
+	var skew := absf(axis.cross(travel).y)               # 0 = Brett längs zur Fahrt, 1 = quer
+	var loose := drifting or _release > 0.3              # keine Kante im Wasser: das Brett schiebt
+	var churn := clampf(skew * (1.0 if loose else 0.6) + 0.6 * sink_level, 0.0, 1.0)
+	# quer geschoben spritzt es über die ganze Brettlänge nach vorne oben weg
+	var plow := churn > 0.25 and speed > 2.5
+	_churn_spray.emitting = plow
+	if plow:
+		var bp := _board_pivot.global_position
+		bp.y = water.visible_height_at(bp.x, bp.z) + 0.03
+		var cb := Basis(Vector3.UP.cross(axis).normalized(), Vector3.UP, axis)
+		_churn_spray.global_transform = Transform3D(cb, bp + travel * 0.15)
+		_churn_spray.direction = cb.inverse() * (travel * 0.8 + Vector3.UP * 1.1).normalized()
+		_churn_spray.initial_velocity_min = 0.8 + 0.3 * speed * churn
+		_churn_spray.initial_velocity_max = 1.4 + 0.65 * speed * churn
+		_churn_spray.scale_amount_min = 0.5 + 0.5 * churn
+		_churn_spray.scale_amount_max = 1.0 + 1.4 * churn
+	if not water.trail:
+		return
+	var edge := 0.0
+	if _wall_out != Vector3.ZERO:
+		edge = spray_strength * signf(_wall_out.dot(travel.cross(Vector3.UP)))
+	var at := _board_pivot.global_position - travel * 0.15
+	water.trail.feed(id, true, at, travel, edge, clampf(speed / 8.0, 0.0, 1.2), churn, lerpf(0.2, 0.62, skew))
 
 
 ## Auf dem Wasser gegen ein Feature gefahren: langsam genug in die Wand hinein (BUMP_SAVE_SPEED) =
@@ -3169,7 +3487,7 @@ func _load_model() -> void:
 	_body_pivot.visible = false
 	_dress()
 	# Helm am Kopf-Knochen
-	_helmet = Helmet.new(helmet_design)
+	_helmet = Helmet.worn(helmet_design)
 	_attach_node("head", _helmet)
 
 
@@ -3388,6 +3706,51 @@ func _pose_frame() -> Transform3D:
 	return xf
 
 
+## Becken beim Lösen (Welt): überblendet wird seine Lage zum Brett, sonst würden die Beine unterwegs zu lang. up = Knöchel -> Becken ohne diese Haltung.
+func _rel_pelvis(board: Transform3D, up: Vector3) -> Vector3:
+	var ankle := (Wakeboard.ankle_local(true) + Wakeboard.ankle_local(false)) * 0.5
+	if _rel_mix <= 0.0:
+		return board * ankle + up
+	var rel := _rel_pose()
+	var a := up + _rel_board.basis * (Basis(Vector3.UP, PI) * ankle if goofy else ankle)
+	if _rel_time() < REL_HOLD:             # anfangs aus der Haltung heraus, in der man beim Laden saß
+		a = global_transform.basis.orthonormalized() * _hip_seat
+	var b: Vector3 = rel[1] - (rel[0] as Transform3D).origin
+	return board.origin + a.normalized().slerp(b.normalized(), _rel_mix) * lerpf(a.length(), b.length(), _rel_mix)
+
+
+## Kein Bein ganz durchgedrückt (sonst rastet das Knie ein und knickt danach hart ein): so weit rückt das Becken weich zum Brett hin.
+func _soft_reach(board: Transform3D) -> Vector3:
+	var skel := _rig.skeleton.global_transform
+	var move := Vector3.ZERO
+	for s: String in ["l", "r"]:
+		var hip_at := _rig.global_pose("thigh_" + s).origin
+		var knee_at := _rig.global_pose("calf_" + s).origin
+		var a := hip_at.distance_to(knee_at)
+		var b := knee_at.distance_to(_rig.global_pose("foot_" + s).origin)
+		var most := sqrt(a * a + b * b - 2.0 * a * b * cos(deg_to_rad(REL_KNEE)))
+		var d := board * Wakeboard.ankle_local(s == "l") - (skel * hip_at + move)
+		move += d.normalized() * 0.015 * log(1.0 + exp((d.length() - most) / 0.015))
+	return move
+
+
+## Haltung beim Lösen aus ReleasePose (Welt): [Brett, Becken, Drehung des Oberkörpers].
+func _rel_pose() -> Array:
+	var x := _rel_time() / REL_HOLD
+	var nose := forward() * _raley_lead
+	nose = Vector3(nose.x, 0.0, nose.z).normalized()
+	var out := nose.cross(Vector3.UP) * _raley_side * _raley_lead        # quer zum Brett wie der Raley-Schwung: am Seil ausgerichtet stellten sich Brett und Körper schräg
+	var legs := deg_to_rad(SBendPose.at(ReleasePose.LEGS, x))
+	var reach := SBendPose.at(ReleasePose.REACH, x)
+	var down := (Vector3.DOWN * cos(legs) + out * sin(legs))             # Becken -> Brett
+	var pelvis := global_position + out * SBendPose.at(ReleasePose.HIP, x) + Vector3.UP * (cos(legs) * reach + BOARD_Y)
+	var lead := SBendPose.at(ReleasePose.AHEAD, x)
+	var at := pelvis + down * sqrt(maxf(reach * reach - lead * lead, 0.01)) + nose * lead
+	var z := -nose * _raley_lead
+	var body := Basis(Vector3.UP.cross(-out), deg_to_rad(SBendPose.at(ReleasePose.TORSO, x)))
+	return [Transform3D(Basis((-down).cross(z), -down, z), at), pelvis, body]      # Brett quer zu den Beinen
+
+
 ## Bezugsrahmen nur mit dem Raley-Schwung (ohne Überschlag).
 func _swing_frame() -> Transform3D:
 	var xf := global_transform
@@ -3417,7 +3780,7 @@ func _press_tilt() -> float:
 	var ang := PRESS_ANG * _press_vis
 	if _press_vis < 0.0:
 		ang *= lerpf(SBendPose.at(TailpressPose.TILT, _tail_t), 1.0, _press_bs_vis)
-	return ang
+	return ang * lerpf(1.0, lerpf(BoardPressPose.TILT[0], BoardPressPose.TILT[1], _press_back), _press_bs_vis)
 
 
 ## So weit läge das gekippte, gebogene Brett unter (-) bzw. über (+) dem Slider, wenn man es um die Mitte dreht:
@@ -3460,6 +3823,9 @@ func _board_stand_xf(nolli := true) -> Transform3D:
 		var nv := Vector3(0.0, 0.0, -0.62 * _nolli_lead)
 		var nb := Basis(Vector3.RIGHT, -_nolli_vis * _nolli_lead)
 		xf *= Transform3D(nb, nv - nb * nv)
+	if _rel_mix > 0.0:
+		_rel_board = Transform3D(xf.basis.orthonormalized(), xf.origin)
+		xf = _rel_board.interpolate_with(_rel_pose()[0], _rel_mix)
 	if goofy:
 		# Goofy: rechter Fuß vorne – das Twin-Tip-Brett steht einfach andersherum unter dem Fahrer
 		xf *= Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
@@ -3580,21 +3946,22 @@ func _pose_stand() -> void:
 	_drift_yaw = yaw_v
 	_drift_turn = lerpf(_drift_turn, spinning, 1.0 - exp(-pdt * 8.0))
 	_step_spin_body(dyaw, spinning, pdt)
-	var hip_h := 0.84 - 0.36 * _crouch + _spin_rise            # tief in den Knien: Becken ~0,5 m über den Füßen
+	var hip_h := 0.84 - 0.36 * _crouch + _spin_rise - SLIDE_KNEES * _slide_vis * (1.0 - _crouch)            # tief in den Knien: Becken ~0,5 m über den Füßen
 	var lean_local := Vector3(-sin(_lean_roll) * lerpf(0.55, TOE_LEGS, _toe_on), hip_h * cos(_lean_roll) * cos(_lean_pitch), sin(_lean_pitch) * 0.4)
-	if _heel_push > 0.001:
-		# heelside gekantet geht man in die Knie; Sprung gedrückt (Raley): Beine drücken gegen das Brett, das Becken rückt nach
-		# hinten – vorderes Bein fast gerade, hinteres gebeugt
-		lean_local = lean_local.lerp(Vector3(-sin(_lean_roll) * HEEL_LEGS, cos(_lean_roll) * HEEL_LEGS, HEEL_BACK * _heel_side), _heel_push)
 	var pelvis_world := mid + rb * lean_local
 	# Becken- und Oberkörperneigung (Welt -> Skelettraum)
 	var skel_b := _rig.skeleton.global_transform.basis.orthonormalized()
 	var rb0 := global_transform.basis.orthonormalized()
 	# Raley: Becken/Oberkörper schwingen nur teilweise mit (Hohlkreuz, Kopf Richtung Griff)
-	var torso := rb0 * Basis(Vector3.BACK, RALEY_TORSO * _raley_side * _raley_ang - _flip * _facing())
+	var torso_l := Basis(Vector3.BACK, RALEY_TORSO * _raley_side * _raley_ang - _flip * _facing())
+	var rel := _rel_pose() if _rel_mix > 0.0 else []
+	if _rel_mix > 0.0:
+		torso_l = torso_l.slerp(rb0.inverse() * (rel[2] as Basis) * rb0, _rel_mix)
+	var torso := rb0 * torso_l
 	_raley_chest = torso * Vector3.RIGHT * _facing()    # Brust-/Bauchseite (für den Griff beim Raley)
-	var upright := lerpf(1.0, HEEL_TORSO, _heel)
-	var lean_w := torso * Basis.from_euler(Vector3(_lean_pitch * 0.5, 0.0, _lean_roll * 0.6 * upright)) * rb0.inverse()
+	var upright := lerpf(lerpf(1.0, HEEL_TORSO, _heel), HEEL_SIT, _heel_hold)
+	var stand := 1.0 - _rel_mix            # beim Lösen steht die Neigung schon in der Tabelle
+	var lean_w := torso * Basis.from_euler(Vector3(_lean_pitch * 0.5, 0.0, _lean_roll * 0.6 * upright) * stand) * rb0.inverse()
 	var to_skel := func(bw: Basis) -> Basis: return skel_b.inverse() * bw * skel_b
 	# Oberkörper zum Seil drehen und etwas weiter zurücklehnen
 	var rope_h := Vector3(rope_dir.x, 0.0, rope_dir.z)
@@ -3609,32 +3976,113 @@ func _pose_stand() -> void:
 		twist = clampf(to_rope, -1.4 - 0.35 * _toe, 1.4 + 0.35 * _toe) * lerpf(turn, 0.97, _toe) * (1.0 - _raley_ang / RALEY_MAX)   # Raley/Invert: Körper gerade gestreckt
 		# im Drift mit dem Rücken zum Seil steht der Oberkörper gerade über dem Brett (sonst schlägt er dort auf die andere Seite um)
 		twist *= 1.0 - _drift_vis * smoothstep(deg_to_rad(lerpf(80.0, 0.0, _drift_turn)), deg_to_rad(155.0), absf(to_rope))
+		if _air_vis > 0.0 and _air_hold >= 0:
+			# Drehen in der Luft: der Oberkörper bleibt zur haltenden Hand gedreht, auch über den Rücken hinaus; erst nach dem Umgreifen dreht er vor
+			var hs := 1.0 if _air_hold == 0 else -1.0
+			var ob := hs * to_rope
+			if ob < -1.05:
+				ob += TAU
+			var at_side := clampf(ob, -1.4, 1.4) * 0.4             # einhändig: Brust offener als mit beiden Händen
+			var lag := AIR_LAG * (1.0 - smoothstep(0.1, 0.4, _air_down))
+			twist = lerpf(twist, hs * lerpf(at_side, lag, smoothstep(PI * 0.5, PI, ob)), _air_vis)
+		if _slide_vis > 0.0:
+			# Slider: vor der Brust gerade, längs etwas offen, Rücken voran (FS Boardslide) weit zum Seil aufgedreht
+			var hs := 1.0 if (_air_hold if _air_on and _air_hold >= 0 else _one_hand) == 0 else -1.0
+			var ob := hs * to_rope
+			if ob < deg_to_rad(-120.0):
+				ob += TAU
+			var open := lerpf(clampf(ob, -0.6, PI * 0.5) * 0.22, deg_to_rad(SLIDE_OPEN), smoothstep(PI * 0.5, PI * 0.95, ob))
+			if _press_pass():
+				open = 0.0                 # FS-Press: zum Übergeben beide Schultern gleich weit vom Seil, sonst reicht die andere Hand nicht hin
+			twist = lerpf(twist, hs * open, _slide_vis)
 	# auf dem Wasser dreht der Rumpf zügig, aber nie in einem Bild auf die andere Seite
-	_twist_vis = move_toward(_twist_vis, twist, TWIST_RATE * get_process_delta_time()) if mode == Mode.WATER and not is_sliding() else twist
+	twist *= 1.0 - _air_roll
+	var twist_soft := mode == Mode.WATER and (not is_sliding() or _slide_vis > 0.0) or _air_vis > 0.0 or _air_roll > 0.0 \
+		or _raley and mode == Mode.AIR      # beim Raley kippt die Brustrichtung über das Seil: der Rumpf sprang sonst in einem Bild um 60°
+	var twist_dt := maxf(get_process_delta_time(), 0.0001)
+	if twist_soft and mode == Mode.AIR:
+		# in der Luft mit Anlauf und Auslauf: der Rumpf ruckt nicht los, wenn eine Hand loslässt
+		_twist_vel = lerpf(_twist_vel, clampf((twist - _twist_vis) * 16.0, -TWIST_RATE, TWIST_RATE), 1.0 - exp(-twist_dt * 30.0))
+		_twist_vis += _twist_vel * twist_dt
+	else:
+		var twist_was := _twist_vis
+		_twist_vis = move_toward(_twist_vis, twist, TWIST_RATE * twist_dt) if twist_soft else twist
+		_twist_vel = clampf((_twist_vis - twist_was) / twist_dt, -TWIST_RATE, TWIST_RATE)
 	twist = _twist_vis
 	var spine_w := Basis(Vector3.UP, twist) * (rb * Basis.from_euler(Vector3(_lean_pitch * 0.4, 0.0, _lean_roll * 0.4 * upright - 1.4 * _tuck * _facing())) * rb.inverse())   # eingerollt: Brust zu den Knien
+	if _slide_vis > 0.0 and _press_bs_vis > 0.0 and rope_h.length() > 0.1:
+		spine_w = Basis(rope_h.cross(Vector3.UP).normalized(), deg_to_rad(SLIDE_LEAN) * _slide_vis * _press_bs_vis) * spine_w
 	if _spin_bow > 0.001:
 		# Übergabe hinter dem Rücken: nur der Oberkörper kippt nach vorne
 		spine_w = Basis(Vector3.UP.cross(chest.rotated(Vector3.UP, twist)).normalized(), _spin_bow) * spine_w
 	# toeside gekantet dreht das Becken mit (um die Körperachse), die Wirbelsäule entsprechend weniger: Schultern bleiben, wo sie sind
-	var hip_turn := clampf(twist * 0.5, -deg_to_rad(TOE_HIP), deg_to_rad(TOE_HIP)) * _toe_on
+	var hip_turn := clampf(twist * 0.5, -deg_to_rad(TOE_HIP), deg_to_rad(TOE_HIP)) * _toe_on + twist * SLIDE_HIP * _slide_vis * (1.0 - _toe_on)
 	var hip_w := Basis((lean_w * rb0 * Vector3.UP).normalized(), hip_turn)
 	_rig.set_pelvis(skel_inv * pelvis_world, to_skel.call(hip_w * lean_w))
+	if _heel_hold > 0.001:
+		pelvis_world += _push_front_leg(board, rb)
+		_rig.set_pelvis(skel_inv * pelvis_world, to_skel.call(hip_w * lean_w))
+	if _rel_mix > 0.0:
+		pelvis_world = _rel_pelvis(board, pelvis_world - mid)
+		_rig.set_pelvis(skel_inv * pelvis_world, to_skel.call(hip_w * lean_w))
+		pelvis_world += _soft_reach(board) * smoothstep(0.0, 0.3, _rel_mix)
+		_rig.set_pelvis(skel_inv * pelvis_world, to_skel.call(hip_w * lean_w))
 	_rig.bend_spine(to_skel.call(spine_w * hip_w.inverse()).get_rotation_quaternion())
 	_pose_legs(board, pelvis_world)
+	_hip_at = pelvis_world
+	if mode == Mode.WATER:
+		_hip_seat = global_transform.basis.orthonormalized().inverse() * (pelvis_world - board.origin)
 	# Kopf: in Fahrtrichtung bzw. zum Seil
 	var look_dir := Vector3(vel.x, 0.0, vel.z)
 	if look_dir.length() < 1.0:
 		look_dir = rope_h if rope_h.length() > 0.1 else forward()
-	var level := smoothstep(0.0, 1.0, _drift_vis)
+	var level := smoothstep(0.0, 1.0, maxf(_drift_vis, _air_vis * (1.0 - _tuck) * smoothstep(PI, PI * 0.5, absf(wrapf(_flip, -PI, PI)) + PI * 0.4)))
 	if level < 1.0:
 		_rig.look_at(skel_inv * (pelvis_world + rb * Vector3.UP * 0.8 + look_dir.normalized() * 10.0))
 	if level > 0.0:
-		# im Drift: Kopf aufrecht, Blick waagrecht in Fahrtrichtung, soweit der Hals reicht; geht es hinter den Rücken, schaut er mit der Brust
+		# im Drift und beim Drehen in der Luft: Kopf aufrecht, Blick waagrecht in Fahrtrichtung, soweit der Hals reicht; geht es hinter den Rücken, schaut er mit der Brust
 		var c := _torso_frame()[2] as Vector3
 		var off := c.signed_angle_to(look_dir.normalized(), Vector3.UP)
 		off = clampf(off, -1.15, 1.15) * (1.0 - smoothstep(deg_to_rad(100.0), deg_to_rad(170.0), absf(off)))
 		_rig.level_head(skel_b.inverse() * c.rotated(Vector3.UP, off), skel_b.inverse() * Vector3.UP, level)
+	if _head_back > 0.0:
+		# Backroll: Gesicht von der Brust Richtung Scheitel gekippt, vom Oberkörper aus gerechnet
+		var at_l := _rig.global_pose("upperarm_l").origin
+		var at_r := _rig.global_pose("upperarm_r").origin
+		var tall := ((at_l + at_r) * 0.5 - _rig.global_pose("pelvis").origin).normalized()
+		var front := (at_l - at_r).cross(tall).normalized()
+		var tip := deg_to_rad(BACK_HEAD)
+		_rig.level_head(front * cos(tip) + tall * sin(tip), tall * cos(tip) - front * sin(tip), smoothstep(0.0, 1.0, _head_back))
+
+
+## Heelside gekantet und Sprung gedrückt (Raley): nur das vordere Bein drückt sich durch, das hintere bleibt gebeugt. Vorgegeben sind die
+## Kniewinkel, das Becken rückt dafür zum hinteren Fuß (Schnitt zweier Kreise um die Knöchel). Gibt die Verschiebung des Beckens zurück.
+func _push_front_leg(board: Transform3D, rb: Basis) -> Vector3:
+	var skel := _rig.skeleton.global_transform
+	var fwd := rb * Vector3.FORWARD * (1.0 if _heel_side >= 0.0 else -1.0)
+	var up := rb * Vector3(-sin(_lean_roll), cos(_lean_roll), 0.0)          # vom Brett zum Becken
+	var left_front := (board * Wakeboard.ankle_local(true) - board * Wakeboard.ankle_local(false)).dot(fwd) > 0.0
+	var pop := smoothstep(0.0, HEEL_POP, _air_phase()) if mode == Mode.AIR else 0.0      # Auslösen: aufstehen
+	var mid: Array[Vector2] = []           # [hinten, vorne]
+	var reach: Array[float] = []
+	for front: bool in [false, true]:
+		var s := "l" if front == left_front else "r"
+		var hip_at := _rig.global_pose("thigh_" + s).origin
+		var knee_at := _rig.global_pose("calf_" + s).origin
+		var a := hip_at.distance_to(knee_at)
+		var b := knee_at.distance_to(_rig.global_pose("foot_" + s).origin)
+		var d := board * Wakeboard.ankle_local(s == "l") - skel * hip_at
+		var knee := deg_to_rad(lerpf(HEEL_FRONT, HEEL_POP_FRONT, pop) if front else lerpf(HEEL_REAR, HEEL_POP_REAR, pop))
+		var want := sqrt(a * a + b * b - 2.0 * a * b * cos(knee))
+		want = lerpf(d.length(), want, _heel_push if front else _heel_hold)
+		var x := d.dot(fwd)
+		var y := d.dot(up)
+		mid.append(Vector2(x, y))
+		reach.append(sqrt(maxf(want * want - (d.length_squared() - x * x - y * y), 0.01)))
+	var span := mid[1] - mid[0]
+	var along := (reach[0] * reach[0] - reach[1] * reach[1] + span.length_squared()) / (2.0 * span.length())
+	var move := mid[0] + span.normalized() * along + Vector2(-span.y, span.x).normalized() * sqrt(maxf(reach[0] * reach[0] - along * along, 0.0))
+	return fwd * move.x + up * move.y
 
 
 ## Körper beim Drehen im Drift (nur Haltung): zum Schwungholen einmal in die Knie, dann gestreckt drehen; der Oberkörper kippt nach vorne,
@@ -3648,7 +4096,12 @@ func _step_spin_body(dyaw: float, spinning: float, dt: float) -> void:
 	var dip := smoothstep(0.0, deg_to_rad(30.0), a) * (1.0 - smoothstep(deg_to_rad(45.0), deg_to_rad(110.0), a))
 	var rise := lerpf(DRIFT_TALL * _drift_turn, -DRIFT_DIP, dip) * _drift_vis
 	_spin_rise = lerpf(_spin_rise, rise, 1.0 - exp(-dt * 14.0))
-	var bow := DRIFT_BOW * _drift_vis * smoothstep(deg_to_rad(80.0), deg_to_rad(150.0), absf(_pass_psi)) * (1.0 - smoothstep(0.0, 0.5, absf(_dpress_vis)))
+	# in der Luft genauso; landet man mit der Handle hinter dem Rücken (180 backside), bis kurz vor der Landung nur leicht
+	var bow_w := _drift_vis
+	if _air_on and _drift_vis < 0.5:
+		var passing := _air_to >= 0 or absf(_air_rate) > 2.5 or mode != Mode.AIR or _air_phase() > 0.85
+		bow_w = maxf(bow_w, _air_vis * (1.0 - _air_roll) * (1.0 if passing else AIR_WAIT))
+	var bow := DRIFT_BOW * bow_w * smoothstep(deg_to_rad(80.0), deg_to_rad(150.0), absf(_pass_psi)) * (1.0 - smoothstep(0.0, 0.5, absf(_dpress_vis)))
 	_spin_bow = lerpf(_spin_bow, bow, 1.0 - exp(-dt * 20.0))
 
 
@@ -3661,6 +4114,143 @@ func _torso_frame() -> Array:
 	return [skel * _rig.global_pose("pelvis").origin, (l + r) * 0.5, side.cross(Vector3.UP).normalized(), side]
 
 
+## Drehen in der Luft: wer hält gerade? Vor der Brust wechselt die Handle von Hand zu Hand (kurz beide), hinter dem Rücken so spät wie
+## möglich: beim Weiterdrehen gleich hinter der Wirbelsäule, ohne weitere Drehung erst bei der Landung. Gelandet wird einhändig.
+func _step_air_pass(dt: float) -> void:
+	dt = maxf(dt, 0.0001)
+	var yaw_v := yaw                   # nicht aus der Lage im Raum: kopfüber kippt der Winkel um 180 Grad
+	var air := mode == Mode.AIR
+	if air and _raley and not _air_on and (not spin_free or absf(_steer) < 0.1):
+		_air_base += wrapf(yaw_v - _air_yaw, -PI, PI)      # der Raley dreht das Brett von selbst zurück: keine Drehung des Fahrers
+	elif air:
+		_air_spin += wrapf(yaw_v - _air_yaw, -PI, PI)
+	else:
+		_air_spin = 0.0
+		_air_base = wrapf(yaw_v - atan2(-vel.x, -vel.z), -PI * 0.5, PI * 0.5) if horizontal_speed() > 1.0 else 0.0
+	_air_yaw = yaw_v
+	var dpsi := wrapf(_pass_psi - _air_psi, -PI, PI)
+	_air_psi = _pass_psi
+	_air_rate = lerpf(_air_rate, dpsi / dt, 1.0 - exp(-dt * 25.0))
+	var rolling := air and absf(_flip) > 0.05
+	var from := AIR_ROLL_SPIN if rolling else AIR_PASS_FROM
+	if _one > 0.5 and not rolling:
+		# einhändig abgesprungen: dreht man selbst, muss die freie Hand früh los; dreht sich nur das Brett zur Flugrichtung zurück, bleibt die Hand
+		from = 0.06 if absf(_steer) > 0.5 else AIR_ROLL_SPIN * 1.5
+	_air_roll = move_toward(_air_roll, 1.0 if rolling and not _air_on else 0.0, dt * 9.0)
+	var slide := _slide_one()
+	if not _air_on:
+		if air and absf(_air_spin) > from and _hpass_on > 0.5:
+			_air_on = true
+			_air_hold = -1
+			_air_to = -1
+			_air_single = _one > 0.5
+			if _air_single:                    # einhändig abgesprungen: die vordere Hand hält weiter, die andere ist schon frei
+				_air_hold = _one_hand
+				_air_own = _pass_psi if _air_hold == 0 else -_pass_psi
+				_hpass_free = Vector2(0.0, 1.0) if _one_hand == 0 else Vector2(1.0, 0.0)
+				_back_phi[1 - _one_hand] = INF
+		elif slide and _one > 0.5 and _hpass_on > 0.5 and _slide_swap(_one_hand):
+			# auf dem Slider über den Boardslide hinaus weitergedreht: jetzt muss die andere Hand übernehmen
+			_air_on = true
+			_air_single = true
+			_air_hold = _one_hand
+			_air_to = -1
+			_air_own = _pass_psi if _air_hold == 0 else -_pass_psi
+			_air_own += TAU if _air_own < -PI * 0.75 else 0.0
+			_air_down = 0.0
+			_hpass_free = Vector2(0.0, 1.0) if _one_hand == 0 else Vector2(1.0, 0.0)
+			_back_phi[1 - _one_hand] = INF
+		else:
+			_air_vis = move_toward(_air_vis, 0.0, dt * 6.0)
+			return
+	_air_down = 0.0 if air else _air_down + dt
+	if not (air or mode == Mode.WATER) or drifting or is_sliding() and not slide or _hpass_on < 0.05:      # Sturz, Drift: eigene Regeln
+		_air_on = false
+		return
+	if slide and _air_hold < 0:                # beidhändig auf dem Slider gelandet: die hintere Hand lässt gleich los (_step_one_hand)
+		_air_on = false
+		return
+	var out_of_back := _air_hold < 0 or _back_phi[1 - _air_hold] == INF or _back_phi[1 - _air_hold] > -0.1
+	var settle := slide and _air_hold >= 0 and _air_to < 0 and _air_down > 0.05 and not _slide_swap(_air_hold) and (out_of_back or _air_down > 0.8)
+	if settle:                                 # Slider: fertig gedreht, weich zurück in die einhändige Haltung (_one läuft gegengleich)
+		if _air_vis >= 1.0 or _one <= 0.0:
+			_one_hand = _air_hold
+		_air_vis = move_toward(_air_vis, 0.0, dt * 4.5)
+	else:
+		_air_vis = move_toward(_air_vis, 1.0, dt * (5.0 if _one > 0.0 and not slide or _press_pass() else 9.0))      # einhändig abgesprungen: weicher in die Haltung beim Drehen
+	var front := deg_to_rad(AIR_FRONT)
+	if _air_hold < 0:
+		# beide vor der Brust: los lässt die Hand, von der sich das Seil wegdreht
+		if _pass_psi > front and _air_rate > -1.0 or _pass_psi > 1.2:
+			_air_hold = 0
+		elif _pass_psi < -front and _air_rate < 1.0 or _pass_psi < -1.2:
+			_air_hold = 1
+		_air_own = _pass_psi if _air_hold == 0 else -_pass_psi
+	else:
+		var hs := 1.0 if _air_hold == 0 else -1.0
+		_air_own += wrapf(hs * _pass_psi - _air_own, -PI, PI)
+		var rate := hs * _air_rate
+		var behind := _air_own > PI * 0.5
+		var slow := absf(_air_rate) < 2.5
+		var on_turn := air and absf(_steer) > 0.3 and not slow       # wer weiterdreht, muss hinter dem Rücken gleich umgreifen
+		var spun := _air_spin + _air_base         # seit dem Absprung; die Fahrtrichtung dreht im Flug noch mit
+		spun += wrapf(yaw - atan2(-vel.x, -vel.z) - spun, -PI * 0.5, PI * 0.5)
+		var turned := fposmod(rad_to_deg(spun * signf(_air_spin)), 360.0)
+		var rest := air_time * (1.0 / clampf(_air_phase(), 0.05, 1.0) - 1.0)
+		var full := on_turn and turned + rad_to_deg(absf(_air_rate)) * rest > AIR_FULL      # wird noch eine 360
+		_air_ready = not air or rest < AIR_GRAB or full and turned > AIR_SOON
+		var to_slider := air and features != null and features.slider_ahead(pos, Vector3(vel.x, 0.0, vel.z), AIR_ASSIST_SLIDER)
+		if slide:
+			_air_ready = _slide_swap(_air_hold)
+			if not _air_ready:
+				_air_to = -1
+			elif _air_to < 0:
+				_air_to = 1 - _air_hold
+		if _air_to >= 0:
+			if _hand_x[_air_to] > HAND_FIRM and _hand_gap[_air_to] < HAND_TOUCH and _hpass_free[_air_to] < 0.12:          # die andere hat die Handle: jetzt erst loslassen
+				_air_hold = _air_to
+				_air_to = -1
+				_air_own = TAU - _air_own if behind else -_air_own
+			elif slide:
+				pass
+			elif _air_own > 1.2 and _air_own < deg_to_rad(140.0) \
+					or behind and air and not on_turn and _hpass_free[_air_to] > 0.4 and _air_own < deg_to_rad(AIR_WRAP):
+				_air_to = -1
+		elif slide:
+			pass
+		elif behind:
+			var most := AIR_WRAP
+			if full and turned > AIR_BEHIND:
+				most = 135.0
+			if not air and _air_down > 0.05:
+				most = 165.0                          # gelandet: jetzt übergeben
+			if _air_own > deg_to_rad(most):
+				_air_to = 1 - _air_hold
+		elif rate < -1.0 and _air_own + (minf(rate, -6.0) if _air_single and turned < 150.0 and not to_slider else rate) * (AIR_REACH if _air_single and turned < 150.0 and not to_slider else 0.04) < (deg_to_rad(-60.0) if to_slider else -front):      # gleich auf dem Slider: im Boardslide hält dieselbe Hand weiter
+			_air_to = 1 - _air_hold                   # dreht sich vor der Brust auf die andere Seite
+		elif slow and (not air or _air_phase() > 0.7) and _air_hold != _lead_hand() and not to_slider:
+			_air_to = 1 - _air_hold                   # zur Landung in die Hand über dem vorderen Fuß
+	# gelandet und die Handle wieder vor bzw. neben dem Körper: weiter mit dem einhändigen Fahren
+	# (erst wenn die losgelassene Hand hinter dem Rücken hervorgekommen ist)
+	if slide:
+		if settle and _air_vis <= 0.0:
+			_air_on = false
+			_one = 1.0
+		return
+	if not air and _air_down > 0.12 and _air_to < 0 and _air_own < deg_to_rad(125.0) and out_of_back or _air_down > 1.0:
+		_air_on = false
+		if _air_hold >= 0 and ONE_ON:
+			_one_hand = _air_hold
+			_one = 1.0
+			_one_calm = ONE_DELAY * 2.0
+			_one_keep = AIR_ONE
+
+
+## Hand über dem in Fahrtrichtung vorderen Fuß: 0 links, 1 rechts.
+func _lead_hand() -> int:
+	return 1 if goofy != (vel.dot(-global_basis.z) < 0.0) else 0
+
+
 ## Drehen im Drift: die Handle bleibt immer auf der Seilseite des Oberkörpers. Vor dem Körper wie sonst, dann eng um die Hüfte und hinter
 ## den Rücken; dort steht die Stange aufrecht (Daumen oben, Handrücken am Kreuz) und wechselt die Hand. Gibt [Griff, Stangenrichtung] zurück.
 func _drift_pass(handle_pos: Vector3, bar_axis: Vector3, to_anchor: Vector3) -> Array:
@@ -3670,7 +4260,23 @@ func _drift_pass(handle_pos: Vector3, bar_axis: Vector3, to_anchor: Vector3) -> 
 	var side: Vector3 = t[3]
 	var rope := Vector3(to_anchor.x, 0.0, to_anchor.z).normalized()
 	_pass_psi = atan2(rope.dot(side), rope.dot(chest))
+	var hold_was := _air_hold
+	var dt := get_process_delta_time()
+	_step_air_pass(dt)
+	# Slider, über die Brust weitergedreht: erst übergeben, dann nimmt die neue Hand die Handle mit zur Seite (sonst zöge das Seil sie
+	# neben die Hüfte und der alte Arm ginge durch den Körper)
+	var over_chest := _slide_one() and _air_on and _air_hold == hold_was and _air_to >= 0 and _air_own < 0.0
+	_front_vis = move_toward(_front_vis, 1.0 if over_chest else 0.0, dt * (12.0 if over_chest else 4.5))
+	var front := smoothstep(0.0, 1.0, _front_vis)
+	_pass_psi = lerpf(_pass_psi, clampf(_pass_psi, -deg_to_rad(20.0), deg_to_rad(20.0)), front)
+	# FS-Press: die Handle kommt zum Übergeben in die Rückenmitte, sonst müsste die andere Hand quer über den Rücken greifen
+	_mid_vis = move_toward(_mid_vis, 1.0 if _press_pass() else 0.0, dt * 5.0)
+	if _mid_vis > 0.0:
+		var mid := smoothstep(0.0, 1.0, _mid_vis)
+		_pass_psi = lerpf(_pass_psi, PI * signf(_pass_psi), mid)
+		rope = rope.slerp(-chest, mid).normalized()
 	_pass_w = smoothstep(0.0, 1.0, _drift_vis) * _hpass_on * (1.0 - smoothstep(0.0, 0.5, absf(_dpress_vis)))
+	_pass_w = maxf(_pass_w, smoothstep(0.0, 1.0, _air_vis) * _hpass_on)
 	if _pass_w <= 0.0:
 		return [handle_pos, bar_axis]
 	var ang := absf(_pass_psi)
@@ -3684,7 +4290,15 @@ func _drift_pass(handle_pos: Vector3, bar_axis: Vector3, to_anchor: Vector3) -> 
 	var thumb := chest * (1.0 - behind) + Vector3.UP * behind
 	_pass_thumb = (thumb - to_anchor * thumb.dot(to_anchor)).normalized()
 	# Vorzeichen der Stange bleibt (rechtes Ende rechts), sonst tauschen die Hände vorne die Enden
-	return [handle_pos.lerp(at, w), bar_axis.lerp(_pass_thumb if bar_axis.dot(_pass_thumb) >= 0.0 else -_pass_thumb, w).normalized()]
+	handle_pos = handle_pos.lerp(at, w)
+	bar_axis = bar_axis.lerp(_pass_thumb if bar_axis.dot(_pass_thumb) >= 0.0 else -_pass_thumb, w).normalized()
+	if front > 0.0:
+		var ahead := chest * cos(_pass_psi) + side * sin(_pass_psi)
+		handle_pos = handle_pos.lerp(_spine_at(pelvis + Vector3.UP * SLIDE_FRONT.y, pelvis, t[1]) + ahead * SLIDE_FRONT.x, front)
+		if bar_axis.dot(side) > 0.0:
+			bar_axis = -bar_axis           # rechtes Ende rechts, sonst rutschen die Hände beim Loslassen über die Stange
+		bar_axis = bar_axis.lerp(-side, front).normalized()
+	return [handle_pos, bar_axis]
 
 
 ## Drift-Press (nach Fotoserie): Becken tief über dem gedrückten Ende, das Bein dort tief gebeugt,
@@ -3752,6 +4366,12 @@ func _pose_drift_press_arms(handle_pos: Vector3, bar_axis: Vector3) -> Vector3:
 	return skel * _rig.held_point(hold) + (handle_pos - was).lerp(to_c * 0.1, w)      # bleibt auch beim Überblenden in der Hand
 
 
+## Pol für ein Knie, das vor dem Bein zur Brustseite zeigt (sitzend also nach oben), ohne Anteil zu den Brettenden (`along` = Brettlängsachse).
+## Quer zum Bein gerechnet statt aus einer festen Richtung: beim Raley schwingt das Bein durch jede feste Richtung hindurch, das Knie klappte dort in einem Bild um.
+func _knee_up(hip: Vector3, ankle: Vector3, along: Vector3) -> Vector3:
+	return (hip + ankle) * 0.5 + (hip - ankle).cross(along).normalized() * _facing()
+
+
 ## Beine per IK in die Bindungen: Knie Richtung Brust/Zehen, leicht nach außen; Füße kippen mit
 ## dem Brett (Duck-Stance wie die Schuhe).
 func _pose_legs(board: Transform3D, pelvis_world: Vector3, frame := Basis.IDENTITY) -> void:
@@ -3775,6 +4395,14 @@ func _pose_legs(board: Transform3D, pelvis_world: Vector3, frame := Basis.IDENTI
 		var knees := (pelvis_world + foot_mid) * 0.5 + fwd * 1.0
 		pole_l = pole_l.lerp(knees + rb * Vector3(0, 0, -sz * TOE_KNEES), edged)
 		pole_r = pole_r.lerp(knees + rb * Vector3(0, 0, sz * TOE_KNEES), edged)
+	var own_side := maxf(_heel_hold, smoothstep(0.0, 0.6, _rel_mix))      # auch beim Lösen, bis der Körper im Raley-Schwung liegt
+	if own_side > 0.001 and frame == Basis.IDENTITY:
+		# Sprung gedrückt: das Becken sitzt weit hinten, jedes Knie zeigt von seinem eigenen Bein aus nach oben, nie zur Seite (Nutzervorgabe)
+		var skel := _rig.skeleton.global_transform
+		var hip_l := skel * _rig.global_pose("thigh_l").origin
+		var hip_r := skel * _rig.global_pose("thigh_r").origin
+		pole_l = pole_l.lerp(_knee_up(hip_l, ank_l, rb.z), own_side)
+		pole_r = pole_r.lerp(_knee_up(hip_r, ank_r, rb.z), own_side)
 	_rig.leg("l", skel_inv * ank_l, skel_inv * pole_l)
 	_rig.leg("r", skel_inv * ank_r, skel_inv * pole_r)
 	var bb := board.basis.orthonormalized()
@@ -3945,6 +4573,129 @@ func _apply_tailpress(w: float, bar_axis: Vector3, delta: float) -> Vector3:
 	return grip
 
 
+## Nose- und Tailpress im Boardslide nach BoardPressPose (w 0..1 überblendet), vorwärts (BS) wie rückwärts (FS). Gerechnet vom gedrückten zum
+## hochstehenden Brettende; Goofy, switch, Nose und Tail ergeben sich daraus. Der Oberkörper ist zum Seil gedreht wie im Stand (_twist_vis),
+## die Handle bleibt in der Hand, die sie hält. Gibt die Stangenrichtung zurück (FS: fast aufrecht neben der Hüfte).
+func _apply_board_press(w: float, bar_axis: Vector3, delta: float) -> Vector3:
+	var before := _rig.snapshot()
+	var skel := _rig.skeleton
+	var skel_inv := skel.global_transform.affine_inverse()
+	var skel_b := skel.global_transform.basis.orthonormalized()
+	var to_skel := func(bw: Basis) -> Basis: return skel_b.inverse() * bw * skel_b
+	var rb := global_transform.basis.orthonormalized()
+	var up := rb.y
+	var chest := rb.x * _facing()
+	var high_dir := rb.z * _board_end                                   # zum hochstehenden Ende
+	var left_dir := -rb.z * _facing()                                   # zum linken Fuß
+	var high := "l" if high_dir.dot(left_dir) > 0.0 else "r"
+	var low := "r" if high == "l" else "l"
+	var t := _board_t
+	_pose_t += delta
+	var sway := sin(_pose_t * 2.3) * 0.03
+	var rope_h := Vector3(rope_dir.x, 0.0, rope_dir.z).normalized()
+	var back := smoothstep(0.0, 1.0, _press_back)      # 0 = BS (Brust voran), 1 = FS (Rücken voran)
+	var pick := func(v: Array) -> float: return lerpf(v[0], v[1], back)
+	var curve := func(v: Array) -> float: return lerpf(SBendPose.at(v[0], t), SBendPose.at(v[1], t), back)
+	# BS: zum Seil aufgedreht wie im Stand; FS: Schultern zum hohen Ende gedreht, der haltende Arm liegt hinter dem Rücken
+	var open := lerpf(_twist_vis, deg_to_rad(BoardPressPose.TURN) * signf(chest.cross(high_dir).dot(up)), back)
+	# Drehungen: zum gedrückten Ende geneigt, gegen den Seilzug gelehnt, zur Brust hin gebeugt, Oberkörper zum Seil offen
+	var lean := Basis(up.cross(-high_dir).normalized(), deg_to_rad(curve.call(BoardPressPose.LEAN)) + sway)
+	var hang := Basis(rope_h.cross(up).normalized(), deg_to_rad(pick.call(BoardPressPose.HANG)))
+	var face := chest.rotated(up, open)
+	var bow := Basis(up.cross(face).normalized(), deg_to_rad(curve.call(BoardPressPose.BOW)))
+	var hip := Basis().slerp(hang * lean * bow, 0.4) * Basis(up, open * SLIDE_HIP)
+	var torso := hang * lean * bow * Basis(up, open)
+	_rig.relax = 1.0
+	_rig.begin()
+	var pelvis := _board_xf * Wakeboard.ankle_local(low == "l") + up * 0.6 - chest * float(pick.call(BoardPressPose.SEAT)) - rope_h * 0.06 * (1.0 - back)
+	_rig.set_pelvis(skel_inv * pelvis, to_skel.call(hip))
+	# Lage des Beckens aus den beiden Kniewinkeln: Schnitt zweier Kreise um die Knöchel (Ebene Brettlänge/oben)
+	var mid: Array[Vector2] = []
+	var reach: Array[float] = []
+	for s: String in [low, high]:
+		var hip_at := _rig.global_pose("thigh_" + s).origin
+		var knee_at := _rig.global_pose("calf_" + s).origin
+		var a := hip_at.distance_to(knee_at)
+		var b := knee_at.distance_to(_rig.global_pose("foot_" + s).origin)
+		var knee := deg_to_rad(curve.call(BoardPressPose.HIGH_KNEE if s == high else BoardPressPose.LOW_KNEE))
+		var d := _board_xf * Wakeboard.ankle_local(s == "l") - skel.global_transform * hip_at
+		mid.append(Vector2(d.dot(high_dir), d.dot(up)))
+		reach.append(sqrt(maxf(a * a + b * b - 2.0 * a * b * cos(knee) - pow(d.dot(chest), 2.0), 0.01)))
+	var span := mid[1] - mid[0]
+	var along := (reach[0] * reach[0] - reach[1] * reach[1] + span.length_squared()) / (2.0 * span.length())
+	var move := mid[0] + span.normalized() * along + Vector2(-span.y, span.x).normalized() * sqrt(maxf(reach[0] * reach[0] - along * along, 0.0))
+	pelvis += high_dir * move.x + up * move.y
+	_rig.set_pelvis(skel_inv * pelvis, to_skel.call(hip))
+	_rig.bend_spine((to_skel.call(torso * hip.inverse()) as Basis).get_rotation_quaternion())
+	var head := skel.global_transform * _rig.global_pose("head").origin
+	# BS: zum Seil; FS: vor dem Brett hinunter
+	_rig.look_at(skel_inv * (head + ((rope_h * 6.0 - up * 0.9).normalized()).lerp((chest * 0.75 + high_dir * 0.2 - up * 0.7).normalized(), back) * 6.0))
+	# haltende Hand: Arm fast gestreckt zum Seil, Ellbogen nach unten; die andere balanciert zur Seite
+	var sh_l := skel.global_transform * _rig.global_pose("upperarm_l").origin
+	var sh_r := skel.global_transform * _rig.global_pose("upperarm_r").origin
+	var mid_sh := (sh_l + sh_r) * 0.5
+	var hold := "l" if (_air_hold if _air_on and _air_hold >= 0 else _one_hand) == 0 else "r"
+	var free := "r" if hold == "l" else "l"
+	var sh := sh_l if hold == "l" else sh_r
+	var out := (sh - mid_sh).normalized()
+	var grip := sh + rope_h * float(pick.call(BoardPressPose.REACH)) - up * (float(pick.call(BoardPressPose.DROP)) + sway * 0.5)
+	var ends := bar_axis if bar_axis.dot(-out) > 0.0 else -bar_axis
+	var pole := sh - up * 0.8 - out * 0.05
+	if back > 0.0:
+		# FS: hinten am unteren Rücken über dem gedrückten Ende, die Stange fast aufrecht, oberes Ende zum Körper
+		var hip_side := pelvis - high_dir * float(BoardPressPose.HIP_GRIP[0]) + up * (float(BoardPressPose.HIP_GRIP[1]) - sway) + rope_h * float(BoardPressPose.HIP_GRIP[2])
+		var own_side := back if hold == low else 0.0       # vor dem Umgreifen hält noch die andere Hand
+		grip = grip.lerp(hip_side, own_side)
+		pole = pole.lerp(sh - high_dir * 0.6 + rope_h * 0.35 - up * 0.1, own_side)      # Ellbogen nach außen hinten, der Arm geht am Rücken vorbei
+		var thumb := up * 0.87 + high_dir * 0.5
+		thumb = (thumb - rope_dir * thumb.dot(rope_dir)).normalized()
+		ends = ends.lerp(thumb, own_side).normalized()
+		bar_axis = bar_axis.lerp(thumb if bar_axis.dot(thumb) >= 0.0 else -thumb, own_side).normalized()
+	_press_hold = hold
+	_rig.grip(hold, skel_inv * grip, skel_inv.basis * ends * 0.1, skel_inv * pole, 1.0)
+	var fs := sh_r if hold == "l" else sh_l
+	var fo := (fs - mid_sh).normalized()
+	var fc := fo.cross(up).normalized() * (1.0 if free == "l" else -1.0)       # Brustrichtung
+	var hand := fs + fo * 0.46 + fc * 0.16 + up * ((0.06 if free == high else -0.1) - sway)
+	var elbow := fs + fo * 0.2 - up * 0.5 - fc * 0.25
+	if free == high:                       # FS: weit und hoch über dem hochstehenden Ende (gewippt wird in _step_balance)
+		hand = hand.lerp(fs + high_dir * 0.54 + chest * 0.1 + up * (float(BoardPressPose.FREE_UP) - sway), back)
+	_rig.arm(free, skel_inv * hand, skel_inv * elbow)
+	_rig.lay_hand(free, skel_inv.basis * (hand - fs), skel_inv.basis * (-up), 0.4)
+	_pose_legs(_board_xf, pelvis)
+	_rig.blend_from(before, 1.0 - w)
+	press_body = pelvis if press_body == Vector3.ZERO else press_body.lerp(pelvis, w)
+	return bar_axis
+
+
+## Freier Arm auf dem Slider, in allen Haltungen: wippt locker aus der Schulter auf und ab und etwas vor und zurück, um die Balance zu halten;
+## Unterarm und Hand laufen nach. Zwei ungleiche Takte, damit es nicht wie ein Pendel aussieht. Nah an der Handle (greifen, loslassen) ruhig.
+func _step_balance(delta: float) -> void:
+	var on := _slide_one() and mode == Mode.WATER and not _ragdoll.active and _air_to < 0      # beim Umgreifen ausschwingen
+	_wave = move_toward(_wave, 1.0 if on else 0.0, delta * (2.5 if on else 6.0))
+	if _wave <= 0.0:
+		_wave_t = 0.0
+		return
+	_wave_t += delta
+	var skel := _rig.skeleton.global_transform
+	var to_skel := skel.basis.orthonormalized().inverse()
+	for j in 2:
+		var k := smoothstep(0.0, 1.0, _wave) * smoothstep(0.1, 0.35, _hand_gap[j])
+		if k <= 0.0:
+			continue
+		var part := "l" if j == 0 else "r"
+		var arm := skel.basis * (_rig.global_pose("hand_" + part).origin - _rig.global_pose("upperarm_" + part).origin)
+		var axis := Vector3(arm.x, 0.0, arm.z).normalized().cross(Vector3.UP)
+		var last := Vector2.ZERO
+		for i in 3:
+			var at := maxf(_wave_t - 0.11 * i, 0.0) * SLIDE_SWING_RATE
+			var now := Vector2(sin(at) + 0.3 * sin(at * 0.46), 0.85 * (sin(at * 0.65) + 0.3 * sin(at * 1.1))) * deg_to_rad(SLIDE_SWING) * k
+			var turn := now - last
+			last = now
+			_rig.rotate_global((["upperarm_", "lowerarm_", "hand_"][i] as String) + part,
+				Quaternion(to_skel * axis, turn.x) * Quaternion(to_skel * Vector3.UP, turn.y))
+
+
 ## Raley-Backroll gewünscht: ↓ beim Loslassen eines Sprungs, der ein Raley würde (Seilzug, Ladung, kein Feature voraus).
 func _backroll_wanted() -> bool:
 	return not autopilot and not is_npc and _pitch_in < -0.1 and not _flip_lock and attached \
@@ -4070,7 +4821,11 @@ func _step_sbend(delta: float) -> void:
 		if _raley_cut:
 			_sbend_p += delta * 1.6         # ←/→: zügig in die Landehaltung, dann dreht der aufrechte Körper
 		on = _sbend_p < SBendPose.UPRIGHT
-	_sbend_vis = move_toward(_sbend_vis, 1.0 if on else 0.0, delta / SBEND_BLEND)
+	# der Absprung ist derselbe wie beim Raley: die eigene Haltung beginnt erst, wenn das Brett nach außen gezogen ist
+	var start := _rel_on and _sbend_vis < 1.0
+	if start and _rel_time() < REL_HOLD * 0.8:
+		on = false
+	_sbend_vis = move_toward(_sbend_vis, 1.0 if on else 0.0, delta / (SBEND_BLEND * 1.9 if start else SBEND_BLEND))
 
 
 ## S-Bend: ganzer Körper aus SBendPose (w 0..1 überblendet). Er schwingt an der Handle vom Seil weg nach oben und dreht sich dabei
@@ -4083,6 +4838,9 @@ func _apply_sbend(w: float, handle_pos: Vector3, bar_axis: Vector3) -> Array:
 	var sh_across := skel.global_transform.basis * (_rig.global_pose("upperarm_r").origin - _rig.global_pose("upperarm_l").origin)
 	var to_right := bar_axis if bar_axis.dot(sh_across) > 0.0 else -bar_axis
 	var p := _sbend_p
+	if _rel_on and p < 0.5:                # das Lösen dauert bis REL_HOLD: die Drehung beginnt erst danach und holt bis zur Flugmitte auf
+		var from := REL_HOLD / maxf(air_time / maxf(_air_phase(), 0.01), REL_HOLD * 2.2)
+		p = remap(maxf(p, from * 0.8), from * 0.8, 0.5, 0.1, 0.5)
 	var rb := global_transform.basis.orthonormalized()
 	var turn := rb * Vector3.BACK
 	var swing := Basis(turn, _raley_side * deg_to_rad(SBendPose.at(SBendPose.SWING, p)) * SBEND_SWING) * rb
@@ -4130,7 +4888,28 @@ func _apply_sbend(w: float, handle_pos: Vector3, bar_axis: Vector3) -> Array:
 	var own := torso.z * _facing()                           # zur rechten Schulter
 	# Ellbogen knicken nach unten zum Körper (vor die Brust), nicht seitlich weg
 	var elbow := -torso.y * 0.6 + chest * 0.4
-	return _hang_on_handle(w, before, board, hip, rb, handle_pos.lerp(hand, w), to_right, own, elbow, elbow)
+	var held := _hang_on_handle(w, before, board, hip, rb, handle_pos.lerp(hand, w), to_right, own, elbow, elbow)
+	var ease := 1.0 - smoothstep(0.0, 0.45, w)
+	if _rel_on and ease > 0.0:             # vom Lösen her gehen die Arme weich über, die Handle bleibt in den Händen
+		_rig.blend_arms_from(before, ease)
+		var at := _held_points()
+		held[0] = (held[0] as Vector3).lerp((at[0] + at[1]) * 0.5, ease)
+	# abgebrochen und weitergedreht: die Arme gehen gleich in die Übergabe über, die Handle bleibt in der Hand, die sie hält
+	var spin := 1.0 - smoothstep(0.35, 1.0, w) if _raley_cut else 0.0
+	if _raley_cut:
+		_rig.blend_arms_from(before, spin)
+		var at := _held_points()
+		var both := 1.0 - _air_vis if _air_hold >= 0 else 1.0      # solange beide halten, liegt die Stange zwischen ihnen
+		var axis: Vector3 = held[1]
+		var line := (at[1] - at[0]).normalized()
+		if line.dot(axis) > 0.0:
+			axis = axis.slerp(line, spin * both).normalized()
+		var gap := Vector3.ZERO
+		for j in 2:
+			var off := at[j] - (held[0] as Vector3)
+			gap += (off - axis * clampf(off.dot(axis), -0.12, 0.12)) * (both * 0.5 + (1.0 - both if j == _air_hold else 0.0))
+		held = [(held[0] as Vector3) + gap, axis]
+	return held
 
 
 ## Letzter Schritt der Haltungen aus einer Bewegungstabelle (S-Bend, Toeside Raley): mit der bisherigen Haltung mischen, dann Füße ans
@@ -4168,7 +4947,8 @@ func _hang_on_handle(w: float, before: Array, board: Transform3D, hip: Basis, rb
 		var at_l := xf * _rig.held_point("l")
 		var at_r := xf * _rig.held_point("r")
 		return [(at_l + at_r) * 0.5, (at_r - at_l).normalized()]
-	_rig.blend_from(loose, maxf(_hpass_free.x, _hpass_free.y))      # Handle Pass beim Weiterdrehen: gelöste Hand nicht festhalten
+	_rig.blend_arms_from(loose, _hpass_free.x * (1.0 - w), "l")      # Handle Pass beim Weiterdrehen: nur die gelöste Hand nicht festhalten
+	_rig.blend_arms_from(loose, _hpass_free.y * (1.0 - w), "r")
 	return [grip, dir]
 
 
@@ -4256,8 +5036,8 @@ func _apply_toe_raley(w: float, bar_axis: Vector3) -> Array:
 
 
 ## Brett-Design wechseln (Einstellungen).
-func set_board(id: int) -> void:
-	_rebuild_board(id, boots)
+func set_board(id: int, boot := boots) -> void:
+	_rebuild_board(id, boot)
 
 
 ## Bindung wechseln (Einstellungen, Wakeboard.BOOTS).
@@ -4289,7 +5069,7 @@ func set_helmet(id: int) -> void:
 	var parent := _helmet.get_parent()
 	var xf := _helmet.transform
 	_helmet.queue_free()
-	_helmet = Helmet.new(id)
+	_helmet = Helmet.worn(id)
 	_helmet.transform = xf
 	parent.add_child(_helmet)
 
@@ -4387,17 +5167,29 @@ func _step_hands(delta: float, handle_pos: Vector3, bar_axis: Vector3) -> void:
 	for j in 2:
 		var side := "l" if j == 0 else "r"
 		_hand_off[j] = _hand_off[j] + delta if gap[j] > HAND_GAP else 0.0
-		if attached and j != _one_hand and _one > 0.0 and _one != _one_was:
+		var nearest: bool = attached and gap[j] <= gap[1 - j] and not _hand_take[j]
+		if _hand_go[j]:
+			_hand_shut[j] = 0.0
+		elif _hand_take[j]:
+			_hand_shut[j] = 1.0
+		elif attached and j != _one_hand and _one > 0.0 and _one != _one_was and not _air_on:
 			_hand_shut[j] = 0.0 if _one > _one_was else 1.0
-		elif attached and gap[j] <= gap[1 - j] or gap[j] < 0.012 and speed[j] < 0.1 or gap[j] < HAND_NEAR and speed[j] < -0.1:
+		elif nearest or gap[j] < 0.012 and speed[j] < 0.1 or gap[j] < HAND_NEAR and speed[j] < -0.1:
 			_hand_shut[j] = 1.0
 		elif _hand_off[j] > HAND_OFF:
 			_hand_shut[j] = 0.0
 		var anim := "greifen" if _hand_shut[j] > 0.5 else "loslassen"
 		var goal := _hand_shut[j]
-		if goal > 0.5 and gap[j] > HAND_TOUCH and not (attached and gap[j] <= gap[1 - j]):
+		if goal > 0.5 and gap[j] > HAND_TOUCH and not nearest:
 			goal = maxf(HandPose.contact(), _hand_x[j])      # unterwegs offen, geschlossen wird erst an der Stange
-		var x := move_toward(_hand_x[j], goal, delta / HandPose.duration(anim))
+		var rate := 1.0 / HandPose.duration(anim)
+		if goal > _hand_x[j] and gap[j] < HAND_TOUCH:
+			rate = (1.0 - HandPose.contact()) / HAND_SNAP      # liegt an: sofort zu
+		elif goal > _hand_x[j] and _hand_take[j]:
+			rate = HandPose.contact() / HAND_READY
+		elif goal < _hand_x[j] and _hand_x[j] > HAND_FREE - 0.05:
+			rate = (1.0 - HAND_FREE) / HAND_SNAP * (4.0 if gap[j] > 0.012 or _back_phi[j] < -2.2 else 1.0)      # wird die Hand schon weggezogen: gleich auf
+		var x := move_toward(_hand_x[j], goal, delta * rate)
 		_hand_x[j] = x
 		_rig.hand_move(side, anim, x if _hand_shut[j] > 0.5 else 1.0 - x)
 	_one_was = _one
@@ -4405,9 +5197,58 @@ func _step_hands(delta: float, handle_pos: Vector3, bar_axis: Vector3) -> void:
 
 ## Eine Hand oder beide am Griff? Entscheidet nur die Haltung, nichts an der Fahrt.
 func _step_one_hand(delta: float) -> void:
+	# Springen (Ollie, Kicker, Überschlag) bleibt einhändig, wenn man einhändig angefahren ist: abspringen, drehen und landen mit der vorderen Hand.
+	# Nur Raley und Inverts brauchen beide Hände. Dreht man sich, entscheidet `_step_air_pass`, welche Hand hält.
+	var jump := ONE_ON and mode == Mode.AIR and attached and not _raley and not _yanked and not drifting
+	_one_air = move_toward(_one_air, 1.0 if jump and _one > 0.5 else 0.0, delta * 5.0)
+	# Frontroll (↑ schon beim Laden oder auf der Rampe gehalten): die hintere Hand hilft beim Absprung mit und lässt gleich danach wieder los
+	if mode == Mode.WATER:
+		_roll_two = attached and _pitch_in > 0.3 and _slide_part == null and not drifting and (_ground_feat != null or _load > 0.05)
+	elif not jump:
+		_roll_two = false
+	if mode == Mode.WATER or not _roll_two:
+		_roll_arm.clear()
+	if jump and (_one > 0.5 or _air_on or _roll_two):
+		_one_keep = AIR_ONE
+		_one_calm = ONE_DELAY * 2.0
+		_toe_on = lerpf(_toe_on, 0.0, 1.0 - exp(-delta * 9.0))
+		_heel = lerpf(_heel, 0.0, 1.0 - exp(-delta * 9.0))
+		_heel_push = lerpf(_heel_push, 0.0, 1.0 - exp(-delta * 12.0))
+		_heel_hold = minf(_heel_hold, _heel_push)
+		_toe = _toe_on * (1.0 - smoothstep(0.0, 1.0, _one))
+		if _air_on:
+			_one = minf(_one, 1.0 - _air_vis)
+		elif _roll_two and air_time < ROLL_HOLD and _flip < 0.8:
+			_one = maxf(_one - delta / ROLL_GRAB, 0.0)
+		else:
+			if _one <= 0.0:
+				_one_hand = _lead_hand()
+			if _roll_two and _roll_arm.is_empty() and _pass_arm.size() == 6:
+				_roll_arm = _pass_arm.slice((1 - _one_hand) * 3, (1 - _one_hand) * 3 + 3)
+				_roll_from = _one
+			_one = minf(_one + delta / (ROLL_LOOSE if _roll_two else ONE_LOOSE), 1.0)
+		return
+	if _slide_one():
+		# Slider: alles mit einer Hand, die andere greift nur zu, wenn die Drehung dazu zwingt (_step_air_pass)
+		_one_keep = AIR_ONE
+		_one_calm = ONE_DELAY * 2.0
+		_toe_on = lerpf(_toe_on, 0.0, 1.0 - exp(-delta * 9.0))
+		_heel = lerpf(_heel, 0.0, 1.0 - exp(-delta * 9.0))
+		_heel_push = lerpf(_heel_push, 0.0, 1.0 - exp(-delta * 12.0))
+		_heel_hold = minf(_heel_hold, _heel_push)
+		if _air_on:
+			_one = 1.0 - _air_vis if _one_hand == _air_hold else minf(_one, 1.0 - _air_vis)
+		else:
+			if _one <= 0.0:                # beidhändig angefahren: es hält die Hand, auf deren Seite das Seil ist
+				_one_hand = _slide_hand()
+				_one_turn = 0.0
+			_one = minf(_one + delta / SLIDE_LOOSE, 1.0)
+		_toe = _toe_on * (1.0 - smoothstep(0.0, 1.0, _one))
+		return
+	_one_keep = maxf(_one_keep - delta, 0.0) if mode == Mode.WATER else 0.0
 	var rope_h := Vector3(rope_dir.x, 0.0, rope_dir.z)
 	var can := ONE_ON and mode == Mode.WATER and attached and _getup >= 1.0 and _slide_part == null and not drifting \
-		and not _brace and not _yanked and _load < 0.05 and _bump <= 0.0 and rope_h.length() > 0.1 and horizontal_speed() > 4.0
+		and not _brace and not _yanked and not (_load > 0.05 and _heel > 0.4) and _bump <= 0.0 and rope_h.length() > 0.1 and horizontal_speed() > 4.0
 	var toe := 0.0
 	if ONE_ON and mode == Mode.WATER and attached and _getup >= 1.0 and not drifting and not is_sliding() and rope_h.length() > 0.1 \
 			and horizontal_speed() > (0.3 if _toe_on > 0.3 else 2.0):      # in der Wende fast stehend nicht mitten im Zug abschalten
@@ -4434,15 +5275,28 @@ func _step_one_hand(delta: float) -> void:
 	_heel = lerpf(_heel, heel * (1.0 - _toe_on), 1.0 - exp(-delta * 9.0))
 	# gestreckt, bevor die Ladung für den Raley reicht (RALEY_LOAD); nur leicht gekantet bleibt es beim In-die-Knie-Gehen
 	var push := smoothstep(0.0, 0.7, _load) * smoothstep(0.5, 0.95, _heel) if mode == Mode.WATER else 0.0
-	_heel_push = lerpf(_heel_push, push, 1.0 - exp(-delta * 12.0))
+	if mode == Mode.AIR and _rel_on and _invert != "backroll":
+		var gone := 1.0 - smoothstep(0.9, 2.2, _rel_time() / REL_HOLD)      # die Handle bleibt vor der Brust, bis der Körper durchschwingt
+		_heel_push = minf(_heel_push, gone)
+		_heel_hold = minf(_heel_hold, gone)
+	else:
+		_heel_push = lerpf(_heel_push, push, 1.0 - exp(-delta * 12.0))
+		_heel_hold = _heel_push if push > 0.0 else minf(_heel_hold, _heel_push)
 	_toe = _toe_on * (1.0 - smoothstep(0.0, 1.0, _one))       # folgt dem Zugreifen direkt, nicht noch einmal verzögert
 	var loose := false                 # locker genug, um loszulassen
-	if can:
+	if _roll_two:
+		can = false
+	elif _ground_feat != null and _one > 0.3 and mode == Mode.WATER and attached and _slide_part == null and not drifting and _bump <= 0.0 \
+			and tension_smooth < ONE_PULL:
+		can = true                     # einhändig auf den Kicker gefahren: so bleibt es bis zum Absprung, auch wenn sich das Brett zum Seil verdreht
+		loose = true
+		_one_calm = ONE_DELAY * 2.0
+	elif can:
 		rope_h = rope_h.normalized()
 		var rb := global_transform.basis.orthonormalized()
 		var to_nose := rope_h.dot(-rb.z)
 		var angle := rad_to_deg(Vector3(vel.x, 0.0, vel.z).angle_to(rope_h))
-		can = tension_smooth < ONE_PULL and angle < ONE_ANGLE and absf(to_nose) > 0.6
+		can = (tension_smooth < ONE_PULL and angle < ONE_ANGLE or _one_keep > 0.0) and absf(to_nose) > (0.2 if _one_keep > 0.0 else 0.6)
 		loose = can and tension_smooth < ONE_PULL * ONE_KEEP and angle < ONE_ANGLE * ONE_KEEP
 		var lead := 1 if goofy != (to_nose < 0.0) else 0         # Hand über dem vorderen Fuß (switch: die andere)
 		if can and lead != _one_hand:      # erst beidhändig greifen, dann lässt die andere Hand los
@@ -4451,11 +5305,49 @@ func _step_one_hand(delta: float) -> void:
 				_one_turn = 0.0            # Handgelenk-Glättung gehörte zur anderen Hand
 			else:
 				can = false
-	_one_calm = _one_calm + delta if loose else (0.0 if not can else _one_calm)
+	_one_calm = _one_calm + (delta if _load < 0.05 else 0.0) if loose else (0.0 if not can else _one_calm)
 	if can and (_one_calm > ONE_DELAY):
 		_one = minf(_one + delta / ONE_LOOSE, 1.0)
 	else:
-		_one = maxf(_one - delta / ONE_GRAB, 0.0)
+		_one = maxf(_one - delta / (ROLL_GRAB if _roll_two else ONE_GRAB), 0.0)
+
+
+## Fährt gerade einhändig über einen Slider (Haltung)?
+func _slide_one() -> bool:
+	return ONE_ON and is_sliding() and attached and not drifting and _getup >= 1.0
+
+
+## Seilwinkel zur Brust (rad) in der eingerasteten Stellung auf dem Slider, zur Seite der Hand gezählt (0 links, 1 rechts): 0 vor der Brust,
+## 90° neben der eigenen Hüfte, 180° hinter dem Rücken, -90° auf der fremden Seite.
+func _slide_own(hand: int) -> float:
+	var chest := Vector3.RIGHT.rotated(Vector3.UP, _snap_yaw) * _facing()
+	return chest.signed_angle_to(Vector3(rope_dir.x, 0.0, rope_dir.z), Vector3.UP) * (1.0 if hand == 0 else -1.0)
+
+
+## Hand auf der Seilseite; im Boardslide die über dem zuletzt vorderen Fuß.
+func _slide_hand() -> int:
+	var own := _slide_own(0)
+	if absf(sin(own)) > 0.7:
+		return 0 if own > 0.0 else 1
+	return 0 if goofy == (_press_lead < 0.0) else 1
+
+
+## Muss auf dem Slider umgegriffen werden? Nur wenn das Seil nach der Drehung auf der fremden Seite der haltenden Hand liegt.
+func _slide_swap(hand: int) -> bool:
+	var own := _slide_own(hand)
+	if absf(own) > deg_to_rad(140.0) and is_sliding() and absf(_press_vis) > 0.4:
+		return hand != _press_hand()       # FS-Press: die Hand über dem gedrückten Ende hält neben der Hüfte, die andere balanciert über dem hohen Ende
+	return own < deg_to_rad(-60.0) and own > deg_to_rad(-140.0)
+
+
+## Wird gerade für den FS-Press hinter dem Rücken umgegriffen?
+func _press_pass() -> bool:
+	return _air_on and _air_to >= 0 and is_sliding() and absf(_press_vis) > 0.4 and _air_to == _press_hand() and absf(_slide_own(0)) > deg_to_rad(140.0)
+
+
+## Hand über dem gedrückten Brettende (0 links, 1 rechts).
+func _press_hand() -> int:
+	return 0 if (_press_local() > 0.0) == (_facing() > 0.0) else 1
 
 
 ## Winkel Brust -> Seil (rad), gezählt über das vordere Brettende `_toe_end`: läuft über 180° stetig weiter (-90° … 270°).
@@ -4486,12 +5378,15 @@ func _pose_arms(handle_pos: Vector3, bar_axis: Vector3) -> Vector3:
 	# einhändig: Griff vor der Schulter der Führhand Richtung Seil, Arm leicht angewinkelt; mit mehr Zug wird er länger
 	var one := smoothstep(0.0, 1.0, _one) * _hpass_on
 	var one_free := 1 - _one_hand
+	# im Überschlag dreht „unten“ mit dem Körper mit
+	var over_w := smoothstep(0.0, 0.6, absf(_flip)) * (1.0 - smoothstep(TAU - 0.6, TAU, absf(_flip)))
+	var down := Vector3.DOWN.lerp((pelvis - mid_sh).normalized(), over_w).normalized()
 	var apart := smoothstep(ONE_TOUCH, 1.0, _one) * _hpass_on      # freie Hand: 0 liegt auf der Stange … 1 hängt
 	if one > 0.001:
 		var sh_one: Vector3 = [sh_l, sh_r][_one_hand]
 		var to_rope := Vector3(rope_dir.x, 0.0, rope_dir.z).normalized()
 		var far := lerpf(0.53, 0.58, clampf(tension_smooth / ONE_PULL, 0.0, 1.0))
-		handle_pos = handle_pos.lerp(sh_one + to_rope * far + Vector3.DOWN * 0.27, one)
+		handle_pos = handle_pos.lerp(sh_one + to_rope * far + down * 0.27 * (1.0 - _tuck), one)      # eingerollt höher, sonst stößt die Handle ans Brett
 	# toeside gekantet: Griff dicht vor der vorderen Hüfte (Brettraum: nach vorne und zur Zehenkante hin), nicht vor den Knien hängend
 	if _toe > 0.001:
 		var toes := Vector3(global_basis.x.x, 0.0, global_basis.x.z).normalized() * _facing()      # quer zum Brett, zur Zehenkante
@@ -4502,6 +5397,11 @@ func _pose_arms(handle_pos: Vector3, bar_axis: Vector3) -> Vector3:
 		var gap := hip - sh_front
 		hip += (gap.normalized() + ahead * 0.5).normalized() * maxf(TOE_ARM - gap.length(), 0.0)
 		handle_pos = handle_pos.lerp(hip, _toe * _hpass_on)
+	# Sprung geladen (Raley): Handle nah vor der Brust, Ellbogen gebeugt; beim Aufstehen bleibt sie dort, bis der Körper durchschwingt
+	if _heel_hold > 0.001:
+		var to_rope := Vector3(rope_dir.x, 0.0, rope_dir.z).normalized()
+		var near := mid_sh + to_rope * HEEL_GRIP.x + Vector3.DOWN * (HEEL_GRIP.y - 0.14 * smoothstep(0.7, 1.2, _rel_time() / REL_HOLD) * _rel_mix)      # beim Lösen auf Schulterhöhe
+		handle_pos = handle_pos.lerp(near, _heel_hold * (1.0 - smoothstep(0.0, 0.5, _raley_ang / RALEY_MAX)))
 	# Handle Pass: eine gelöste Hand begrenzt den Griff nicht (stetig über die Reichweite)
 	var reach_lr := [reach + _hpass_free.x * 1.5, reach + _hpass_free.y * 1.5]
 	reach_lr[one_free] += apart * 1.5      # erst wenn die Hand weg ist, darf der Griff weiter hinaus
@@ -4511,6 +5411,14 @@ func _pose_arms(handle_pos: Vector3, bar_axis: Vector3) -> Vector3:
 		for j in 2:
 			var sh: Vector3 = [sh_l, sh_r][j]
 			var end := handle_pos - bar_axis * 0.1 if sh.distance_to(handle_pos - bar_axis * 0.1) < sh.distance_to(handle_pos + bar_axis * 0.1) else handle_pos + bar_axis * 0.1
+			if _heel_hold > 0.0 and mode == Mode.AIR:
+				# Raley-Absprung: das Seil dreht sich zum Körper, bei gleichem Abstand wechselte das Griffende in einem Bild und die Handle ruckte
+				var nearer := sh.distance_to(handle_pos + bar_axis * 0.1) - sh.distance_to(handle_pos - bar_axis * 0.1)
+				end = handle_pos - bar_axis * 0.1 * clampf(nearer / 0.1, -1.0, 1.0)
+			elif over_w > 0.0:
+				# im Überschlag dreht die Stange mit: ebenso stetig von einem Griffende zum anderen
+				var nearer := sh.distance_to(handle_pos + bar_axis * 0.1) - sh.distance_to(handle_pos - bar_axis * 0.1)
+				end = end.lerp(handle_pos - bar_axis * 0.1 * clampf(nearer / 0.1, -1.0, 1.0), smoothstep(0.0, 0.5, over_w))
 			var over := sh.distance_to(end) - float(reach_lr[j])
 			if over > 0.0005:
 				handle_pos += (sh - end).normalized() * over
@@ -4521,11 +5429,32 @@ func _pose_arms(handle_pos: Vector3, bar_axis: Vector3) -> Vector3:
 			moved = true
 		if not moved:
 			break
+	# hinter dem Rücken gehalten: nicht zu weit auf die fremde Seite, sonst wird der Arm gerade und geht durch den Rücken statt mit dem Ellbogen außen vorbei
+	if _air_vis > 0.0 and _air_hold >= 0:
+		var sh_h: Vector3 = [sh_l, sh_r][_air_hold]
+		handle_pos = handle_pos.lerp(_back_reach(handle_pos, sh_h, mid_sh, chest), _air_vis * smoothstep(deg_to_rad(130.0), deg_to_rad(165.0), _air_own))
 	if mode == Mode.WATER and _hpass_on > 0.5 and _handle_was != Vector3.INF:
 		var slow := (skel * _handle_was).move_toward(handle_pos, HANDLE_SPEED * get_process_delta_time())
 		if slow.distance_to(handle_pos) > 0.001:
 			handle_pos = _torso_out(slow, pelvis, mid_sh, chest, side, 0.04)      # um den Rumpf herum, nicht hindurch
 	_handle_was = skel_inv * handle_pos if mode == Mode.WATER else Vector3.INF
+	# Drehen in der Luft: springt der gewünschte Platz (eine Hand lässt los, der Griff darf weiter weg), gleitet die Handle dorthin
+	if _air_vis > 0.0:
+		var goal_at := skel_inv * handle_pos
+		if _glide_goal != Vector3.INF:
+			var step := goal_at - _glide_goal
+			var jump := step - _glide_step
+			var smooth := _glide_step + jump.limit_length(GLIDE_KINK)
+			_glide_off += smooth - step
+			_glide_step = smooth
+		_glide_goal = goal_at
+		_glide_off *= exp(-GLIDE_RATE * maxf(get_process_delta_time(), 0.0001))
+		if _glide_off.length() > 0.001:
+			handle_pos = _torso_out(skel * (goal_at + _glide_off), pelvis, mid_sh, chest, side, 0.04)
+	else:
+		_glide_goal = Vector3.INF
+		_glide_step = Vector3.ZERO
+		_glide_off = Vector3.ZERO
 	var a := handle_pos - bar_axis * 0.1
 	var b := handle_pos + bar_axis * 0.1
 	# jede Hand an das Griffende, das näher an ihrer Schulter liegt (sonst überkreuzen die Arme); stetig: wird es
@@ -4563,37 +5492,64 @@ func _pose_arms(handle_pos: Vector3, bar_axis: Vector3) -> Vector3:
 		for j in 2:
 			var own := wrapf(soon if j == 0 else -soon, -PI, PI)         # > 0: Seil auf der eigenen Seite
 			var off := smoothstep(deg_to_rad(40.0), deg_to_rad(80.0), -own) * (1.0 - smoothstep(deg_to_rad(125.0), deg_to_rad(165.0), -own))
+			if _air_vis > 0.0 and not drifting:
+				off = 0.0 if _air_hold < 0 or j == _air_hold or j == _air_to else 1.0
+				if off > 0.5 and _air_own > deg_to_rad(115.0) and _air_ready and (_air_rate * (1.0 if _air_hold == 0 else -1.0) > 2.5 or _air_hold != _lead_hand()):
+					off = 0.35                 # gleich wird übergeben: die freie Hand geht schon hinter den Rücken
 			want[j] = lerpf(want[j], off, _pass_w)
 			var up := smoothstep(deg_to_rad(120.0), deg_to_rad(175.0), absf(_pass_psi)) if j == 0 else 0.0      # im Kreuz links über rechts
 			ends[j] = (ends[j] as Vector3).lerp(handle_pos + _pass_thumb * lerpf(-0.05, 0.05, up), behind_w)
 	want[_one_hand] *= 1.0 - one
-	want *= 1.0 - _toe_on                         # toeside gekantet gibt es keine Übergabe hinter dem Rücken, auch nicht einhändig
+	if _air_on and one > 0.001:                   # gerade erst in die Drehung: die freie Hand bleibt frei, außer sie soll übernehmen
+		want[one_free] = 0.0 if _air_to == one_free or _air_hold == one_free else 1.0
+	want *= 1.0 - _air_roll
+	want *= 1.0 - _toe_on * (1.0 - _air_vis)      # toeside gekantet gibt es keine Übergabe hinter dem Rücken, auch nicht einhändig
 	if want.x > 0.5 and want.y > 0.5:             # nie beide los: die näher am Griff hält
 		if want.x < want.y: want.x = 0.0
 		else: want.y = 0.0
-	# zugreifen etwas schneller als loslassen: bei der Übergabe ist die Handle nie in keiner Hand
+	# Übergabe: losgelassen wird erst, wenn die andere Hand fest zugegriffen hat; dann gehen die Finger auf und danach erst die Hand weg
+	for j in 2:
+		var bump_free := balance > 0.0 and j == (1 if _bump_side > 0.0 else 0)
+		if bump_free or _hpass_on < 0.5 or one > 0.001 and not _air_on:
+			_hand_go[j] = false
+			_hand_take[j] = false
+			continue
+		_hand_go[j] = want[j] > 0.5 and (_hand_go[j] or _hpass_free[j] > 0.3 or _hand_x[1 - j] > HAND_FIRM and _hand_gap[1 - j] < HAND_TOUCH)
+		if _pass_w > 0.5 and _hpass_free[j] < 0.3 and not _hand_take[j] and _hand_gap[j] > 0.012 and _hand_x[1 - j] > HAND_FIRM and _hand_gap[1 - j] < 0.006:
+			_hand_go[j] = true               # der Arm kommt nicht mehr mit und die andere hält: gleich auf
+		_hand_take[j] = not _hand_go[j] and want[j] <= 0.5 and (_hpass_free[j] > 0.02 or _hand_x[j] < 1.0)
+		if want[j] > 0.5 and _hpass_free[j] < 0.3 and (not _hand_go[j] or _hand_x[j] > HAND_FREE):
+			want[j] = 0.0
+	# zugreifen etwas schneller als loslassen
 	for j in 2:
 		var rate := HPASS_RATE * (1.6 if want[j] < _hpass_free[j] else 1.0)
+		if _air_on and j == _air_to and is_sliding():
+			rate *= SLIDE_REACH              # Slider: nichts drängt, die Hand kommt ruhig zur Handle
 		_hpass_free[j] = lerpf(_hpass_free[j], want[j], 1.0 - exp(-dt * rate))
 	# Hände umschließen den Griff (Faust), Daumen zur Griffmitte. Hinter dem Rücken zeigt der Ellbogen
 	# nach außen hinten; eine gelöste Hand geht zur Seite raus (Balance), um den Rumpf herum
 	# einhändig: zuerst greift die Führhand, dann wird die Haltung der freien Hand gerechnet und mit ihrem Griff überblendet
 	if apart <= 0.0 or one > 0.999:
 		_reach_at = Vector3.INF
+	var hang_pose: Array = []
 	var hang: Array = []               # hängende Hand: [Handgelenk, Ausrichtung, Ellbogen-Richtung] im Skelettraum
-	for j: int in [_one_hand, one_free]:
+	var first := _air_hold if _air_vis > 0.0 and _air_hold >= 0 and one <= 0.001 else _one_hand
+	for j: int in [first, 1 - first]:
 		var sh: Vector3 = [sh_l, sh_r][j]
 		var out := (sh - mid_sh).normalized()
 		if j == one_free and one > 0.001:
 			var held := _rig.snapshot()
 			var sway := sin(Time.get_ticks_msec() * 0.0021) * 0.02
-			var low := _torso_out(sh + out * 0.24 + Vector3.DOWN * (0.42 + sway) + chest * 0.1, pelvis, mid_sh, chest, side, 0.06)
+			var low := _torso_out(sh + out * 0.24 + down * (0.42 + sway - 0.12 * _one_air) + chest * lerpf(0.1, 0.33, _one_air), pelvis, mid_sh, chest, side, 0.06)
+			low = low.lerp(_torso_out(sh + out * 0.4 + down * (0.27 + sway * 1.5) + chest * 0.16, pelvis, mid_sh, chest, side, 0.06), smoothstep(0.0, 1.0, _slide_vis))      # Slider: Arm seitlich zum Balancieren
+			low = low.lerp(sh + out * 0.46 + down * 0.12 + chest * 0.22, smoothstep(0.0, 0.7, _tuck))      # Frontroll eingerollt: neben den Knien
 			var fs := "l" if one_free == 0 else "r"
-			var elbow := sh + Vector3.DOWN * 0.4 - chest * 0.35 + out * 0.15
+			var elbow := sh + down * 0.4 - chest * 0.35 + out * 0.15
 			_rig.arm(fs, skel_inv * low, skel_inv * elbow)
 			_rig.lay_hand(fs, skel_inv.basis * ((low - sh).normalized() + chest * 0.5), skel_inv.basis * (-out * 0.5 - chest * 0.8), 0.4)      # Handfläche nach hinten-innen
 			if one > 0.999:
 				break
+			hang_pose = _rig.snapshot()
 			hang = [skel_inv * low, _rig.global_pose("hand_" + fs).basis.orthonormalized(), elbow]
 			_rig.blend_from(held, 1.0)
 		var pole := sh + Vector3.DOWN * lerpf(0.6, 0.25, _hpass_back) + out * lerpf(0.25, 0.5, _hpass_back) \
@@ -4611,23 +5567,75 @@ func _pose_arms(handle_pos: Vector3, bar_axis: Vector3) -> Vector3:
 			var wing := _pass_w * smoothstep(deg_to_rad(15.0), deg_to_rad(50.0), own) * (1.0 - smoothstep(deg_to_rad(125.0), deg_to_rad(180.0), own))
 			pole = pole.lerp(sh - chest * 0.6 + Vector3.UP * 0.1 + out * 0.2, wing)
 		var f: float = _hpass_free[j]
-		if f > 0.001:
+		# Lage der haltenden Hand um den Rumpf mitzählen (stetig, damit klar ist, ob sie vorne oder hinter dem Rücken herum auf die fremde Seite kam)
+		# (greift sie vorne wieder zu, kommt sie erst ganz hinter dem Rücken hervor)
+		if _pass_w <= 0.0 or _hand_take[j] and f > 0.3 and (_air_vis <= 0.0 or behind_w > 0.5 or _back_phi[j] > -0.2):
+			_back_phi[j] = INF
+		elif f < 0.3:
+			var from := at - _spine_at(at, pelvis, mid_sh)
+			var phi := atan2(from.dot(chest), from.dot(out))
+			_back_phi[j] = phi if _back_phi[j] == INF else _back_phi[j] + wrapf(phi - _back_phi[j], -PI, PI)
+			# über die Rückenmitte hinaus: Ellbogen nach hinten oben, sonst liegt der Arm im Rücken
+			pole = pole.lerp(sh - chest * 0.8 + Vector3.UP * 0.35 + out * 0.3, behind_w * smoothstep(deg_to_rad(-80.0), deg_to_rad(-125.0), _back_phi[j]))
+		var loose_w := 0.0
+		# hinter dem Rücken losgelassen: die Hand geht dort zurück, wo sie herkam, um den Rücken herum auf ihre Seite – nie quer durch den Körper
+		if f > 0.001 and _back_phi[j] < 0.3:
+			if f >= 0.3:
+				_back_phi[j] = move_toward(_back_phi[j], 0.299, BACK_RATE * dt)
+			var phi := maxf(_back_phi[j], deg_to_rad(-125.0))
+			# Ziel: locker hängend wie beim einhändigen Fahren; auf dem Weg dorthin eng um den Rumpf und tief, der Arm fast gestreckt (sonst verdreht er sich)
+			var home := smoothstep(deg_to_rad(-70.0), 0.2, phi)
+			var center := _spine_at(at, pelvis, mid_sh)
+			center.y = lerpf(center.y, sh.y - 0.42, smoothstep(deg_to_rad(-120.0), deg_to_rad(-65.0), phi))
+			var ell := 1.0 / sqrt(pow(cos(phi) / TORSO_WIDTH, 2.0) + pow(sin(phi) / TORSO_DEPTH, 2.0)) + 0.1
+			var low := sh + out * 0.24 + Vector3.DOWN * 0.42 + chest * 0.1
+			loose_w = smoothstep(0.0, 0.5, f)
+			at = at.lerp((center + (out * cos(phi) + chest * sin(phi)) * ell).lerp(low, home), loose_w)
+			at = at.lerp(_back_reach(at, sh, mid_sh, chest), smoothstep(deg_to_rad(-60.0), deg_to_rad(-95.0), phi) * _air_vis)
+			pole = pole.lerp((sh - chest * 0.8 + Vector3.UP * 0.35 + out * 0.3).lerp(sh + Vector3.DOWN * 0.4 - chest * 0.35 + out * 0.15, smoothstep(deg_to_rad(-120.0), deg_to_rad(-75.0), phi)), loose_w)
+		elif f > 0.001:
 			var away := sh + out * lerpf(0.45, 0.6, balance) + Vector3.DOWN * lerpf(0.4, 0.05, balance) + chest * 0.15
-			at = at.lerp(away, f)
+			# Drehen in der Luft: locker angewinkelt vor dem Körper zum Ausbalancieren; von dort außen um die Hüfte zur Handle hinter dem Rücken
+			away = away.lerp(sh + out * 0.24 + Vector3.DOWN * 0.3 + chest * 0.33, _air_vis * (1.0 - balance) * (behind_w if j == _air_to else 1.0))
+			at = at.lerp(away, f) + out * (behind_w * _air_vis * f * (1.0 - f))
+			if is_sliding() and j != _air_to:
+				at += chest * (0.2 * (1.0 - behind_w) * _air_vis * f * (1.0 - f))      # Slider: losgelassen im Bogen vor dem Bauch zurück
 			dir = dir.lerp(chest, f)
 			pole = pole.lerp(sh + Vector3.DOWN * 0.5 - chest * 0.2 + out * 0.2, f)
 		# Ellbogen nach unten, nah am Körper; toeside gekantet bei beiden Armen (nach außen gekippt verdrehte sich die Hand einmal ganz)
-		pole = pole.lerp(sh + Vector3.DOWN * 0.8 - out * 0.05, maxf(one if j == _one_hand else 0.0, _toe))
+		pole = pole.lerp(sh + down * 0.8 - out * 0.05, maxf(one if j == _one_hand else 0.0, _toe * (1.0 - _air_vis)))
 		at = _torso_out(at, pelvis, mid_sh, chest, side, 0.05)
 		_rig.grip("l" if j == 0 else "r", skel_inv * at, skel_inv.basis * dir, skel_inv * pole, _hpass_on)
-		if j == one_free and not hang.is_empty() and apart > 0.0:
+		if loose_w > 0.0:
+			# freie Hand: in Verlängerung des Unterarms, Handfläche nach hinten-innen
+			var fs := "l" if j == 0 else "r"
+			var hold := _rig.snapshot()
+			_rig.arm(fs, skel_inv * at, skel_inv * pole)
+			_rig.lay_hand(fs, skel_inv.basis * ((at - sh).normalized() + chest * 0.5), skel_inv.basis * (-out * 0.5 - chest * 0.8), 0.4)
+			_rig.blend_from(hold, 1.0 - loose_w)
+		if _air_vis > 0.0 and j == _air_hold and one <= 0.001 and _pass_arm.size() == 6:
+			# weit hinter dem Rücken kommt die haltende Hand nicht ganz an den gewünschten Platz: die andere greift dorthin, wo die Handle wirklich ist
+			_swing_arm(j, _pass_arm, dt)
+			var held := _held_points()[j]
+			ends[1 - j] += held - (handle_pos + bar_axis * clampf((held - handle_pos).dot(bar_axis), -0.12, 0.12))
+		if j == one_free and not hang.is_empty() and _air_on:      # beim Drehen bleibt sie frei: nur die Haltung überblenden
+			_rig.blend_arms_from(hang_pose, one * _hpass_free[j], "l" if j == 0 else "r")
+		elif j == one_free and not hang.is_empty() and _roll_arm.size() == 3:
+			# Frontroll: der Arm löst sich aus seiner Haltung beim Loslassen, der Körper dreht ihn mit weg (nicht der Stange nach)
+			var part := "l" if j == 0 else "r"
+			var off := smoothstep(_roll_from, _roll_from + 0.45, _one)      # die ersten Augenblicke noch mit der Stange mit
+			for k in 3:
+				var bone := _rig.skeleton.find_bone((["upperarm_", "lowerarm_", "hand_"][k] as String) + part)
+				_rig.skeleton.set_bone_pose_rotation(bone, _rig.skeleton.get_bone_pose_rotation(bone).slerp(_roll_arm[k], off))
+			_rig.blend_arms_from(hang_pose, smoothstep(_roll_from, 1.0, _one), part)
+		elif j == one_free and not hang.is_empty() and apart > 0.0:
 			_reach_for_bar("l" if j == 0 else "r", hang, apart, skel_inv * pole, skel_inv * (hang[2] as Vector3),
 				func(p: Vector3) -> Vector3: return skel_inv * _torso_out(skel * p, pelvis, mid_sh, chest, side, 0.06), skel_inv.basis * chest)
 	# freie Hand dreht sich beim Zugreifen/Loslassen zügig, aber nie in einem Bild um (Ristgriff und hängende Hand liegen weit auseinander)
 	var hand := _rig.skeleton.find_bone("hand_l" if one_free == 0 else "hand_r")
 	var goal := _rig.skeleton.get_bone_pose_rotation(hand)
 	_one_turn = 0.25 if _one > 0.0 else maxf(_one_turn - dt, 0.0)
-	if _one_turn > 0.0 and _one < 1.0:
+	if _one_turn > 0.0 and _one < 1.0 and _roll_arm.is_empty():
 		# Verdrehung um den Unterarm im natürlichen Bereich halten (Handrücken oben/außen), sonst schwingt die Hand einmal herum
 		var rest := _rig.skeleton.get_bone_rest(hand).basis.get_rotation_quaternion()
 		var rel := goal * rest.inverse()
@@ -4641,19 +5649,36 @@ func _pose_arms(handle_pos: Vector3, bar_axis: Vector3) -> Vector3:
 		_rig.skeleton.set_bone_pose_rotation(hand, goal)
 	_one_wrist = goal
 	# Drehen im Drift: Arme schwingen, springen nie; die gelöste Hand ruhiger als die haltende
-	_pass_calm = DRIFT_CALM if _pass_w > 0.01 else maxf(_pass_calm - dt, 0.0)
-	var calm := _pass_calm > 0.0 and mode == Mode.WATER
+	var swing := (_raley or _air_roll > 0.0) and mode == Mode.AIR                 # Raley: beim Durchschwingen klappten die Ellbogen in einem Bild um
+	_pass_calm = DRIFT_CALM if _pass_w > 0.01 or swing else maxf(_pass_calm - dt, 0.0)
+	var calm := _pass_calm > 0.0 and (mode == Mode.WATER or _air_vis > 0.0 or swing)
 	_pass_arm = _swing_arms(_pass_arm, calm, dt)
-	if calm:                           # die Handle bleibt in der Hand, die sie hält, auch wenn der Arm nachläuft
+	if calm or _pass_calm > 0.0 and mode == Mode.AIR:      # die Handle bleibt in der Hand, die sie hält, auch wenn der Arm nachläuft
 		var shift := Vector3.ZERO
 		var sum := 0.0
-		for held: Vector3 in _held_points():
+		var points := _held_points()
+		for j in 2:
+			var held := points[j]
 			var gap := held - (handle_pos + bar_axis * clampf((held - handle_pos).dot(bar_axis), -0.12, 0.12))
-			var near := 1.0 / (gap.length_squared() * gap.length_squared() + 0.000001)
+			var near := (0.000001 if _hand_go[j] else lerpf(0.000001, 1.0, smoothstep(0.6, 1.0, _hand_x[j]))) / (gap.length_squared() * gap.length_squared() + 0.000001)      # eine offene Hand hält nichts
+			if _slide_vis > 0.0 and _air_on and _air_hold >= 0 and j != _air_hold:
+				near *= 0.000001           # Übergabe auf dem Slider: bis die andere fest zugreift, bestimmt allein die haltende Hand, wo die Handle ist
 			shift += gap * near
 			sum += near
-		handle_pos += shift / sum * smoothstep(0.0, 0.1, _pass_calm)
+		shift *= smoothstep(0.0, 0.1, _pass_calm) / sum
+		handle_pos += shift
+		if swing:
+			# Raley: die Ellbogen schwingen begrenzt nach, beide Hände bleiben dabei an der Stange
+			for j in 2:
+				var held := _held_points()[j]
+				var on_bar := handle_pos + bar_axis * clampf((held - handle_pos).dot(bar_axis), -0.12, 0.12)
+				if _hand_x[j] > HAND_FIRM and _air_vis < 0.3 and not _hand_go[j] and held.distance_to(on_bar) > 0.003:
+					var part := "l" if j == 0 else "r"
+					var elbow := _rig.global_pose("lowerarm_" + part).origin
+					var end: Vector3 = ends[j] + shift
+					_rig.grip(part, skel_inv * end, skel_inv.basis * ((handle_pos - end).normalized() * 0.1), elbow, _hpass_on)
 	# toeside gekantet (Seitenwechsel in der Wende): beide Handgelenke drehen zügig mit, springen aber nie in einem Bild um
+	var lagging := false
 	for j in 2:
 		var hb := _rig.skeleton.find_bone("hand_l" if j == 0 else "hand_r")
 		var q := _rig.skeleton.get_bone_pose_rotation(hb)
@@ -4661,25 +5686,39 @@ func _pose_arms(handle_pos: Vector3, bar_axis: Vector3) -> Vector3:
 			var gap_q: float = _toe_wrist[j].angle_to(q)
 			q = _toe_wrist[j].slerp(q, minf(1.0, ONE_WRIST_RATE * dt / maxf(gap_q, 0.001)))
 			_rig.skeleton.set_bone_pose_rotation(hb, q)
+			lagging = lagging or gap_q > ONE_WRIST_RATE * dt
 		_toe_wrist[j] = q
 		_pass_arm[j * 3 + 2] = q            # beide Begrenzungen gehen vom gezeigten Bild aus
+	if lagging:                        # Handgelenk läuft nach: die Handle bleibt fest in der näheren Hand
+		var best := Vector3.INF
+		for j in 2:
+			var held := _held_points()[j]
+			var off := held - (handle_pos + bar_axis * clampf((held - handle_pos).dot(bar_axis), -0.12, 0.12))
+			if _hand_x[j] > HAND_FIRM and _hpass_free[j] < 0.05 and (j == _one_hand or best == Vector3.INF):
+				best = off
+		if best != Vector3.INF:
+			handle_pos += best
 	return handle_pos
 
 
 ## Arme höchstens mit DRIFT_ARM_RATE weiterdrehen (gelöste Hand ruhiger), ausgehend von der Haltung im letzten Bild (was); on aus = nur merken.
-func _swing_arms(was: Array[Quaternion], on: bool, dt: float) -> Array[Quaternion]:
+func _swing_arms(was: Array[Quaternion], on: bool, dt: float, rate := DRIFT_ARM_RATE) -> Array[Quaternion]:
 	var arms: Array[Quaternion] = []
 	for j in 2:
+		if on and was.size() == 6:
+			_swing_arm(j, was, dt, rate)
 		for part: String in ["upperarm_", "lowerarm_", "hand_"]:
-			var bone := _rig.skeleton.find_bone(part + ("l" if j == 0 else "r"))
-			var q := _rig.skeleton.get_bone_pose_rotation(bone)
-			if on and was.size() == 6:
-				var before := was[arms.size()]
-				var most := lerpf(DRIFT_ARM_RATE, DRIFT_ARM_RATE * 0.6, _hpass_free[j]) * dt
-				q = before.slerp(q, minf(1.0, most / maxf(before.angle_to(q), 0.001)))
-				_rig.skeleton.set_bone_pose_rotation(bone, q)
-			arms.append(q)
+			arms.append(_rig.skeleton.get_bone_pose_rotation(_rig.skeleton.find_bone(part + ("l" if j == 0 else "r"))))
 	return arms
+
+
+func _swing_arm(j: int, was: Array[Quaternion], dt: float, rate := DRIFT_ARM_RATE) -> void:
+	var most := lerpf(rate, rate * 0.6, 0.0 if j == _air_to and _air_vis > 0.0 else _hpass_free[j]) * dt
+	for k in 3:
+		var bone := _rig.skeleton.find_bone((["upperarm_", "lowerarm_", "hand_"][k] as String) + ("l" if j == 0 else "r"))
+		var q := _rig.skeleton.get_bone_pose_rotation(bone)
+		var before := was[j * 3 + k]
+		_rig.skeleton.set_bone_pose_rotation(bone, before.slerp(q, minf(1.0, most / maxf(before.angle_to(q), 0.001))))
 
 
 ## Freie Hand unterwegs zwischen Hängen (apart 1) und Griff (0; die Hand liegt gerade fertig am Griff): vor dem Körper hoch und von innen
@@ -4712,6 +5751,17 @@ func _reach_for_bar(side: String, hang: Array, apart: float, pole: Vector3, pole
 static func _spine_at(p: Vector3, pelvis: Vector3, neck: Vector3) -> Vector3:
 	var axis := neck - pelvis
 	return pelvis + axis * clampf((p - pelvis).dot(axis) / axis.length_squared(), 0.0, 1.0)
+
+
+## Platz einer Hand hinter dem Rücken so begrenzt, dass der Arm angewinkelt bleibt: höchstens BACK_ACROSS von der
+## eigenen Schulter zur fremden Seite, damit der Ellbogen nach hinten außen zeigen kann.
+func _back_reach(p: Vector3, sh: Vector3, mid_sh: Vector3, chest: Vector3) -> Vector3:
+	var out := sh - mid_sh
+	out = Vector3(out.x, 0.0, out.z).normalized()
+	var over := -(p - sh).dot(out) - BACK_ACROSS
+	if over > 0.0:
+		p += out * over
+	return p
 
 
 ## p aus dem Rumpf schieben (Ellipse um die Wirbelsäule, TORSO_DEPTH/TORSO_WIDTH + Rand), seitlich vom Rücken

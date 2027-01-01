@@ -14,6 +14,7 @@ input[type=search]{width:100%;background:var(--bg);border:1px solid var(--lin);b
 main{position:relative;min-width:0;min-height:0}
 #c{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 .lab{position:absolute;top:10px;left:10px;padding:3px 9px;background:#0f1619cc;border-radius:4px;font-weight:600;pointer-events:none}
+#zeit:empty{display:none}#zeit{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);padding:4px 14px;background:#0f1619cc;border-radius:4px;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none}
 #msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;pointer-events:none;color:#0f1619;font-weight:600}
 footer{grid-column:2;background:var(--bg);min-width:0}
 #strip{display:flex;height:112px;border-top:1px solid var(--lin)}
@@ -33,8 +34,8 @@ td{padding:3px 0;border-bottom:1px solid var(--lin);vertical-align:top}td:last-c
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head><body>
-<nav><h1>Animations-Katalog</h1><p style="margin:0 0 8px"><a href="/haende" style="color:inherit">Hand-Vorlagen</a></p><input type="search" id="such" placeholder="Trick suchen" aria-label="Trick suchen"><div id="liste"></div></nav>
-<main><canvas id="c"></canvas><div class="lab" id="la"></div><div class="lab" id="lb"></div><div id="msg">Lädt …</div></main>
+<nav><h1>Animations-Katalog</h1><p style="margin:0 0 8px"><a href="/haende" style="color:inherit">Hand-Vorlagen</a></p><select id="von" aria-label="Checkout" title="Aus welchem Checkout" style="width:100%;margin:0 0 8px" hidden></select><input type="search" id="such" placeholder="Trick suchen" aria-label="Trick suchen"><div id="liste"></div></nav>
+<main><canvas id="c"></canvas><div class="lab" id="la"></div><div class="lab" id="lb"></div><div id="zeit" title="Zeit ab dem Auslöser"></div><div id="msg">Lädt …</div></main>
 <aside id="info"></aside>
 <footer>
  <div id="strip"></div><canvas id="tl" aria-label="Zeitleiste"></canvas>
@@ -107,18 +108,21 @@ async function hole(id){const a=await(await fetch('/aufnahmen/'+datei(id)+'.json
  return a}
 const pfad=(a,x)=>{const B=a.bilder;for(let i=1;i<B.length;i++)if(B[i][0]>=x){const p=B[i-1],q=B[i],k=Math.max(0,(x-p[0])/(q[0]-p[0]));return[p[4][0]+(q[4][0]-p[4][0])*k,p[4][2]+(q[4][2]-p[4][2])*k]}const l=B.at(-1)[4];return[l[0],l[2]]};
 const kurs=a=>{const p=pfad(a,-.4),q=pfad(a,.3);return Math.atan2(-(q[0]-p[0]),-(q[1]-p[1]))};       // Fahrtrichtung beim Auslöser
-// Bildmitte: zwischen Brett und Griff, über 0,5 s gemittelt, damit die Kamera ruhig mitfährt
-const mitte=(a,x)=>{const r=[0,0];for(let i=-5;i<=5;i++){const y=x+i*.05,B=a.bilder,b=B.reduce((p,q)=>Math.abs(q[0]-y)<Math.abs(p[0]-y)?q:p),[o]=[pfad(a,x)];r[0]+=(b[4][0]+(b[5][0]+b[5][3])/2)/2-pfad(a,b[0])[0]+o[0];r[1]+=(b[4][2]+(b[5][2]+b[5][5])/2)/2-pfad(a,b[0])[1]+o[1]}return[r[0]/11,r[1]/11]};
+// Bildmitte: zwischen Brett und Griff, mit weichem Rand über 0,8 s gemittelt und zwischen den Aufnahmebildern gerechnet. Nie das nächstliegende
+// Bild nehmen: sonst springt die Kamera von Bild zu Bild, und alles zittert, sobald die Handle beim Drehen wandert
+const weich=a=>a.weich??=a.bilder.map(b=>{const r=[0,0,0];let g=0;for(const c of a.bilder){const d=Math.abs(c[0]-b[0])/.4;if(d>=1)continue;const w=.5+.5*Math.cos(Math.PI*d);g+=w;
+ r[0]+=w*((c[5][0]+c[5][3])/2-c[4][0])/2;r[1]+=w*((c[5][2]+c[5][5])/2-c[4][2])/2;r[2]+=w*(c[7].hs??c[7].h)}return r.map(v=>v/g)});
+const mitte=(a,x)=>{const B=a.bilder,W=weich(a);let i=B.findIndex(b=>b[0]>=x);if(i<1)i=i<0?B.length-1:1;const k=Math.min(1,Math.max(0,(x-B[i-1][0])/(B[i][0]-B[i-1][0]))),p=pfad(a,x),m=n=>W[i-1][n]+(W[i][n]-W[i-1][n])*k;return[p[0]+m(0),p[1]+m(1),m(2)]};
 const ende=()=>A.bilder.at(-1)[0],anf=()=>A.bilder[0][0];
 
 // Mitte der Handle zur Zeit x (für die Nahansicht der Hände)
 const griff=(a,x)=>{const B=a.bilder;let i=B.findIndex(b=>b[0]>=x);if(i<1)i=i<0?B.length-1:1;const p=B[i-1],q=B[i],k=Math.min(1,Math.max(0,(x-p[0])/(q[0]-p[0])));return[0,1,2].map(j=>{const m=b=>(b[5][j]+b[5][j+3])/2;return m(p)+(m(q)-m(p))*k})};
-function kamera(F,x,asp,d=dist){const a=F.A;let[px,pz]=mitte(a,x),y=1.1+Math.max(0,F.hoch||0)*.95;const w=az+kurs(a);if(nah){[px,y,pz]=griff(a,x);d*=.22}cam.aspect=asp;cam.updateProjectionMatrix();d*=Math.max(1,.8/asp);
+function kamera(F,x,asp,d=dist){const a=F.A;let[px,pz,hoch]=mitte(a,x),y=1.1+Math.max(0,hoch)*.95;const w=az+kurs(a);if(nah){[px,y,pz]=griff(a,x);d*=.22}cam.aspect=asp;cam.updateProjectionMatrix();d*=Math.max(1,.8/asp);
  cam.position.set(px+Math.sin(w)*Math.cos(elv)*d,y+Math.sin(elv)*d,pz+Math.cos(w)*Math.cos(elv)*d);cam.up.set(0,1,0);if(elv>1.3)cam.up.set(-Math.sin(w),0,-Math.cos(w));cam.lookAt(px,y,pz)}
-function mal(F,x,vx,w,h,d){F.zeige(x);const B=F.A.bilder;let s=0,n=0;for(const b of B)if(Math.abs(b[0]-x)<.25){s+=b[7].h;n++}F.hoch=n?s/n:0;kamera(F,x,w/h,d);F.spur.visible=spur;R.setViewport(vx,0,w,h);R.setScissor(vx,0,w,h);R.render(F.s,cam)}
+function mal(F,x,vx,w,h,d){F.zeige(x);kamera(F,x,w/h,d);F.spur.visible=spur;R.setViewport(vx,0,w,h);R.setScissor(vx,0,w,h);R.render(F.s,cam)}
 function bild(){if(!A)return;const c=$('c'),w=c.clientWidth,h=c.clientHeight,q=R.getPixelRatio();if(c.width!==Math.floor(w*q)||c.height!==Math.floor(h*q))R.setSize(w,h,false);
  if(B){mal(FA,t,0,w/2,h);mal(FB,Math.min(t,B.bilder.at(-1)[0]),w/2,w/2,h)}else mal(FA,t,0,w,h);
- leiste();let k=0;PH.forEach((p,i)=>{if(t>=p.t-.04)k=i});[...$('strip').children].forEach((b,i)=>b.classList.toggle('on',i===k))}
+ $('zeit').textContent=zahl(t)+' s';leiste();let k=0;PH.forEach((p,i)=>{if(t>=p.t-.04)k=i});[...$('strip').children].forEach((b,i)=>b.classList.toggle('on',i===k))}
 
 /* ---------- Kennwerte ---------- */
 function werte(a){const S=a.bilder.map(b=>({t:b[0],...b[7],o:b[4]})),luft=[];let l=null;
@@ -152,7 +156,7 @@ function info(){const e=cur,w=werte(A),I=$('info');I.replaceChildren(el('h1',{te
  I.append(el('h2',{textContent:'Einstellwerte im Spiel'}),tabelle(Object.entries(A.werte).map(([k,v])=>[k,typeof v==='number'?String(+v.toFixed(3)).replace('.',','):String(v)])));
  if(e.set)I.append(el('p',{className:'warn',textContent:'Nur für die Aufnahme geändert: '+Object.entries(e.set).map(([k,v])=>k+' = '+v).join(', ')}));
  const neu=el('button',{textContent:'Neu aus dem Spiel aufnehmen'});neu.onclick=async()=>{neu.disabled=true;neu.textContent='Nimmt auf, ca. 20 s …';const r=await(await fetch('/neu?id='+e.id,{method:'POST',headers:{'x-katalog':'1'}})).json();if(r.ok){await stand();waehle(e.id,vs)}else{neu.disabled=false;neu.textContent='Nicht geklappt, nochmal versuchen';console.error(r)}};
- I.append(el('h2',{textContent:'Stand'}),el('p',{textContent:new Date(da(e.id)).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'})}),neu)}
+ I.append(el('h2',{textContent:'Stand'}),el('p',{textContent:new Date(da(e.id)).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'})+(VON&&VON!=='main'&&!DA[datei(e.id)+'@main']?', aus main (hier noch nicht neu aufgenommen)':'')}),neu)}
 const titel=x=>{const[a,s]=x.split('@'),n=K.animationen.find(e=>e.id===a)?.name||a;return s?`${n} – Stand „${s}“`:n};
 
 /* ---------- Zeitleiste ---------- */
@@ -172,10 +176,14 @@ function leiste(){const c=$('tl'),q=devicePixelRatio,W=c.clientWidth,rh=17,hk=44
  g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.moveTo(X(t),0);g.lineTo(X(t),H-18);g.stroke()}
 const TB=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});TB.setPixelRatio(1);
 function streifen(){const S=$('strip');S.replaceChildren();const n=PH.length,w=Math.max(80,Math.round(S.clientWidth/n)),h=112;TB.setSize(w*1.5,h*1.5,false);const sp=FA.spur.visible;FA.spur.visible=false;
- PH.forEach(p=>{FA.zeige(p.t);const b=A.bilder.reduce((x,y)=>Math.abs(y[0]-p.t)<Math.abs(x[0]-p.t)?y:x);FA.hoch=b[7].h;kamera(FA,p.t,w/h,6);TB.render(FA.s,cam);
+ PH.forEach(p=>{FA.zeige(p.t);kamera(FA,p.t,w/h,6);TB.render(FA.s,cam);
   const k=el('button',{title:p.n},el('span',{textContent:p.n}));k.style.backgroundImage=`url(${TB.domElement.toDataURL('image/jpeg',.8)})`;k.onclick=()=>{t=p.t;setPlay(false)};S.append(k)});FA.spur.visible=sp}
 
 /* ---------- Bedienung ---------- */
+// Checkout-Auswahl: jeder hat seine Adresse /w/NAME/ (server.js), Trick und Vergleich bleiben beim Wechsel stehen
+let VON='';
+async function checkouts(){const l=await(await fetch('/checkouts')).json().catch(()=>null);if(!Array.isArray(l))return;VON=l.find(c=>c.hier)?.name||'';const s=$('von');s.hidden=l.length<2;
+ s.replaceChildren(...l.map(c=>el('option',{value:c.name,textContent:c.branch||c.name,selected:!!c.hier})));s.onchange=()=>location.href='/w/'+encodeURIComponent(s.value)+'/'+location.hash}
 let vs='',goofy=false;try{goofy=localStorage.goofy==='1'}catch{}
 // Datei einer Aufnahme: ID[-goofy][@STAND]; Auswahl und Adresse kennen nur ID[@STAND]
 const datei=x=>goofy?x.replace(/(@|$)/,'-goofy$1'):x,da=x=>DA[datei(x)];
@@ -183,7 +191,7 @@ function setGoofy(v){goofy=v;try{localStorage.goofy=v?'1':'0'}catch{}document.qu
 function adr(){history.replaceState(0,'','#'+cur.id+(vs?'~'+vs:''))}
 function namen(){$('la').textContent=vs?titel(cur.id)+(vs.startsWith(cur.id+'@')?' – jetzt':''):cur.name;$('lb').textContent=vs?titel(vs):'';$('lb').style.display=vs?'':'none';$('lb').style.left='calc(50% + 10px)'}
 async function vergleich(id){vs=id&&da(id)?id:'';if(vs){B=await hole(vs);FB??=new Figur();FB.lade(B)}else B=null;adr();namen();bild()}
-async function waehle(id,v='',zeit=null){cur=K.animationen.find(e=>e.id===id);liste();if(!da(id)){A=null;$('msg').textContent='Noch keine Aufnahme. Im Projektordner: node tools/animation/aufnehmen.js '+id;$('info').replaceChildren(el('h1',{textContent:cur.name}),el('p',{textContent:cur.text}));$('strip').replaceChildren();return}
+async function waehle(id,v='',zeit=null){cur=K.animationen.find(e=>e.id===id);liste();if(!da(id)){A=null;$('zeit').textContent='';$('msg').textContent='Noch keine Aufnahme. Im Projektordner: node tools/animation/aufnehmen.js '+id;$('info').replaceChildren(el('h1',{textContent:cur.name}),el('p',{textContent:cur.text}));$('strip').replaceChildren();return}
  $('msg').textContent='';const a=await hole(id);if(cur.id!==id)return;A=a;FA??=new Figur();FA.lade(A);t=zeit===null?anf():Math.min(ende(),Math.max(anf(),zeit));phasen();await vergleich(v);info();streifen();bild()}
 function liste(){const s=$('such').value.toLowerCase(),L=$('liste');L.replaceChildren();for(const g of K.gruppen){const x=K.animationen.filter(e=>e.gruppe===g&&(e.name+e.text).toLowerCase().includes(s));if(!x.length)continue;L.append(el('h2',{textContent:g}));for(const e of x){const b=el('button',{textContent:e.name,className:(cur?.id===e.id?'on ':'')+(da(e.id)?'':'leer')});b.onclick=()=>waehle(e.id);L.append(b)}}}
 const stand=async()=>DA=await(await fetch('/aufnahmen')).json();
@@ -196,7 +204,7 @@ $('nah').onclick=()=>{nah=!nah;$('nah').classList.toggle('on',nah);bild()};
 let zieh=null;const C=$('c');C.onpointerdown=e=>{zieh=[e.clientX,e.clientY];C.setPointerCapture(e.pointerId)};C.onpointermove=e=>{if(!zieh)return;az-=(e.clientX-zieh[0])*.008;elv=Math.min(1.5,Math.max(-.1,elv+(e.clientY-zieh[1])*.006));zieh=[e.clientX,e.clientY];document.querySelectorAll('[data-cam]').forEach(b=>b.classList.remove('on'));bild()};C.onpointerup=()=>{zieh=null;if(A)streifen()};
 C.addEventListener('wheel',e=>{e.preventDefault();dist=Math.min(20,Math.max(3,dist*(1+e.deltaY*.001)));bild()},{passive:false});
 const TLE=$('tl'),such=e=>{const r=TLE.getBoundingClientRect();t=Math.min(ende(),Math.max(anf(),anf()+(e.clientX-r.left-TL.l)/(r.width-TL.l-TL.r)*(ende()-anf())));setPlay(false)};let tz=false;TLE.onpointerdown=e=>{if(!A)return;tz=true;TLE.setPointerCapture(e.pointerId);such(e)};TLE.onpointermove=e=>tz&&such(e);TLE.onpointerup=()=>tz=false;
-addEventListener('keydown',e=>{if(!A||/INPUT|SELECT|BUTTON/.test(e.target.tagName))return;if(e.key===' '){e.preventDefault();setPlay(!play)}if(e.key==='ArrowLeft'||e.key==='ArrowRight'){t=Math.min(ende(),Math.max(anf(),t+(e.key==='ArrowLeft'?-1:1)/60));setPlay(false)}});
+addEventListener('keydown',e=>{if(!A||/INPUT|SELECT/.test(e.target.tagName))return;if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();setPlay(!play)}if(e.key==='ArrowLeft'||e.key==='ArrowRight'){t=Math.min(ende(),Math.max(anf(),t+(e.key==='ArrowLeft'?-1:1)/60));setPlay(false)}});
 addEventListener('resize',()=>{if(A){streifen();bild()}});
 /* ---------- Von selbst aktuell bleiben (server.js /live) ---------- */
 // Seite geändert = neu laden, Katalog oder gezeigte Aufnahme geändert = nur die austauschen; Trick, Zeit und Kamera bleiben
@@ -213,7 +221,7 @@ window.dbg={nah:v=>{nah=v;$('nah').classList.toggle('on',v)},go:async(id,x,c,v)=
  folge:async(id,c,zeiten,sp=5,z=1.7,v)=>{document.getElementById('bogen')?.remove();if(!id)return;await dbg.go(id,zeiten[0],c,v);const W=innerWidth,H=innerHeight,o=el('canvas',{id:'bogen',width:W,height:H});o.style.cssText='position:fixed;inset:0;z-index:99;background:#000';
   const g=o.getContext('2d'),q=$('c'),zl=Math.ceil(zeiten.length/sp),w=W/sp,h=H/zl;g.fillStyle='#ff0';g.font='bold 20px sans-serif';
   zeiten.forEach((x,i)=>{t=x;bild();const qh=q.height/z,qw=qh*w/h,X=i%sp*w,Y=Math.floor(i/sp)*h;g.drawImage(q,(q.width-qw)/2,(q.height-qh)/2,qw,qh,X,Y,w-3,h-3);g.fillText(x.toFixed(2),X+8,Y+22)});document.body.append(o)}};
-try{[K]=await Promise.all([fetch('/katalog.json').then(r=>r.json()),stand(),modelle()]);const[id,v]=decodeURIComponent(location.hash.slice(1)).split('~');setGoofy(goofy);setCam('hinten');
+try{[K]=await Promise.all([fetch('/katalog.json').then(r=>r.json()),stand(),modelle(),checkouts()]);const[id,v]=decodeURIComponent(location.hash.slice(1)).split('~');setGoofy(goofy);setCam('hinten');
  let m=null;try{m=JSON.parse(sessionStorage.ansicht||'null');sessionStorage.removeItem('ansicht')}catch{}
  if(m){[az,elv,dist,spur]=m.k;nah=!!m.nah;$('nah').classList.toggle('on',nah);$('spd').value=m.spd;$('spur').classList.toggle('on',spur);document.querySelectorAll('[data-cam]').forEach(b=>b.classList.toggle('on',b.dataset.cam===m.cam))}
  await waehle(K.animationen.some(e=>e.id===id)?id:'sbend',v,m?m.t:null);if(m)setPlay(m.play);live()}

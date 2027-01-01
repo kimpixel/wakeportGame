@@ -52,12 +52,24 @@ const SCENARIOS := [
 	{"id": "nacht", "name": "Night Session", "day": 222, "hour": 22.75, "preset": "sonnig", "wind": 1.2},
 	# Herbst und Winter
 	{"id": "oktober", "name": "Goldener Oktober", "day": 285, "hour": 16.25, "preset": "heiter", "haze": 0.15, "wind": 7.0},
-	{"id": "nikolaus", "name": "Nikolaus-Session", "day": 340, "hour": 15.0, "preset": "schnee", "only": "12-06"},
+	{"id": "nikolaus", "name": "Nikolaus-Session", "day": 340, "hour": 15.0, "preset": "schnee", "only": "12-06", "eis": 1.0},
+	# Verrückt (special: „Zufällig“ zieht sie nur selten, SPECIAL_CHANCE). 24. Oktober = Vesuv, Pompeji
+	{"id": "lava", "name": "Der Boden ist Lava", "day": 297, "hour": 16.75, "preset": "bedeckt", "lava": 1.0, "special": true,
+		"cloud": 0.72, "haze": 0.05, "wind": 2.6},
+	# 7. Juli = Tag der Schokolade
+	{"id": "schoko", "name": "Schoko-See, bitte mit Sahne", "day": 188, "hour": 16.5, "preset": "heiter", "schoko": 1.0, "special": true,
+		"cloud": 0.36, "haze": 0.05, "wind": 1.6},
 ]
 # i18n-end
 ## Tasten je Szenario in der Reihenfolge der Liste (1 … 9, 0, dann die Taste links neben der 1 und die rechts neben der 0 = ß;
-## Lage auf der Tastatur, nicht das Zeichen). Neue Szenarien verschieben die Tasten: README nachziehen. Nikolaus (hinten) hat keine.
+## Lage auf der Tastatur, nicht das Zeichen). Ab dem 13. Szenario dieselben Tasten noch einmal mit Umschalt.
+## Neue Szenarien verschieben die Tasten: README nachziehen; verrückte hinten anhängen, dann bleibt alles, wo es ist.
 const SCENARIO_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_0, KEY_QUOTELEFT, KEY_MINUS]
+## Ziffernblock: jedes Szenario eine eigene Taste (Nutzervorgabe, für Entwicklung und Demos): 1 … 9, 0, dann rechts von unten nach oben
+## Enter, +, −, *, / und zuletzt das Komma. Enter und + / − dort starten also nicht und ändern nicht das Anlagen-Tempo. Die Ziffern brauchen Num an.
+const SCENARIO_KEYS_PAD: Array[Key] = [KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_KP_4, KEY_KP_5, KEY_KP_6, KEY_KP_7, KEY_KP_8, KEY_KP_9, KEY_KP_0,
+	KEY_KP_ENTER, KEY_KP_ADD, KEY_KP_SUBTRACT, KEY_KP_MULTIPLY, KEY_KP_DIVIDE, KEY_KP_PERIOD]
+const SPECIAL_CHANCE := 0.06      # so oft zieht „Zufällig“ ein verrücktes Szenario (special)
 ## Plastische Wolken je Szenario: Größe (m je Kachel der Wolkenkarte), Höhe (m), Faktoren für Dicke, Ballengröße, Verwirbelung.
 ## Auch wolkenlose haben Werte: so lösen sich die Wolken beim Wechsel klein und hoch auf, statt nur zu verblassen.
 const CLOUD_LOOK := {
@@ -66,6 +78,8 @@ const CLOUD_LOOK := {
 	"oktober": [3900.0, 560.0, 1.0, 0.8, 1.2],
 	"gewitter": [7600.0, 330.0, 1.0, 1.5, 0.7],
 	"nikolaus": [5600.0, 300.0, 0.8, 1.6, 0.6],
+	"lava": [5200.0, 420.0, 1.0, 1.1, 1.3],
+	"schoko": [3600.0, 620.0, 0.9, 1.5, 0.7],
 }
 ## Wasserfarbe je Szenario (Tiefe, flach/hell), "" = von Hand eingestelltes Wetter (Seeblau). Gewitter: Petrol im Shader.
 const WATER_COLORS := {
@@ -83,11 +97,14 @@ const WATER_COLORS := {
 	"gewitter": [Color(0.004, 0.06, 0.072), Color(0.015, 0.12, 0.135)],
 	"strahlen": [Color(0.02, 0.17, 0.16), Color(0.1, 0.37, 0.31)],           # Smaragd
 	"nikolaus": [Color(0.08, 0.13, 0.18), Color(0.23, 0.31, 0.37)],          # Stahlgrau
+	"lava": [Color(0.05, 0.02, 0.015), Color(0.2, 0.05, 0.02)],              # nur im Übergang zu sehen, sonst rechnet der Shader (lava_see)
+	"schoko": [Color(0.05, 0.02, 0.01), Color(0.2, 0.09, 0.04)],             # ebenso (schoko_see)
 }
 ## Fester Platz jedes Szenarios auf der Wolkenkarte (unabhängig von der Reihenfolge oben, sonst änderte sich der Himmel). Neue hinten anhängen.
-const CLOUD_PLACE := ["afterhour", "earlybird", "hochsommer", "regen", "nacht", "baumschatten", "regenbogen", "blauestunde", "oktober", "kondens", "gewitter", "strahlen", "nikolaus"]
+const CLOUD_PLACE := ["afterhour", "earlybird", "hochsommer", "regen", "nacht", "baumschatten", "regenbogen", "blauestunde", "oktober", "kondens", "gewitter", "strahlen", "nikolaus", "lava", "schoko"]
 const NIKOLAUS_DAY := 340         # 6. Dezember: im Schnee fahren = geheimer Erfolg "nikolaus"
 const CITY_BEARING := 65.0        # Frankfurt (Stadt + Flughafen) von Raunheim aus: Lichtglocke am Nachthimmel
+const VULKAN_BEARING := 45.0      # Vogelsberg (erloschener Vulkan nordöstlich): bricht im Szenario „Lava“ aus
 const MIST_DENSITY := 0.012       # 1/m: Bodennebel direkt über dem Wasser bei mist = 1 (nach oben dünner, shaders/mist.gdshader)
 const STORM_WIND := Vector3(0.38, 0.0, 0.16)   # Gewitter: Schräglage des Regens (je m Fall, nur Optik)
 const API := "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f&current=weather_code,cloud_cover"
@@ -152,6 +169,9 @@ var rain_now := 0.0
 var wet_now := 0.0                  # nasser Boden am Strand: Regen oder Schauer gerade vorbei
 var snow_now := 0.0
 var storm := 0.0                  # Gewitter (Blitze: Storm)
+var lava := 0.0                   # See aus Lava (Szenario „lava“, LavaFx): nur Optik, gefahren wird wie auf Wasser
+var eis := 0.0                    # Treibeis und Features aus Eis (Nikolaus-Session, EisFx): nur Optik
+var schoko := 0.0                 # See aus Schokolade, Features aus Waffel (Szenario „schoko“, SchokoFx): nur Optik
 var autumn := 0.0                 # Herbstfärbung der Laubbäume
 var bare := 0.0                   # Laubbäume kahl (Winter)
 
@@ -170,6 +190,8 @@ static var BEAMS_ON := true             # Lichtstrahlen im Dunst (Strand-Modus)
 static var GLOW_ON := true              # Lampen, Lichterketten und tiefe Sonne strahlen aus (Strand-Modus)
 static var AO_ON := true                # Kontaktschatten in Ecken und unter Dingen (SSAO, Strand-Modus)
 static var NEAR_BEAMS := 1.0            # Strand-Modus: Lichtstrahlen im Dunst (nur Forward+, ab Mittel), 0 = aus
+static var RIDE_HAZE := 0.35            # Demo-Bild beim Fahren: Anteil dieses Dunstes, mehr = grauer in der Ferne
+static var RIDE_BEAMS := 1.2            # … und wie stark die Sonne darin leuchtet (nur zur Sonne hin sichtbar)
 static var NEAR_BEAM_FOG := 1.0         # Menge des Dunstes dafür (Faktor; mehr = deutlichere Strahlen, aber milchiger)
 static var NEAR_GLOW := 1.0             # Strand-Modus: Lampen, Lichterketten und tiefe Sonne strahlen aus, 0 = aus
 var shadow_splits := 4           # Grafikqualität: Schatten-Kaskaden (2 = jeder Schattenwerfer halb so oft gezeichnet)
@@ -179,9 +201,27 @@ var _rain: CPUParticles3D
 var _sheets: Array[MeshInstance3D] = []   # Regenvorhänge im Gewitter (nah, fern)
 var _spindrift: CPUParticles3D    # Sturmwehen: Gischtfahnen, die der Wind flach übers Wasser treibt
 var _spindrift_mat: ShaderMaterial
+# Sturmböen im Gewitter, räumlich gerechnet wie der Morgendampf (sturmboe.gdshader; nur Desktop ab Mittel, sonst die Fahnen aus Partikeln)
+static var GUSTS_ON := true             # aus = frühere Fahnen
+static var GUST_DENSITY := 0.14          # 1/m: wie dicht die Gischt ist
+static var GUST_HEIGHT := 0.7           # m: so hoch reißt der Wind sie vom See
+static var GUST_SPEED := 14.0           # m/s: Tempo der Fahnen
+var _gusts: MeshInstance3D
+var _gust_mat: ShaderMaterial
+var _gust_ready := false                # Rauschbild gerechnet
+var _gust_fade := 0.0
+var _gust_way := 0.0
+var _flash_dir := Vector3.UP
 var volumetric := true            # Grafikqualität: volumetrischer Dunst im Gewitter (nur Desktop-Renderer)
 var _snow: CPUParticles3D
 var _fluff: CPUParticles3D        # Pappelflug im Mai (weiße Samenflocken)
+var _ash: CPUParticles3D          # Ascheregen (Lava)
+var _ash_mat: ShaderMaterial
+var _under: DirectionalLight3D    # Lava: Schein des Sees von unten
+var _look_lava := 0.0
+var _look_eis := 0.0
+var _look_schoko := 0.0
+var _erupt_t := 99.0              # s seit dem letzten Ausbruch des Vulkans
 var _drop_mat: ShaderMaterial
 var _flake_mat: ShaderMaterial
 var roof_ready := false            # Dachkarte des Strands fertig (BeachRoof), gilt danach auch beim Fahren
@@ -250,9 +290,9 @@ static func debug_changed() -> void:
 
 ## Schatten für die Nähe (Strand-Modus) bzw. die normalen Werte zum Fahren.
 func _apply_near_light() -> void:
-	var on := near_light and shadow_distance > 0.0
+	var on := (near_light or DemoLook.ride_near()) and shadow_distance > 0.0
 	if on:
-		sun.directional_shadow_max_distance = minf(shadow_distance, NEAR_SHADOW_DIST)
+		sun.directional_shadow_max_distance = minf(shadow_distance, NEAR_SHADOW_DIST if near_light else DemoLook.RIDE_SHADOW)
 		sun.directional_shadow_split_1 = 0.07 if shadow_splits == 4 else 0.12
 		sun.directional_shadow_split_2 = 0.2
 		sun.directional_shadow_split_3 = 0.45
@@ -308,7 +348,7 @@ var lamps := 0.0
 
 
 func _apply_lamps() -> void:
-	var on := near_light and volumetric and GLOW_ON and NEAR_GLOW > 0.0 and not _compat
+	var on := (near_light or DemoLook.ride_near()) and volumetric and GLOW_ON and NEAR_GLOW > 0.0 and not _compat
 	for m in _lamps:
 		m.set_shader_parameter("kraft", lerpf(1.0, 9.0 if on else 4.0, lamps))
 
@@ -317,7 +357,7 @@ func _apply_lamps() -> void:
 ## nur Sonne, Glanzlichter und Birnen strahlen aus. Nur Forward+: der Web-Renderer schneidet bei 1 ab,
 ## der Schein wird dort grünlich oder fehlt ganz.
 func _apply_glow() -> void:
-	var on := near_light and volumetric and GLOW_ON and NEAR_GLOW > 0.0 and not _compat
+	var on := (near_light or DemoLook.ride_near() or _look_lava > 0.0) and volumetric and GLOW_ON and NEAR_GLOW > 0.0 and not _compat
 	env.glow_enabled = on
 	if not on:
 		return
@@ -327,6 +367,9 @@ func _apply_glow() -> void:
 	env.glow_strength = 1.0
 	env.glow_bloom = 0.0
 	env.glow_hdr_threshold = 1.35
+	if _look_lava > 0.0:                    # glühende Risse, Funken und Flammen strahlen aus, auch beim Fahren
+		env.glow_intensity = lerpf(env.glow_intensity if near_light or DemoLook.ride_near() else 0.0, 0.42 * LavaFx.GLOW, _look_lava)
+		env.glow_hdr_threshold = lerpf(1.35, 1.0, _look_lava)
 	env.glow_hdr_scale = 2.0
 	env.glow_hdr_luminance_cap = 14.0
 	for i in 7:                             # Stufen: enger Schein und weicher Hof
@@ -352,6 +395,7 @@ func _ready() -> void:
 	we.environment = env
 	add_child(we)
 	sun = DirectionalLight3D.new()
+	sun.shadow_contact_shadows_allow = false
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 200.0
 	add_child(sun)
@@ -421,6 +465,28 @@ func _ready() -> void:
 	_fluff.emission_box_extents = Vector3(22.0, 4.0, 22.0)
 	_fluff.emitting = false
 	add_child(_fluff)
+	# Asche: graue Flocken, trudeln langsam herunter
+	_ash = _snow.duplicate() as CPUParticles3D
+	_ash.amount = 350 if _compat else 1000
+	_ash.initial_velocity_min = 0.5
+	_ash.initial_velocity_max = 1.1
+	_ash.lifetime = 9.0
+	_ash.preprocess = 9.0
+	_ash.scale_amount_min = 0.5
+	_ash.scale_amount_max = 1.6
+	_ash_mat = _flake_mat.duplicate() as ShaderMaterial
+	_ash_mat.set_shader_parameter("tint", Color(0.3, 0.26, 0.25, 0.85))
+	_ash.material_override = _ash_mat
+	_ash.emitting = false
+	add_child(_ash)
+	_under = DirectionalLight3D.new()
+	_under.light_color = Color(1.0, 0.34, 0.09)
+	_under.light_specular = 0.25
+	_under.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	_under.basis = Basis.looking_at(Vector3(0.25, 1.0, 0.15).normalized())     # scheint nach oben
+	_under.shadow_contact_shadows_allow = false
+	_under.visible = false
+	add_child(_under)
 
 	_build_mist()
 
@@ -554,15 +620,19 @@ func find_preset(id: String) -> int:
 
 # ---------------------------------------------------------------- Szenarien
 
-## Szenario zu einer gedrückten Zifferntaste ("" = keine).
+## Szenario zu einer gedrückten Taste der Ziffernreihe oder des Ziffernblocks ("" = keine).
 static func scenario_of_key(event: InputEvent) -> String:
 	var k := event as InputEventKey
 	if k == null or not k.pressed or k.echo:
 		return ""
 	if k.keycode == KEY_MINUS:
 		return ""                            # Tastaturen mit − rechts neben der 0: dort stellt sie das Anlagen-Tempo
-	var i := SCENARIO_KEYS.find(k.physical_keycode)
-	return SCENARIOS[i]["id"] if i >= 0 else ""
+	var i := SCENARIO_KEYS_PAD.find(k.keycode)
+	if i < 0:
+		i = SCENARIO_KEYS.find(k.physical_keycode)
+		if i >= 0 and k.shift_pressed and i + SCENARIO_KEYS.size() < SCENARIOS.size():
+			i += SCENARIO_KEYS.size()        # Umschalt ohne zweites Szenario (Rennen am Strand) = wie ohne
+	return SCENARIOS[i]["id"] if i >= 0 and i < SCENARIOS.size() else ""
 
 
 static func find_scenario(id: String) -> Dictionary:
@@ -578,7 +648,10 @@ static func random_scenario(avoid := "") -> String:
 	for s: Dictionary in SCENARIOS:
 		if s.get("only", "") == today:
 			return s["id"]
-	var list := SCENARIOS.filter(func(s: Dictionary) -> bool: return s["id"] != avoid)
+	var special := randf() < SPECIAL_CHANCE
+	var list := SCENARIOS.filter(func(s: Dictionary) -> bool: return s["id"] != avoid and s.has("special") == special)
+	if list.is_empty():
+		list = SCENARIOS.filter(func(s: Dictionary) -> bool: return s["id"] != avoid and not s.has("special"))
 	return list[randi() % list.size()]["id"]
 
 
@@ -611,7 +684,7 @@ func set_scenario(id: String) -> void:
 	hour = s["hour"]
 	preset = find_preset(s["preset"])
 	_extra = {}
-	for k: String in ["cloud", "rain", "haze", "mist", "rainbow", "trails", "hot", "wind", "wet", "beams", "front", "sun"]:
+	for k: String in ["cloud", "rain", "haze", "mist", "rainbow", "trails", "hot", "wind", "wet", "beams", "front", "sun", "lava", "eis", "schoko"]:
 		if s.has(k):
 			_extra[k] = s[k]
 	apply()
@@ -626,21 +699,21 @@ func _can_blend() -> bool:
 func _target() -> Dictionary:
 	var p: Dictionary = PRESETS[preset]
 	var z := {}
-	for k: String in ["cloud", "rain", "haze", "mist", "snow", "rainbow", "trails", "front", "storm", "wind", "sun", "beams", "wet"]:
+	for k: String in ["cloud", "rain", "haze", "mist", "snow", "rainbow", "trails", "front", "storm", "wind", "sun", "beams", "wet", "lava", "eis", "schoko"]:
 		z[k] = _val(p, k)
 	var sp := sun_position()
 	z["el"] = sp.x
 	z["az"] = deg_to_rad(sp.y)
 	var l := _leaves()
 	z["autumn"] = l.x
-	z["bare"] = l.y
-	var wc: Array = WATER_COLORS.get(scenario, WATER_COLORS[""])
+	z["bare"] = maxf(l.y, 0.8 * z["lava"])              # verbrannt: fast kahl
+	var wc: Array = DemoLook.morning_water(scenario, WATER_COLORS.get(scenario, WATER_COLORS[""]))
 	for i in 2:
 		z["w%d_r" % i] = wc[i].r
 		z["w%d_g" % i] = wc[i].g
 		z["w%d_b" % i] = wc[i].b
 	# Plastische Wolken: Bedeckung (kleiner = mehr), Höhe der Schicht, Dichte
-	var c: float = z["cloud"]
+	var c := maxf(z["cloud"], DemoLook.morning_clouds(scenario))
 	# Bis 0,2 wolkenlos wie immer (sonnige Szenarien): die Wolken schrumpfen dann im Übergang ganz weg
 	z["v_menge"] = lerpf(lerpf(1.0, lerpf(0.8, 0.27, pow(c, 0.8)), smoothstep(0.2, 0.3, c)), 0.43, z["beams"]) + SHAFT_COVER - 0.43
 	z["v_dicke"] = lerpf(lerpf(420.0 + 260.0 * c, 1000.0, z["storm"]), 650.0, z["beams"]) * VOL_THICK / 650.0
@@ -788,13 +861,16 @@ func _val(p: Dictionary, key: String) -> float:
 ## Was fürs Spiel gilt (Leute, Tiere, Blitze, nasser Sand): immer ganz das eine oder das andere Wetter, nie halb.
 func _apply_game(z: Dictionary) -> void:
 	storm = z["storm"]
+	lava = z["lava"]
+	eis = z["eis"]
+	schoko = z["schoko"]
 	rain_now = z["rain"]
 	wet_now = maxf(z["rain"], z["wet"])
 	snow_now = z["snow"]
 	autumn = z["autumn"]
 	bare = z["bare"]
 	daylight = smoothstep(-8.0, 8.0, z["el"])
-	lamps = maxf(1.0 - smoothstep(0.7, 0.85, daylight), maxf(storm, smoothstep(0.15, 0.35, rain_now)))
+	lamps = maxf(1.0 - smoothstep(0.7, 0.85, daylight), maxf(storm, maxf(smoothstep(0.15, 0.35, rain_now), lava)))
 	warm = 0.5 - 0.5 * cos(TAU * (day - 20) / 365.0)
 	var afternoon := smoothstep(10.0, 13.0, hour) * (1.0 - smoothstep(19.0, 21.0, hour))
 	heat = clampf(smoothstep(0.75, 0.97, warm) * afternoon * (1.0 - z["cloud"]) * (1.0 - z["rain"]) * 1.3, 0.0, 1.0)
@@ -830,6 +906,18 @@ func apply() -> void:
 	_sky_mat.set_shader_parameter("sun_dir", to_sun)
 	_sky_mat.set_shader_parameter("moon_dir", moon)
 	_sky_mat.set_shader_parameter("city_dir", Vector3(city.x, 0.0, city.y))
+	var vb := deg_to_rad(VULKAN_BEARING)
+	var berg := Geo.rel_to_game(sin(vb), cos(vb)).normalized()
+	_sky_mat.set_shader_parameter("vulkan_dir", Vector3(berg.x, 0.0, berg.y))
+	var lava_l: float = v["lava"]
+	_look_lava = lava_l
+	RenderingServer.global_shader_parameter_set("lava", lava_l)
+	_look_eis = v["eis"]
+	RenderingServer.global_shader_parameter_set("eis", _look_eis)
+	var schoko_l: float = v["schoko"]
+	_look_schoko = schoko_l
+	RenderingServer.global_shader_parameter_set("schoko", schoko_l)
+	_sky_mat.set_shader_parameter("vol_blitz_farbe", Color(0.62, 0.7, 1.0).lerp(Color(1.5, 0.36, 0.05), smoothstep(0.0, 0.2, lava_l)))
 	_sky_mat.set_shader_parameter("day", dayf)
 	_sky_mat.set_shader_parameter("golden", golden)
 	_sky_mat.set_shader_parameter("cloud", cloud)
@@ -868,6 +956,12 @@ func apply() -> void:
 	sun.light_specular = 0.05 if up < 0.05 else 0.5          # Mond: kaum Glanzflecken auf den nassen Features
 	sun.light_energy = energy * (0.8 if _compat else 1.0)   # Web-Renderer (Compatibility): Wasser sonst grell
 	sun.light_energy *= 1.0 - (0.6 if _compat else 0.88) * storm_l                   # Gewitter: kaum gerichtetes Licht, Fahrer und Features düster
+	sun.light_color = sun.light_color.lerp(Color(1.0, 0.36, 0.14), lava_l)          # durch den Rauch: rote Sonne
+	sun.light_energy *= 1.0 + 0.9 * lava_l
+	sun.light_color = sun.light_color.lerp(Color(0.9, 0.95, 1.0), 0.75 * _look_eis)      # durch die Schneewolken: kaltes Licht, sonst wird der Schnee rosa
+	sun.light_color = sun.light_color.lerp(Color(1.0, 0.9, 0.84), 0.6 * schoko_l)
+	_under.visible = lava_l > 0.0
+	_under.light_energy = 0.55 * lava_l * LavaFx.LIGHT
 	_sun_energy = sun.light_energy
 	sun.shadow_enabled = energy > 0.08 and cloud < 0.85 and shadow_distance > 0.0
 	sun.shadow_opacity = 1.0 - smoothstep(0.7, 0.85, cloud)      # verschwindet weich, wenn sich der Himmel zuzieht
@@ -879,6 +973,11 @@ func apply() -> void:
 	env.ambient_light_sky_contribution = 0.45
 	env.ambient_light_energy = (lerpf(0.12, 1.0, dayf) * (1.0 + 0.3 * cloud + 0.25 * snow)
 		* (0.7 if _compat else 1.0) * (1.0 - (0.35 if _compat else 0.9) * storm_l))
+	env.ambient_light_color = env.ambient_light_color.lerp(Color(0.62, 0.27, 0.17), lava_l)
+	env.ambient_light_color = env.ambient_light_color.lerp(Color(0.74, 0.58, 0.62), schoko_l)
+	env.ambient_light_energy *= 1.0 - 0.25 * lava_l
+	if _compat:
+		env.ambient_light_energy *= 1.0 + 1.1 * lava_l                             # im Browser fehlen Rauch und Glow, sonst zu dunkel
 	if not _game_old:
 		_apply_game(ziel)                                 # vor dem Strandlicht: das braucht Tageslicht und Lampen
 	_apply_near_light()
@@ -889,10 +988,12 @@ func apply() -> void:
 	hor = hor.lerp(Color(0.55, 0.57, 0.6) * maxf(dayf, 0.06), cloud * 0.7)
 	hor = hor.lerp(Color(0.92, 0.83, 0.66) * maxf(dayf, 0.06), mist * 0.6)   # Morgennebel: hell, warm
 	hor = hor.lerp((Color(0.42, 0.49, 0.53) if _compat else Color(0.22, 0.28, 0.3)) * maxf(dayf, 0.06), storm_l * 0.85)  # Gewitter: dunkler, bläulicher Regendunst
+	hor = hor.lerp(Color(0.17, 0.04, 0.014), lava_l)                         # Rauch, von der Glut beschienen
+	hor = hor.lerp(Color(0.93, 0.6, 0.67), schoko_l * 0.9)                   # Schoko-See: rosa Ferne
 	if _compat:
 		hor = hor * 0.75
 	env.fog_light_color = hor
-	env.fog_density = 0.00022 + haze * 0.0045 + rain * 0.002 + snow * 0.002 + storm_l * 0.0002
+	env.fog_density = 0.00022 + haze * 0.0045 + rain * 0.002 + snow * 0.002 + storm_l * 0.0002 + lava_l * 0.0011
 	env.fog_sun_scatter = (haze * 0.08 + mist * 0.12) * up
 	# Bodennebel über dem Wasser (_build_mist)
 	_mist.visible = mist > 0.0
@@ -911,6 +1012,8 @@ func apply() -> void:
 	if rain > 0.0 and ziel["rain"] > 0.0 and not (im_wechsel and _rain.emitting) and _rain.amount != drops:
 		_rain.amount = drops
 	_snow.emitting = snow > (0.25 if im_wechsel else 0.0)
+	_ash.emitting = lava_l > (0.4 if im_wechsel else 0.0)
+	_ash_mat.set_shader_parameter("tint", Color(0.3, 0.26, 0.25, 0.85 * smoothstep(0.0, 0.6, lava_l)))      # blendet mit aus, sonst hängen Flocken im blauen Himmel
 	# Jahreszeit: Wärme (Kurve über das Jahr), Badetag, Laub
 	_storm_fog()
 	_beach_beams(up, golden, haze, mist, hor)
@@ -929,15 +1032,48 @@ func apply() -> void:
 	_drop_mat.set_shader_parameter("tint", Color(0.75 * lum, 0.8 * lum, 0.88 * lum, lerpf(0.45, 0.3, storm_l)))
 	_light_sheets(0.0)
 	_flake_mat.set_shader_parameter("tint", Color(0.95 * lum, 0.96 * lum, lum, 0.9))
-	SpraySheet.set_light(lum)
+	SpraySheet.set_light(lum, sun.global_transform.basis.z if sun and sun.is_inside_tree() else Vector3(0.3, 0.8, 0.3))
 	reflect = lerpf(0.12, 1.0, dusk) * (1.0 - 0.3 * cloud)
 	if is_inside_tree():
 		for pr in get_tree().get_nodes_in_group("feature_probe"):
 			if (pr as ReflectionProbe).reflection_mask != 0:    # noch in der Aufnahme: blendet selbst ein
-				(pr as ReflectionProbe).intensity = FeaturePart.REFLECT * reflect
-	Spray.set_light(lum)
+				FeatureSet.dim_probe(pr, FeaturePart.REFLECT * reflect)
+	Spray.set_light(lum, sun.light_color if sun else Color(1.0, 0.95, 0.85), lava_l, schoko_l)
+	DemoLook.apply(self, v, up)
 	if not _step_only:
 		changed.emit()
+
+
+## Demo-Bild (DemoLook): Färbung des Himmels nur für Spiegelung und Umgebungslicht.
+func sky_tint(c: Color) -> void:
+	_sky_mat.set_shader_parameter("licht_ton", Vector3(c.r, c.g, c.b))
+
+
+func sky_polar(k: float) -> void:
+	_sky_mat.set_shader_parameter("polfilter", k)
+
+
+## Kühler Morgen: Dunst und Schatten bläulich, nur die Sonne bleibt golden (sonst ist das ganze Bild ein Ton Beige).
+func cool_morning(k: float) -> void:
+	var hell := maxf(daylight, 0.1)
+	env.fog_light_color = env.fog_light_color.lerp(Color(0.58, 0.68, 0.82) * hell, k)
+	env.fog_density *= 1.0 - 0.9 * minf(k * 1.8, 1.0)         # klare Luft über dem Nebel: Wald dunkel, Himmel blau
+	env.fog_sky_affect *= 1.0 - minf(k * 1.8, 1.0)
+	_mist_mat.set_shader_parameter("mist_color", Color(0.86, 0.8, 0.7).lerp(Color(0.66, 0.74, 0.85), k) * hell)
+	_sky_mat.set_shader_parameter("golden", float(_sky_mat.get_shader_parameter("golden")) * (1.0 - 0.6 * minf(k * 1.8, 1.0)))
+
+
+func hide_mist() -> void:
+	_mist.visible = false
+
+
+## Noch ein Durchgang über das ganze Bild wie der Bodennebel.
+func screen_quad(m: ShaderMaterial) -> MeshInstance3D:
+	var q := _mist.duplicate() as MeshInstance3D
+	q.material_override = m
+	q.visible = false
+	add_child(q)
+	return q
 
 
 ## Dachkarte des Strands: Regen und Schnee nur noch, wo kein Dach ist.
@@ -1002,7 +1138,10 @@ func _storm_rain() -> void:
 	for k in _sheets.size():
 		_sheets[k].visible = _look_storm > 0.01
 		(_sheets[k].material_override as ShaderMaterial).set_shader_parameter("alpha", float(SHEET_ALPHA[k]) * (1.0 if _compat else 0.5) * _look_storm)
-	_spindrift.emitting = on
+	var neu := gusts_on()
+	if neu and _look_storm > 0.0:
+		_build_gusts()
+	_spindrift.emitting = on and not (neu and _gust_ready)
 	_spindrift.visible = _look_storm > 0.01
 	_rain.direction = Vector3(STORM_WIND.x, -1.0, STORM_WIND.z) if on else Vector3(0.08, -1.0, 0.0)
 	_rain.initial_velocity_min = 17.0 if on else 11.0
@@ -1047,11 +1186,67 @@ func _build_spindrift() -> void:
 	add_child(_spindrift)
 
 
+## Sturmböen räumlich gerechnet? Sonst ziehen die Fahnen aus Partikeln (Browser, Grafik Niedrig).
+func gusts_on() -> bool:
+	return GUSTS_ON and volumetric and not _compat
+
+
+## Erst beim ersten Gewitter; das Rauschbild rechnet im Hintergrund, bis dahin bleiben die Partikel.
+func _build_gusts() -> void:
+	if _gusts:
+		return
+	_gust_mat = ShaderMaterial.new()
+	_gust_mat.shader = load("res://shaders/sturmboe.gdshader")
+	_gust_mat.render_priority = 9                  # nach dem (durchsichtigen) Wasser, vor Tropfen und Regen
+	var d := STORM_WIND.normalized()
+	_gust_mat.set_shader_parameter("wind", Vector2(d.x, d.z))
+	var tex := DemoLook.steam_noise()
+	tex.changed.connect(func() -> void:
+		_gust_ready = true
+		_spindrift.emitting = _spindrift.emitting and not gusts_on())
+	_gust_mat.set_shader_parameter("rauschen", tex)
+	_gusts = screen_quad(_gust_mat)
+
+
+func _step_gusts(delta: float) -> void:
+	if _gusts == null:
+		return
+	_gust_fade = move_toward(_gust_fade, 1.0 if _gust_ready and gusts_on() else 0.0, delta / 1.5)
+	var k := _gust_fade * _look_storm
+	var water := get_tree().get_first_node_in_group("wasser") as Water
+	_gusts.visible = k > 0.01 and GUST_DENSITY > 0.0 and water != null
+	if not _gusts.visible:
+		return
+	_gust_way += delta * GUST_SPEED
+	_gust_mat.set_shader_parameter("weg", _gust_way)
+	_gust_mat.set_shader_parameter("zeit", water.sim_time)
+	_gust_mat.set_shader_parameter("boen_bild", water.foam_picture())
+	_gust_mat.set_shader_parameter("dichte", GUST_DENSITY * k)
+	_gust_mat.set_shader_parameter("hoehe", GUST_HEIGHT)
+	_gust_mat.set_shader_parameter("schritte", 52 if VOL_HALF else 80)       # Stufe Max feiner
+	_gust_mat.set_shader_parameter("farbe", Vector3(0.43, 0.5, 0.54) * lum)
+	var f := _flash * StrikeFx.pulse(_flash_t) if _flash > 0.0 else 0.0
+	_gust_mat.set_shader_parameter("blitz", Vector3(0.5, 0.57, 0.68) * f)
+	_gust_mat.set_shader_parameter("blitz_dir", _flash_dir)
+
+
 ## Gewitter am Desktop: echter volumetrischer Dunst, den die Blitze von innen ausleuchten.
 func _storm_fog() -> void:
-	var on := _look_storm > 0.0 and volumetric and not _compat
+	var on := (_look_storm > 0.0 or _look_lava > 0.0) and volumetric and not _compat
 	env.volumetric_fog_enabled = on
 	if not on:
+		return
+	if _look_lava > _look_storm:
+		# Rauch über dem See: die Flammen (LavaFx) und die rote Sonne leuchten ihn aus
+		env.volumetric_fog_density = 0.007 * _look_lava * LavaFx.SMOKE
+		env.volumetric_fog_albedo = Color(0.75, 0.6, 0.52)
+		env.volumetric_fog_emission = Color(0.09, 0.02, 0.006)
+		env.volumetric_fog_emission_energy = 1.0
+		env.volumetric_fog_temporal_reprojection_amount = 0.9
+		env.volumetric_fog_anisotropy = 0.35
+		env.volumetric_fog_length = 140.0
+		env.volumetric_fog_ambient_inject = 0.3
+		env.volumetric_fog_sky_affect = 0.0
 		return
 	env.volumetric_fog_density = 0.0065 * _look_storm
 	env.volumetric_fog_albedo = Color(0.72, 0.82, 0.9)
@@ -1069,10 +1264,15 @@ func _storm_fog() -> void:
 ## Farbe des Horizonts, sonst schluckt er die Ferne dunkel.
 func _beach_beams(up: float, golden: float, haze: float, mist: float, hor: Color) -> void:
 	sun.light_volumetric_fog_energy = 1.0
-	if _look_storm > 0.0 or not near_light or not volumetric or _compat or not sun.shadow_enabled or up < 0.05 or not BEAMS_ON or NEAR_BEAMS <= 0.0:
+	env.volumetric_fog_gi_inject = 1.0
+	if _look_lava > 0.0:
+		return                               # der Rauch der Lava gilt (_storm_fog)
+	if _look_storm > 0.0 or not (near_light or DemoLook.ride_fog()) or not volumetric or _compat or not sun.shadow_enabled or up < 0.05 or not BEAMS_ON or NEAR_BEAMS <= 0.0:
 		return
 	var amount := clampf(0.12 + golden * 0.6 + haze * 0.45 + mist * 0.4, 0.0, 1.0)
 	env.volumetric_fog_enabled = true
+	if not near_light:                         # Demo-Bild beim Fahren: weite Sicht, mittags bliebe nur ein grauer Schleier
+		amount *= maxf(golden, mist)
 	env.volumetric_fog_density = 0.011 * amount * NEAR_BEAM_FOG
 	env.volumetric_fog_albedo = Color(1.0, 0.98, 0.95)
 	env.volumetric_fog_emission = hor
@@ -1084,6 +1284,13 @@ func _beach_beams(up: float, golden: float, haze: float, mist: float, hor: Color
 	env.volumetric_fog_sky_affect = 0.35
 	env.volumetric_fog_temporal_reprojection_amount = 0.9
 	sun.light_volumetric_fog_energy = lerpf(1.7, 0.45, clampf(haze * 0.5 + mist * 0.6, 0.0, 1.0)) * NEAR_BEAMS   # im Morgendunst ist es schon hell
+	if not near_light:                         # beim Fahren nur Sonnenlicht im Dunst: im Schatten und mit der Sonne im Rücken klare Sicht,
+		env.volumetric_fog_density *= RIDE_HAZE   # zur Sonne hin warme Strahlen. Himmel und Global Illumination darin gaben einen grauen Schleier
+		env.volumetric_fog_emission_energy = 0.05
+		env.volumetric_fog_ambient_inject = 0.0
+		env.volumetric_fog_gi_inject = 0.0
+		env.volumetric_fog_anisotropy = 0.65
+		sun.light_volumetric_fog_energy *= RIDE_BEAMS
 
 
 func _light_sheets(f: float) -> void:
@@ -1094,6 +1301,24 @@ func _light_sheets(f: float) -> void:
 	var c := Vector3(0.52, 0.58, 0.63) * lum + Vector3(0.4, 0.45, 0.55) * f
 	for s in _sheets:
 		(s.material_override as ShaderMaterial).set_shader_parameter("tint", c)
+
+
+## Lava: der Vulkan bricht aus, die Rauchwolken glühen von innen auf (weich an, langsam ab).
+func erupt() -> void:
+	_erupt_t = 0.0
+
+
+## Wie viel Lava man gerade sieht (läuft im Übergang mit; lava = gilt fürs Spiel).
+func lava_look() -> float:
+	return _look_lava
+
+
+func eis_look() -> float:
+	return _look_eis
+
+
+func schoko_look() -> float:
+	return _look_schoko
 
 
 ## Laub nach Tag im Jahr: ab Ende September gelb/rot, ab November kahl, im April wieder grün.
@@ -1119,6 +1344,7 @@ func flash(strength: float, dir := Vector3.UP) -> void:
 	_flash = strength
 	_flash_t = 0.0
 	_sky_mat.set_shader_parameter("flash_dir", dir)
+	_flash_dir = dir
 
 
 ## Wind mit Böen, dreht leicht um die Richtung des Gewitter-Regens (vom See her).
@@ -1184,18 +1410,23 @@ func _process(delta: float) -> void:
 		sun.light_energy = _sun_energy + f * 0.5
 	_anim_t += delta
 	_sky_mat.set_shader_parameter("t", _anim_t)
+	if _look_lava > 0.0:
+		_erupt_t += delta
+		_sky_mat.set_shader_parameter("ausbruch", 0.5 + 0.12 * sin(_anim_t * 0.9) + 1.5 * smoothstep(0.0, 0.8, _erupt_t) * exp(-maxf(_erupt_t - 0.8, 0.0) * 0.45))
 	_step_clouds(delta)
 	if _blend < 1.0:
 		_step_blend(delta)
 	if _mist.visible:
 		_mist_mat.set_shader_parameter("t", _anim_t)
+	DemoLook.step(self, delta)
+	_step_gusts(delta)
 	if live:
 		_live_t += delta
 		if _live_t > 30.0:
 			_live_t = 0.0
 			_sync_clock()
 			apply()
-	if _rain.emitting or _snow.emitting or _fluff.emitting:
+	if _rain.emitting or _snow.emitting or _fluff.emitting or _ash.emitting:
 		var cam := get_viewport().get_camera_3d()
 		if cam:
 			_rain.global_position = cam.global_position + Vector3(0.0, 9.0, 0.0) - (STORM_WIND * 6.0 if _look_storm > 0.4 else Vector3.ZERO)
@@ -1209,4 +1440,5 @@ func _process(delta: float) -> void:
 					s.global_position = cam.global_position
 					(s.material_override as ShaderMaterial).set_shader_parameter("t", fmod(_anim_t, 600.0))
 			_snow.global_position = cam.global_position + Vector3(0.0, 8.0, 0.0)
+			_ash.global_position = _snow.global_position
 			_fluff.global_position = cam.global_position + Vector3(0.0, 2.0, 0.0)

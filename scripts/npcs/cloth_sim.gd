@@ -32,6 +32,7 @@ var _far := PackedFloat32Array()     # je Schlauch: größter Ausschlag am Saum
 var _img: Image
 var _tex: ImageTexture
 var _mat: ShaderMaterial
+var _trim: ShaderMaterial            # Besatz auf demselben Kleidungsstück (Pelz am Nikolaus-Kostüm), bewegt sich gleich
 var _time := randf() * 50.0
 var _acc := 0.0
 var _flap := randf() * 6.0           # Flatter-Phase
@@ -42,6 +43,7 @@ var _at := Vector3.ZERO
 var _row_bone: Array = []            # je Schlauch und Reihe der Knochen, dem sie folgt
 var _gap: Array = GAP
 const LONGSLEEVE_FROM := 1.04        # m: Longsleeve bewegt sich nur unterhalb der Weste (deren Unterkante, Ruhelage)
+const BELT_FROM := 1.088             # m: Nikolaus-Jacke hält der Gürtel, nur der Schoß darunter bewegt sich (GURT_Z in build_nikolaus.py)
 static var _garments := {}           # Netz -> [Netz mit Schlauch-Koordinaten, Zuordnung für _read]
 
 
@@ -129,10 +131,10 @@ func _read(v: PackedVector3Array, uv2: PackedVector2Array) -> void:
 
 ## Ein Kleidungsstück des Fahrers (boardshorts, trousers_long, top_tee, top_hoodie, top_longsleeve, top_shirt); mat = Material mit cloth.gdshader.
 ## Schlauch-Koordinaten werden hier aus der Form berechnet und stehen im Netz in CUSTOM0 (UV2 = wie lose, bleibt). null = nicht geeignet.
-static func garment(rig: HumanRig, mi: MeshInstance3D, mat: ShaderMaterial) -> ClothSim:
+static func garment(rig: HumanRig, mi: MeshInstance3D, mat: ShaderMaterial, trim: ShaderMaterial = null) -> ClothSim:
 	var kind := String(mi.name).to_lower()
-	var pants := "boardshorts" in kind or "trousers_long" in kind
-	if not pants and not kind in ["top_tee", "top_hoodie", "top_longsleeve", "top_shirt"]:
+	var pants := "boardshorts" in kind or kind.begins_with("trousers_")
+	if not pants and not kind in ["top_tee", "top_hoodie", "top_longsleeve", "top_shirt", "top_nikolaus"]:
 		return null
 	if not _garments.has(mi.mesh):
 		var made := _map(rig, mi.mesh as ArrayMesh, kind)
@@ -144,14 +146,17 @@ static func garment(rig: HumanRig, mi: MeshInstance3D, mat: ShaderMaterial) -> C
 	var c := ClothSim.new(rig, null)
 	c._ride = true
 	c._gap = [0.003, 0.003, 0.003, 0.0, 0.0]        # liegt knapp auf der Haut: am gebeugten Knie stach sie sonst durch
-	if "trousers_long" in kind:
+	if kind.begins_with("trousers_"):
 		for t: int in [3, 4]:
 			var side := "l" if t == 3 else "r"
 			c._row_bone[t] = ["thigh_" + side, "thigh_" + side, "calf_" + side, "calf_" + side]
 	c._read(g[1], g[2])
 	c._mat = mat
-	mat.set_shader_parameter("weg", c._tex)
-	mat.set_shader_parameter("sim", true)
+	c._trim = trim
+	for m: ShaderMaterial in [mat, trim]:
+		if m:
+			m.set_shader_parameter("weg", c._tex)
+			m.set_shader_parameter("sim", true)
 	return c
 
 
@@ -181,7 +186,7 @@ static func _map(rig: HumanRig, mesh: ArrayMesh, kind: String) -> Array:
 			for i in v.size():
 				if uv[i].x > 15.0:
 					cuff = maxf(cuff, (Vector3(absf(v[i].x), v[i].y, v[i].z) - sh).dot(arm))
-	var fixed := LONGSLEEVE_FROM if kind == "top_longsleeve" else 1.28
+	var fixed: float = {"top_longsleeve": LONGSLEEVE_FROM, "top_nikolaus": BELT_FROM}.get(kind, 1.28)
 	var short := kind in ["top_tee", "top_shirt"]          # lange Ärmel mit Bündchen liegen an: bleiben bei der Näherung im Shader
 	for s in verts.size():
 		var arr: Array = verts[s]
@@ -253,13 +258,24 @@ func step_ride(delta: float, flow: Vector3, pull: Array) -> void:
 	if ON < 0.5:
 		if _live:
 			_live = false
-			_mat.set_shader_parameter("sim", false)
+			_show(false)
 		return
 	if not _live:
-		_mat.set_shader_parameter("sim", true)
+		_show(true)
 	_air = flow.limit_length(20.0)
 	_pull = pull
 	step(delta, 0.0)
+
+
+## Beim nächsten Schritt neu aus der Haltung beginnen.
+func settle() -> void:
+	_live = false
+
+
+func _show(on: bool) -> void:
+	_mat.set_shader_parameter("sim", on)
+	if _trim:
+		_trim.set_shader_parameter("sim", on)
 
 
 var _air := Vector3.ZERO

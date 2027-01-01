@@ -267,10 +267,9 @@ func setup(w: BeachWalk, q: int) -> void:
 	var weather: Weather = w.game.weather
 	weather.changed.connect(_season)
 	_season()
-	BeachProps.bikes_hold = true
 
 
-## Bewegliche E-Bikes statt des festen Netzes (nur mit GuestFlow.REAGIEREN; das feste zeigt BeachProps beim Fahren wieder). Wird der
+## Bewegliche E-Bikes statt des festen Netzes (nur mit GuestFlow.REAGIEREN; sonst steht das feste da). Wird der
 ## Schalter erst später umgelegt, bekommen die Gäste, die schon dastehen, hier ihr Rad.
 func _raeder_bauen() -> void:
 	if not raeder.is_empty() or GuestBike.netze().is_empty():
@@ -315,26 +314,26 @@ const WANN := {"immer": 1.0, "offen": 1.5, "mild": 2.0, "warm": 3.0}
 ## x = da, - = geht nach Hause, d = stellt sich unter (nur wer einen Unterstand hat: DAECHER). Gruppe eines Gasts: gruppe().
 ## Wetter von Hand (Weather.scenario == "") und unbekannte Szenarien: wie früher nach der Stufe (level, WANN).
 ## Neues Szenario: hier und in jeder Zeile eine Spalte anhängen.
-const SZENEN := ["earlybird", "hochsommer", "kondens", "gewitter", "regen", "strahlen", "regenbogen", "afterhour", "baumschatten", "blauestunde", "nacht", "oktober", "nikolaus"]
+const SZENEN := ["earlybird", "hochsommer", "kondens", "gewitter", "regen", "strahlen", "regenbogen", "afterhour", "baumschatten", "blauestunde", "nacht", "oktober", "nikolaus", "lava", "schoko"]
 const DA := {
-	#             Early Bird | Hochsommer | Kondensstreifen | Gewitter | Regen | Himmel reißt auf | Nach dem Schauer | After Hour | Hinter den Bäumen | Blaue Stunde | Nacht | Oktober | Nikolaus
-	"familie":     "-xx--x-------",      # Familie im Sand (Lager familie)
-	"freundinnen": "-xx--x-------",
-	"kumpels":     "-xx--x--x--x-",      # mit Hund
-	"handtuch":    "-xx--x-------",      # freie Handtücher
-	"wagen":       "-xx--x-------",      # Familie mit Kinderwagen, Junge mit Ball
-	"tisch":       "-xx--xx-xx-x-",      # Picknicktische
-	"holzstuhl":   "-xx--x---x-x-",
-	"terrasse":    "-xx--xxxxx-x-",
-	"ufer":        "-xx--xxxxx-x-",      # zwei Zuschauer am Ufer
-	"rad":         "-xx--xxxx--x-",      # E-Bike-Paar an T1 (und Räder ohne Besitzer, beim Fahren alle)
-	"sup":         "-xx-xxxxx--x-",      # SUP-Paddler am Steg
-	"feier":       "xxxxxxxxxxxxx",      # Feier an der Außenbar (BeachParty): immer (Nutzervorgabe)
+	#             Early Bird | Hochsommer | Kondensstreifen | Gewitter | Regen | Himmel reißt auf | Nach dem Schauer | After Hour | Hinter den Bäumen | Blaue Stunde | Nacht | Oktober | Nikolaus | Lava | Schoko-See
+	"familie":     "-xx--x--------x",      # Familie im Sand (Lager familie)
+	"freundinnen": "-xx--x--------x",
+	"kumpels":     "-xx--x--x--x--x",      # mit Hund
+	"handtuch":    "-xx--x--------x",      # freie Handtücher
+	"wagen":       "-xx--x--------x",      # Familie mit Kinderwagen, Junge mit Ball
+	"tisch":       "-xx--xx-xx-x--x",      # Picknicktische
+	"holzstuhl":   "-xx--x---x-x--x",
+	"terrasse":    "-xx--xxxxx-x--x",
+	"ufer":        "-xx--xxxxx-x--x",      # zwei Zuschauer am Ufer
+	"rad":         "-xx--xxxx--x--x",      # E-Bike-Paar an T1 (und Räder ohne Besitzer, beim Fahren alle)
+	"sup":         "-xx-xxxxx--x--x",      # SUP-Paddler am Steg
+	"feier":       "xxxxxxxxxxxxxxx",      # Feier an der Außenbar (BeachParty): immer (Nutzervorgabe)
 	# ohne eigene Zeile: nach "wann"
-	"warm":        "-xx--xxxx----",
-	"mild":        "-xx--xxxxx-x-",
-	"offen":       "-xxxxxxxxx-x-",      # Kundin im Shop
-	"immer":       "xxxdxxxxxx-x-",      # Boarder
+	"warm":        "-xx--xxxx-----x",
+	"mild":        "-xx--xxxxx-x--x",
+	"offen":       "-xxxxxxxxx-x-xx",      # Kundin im Shop
+	"immer":       "xxxdxxxxxx-x-xx",      # Boarder
 }
 
 
@@ -352,7 +351,7 @@ static func gruppe(d: Dictionary) -> String:
 	return wann
 
 
-## Stehen die E-Bikes da? (beim Fahren alle zusammen: BeachProps.season)
+## Stehen die E-Bikes da? (beim Fahren nie)
 static func raeder_da(w: Weather) -> bool:
 	var i := SZENEN.find(w.scenario)
 	return (DA["rad"] as String)[i] == "x" if i >= 0 else level(w) >= float(WANN["mild"])
@@ -376,7 +375,7 @@ const ART := {"kuehlbox": "box", "tasche": "tasche", "eimer": "eimer", "schuhe":
 const DAECHER: Array[Vector2] = [Vector2(27.2, 28.6), Vector2(28.0, 28.95), Vector2(28.8, 28.6), Vector2(27.6, 29.5), Vector2(28.5, 29.6)]
 
 
-## Wie viel ist bei diesem Wetter los? 0 niemand, sonst alle bis zu dieser Stufe aus WANN (auch die E-Bikes, BeachProps.season).
+## Wie viel ist bei diesem Wetter los? 0 niemand, sonst alle bis zu dieser Stufe aus WANN (auch die E-Bikes).
 static func level(w: Weather) -> float:
 	if w.storm >= 0.5 or w.snow_now >= 0.1 or w.daylight <= 0.25:
 		return 0.0

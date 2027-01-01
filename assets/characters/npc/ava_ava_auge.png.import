@@ -2,13 +2,10 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cvd02q3jjb6ax"
+uid="uid://hgkafx2c6522"
 path="res://.godot/imported/ava_ava_auge.png-d9b9f1a3c59e849258dc30e4d0d3ccff.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "b158d8126a65fae9f7413375c5d30f6d"
 }
 
 [deps]
@@ -20,14 +17,17 @@ dest_files=["res://.godot/imported/ava_ava_auge.png-d9b9f1a3c59e849258dc30e4d0d3
 
 compress/mode=0
 compress/high_quality=false
+compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
+mipmaps/preserve_alpha_test_coverage=false
+mipmaps/alpha_test_threshold=0.5
 roughness/mode=0
 roughness/src_normal=""
 process/channel_remap/red=0

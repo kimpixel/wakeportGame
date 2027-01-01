@@ -15,17 +15,27 @@ uniform float wet_dark = 0.052;      // so viel dunkler wird der nasse Kunststof
 uniform float wet_fresnel = 0.82;    // flach geschaut tritt das Weiß so weit zugunsten der Spiegelung zurück
 uniform float wet_coat = 0.396;       // Stärke der Klarlack-Schicht (zweiter, glatter Glanz)
 
+uniform vec3 schwimm = vec3(0.0);     // schwimmendes Feature (FeatureRaft): Hebung bei x = z = 0 und Neigung, der Schmutzrand geht mit
 global uniform float feature_light;  // Dämmerung/Nacht: helles Weiß abdunkeln (Weather, project.godot [shader_globals])
+global uniform float feature_reflect; // Helligkeit der Spiegelung, nur im Web gebraucht (FeatureSet.dim_probe)
+global uniform float eis;             // Nikolaus-Session: Features aus Eis (feature_eis.gdshaderinc)
+global uniform float lava;            // Der Boden ist Lava: Features aus Basalt (feature_lava.gdshaderinc)
+global uniform float schoko;          // Schoko-See: Features aus Waffel und Zuckerguss (feature_schoko.gdshaderinc)
 varying vec3 lp;                     // lokale Position (Teil-Koordinaten)
 varying vec3 wp;                     // Weltposition
 varying vec3 ln;                     // lokale Normale
+varying vec3 lv;                     // zur Kamera (Teil-Koordinaten)
 
 #include "res://shaders/feature_common.gdshaderinc"
+#include "res://shaders/feature_eis.gdshaderinc"
+#include "res://shaders/feature_lava.gdshaderinc"
+#include "res://shaders/feature_schoko.gdshaderinc"
 
 void vertex() {
 	lp = VERTEX;
 	ln = NORMAL;
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	lv = (CAMERA_POSITION_WORLD - wp) * mat3(MODEL_MATRIX);
 }
 
 void fragment() {
@@ -36,6 +46,7 @@ void fragment() {
 	float stain = fbm(lp * 0.7 + 3.0 + sd);
 	col = mix(col, col * vec3(0.95, 0.92, 0.82), smoothstep(0.45, 0.8, stain) * 0.35 * wear);
 	float up = clamp(ln.y, 0.0, 1.0);
+	float kratzer = 0.0;
 	if (up > 0.45) {
 		// je Teil eigener Charakter: Kratzer-Menge, -Stärke und -Richtung (Bretter fahren nie ganz gerade)
 		float r1 = h3(vec3(sd, 1.0, 0.3));
@@ -62,6 +73,7 @@ void fragment() {
 			* smoothstep(0.25, 0.6, noise(lp * mix(0.9, 1.8, r1) + 9.0 + sd));
 		col = mix(col, vec3(0.42, 0.42, 0.4), scratch * mix(0.4, 0.65, r3) * wear);
 		rough = mix(rough, 0.95, scratch);
+		kratzer = scratch;
 		// vereinzelte dunkle Schleifspuren (Kanten der Bretter)
 		float streak = smoothstep(mix(0.91, 0.96, r2), 0.99, noise(vec3(q2.x * 30.0, q2.y * 0.35, 5.0 + sd)));
 		col = mix(col, vec3(0.2, 0.2, 0.2), streak * 0.2 * wear);
@@ -86,7 +98,7 @@ void fragment() {
 	float tone = 1.0 - slope * 0.22 - wall * mix(0.1, 0.2, abs(n.x));
 	col *= mix(1.0, tone, tone_k);
 	// Verschmutzung vom Wasser aus (Seiten und besonders die Auffahrten)
-	col = water_dirt(col, wp.y, lp, sd, wear, rough);
+	col = water_dirt(col, wp.y - schwimm.x - dot(schwimm.yz, wp.xz), lp, sd, wear, rough);
 	// Nass glänzend wie Wasser: dünner Wasserfilm (Klarlack-Schicht, fast glatt) über dem Kunststoff.
 	// Fresnel wie beim See: flach geschaut spiegelt die Fläche stark und das Weiß tritt zurück,
 	// von oben sieht man den Kunststoff. Kratzer und Dreck sind matt (kein Film).
@@ -99,4 +111,79 @@ void fragment() {
 	SPECULAR = mix(0.5, 1.0, wet) * feature_light;      // nachts kein Glanzfleck vom Mond
 	CLEARCOAT = wet * wet_coat * feature_light;
 	CLEARCOAT_ROUGHNESS = 0.02;
+	if (CURRENT_RENDERER == RENDERER_COMPATIBILITY) {
+		RADIANCE = vec4(0.0, 0.0, 0.0, 1.0 - min(feature_reflect, 1.0));      // Web: Spiegelung dämpfen (Desktop: Util.probe_dim)
+	}
+	if (lava > 0.0) {
+		vec3 stein;
+		vec3 fn;
+		float hitze;
+		float rau;
+		float px = max(length(dFdx(lp)), length(dFdy(lp)));
+		fels(lp, n, half_width - abs(lp.x), UV.x > 0.5 ? UV.y : -1.0, wp.y - schwimm.x - dot(schwimm.yz, wp.xz), sd, TIME, px, stein, hitze, fn, rau);
+		// Bretter kratzen die Asche vom Stein
+		stein = mix(stein, vec3(0.42, 0.4, 0.385), kratzer * 0.5 * (1.0 - smoothstep(0.01, 0.05, px)));
+		stein *= mix(1.0, tone, 0.6) * mix(0.75, 1.0, base_color.g);
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+		stein *= 1.5;                     // der Browser beleuchtet schwächer
+#endif
+		ALBEDO = mix(ALBEDO, stein * feature_light, lava);
+		EMISSION = mix(EMISSION, glut(hitze) * fels_glut, lava);
+		ROUGHNESS = mix(ROUGHNESS, rau, lava);
+		SPECULAR = mix(SPECULAR, 0.3, lava);
+		CLEARCOAT = mix(CLEARCOAT, 0.0, lava);
+		NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(mat3(MODEL_MATRIX) * fn, 0.0)).xyz, lava));
+	}
+	if (schoko > 0.0) {
+		vec3 farbe;
+		vec3 fn;
+		float rau;
+		float px = max(length(dFdx(lp)), length(dFdy(lp)));
+		naschwerk(lp, n, half_width - abs(lp.x), UV.x > 0.5 ? UV.y : -1.0, wp.y - schwimm.x - dot(schwimm.yz, wp.xz), sd, px, farbe, fn, rau);
+		farbe = mix(farbe, farbe * 0.72, kratzer * 0.6 * (1.0 - smoothstep(0.01, 0.05, px)));
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+		farbe = pow(farbe, vec3(0.75));       // der Browser beleuchtet schwächer
+#endif
+		ALBEDO = mix(ALBEDO, farbe * 0.92 * feature_light, schoko);
+		ROUGHNESS = mix(ROUGHNESS, rau, schoko);
+		SPECULAR = mix(SPECULAR, 0.4 * feature_light, schoko);
+		CLEARCOAT = mix(CLEARCOAT, 0.0, schoko);
+		NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(mat3(MODEL_MATRIX) * fn, 0.0)).xyz, schoko));
+	}
+	if (eis > 0.0) {
+		float wy = wp.y - schwimm.x - dot(schwimm.yz, wp.xz);
+		float px = max(length(dFdx(lp)), length(dFdy(lp)));
+		float rand = half_width - abs(lp.x);
+		bool wand = UV.x > 0.5;                        // Wände tragen in UV.y den Abstand zur Oberkante (FeaturePart._quad)
+		vec3 blick = normalize(lv);
+		float flach = clamp(dot(n, blick), 0.0, 1.0);
+		vec3 block = eis_innen(lp, refract(-blick, n, 1.0 / 1.31), sd, px);
+		// dünn an den Kanten: dort scheint Licht durch
+		float duenn = wand ? exp(-UV.y * 9.0) : (up > 0.45 ? exp(-max(rand, 0.0) * 11.0) : 0.0);
+		block = mix(block, vec3(0.72, 0.92, 0.97), duenn * 0.55);
+		block = mix(block, block * 0.55, clamp(1.0 - base_color.g, 0.0, 1.0) * 0.8);      // graue Flächen: dunkleres Eis
+		// Brettkanten ritzen das Eis weiß an
+		float fein = 1.0 - smoothstep(0.01, 0.05, px);
+		block = mix(block, vec3(0.9, 0.95, 0.98), kratzer * 0.65 * fein);
+		float schnee = eis_schnee_auf(lp, up, rand, half_width, wand ? UV.y : -1.0, wy, sd);
+		vec3 weiss = vec3(0.72, 0.81, 0.91) * mix(0.86, 1.04, noise(EIS_DREH * lp * 27.0));
+		vec3 f = mix(block, weiss, schnee) * mix(1.0, tone, 0.8);
+		float glatt = 1.0 - schnee;
+		float fr = 0.03 + 0.97 * pow(1.0 - flach, 5.0);
+		f *= 1.0 - glatt * 0.6 * fr;
+		float glanz = 0.8;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+		f = min(f * vec3(1.4, 1.42, 1.4), vec3(0.95));       // der Browser beleuchtet schwächer, die Spiegelung macht das Eis dort grau
+		glanz = 0.35;
+#endif
+		// Schnee bucklig, Eis leicht wellig geschmolzen
+		vec3 b = vec3(noise(lp * 9.0), noise(lp * 9.0 + 31.0), noise(lp * 9.0 + 67.0)) - 0.5;
+		vec3 welle = vec3(noise(lp * 2.7 + sd), 0.5, noise(lp * 2.7 + sd + 19.0)) - 0.5;
+		vec3 nl = normalize(n + b * 0.5 * schnee * fein + welle * 0.1 * glatt);
+		NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(mat3(MODEL_MATRIX) * nl, 0.0)).xyz, eis));
+		ALBEDO = mix(ALBEDO, f * feature_light, eis);
+		ROUGHNESS = mix(ROUGHNESS, mix(0.09 + 0.35 * kratzer * fein, 0.9, schnee), eis);
+		SPECULAR = mix(SPECULAR, mix(glanz, 0.25, schnee) * feature_light, eis);
+		CLEARCOAT = mix(CLEARCOAT, 0.3 * glatt * feature_light, eis);
+	}
 }
