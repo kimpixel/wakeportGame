@@ -1,7 +1,7 @@
-# Czech – WakeTheHack
+# Czech – openWake
 msgid ""
 msgstr ""
-"Project-Id-Version: WakeTheHack\n"
+"Project-Id-Version: openWake\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -2286,8 +2286,8 @@ msgstr "červená bóje"
 msgid "Endmast"
 msgstr "Koncový stožár"
 
-msgid "WAKE THE HACK"
-msgstr "WAKE THE HACK"
+msgid "openWake"
+msgstr "openWake"
 
 msgid "Wakeport Raunheim"
 msgstr "Wakeport Raunheim"

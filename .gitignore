@@ -22,3 +22,5 @@ tools/animation/aufnahmen/
 video/vorschau/
 video/film/out/
 override.cfg
+# Offizielle Trickliste (fremdes Dokument, nur lokal; unsere Fassung: tools/tricks/TRICKLISTE.md)
+tools/tricks/*.pdf
