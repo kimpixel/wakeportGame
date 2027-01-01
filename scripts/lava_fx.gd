@@ -63,6 +63,7 @@ func apply_season(w: Weather) -> void:
 	for l in _lights:
 		l.visible = active
 	sfx.set_lava(active)
+	FeaturePart.set_hot(active)
 	for i in _smoke.size():
 		if not active:
 			_hot[i] = 0.0

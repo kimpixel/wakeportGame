@@ -469,6 +469,7 @@ func _ready() -> void:
 		storm.apply_season(weather)
 		lava_fx.apply_season(weather)
 		eis_fx.apply_season(weather)
+		features.apply_season(weather)
 		get_tree().call_group(WaterPark.KIND, "apply_season", weather)
 	weather.changed.connect(season)
 	weather.changed.connect(_update_costume)

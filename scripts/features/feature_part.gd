@@ -684,6 +684,7 @@ func _apply_wet() -> void:
 		_white.set_shader_parameter("wet_coat", WET_COAT)
 		_white.set_shader_parameter("eis_tief", ICE_DEPTH)
 		_white.set_shader_parameter("eis_schnee", ICE_SNOW)
+		_white.set_shader_parameter("fels_glut", LAVA_GLOW)
 	for c in get_children():
 		if c is ReflectionProbe:
 			Util.probe_dim(c, REFLECT * Weather.reflect)
@@ -716,6 +717,38 @@ func _show_icicles() -> void:
 		_build_icicles()
 	if _icicles:
 		_icicles.visible = icy
+
+
+# ---------------------------------------------------------------- Lava („Der Boden ist Lava“, LavaFx)
+
+static var LAVA_GLOW := 1.0      # Helligkeit der Glut auf den Features
+static var hot := false          # das Szenario läuft (setzt LavaFx)
+var _hot_swap: Array[Array] = []  # was keinen Feature-Shader hat: [Netz, normales Material, Aufruf für das heiße, heißes Material]
+
+
+## Weißes und Rails rechnen die Shader selbst um. Gummiball, blauer Pool-Anstrich und Stahl-Rail tauschen hier ihr Material.
+static func set_hot(on: bool) -> void:
+	hot = on
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree:
+		for p in tree.get_nodes_in_group("feature_parts"):
+			(p as FeaturePart)._show_hot()
+
+
+func _show_hot() -> void:
+	for s in _hot_swap:
+		if hot and s[3] == null:
+			s[3] = (s[2] as Callable).call()
+			if raft:
+				raft.add_material(s[3])
+		(s[0] as MeshInstance3D).material_override = s[3] if hot else s[1]
+
+
+## Stein wie die weißen Teile, aber ohne glühende Seitenkanten (half_width weit außen).
+func _rock_mat() -> ShaderMaterial:
+	var m := _white.duplicate() as ShaderMaterial
+	m.set_shader_parameter("half_width", 20.0)
+	return m
 
 
 ## Hängen in Gruppen an den Oberkanten der senkrechten Wände, unter dem Rohr der Rails und an den Flanken der Pipe.
@@ -821,6 +854,7 @@ func _ready() -> void:
 			mi.material_override = rubber
 			mi.position.y = center_y
 			add_child(mi)
+			_hot_swap.append([mi, rubber, _rock_mat, null])
 			# Ventil oben und Ankerleine nach unten
 			Util.sphere(self, 0.03, Vector3(0.0, center_y + radius, 0.0), Util.mat(Color(0.05, 0.05, 0.05), 0.5))
 			Util.beam(self, Vector3(0.0, center_y - radius + 0.05, 0.0), Vector3(0.0, -1.5, 0.0), 0.008, Util.mat(Color(0.2, 0.2, 0.2), 0.8))
@@ -850,6 +884,8 @@ func _ready() -> void:
 		_build_collider()
 	if icy:
 		_show_icicles()
+	if hot:
+		_show_hot()
 
 
 const COLLIDE_BOTTOM := -1.5     # Kollisionskörper reicht so tief: niemand taucht unter einem Feature durch
@@ -1442,6 +1478,7 @@ func _build_pool() -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	mi.material_override = _pool_paint
+	_hot_swap.append([mi, _pool_paint, _rock_mat, null])
 	add_child(mi)
 	# Gitter fein genug für Heckwelle und Aufprallwellen (der See-Shader verschiebt die Punkte)
 	var plane := PlaneMesh.new()
@@ -1561,6 +1598,8 @@ func _build_rail(white: Material) -> void:
 	var b := hl - ramp_out * 0.8
 	var tube := Util.beam(self, Vector3(0, height - radius * 0.5, -a), Vector3(0, height - radius * 0.5, -b), radius, steel)
 	tube.mesh.set("radial_segments", 10)
+	if rail_color == "grey":
+		_hot_swap.append([tube, steel, _rail_mat.bind(true, radius), null])
 	# Stützen und Schwimmkörper
 	var n := maxi(int((b - a) / 3.0), 1)
 	for i in n + 1:
@@ -1705,8 +1744,10 @@ func _build_transition_rail(black: Material) -> void:
 func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, outward: Vector3) -> void:
 	# Wände: UV.x = 1, UV.y = Abstand zur Oberkante (Schnee und Licht im Eis, feature_eis.gdshaderinc)
 	var wall := absf(outward.y) < 0.01
-	var oben := [maxf(a.y, d.y), maxf(b.y, c.y)]
-	var uv := [Vector2(1.0, oben[0] - a.y), Vector2(1.0, oben[1] - b.y), Vector2(1.0, oben[1] - c.y), Vector2(1.0, oben[0] - d.y)]
+	var ab := Vector2(a.x - b.x, a.z - b.z).length() < 0.001        # welche Ecken liegen senkrecht übereinander? a/b und c/d oder a/d und b/c
+	var oa := maxf(a.y, b.y if ab else d.y)
+	var oc := maxf(c.y, d.y if ab else b.y)
+	var uv := [Vector2(1.0, oa - a.y), Vector2(1.0, (oa if ab else oc) - b.y), Vector2(1.0, oc - c.y), Vector2(1.0, (oc if ab else oa) - d.y)]
 	var pts := [a, b, c, d]
 	var order := [0, 1, 2, 0, 2, 3]
 	if Plane(a, b, c).normal.dot(outward) < 0.0:

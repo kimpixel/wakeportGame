@@ -984,6 +984,7 @@ func apply() -> void:
 		_rain.amount = drops
 	_snow.emitting = snow > (0.25 if im_wechsel else 0.0)
 	_ash.emitting = lava_l > (0.4 if im_wechsel else 0.0)
+	_ash_mat.set_shader_parameter("tint", Color(0.3, 0.26, 0.25, 0.85 * smoothstep(0.0, 0.6, lava_l)))      # blendet mit aus, sonst hängen Flocken im blauen Himmel
 	# Jahreszeit: Wärme (Kurve über das Jahr), Badetag, Laub
 	_storm_fog()
 	_beach_beams(up, golden, haze, mist, hor)

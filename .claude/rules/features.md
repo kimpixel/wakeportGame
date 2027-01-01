@@ -17,7 +17,7 @@ paths:
 
 ## `shaders/feature.gdshader`, `feature_rail.gdshader`, `feature_common.gdshaderinc`
 
-(Features aus Eis in der Nikolaus-Session: `feature_eis.gdshaderinc`, Beschreibung in `wetter-wasser.md`.)
+(Features aus Eis in der Nikolaus-Session: `feature_eis.gdshaderinc`, aus Basalt im Lava-Szenario: `feature_lava.gdshaderinc`, Beschreibung in `wetter-wasser.md`. Beide brauchen in `_quad` die UV der Wände: x = 1, y = Abstand zur Oberkante.)
 
 Optik der Features: weißer Kunststoff, **nass glänzend** (Wasserfilm: Klarlack, nass dunkler, Fresnel wie der See; Kratzer und Dreck matt; regelbar im F4-Panel Reiter „Features“: `FeaturePart.WET_DARK`, `WET_FRESNEL`, `WET_ROUGH`, `WET_COAT`, `REFLECT`) und **spiegelt die Umgebung** über Reflection Probes (`FeatureSet.update_reflections`, nahe Teile teilen sich eine – `PROBE_GAP` 3 m, sonst über 60 Probes; UPDATE_ONCE, unsichtbar aufgenommen und danach weich eingeblendet, sonst flackern die Features beim Start; Log `SPIEGELUNG ein`; nur auf die Features über `REFLECT_LAYER`, ab Grafik Mittel, nur im Spiel), mit Kratzern (je Teil eigener Zufall `seed` aus Lage + Bauteil, `FeaturePart._seed`), schwarzes Rail matt mit Längskratzern (`FeaturePart._rail_mat`; graues Pro Rail bleibt Stahl), Verschmutzung vom Wasser aus (`water_dirt`: bis ca. 8 cm über Wasser braun/gelblich, darüber ca. 30 cm grau-fleckiger Verlauf). **Kanten scharf** (`_build_heightfield`): Gitterlinien liegen genau auf den Knickstellen (`_grid_lines`: Auffahrt-Enden, Profilpunkte, seitliche Auffahrt, Bump-Plateau), Maschen werden entlang der passenden Diagonale geteilt, Normalen nur bis `CREASE` 10° geglättet – sonst sahen Kanten rund und am Handy verschwommen aus
 

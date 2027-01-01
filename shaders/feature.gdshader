@@ -19,6 +19,7 @@ uniform vec3 schwimm = vec3(0.0);     // schwimmendes Feature (FeatureRaft): Heb
 global uniform float feature_light;  // Dämmerung/Nacht: helles Weiß abdunkeln (Weather, project.godot [shader_globals])
 global uniform float feature_reflect; // Helligkeit der Spiegelung, nur im Web gebraucht (FeatureSet.dim_probe)
 global uniform float eis;             // Nikolaus-Session: Features aus Eis (feature_eis.gdshaderinc)
+global uniform float lava;            // Der Boden ist Lava: Features aus Basalt (feature_lava.gdshaderinc)
 varying vec3 lp;                     // lokale Position (Teil-Koordinaten)
 varying vec3 wp;                     // Weltposition
 varying vec3 ln;                     // lokale Normale
@@ -26,6 +27,7 @@ varying vec3 lv;                     // zur Kamera (Teil-Koordinaten)
 
 #include "res://shaders/feature_common.gdshaderinc"
 #include "res://shaders/feature_eis.gdshaderinc"
+#include "res://shaders/feature_lava.gdshaderinc"
 
 void vertex() {
 	lp = VERTEX;
@@ -109,6 +111,26 @@ void fragment() {
 	CLEARCOAT_ROUGHNESS = 0.02;
 	if (CURRENT_RENDERER == RENDERER_COMPATIBILITY) {
 		RADIANCE = vec4(0.0, 0.0, 0.0, 1.0 - min(feature_reflect, 1.0));      // Web: Spiegelung dämpfen (Desktop: Util.probe_dim)
+	}
+	if (lava > 0.0) {
+		vec3 stein;
+		vec3 fn;
+		float hitze;
+		float rau;
+		float px = max(length(dFdx(lp)), length(dFdy(lp)));
+		fels(lp, n, half_width - abs(lp.x), UV.x > 0.5 ? UV.y : -1.0, wp.y - schwimm.x - dot(schwimm.yz, wp.xz), sd, TIME, px, stein, hitze, fn, rau);
+		// Bretter kratzen die Asche vom Stein
+		stein = mix(stein, vec3(0.42, 0.4, 0.385), kratzer * 0.5 * (1.0 - smoothstep(0.01, 0.05, px)));
+		stein *= mix(1.0, tone, 0.6) * mix(0.75, 1.0, base_color.g);
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+		stein *= 1.5;                     // der Browser beleuchtet schwächer
+#endif
+		ALBEDO = mix(ALBEDO, stein * feature_light, lava);
+		EMISSION = mix(EMISSION, glut(hitze) * fels_glut, lava);
+		ROUGHNESS = mix(ROUGHNESS, rau, lava);
+		SPECULAR = mix(SPECULAR, 0.3, lava);
+		CLEARCOAT = mix(CLEARCOAT, 0.0, lava);
+		NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(mat3(MODEL_MATRIX) * fn, 0.0)).xyz, lava));
 	}
 	if (eis > 0.0) {
 		float wy = wp.y - schwimm.x - dot(schwimm.yz, wp.xz);

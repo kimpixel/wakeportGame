@@ -10,7 +10,7 @@ extends CanvasLayer
 const GROUPS := [
 	["Bäume", [["boden", "OLD_TREES", "Frühere Bäume zeigen (aus = neue)"]]],
 	["Lava", [["lava", "DEPTH", 0.0, 3.0], ["lava", "CRACKS", 0.0, 3.0], ["lava", "TRAIL", 0.0, 2.0], ["lava", "BUBBLES", 0.0, 2.0], ["lava", "BRIGHT", 0.0, 3.0], ["lava", "GLOW", 0.0, 3.0], ["lava", "LIGHT", 0.0, 4.0],
-		["lava", "FLAMES", 0.0, 3.0], ["lava", "FLAME_SIZE", 0.0, 3.0], ["lava", "SMOKE", 0.0, 4.0], ["lava", "FIRELIGHT", 0.0, 4.0]]],
+		["lava", "FLAMES", 0.0, 3.0], ["lava", "FLAME_SIZE", 0.0, 3.0], ["lava", "SMOKE", 0.0, 4.0], ["lava", "FIRELIGHT", 0.0, 4.0], ["feature", "LAVA_GLOW", 0.0, 3.0]]],
 	["Eis", [["eis", "COVER", 0.0, 2.0], ["eis", "SNOW", 0.0, 2.0], ["eis", "CHANNEL", 0.0, 2.0], ["eis", "BRASH", 0.0, 1.5], ["eis", "CHIPS", 0.0, 3.0], ["eis", "SOUND", 0.0, 2.0],
 		["feature", "ICE_DEPTH", 0.0, 2.5], ["feature", "ICE_SNOW", 0.0, 1.5]]],
 	["Features schwimmen", [["floss", "ON", "Features schwimmen (Fahrphysik)"], ["floss", "AMOUNT", 0.0, 3.0], ["floss", "RATE", 1.0, 15.0], ["floss", "POOL", 0.0, 1.0]]],
