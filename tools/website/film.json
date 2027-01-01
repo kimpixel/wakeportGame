@@ -18,6 +18,9 @@
     {"fahrt":true,"id":"wetter-1","von":4.3,"dauer":22.7,"args":["--autotest","--set=film=3","--lane=0","--terminal=T2","--setup=2026-09","--scenario=hochsommer","--wechsel=2.2","--wetter=8@regen;12.2@gewitter;17@strahlen;21.6@regenbogen","--blitz-at=15.4,20,8","--nachziehen=0.35","--kamera=4.3@r(0.5,0.85,5)>r(1.8,2.4,-8)@60;15@r(0.8,0.9,4.9)>r(1.8,2.5,-8)@60;27@r(0.5,0.95,5.1)>r(1.8,2.6,-8)@60"]},
     {"fahrt":true,"id":"wetter-2","von":33,"dauer":17.6,"args":["--autotest","--set=film=3","--lane=0","--terminal=T2","--setup=2026-09","--scenario=kondens","--wechsel=2.4","--wetter=36.4@afterhour;41@blauestunde;45.2@nacht","--nachziehen=0.35","--kamera=33@r(-0.5,0.85,-5)>r(-1.5,2.4,8)@60;50.6@r(-0.7,0.95,-5)>r(-1.3,2.4,8)@60"]},
     {"fahrt":true,"id":"wetter-3","von":5,"dauer":17,"args":["--autotest","--set=film=3","--lane=0","--terminal=T1","--setup=2026-09","--scenario=earlybird","--wechsel=2.8","--wetter=9.4@oktober;14.6@nikolaus","--nachziehen=0.35","--kamera=5@r(-0.4,0.9,5)>r(1.8,2.3,-8)@60;22@r(-0.6,0.95,5)>r(2,2.4,-8)@60"]},
+    {"fahrt":true,"id":"versteckt-lava","von":5,"dauer":9,"args":["--autotest","--set=film=3","--lane=0","--terminal=T2","--setup=2026-09","--scenario=lava","--nachziehen=0.35","--kamera=5@r(0.5,0.85,5)>r(1.8,2.4,-8)@60;15@r(0.8,0.95,4.9)>r(1.8,2.5,-8)@60"]},
+    {"fahrt":true,"id":"versteckt-schoko","von":5,"dauer":9,"args":["--autotest","--set=film=3","--lane=0","--terminal=T2","--setup=2026-09","--scenario=schoko","--nachziehen=0.35","--kamera=5@r(-0.5,0.85,5)>r(-1.8,2.3,-8)@60;15@r(-0.8,0.95,4.9)>r(-1.6,2.4,-8)@60"]},
+    {"fahrt":true,"id":"versteckt-weltraum","von":5,"dauer":9,"args":["--autotest","--set=film=3","--lane=0","--terminal=T2","--setup=2026-09","--scenario=weltraum","--nachziehen=0.35","--kamera=5@r(0.5,0.8,5)>r(1.6,2.8,-8)@62;15@r(0.8,0.9,4.9)>r(1.6,3,-8)@62"]},
     {"id": "inverts", "fahrt": true, "bilder": 60, "args": ["--set=film=3"], "teile": [
       {"clip": "video/clips/s-bend-to-blind.json", "von": 1.55, "dauer": 4, "zeitlupe": [2.5, 4.85, 0.5]},
       {"clip": "video/clips/invert-backroll-360.json", "von": 1.3, "dauer": 3.9, "zeitlupe": [2.2, 4.5, 0.5]},
@@ -41,8 +44,8 @@
     {"id":"modus-challenge","von":1.2,"dauer":9,"args":["--autotest","--scenario=afterhour","--set=film=3","--mode=slider:1","--go=0.5","--mode-auto","--lane=6.9","--hud"],"fps":60},
     {"id":"modus-invert","von":8.6,"dauer":6.4,"args":["--autotest","--scenario=afterhour","--set=film=3","--mode=raley:3","--go=0.5","--mode-auto","--jump-at=9.3","--hud"],"fps":60},
     {"id":"modus-rail-to-rail","von":3,"dauer":6,"args":["--autotest","--scenario=hochsommer","--set=film=3","--mode=r2r:2","--go=0.5","--mode-auto","--lane=-9.5","--hop=1,2","--hud"],"fps":60},
-    {"id":"editor","von":3,"dauer":14,"args":["--hud","--screen=@editor:t2","--editor=1@leer;1.5@blick=95,1,42,0.5;4@teil=kicker_l,72,5,in;5@schieb=4,2,1;6.4@teil=pipe_long,86,-5;7.4@dreh=8,0.6;8.4@teil=stair_pool_6,96,5;10@teil=cheese_wedge,110,-5;11@schieb=-3,1,0.8;12@3d;12.2@blick=95,0,37,4.5"]},
-    {"id":"strand-tor","titel":"strand-tor","ziel":["insta"],"clip":"video/clips/strand-tor.json","von":0,"dauer":168.933,"bilder":60,"style":false},
+    {"id":"editor","alles":false,"von":3,"dauer":14,"args":["--hud","--screen=@editor:t2","--editor=1@leer;1.5@blick=95,1,42,0.5;4@teil=kicker_l,72,5,in;5@schieb=4,2,1;6.4@teil=pipe_long,86,-5;7.4@dreh=8,0.6;8.4@teil=stair_pool_6,96,5;10@teil=cheese_wedge,110,-5;11@schieb=-3,1,0.8;12@3d;12.2@blick=95,0,37,4.5"]},
+    {"id":"strand-tor","titel":"strand-tor","ziel":["insta"],"clip":"video/clips/strand-tor.json","von":0,"dauer":168.933,"bilder":60,"style":false,"dlss5":true},
     {"id":"toeside-raley-180","titel":"toeside-raley-180","ziel":["web"],"clip":"video/clips/toeside-raley-180.json","von":1.85,"dauer":3.983,"zeitlupe":[2.8,5.033,0.5],"bilder":60,"args":["--set=film=3"]}
   ],
   "_kurven": "Szenarien mit kurvendem Fahrer, fertig gemessen (kein Sturz). Erst nach Freigabe von „nikolaus“ gegen die Einträge oben tauschen",

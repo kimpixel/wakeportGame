@@ -134,6 +134,7 @@ async function starte(args, opt = {}) {
     info.seit = Date.now();
     // Die Konsolen-Version startet das eigentliche Godot; es erbt eine niedrige Priorität von ihr und sie von uns
     os.setPriority(0, messen || vonHand ? os.constants.priority.PRIORITY_NORMAL : os.constants.priority.PRIORITY_BELOW_NORMAL);
+    if (opt.vorStart) opt.vorStart();      // Platz ist da, Godot startet gleich
     const pfad = motor.includes('--path') ? [] : ['--path', ROOT];
     return await new Promise((ok, fehler) => {
       const p = spawn(godot(), [...pfad, ...motor, ...spiel], { stdio: ['ignore', 'pipe', 'pipe'] });

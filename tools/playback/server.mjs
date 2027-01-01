@@ -1,12 +1,13 @@
 // Playback Editor im Browser: node tools/playback/server.mjs [--auf]   ->  http://localhost:8792
 // Clips aufnehmen, ansehen, umbenennen, löschen; daraus Filme schneiden und für Webseite oder Instagram erzeugen (video/README.md).
 //   --auf   Browser öffnen; läuft der Editor für diesen Checkout schon, nur dorthin. Beendet sich, wenn 10 min keine Seite offen ist.
-// Quellen: video/clips/*.json (Aufnahmen), tools/website/film.json (Filme). Erzeugt: video/vorschau/ (nur lokal). Nur dieser Rechner.
+// Quellen: video/clips/*.json (Aufnahmen), tools/website/film.json (Filme). Erzeugt: video/vorschau/ (nur lokal), Videos in die gemeinsame Ablage aller Worktrees (ablage.mjs). Nur dieser Rechner.
 import {execFile, spawn} from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {ablage, anlegen, instaVideos, webVideos} from './ablage.mjs';
 import * as liste from './filmliste.mjs';
 import * as stand from './stand.mjs';
 import * as ton from '../website/ton.mjs';
@@ -16,7 +17,8 @@ const HIER = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(H
 const CLIPS = path.join(ROOT, 'video/clips'), VOR = path.join(ROOT, 'video/vorschau'), AUF = process.argv.includes('--auf');
 const EXE = v => [process.env.GODOT, path.join(ROOT, v), path.resolve(ROOT, '../../..', v)].find(f => f && fs.existsSync(f));
 const GODOT = EXE('Godot_v4.8-stable_win64_console.exe'), GODOT_FENSTER = EXE('Godot_v4.8-stable_win64.exe') ?? GODOT;
-const FPS = 240, VIDEO = {web: path.join(ROOT, 'website/parks', JSON.parse(liste.lies(ROOT)).park, 'video'), insta: path.join(ROOT, 'video/film/out')};
+const FPS = 240, VIDEO = {web: webVideos(ROOT, JSON.parse(liste.lies(ROOT)).park), insta: instaVideos(ROOT)};
+anlegen(ROOT, VIDEO.web, VIDEO.insta);
 // Mehr als 60 Bilder in der Sekunde schafft das Spielfenster nicht: je schneller gefahren wird, desto weniger Bilder je Spielsekunde.
 // Viertel Tempo = 240 (weiche Zeitlupe im Video), echtes Tempo und Strand = 60
 const fpsFuer = tempo => tempo >= 1 ? 60 : tempo >= .5 ? 120 : FPS;
@@ -119,7 +121,7 @@ const offen = new Set();
 const sende = (art, d) => { for (const r of offen) r.write(`event: ${art}\ndata: ${JSON.stringify(d)}\n\n`); };
 let warte;
 const geaendert = () => { clearTimeout(warte); warte = setTimeout(() => sende('daten', 0), 250); };
-for (const d of [CLIPS, VOR, path.join(ROOT, 'video'), path.join(ROOT, 'tools/website')]) fs.watch(d, (_, f) => { if (!/\.(tmp|teil)$/.test(f ?? '')) geaendert(); });
+for (const d of [CLIPS, VOR, ablage(ROOT), VIDEO.web, VIDEO.insta, path.join(ROOT, 'tools/website')]) fs.watch(d, (_, f) => { if (!/\.(tmp|teil)$/.test(f ?? '')) geaendert(); });
 let still = Date.now();
 if (AUF) setInterval(() => {
   if (offen.size || laeuft || aufnahme || auftraege.some(a => a.status === 'wartet')) still = Date.now();
@@ -293,6 +295,7 @@ function filmOk(s) {
   if (s.teile) { if (!s.teile.length) throw Error('Ein Film braucht mindestens einen Teil'); s.teile.forEach(teil); } else teil(s);
   if (s.musik && !ton.titel(ROOT).includes(s.musik)) throw Error('Musiktitel gibt es nicht: ' + s.musik);
   if (s.musikLaut !== undefined) s.musikLaut = Math.min(1, zahl(s.musikLaut, 'Lautstärke'));
+  if (s.grafik !== undefined && ![2, 3, 4].includes(s.grafik)) throw Error('Grafikstufe gibt es nicht: ' + s.grafik);
   if (s.args && !s.args.every(a => typeof a === 'string' && a.startsWith('--'))) throw Error('Jedes Spiel-Argument beginnt mit --');
   return s;
 }
