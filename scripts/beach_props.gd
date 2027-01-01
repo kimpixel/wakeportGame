@@ -36,6 +36,7 @@ const KINDS := {
 	"pipiboxen": {"range": 60.0},      # Lichterkette bewegt der Wind (_build_bar)
 	"tor": {"range": 60.0},            # Geländetor mit Bannern, Sichtzaun, blaue Fässer
 	"zugang": {"range": WAY_RANGE},    # Weg vom blauen Tor zum Strand (build_zugang.py); Planen bewegt der Wind (_build_bar)
+	"tischpflanze": {"range": 30.0},   # Topfpflanzen auf den Tischen vor dem Shop (build_tischpflanze.py), nur im Strand-Modus; Halme und Blüten im Wind (_build_bar)
 	"lampe": {"range": 160.0},         # Strahler, Leuchten und Fluter; das Licht dazu macht BeachLamps
 	"dusche": {"range": 40.0},         # Duschen neben dem Shop; Pflanze im Wind (_build_bar)
 	"sup": {},                          # Leih-SUPs am Schwimmsteg, schaukeln einzeln (BeachSups)
@@ -53,7 +54,7 @@ const KINDS := {
 const GAME_MODELS := ["wakeboard", "helm", "weste", "leihweste", "shop_innen", "feier"]    # stellt Beach._boards_and_helmets hin (Leihwesten: Modell aus dem glb, pendeln einzeln), shop_innen: ShopInside, feier: BeachParty, beide nur im Strand-Modus
 const COARSE := 0.01               # near: beim Fahren immer das grobe Netz, das feine nur im Strand-Modus
 const NEAR_FILES := ["zaun"]       # feine Netze in ART_nah.glb: erst beim Betreten des Strands gebaut (build_near), im Browser im Strand-Paket (tools/glb_teilen.py)
-const WALK_ONLY := ["ebike", "zugang"]       # gibt es nur im Strand-Modus (Nutzervorgabe), auch erst dort geladen und gebaut
+const WALK_ONLY := ["ebike", "zugang", "tischpflanze"]       # gibt es nur im Strand-Modus (Nutzervorgabe), auch erst dort geladen und gebaut
 const TILT_MAX := 0.2              # höchstens so stark neigen (rad)
 const FAR := "fern"                # Meta: grobes Netz, keine Kollision im Strand-Modus
 const NO_COLLIDE := "ohne_kollision"
@@ -116,7 +117,7 @@ static func _build_kind(parent: Node3D, kind: String, flags: bool) -> void:
 		if model == "grillhuette" and flags:
 			_add(near, _build_garlands(parent, meshes[model], xf), xf)
 			continue
-		if _base(model) in ["aussenbar", "pipiboxen", "gelaendetor", "tor_blau", "werbung_sandbox", "werbung_liquid", "dusche"] and flags:
+		if _base(model) in ["aussenbar", "pipiboxen", "gelaendetor", "tor_blau", "werbung_sandbox", "werbung_liquid", "dusche"] and flags or kind == "tischpflanze" and flags:
 			_add(near, _build_bar(parent, meshes[model], xf, model), xf)
 			continue
 		if model == "partyzelt" and flags:
@@ -237,6 +238,7 @@ static func build_near(beach: Node3D) -> void:      # mit await rufen (SoftStart
 				_build_ropes(mi)
 	await SoftStart.atem()
 	_build_kind(walk_node(beach), "zugang", not _exporting())
+	_build_kind(walk_node(beach), "tischpflanze", not _exporting())
 	await SoftStart.atem()
 	_build_bikes(beach)
 

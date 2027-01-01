@@ -1,0 +1,6 @@
+{"items": [
+  {"model": "tischpflanze_1", "x": 28.129, "z": 15.128, "rot": 20.0, "scale": 1.0, "y": 5.497, "note": "aus dem Blender-Master"},
+  {"model": "tischpflanze_2", "x": 27.379, "z": 18.092, "rot": 140.0, "scale": 1.0, "y": 5.497, "note": "aus dem Blender-Master"},
+  {"model": "tischpflanze_3", "x": 31.059, "z": 16.169, "rot": -110.0, "scale": 1.0, "y": 5.497, "note": "aus dem Blender-Master"},
+  {"model": "tischpflanze_2", "x": 28.638, "z": 14.283, "rot": -60.0, "scale": 1.0, "y": 5.769, "note": "aus dem Blender-Master"}
+]}
