@@ -6,7 +6,7 @@ extends Node3D
 ##  * Details, die man nur aus der Nähe sieht, gehören in _build_details() (nicht in Beach)
 ##  * Figur: der eigene Fahrer mit seinem Aussehen, Gehen/Rennen per IK
 ## Steuerung: ←↑↓→ / linker Stick laufen (relativ zur Kamera), Leertaste springen, Umschalt/Strg (Handy: RENNEN) rennen,
-## Bild auf / ab bzw. L2 / R2 = Startpunkt wechseln (SPAWNS), R = zurück dorthin,
+## Bild auf / ab bzw. L2 / R2 = Startpunkt wechseln (SPAWN_FILE), R = zurück dorthin,
 ## Maus / rechter Stick / Finger ziehen = umsehen, Mausrad = Abstand. Die Kamera zieht beim Laufen von selbst nach.
 ## Test: --strand[=u,w[,GRAD[,NEIGUNG[,ABSTAND]]]] (Hauskoordinaten, siehe house(); Blickrichtung 0 = +z an Land, 90 = +x, 180 = zum See)
 ## oder --strand-weg=x,z;x,z;… (Spielkoordinaten ablaufen, Ausgabe WEG), dazu --hold=pitch_front@1-3; Ausgabe STRAND.
@@ -34,16 +34,12 @@ const AREA := Rect2(-21.0, -34.0, 69.0, 102.0)   # hier (Spiel-x/z) darf man lau
 const WAY := Rect2(44.0, -50.0, 53.0, 43.1)       # … und hier: der Weg zum blauen Tor (Wald daneben: Zaun)
 const GAP := 0.35                    # m: so schmale Spalten zwischen Stegen übersteigt man einfach (Weg T2 – T1 am Wasser)
 const SHORE := 0.05                  # tiefer liegendes Gelände = Wasser, dort ist Schluss
-## Startpunkte (R2 / Bild ab = nächster, L2 / Bild auf = voriger; R = zurück zum zuletzt gewählten): Stelle und Blickziel in Spiel-x/z,
-## y = Höhe des Stegs (nur wo Wasser darunter ist). Nach einem Umbau im Blender-Master prüfen, dass die Stelle frei bleibt.
-const SPAWNS := [
-	{"name": "Blaues Tor", "at": Vector2(91.0, -31.4), "look": Vector2(80.0, -32.0)},                            # i18n
-	{"name": "Terminal 1", "at": Vector2(31.0, -19.2), "look": Vector2(31.0, -60.0), "y": Lake.DOCK_T1_Y},       # i18n
-	{"name": "Terminal 2", "at": Vector2(3.9, -9.6), "look": Vector2(3.0, -60.0), "y": Lake.DOCK_Y},             # i18n
-	{"name": "SUP-Steg", "at": Vector2(-10.0, 8.95), "look": Vector2(-20.0, 6.9), "y": 0.6},                     # i18n
-	{"name": "Strand", "at": Vector2(18.6, 18.8), "look": Vector2(29.0, 21.4)},                                  # i18n
-]
-const SPAWN_DEFAULT := 4               # Strandmitte am Tonnentisch: hier kommt man bei „Strand erkunden“ an
+## Startpunkte (R2 / Bild ab = nächster, L2 / Bild auf = voriger; R = zurück zum zuletzt gewählten) = Marker im Blender-Master
+## (Collection Strand_Startpunkte, tools/strand/startpunkte.py): dort verschieben und drehen, der Export schreibt diese Datei.
+## SPAWN_NAMES braucht nur die Übersetzung (tools/i18n.js); die Namen selbst kommen aus den Markern.
+const SPAWN_FILE := Geo.DIR + "strand_startpunkte.json"
+const SPAWN_NAMES := ["Blaues Tor", "Terminal 1", "Terminal 2", "SUP-Steg", "Strand"]      # i18n
+const SPAWN_DROP := 1.0               # m: so hoch über dem Boden wird man abgesetzt (Nutzervorgabe), den Rest fällt man
 const SPAWN_GAP := 0.25                # s: so lange zählt kein zweites Umschalten (Zittern des Schultertasters)
 const AT_SPAWN := Vector2(-INF, -INF)  # enter()/respawn() ohne Stelle: am gewählten Startpunkt
 const EYE := 1.42
@@ -54,7 +50,8 @@ const CAM_MAX := 8.0
 const CAM_BACK := 1.2                # s nach dem Umsehen, bis die Kamera wieder nachzieht
 
 var active := false
-var _spawn := SPAWN_DEFAULT           # gewählter Startpunkt (SPAWNS)
+var _spawns: Array = []              # Startpunkte aus SPAWN_FILE: name, x, z, look (Richtung), y (Steg), standard
+var _spawn := 0                      # gewählter Startpunkt
 var _spawn_t := 0.0
 var game: Node3D                     # main.gd
 var mobile: MobileInput
@@ -169,7 +166,8 @@ func focus_point() -> Vector3:
 func enter(at := AT_SPAWN) -> void:
 	leave()
 	active = true
-	_spawn = SPAWN_DEFAULT
+	_spawns = (JSON.parse_string(FileAccess.get_file_as_string(SPAWN_FILE)) as Dictionary)["items"]
+	_spawn = maxi(_spawns.find_custom(func(s: Dictionary) -> bool: return s.has("standard")), 0)
 	add_to_group("strand_modus")
 	BeachProps.build_near(game.beach)        # vor der Kollision: feine Pfosten, E-Bikes
 	ShopInside.hide_from_collision(game.beach)
@@ -273,25 +271,27 @@ func _step_spawn(delta: float) -> void:
 	if step == 0 or _spawn_t > 0.0:
 		return
 	_spawn_t = SPAWN_GAP
-	_spawn = posmod(_spawn + step, SPAWNS.size())
+	_spawn = posmod(_spawn + step, _spawns.size())
 	respawn()
-	show_title(tr(SPAWNS[_spawn]["name"]))
+	show_title(tr(_spawns[_spawn]["name"]))
 	if game._quit_after > 0.0:
-		print("STARTPUNKT ", SPAWNS[_spawn]["name"])
+		print("STARTPUNKT ", _spawns[_spawn]["name"])
 
 
 ## Zurück an den gewählten Startpunkt; mit Stelle (Hauskoordinaten, nur Test --strand=u,w) dorthin, Blick auf den Shop.
 func respawn(at := AT_SPAWN) -> void:
 	acts.cancel()
-	var s: Dictionary = SPAWNS[_spawn]
-	var p: Vector2 = s["at"]
+	var s: Dictionary = _spawns[_spawn]
+	var p := Vector2(s["x"], s["z"])
 	var y := maxf(_floor_at(p.x, p.y), float(s.get("y", -INF)))
-	var d := Vector3(s["look"].x - p.x, 0.0, s["look"].y - p.y)
+	var drop := SPAWN_DROP
+	var d := Vector3(s["look"][0], 0.0, s["look"][1])
 	if at != AT_SPAWN:
 		p = house(at.x, at.y)
 		y = _floor_at(p.x, p.y)
+		drop = 0.05                          # im Shop wäre sonst die Decke im Weg
 		d = house_dir(0.0, 1.0)
-	_body.position = Vector3(p.x, y + 0.05, p.y)
+	_body.position = Vector3(p.x, y + drop, p.y)
 	_body.velocity = Vector3.ZERO
 	_shove = Vector3.ZERO
 	_yaw = atan2(d.x, d.z)
@@ -300,6 +300,7 @@ func respawn(at := AT_SPAWN) -> void:
 	_prep = -1.0
 	_jumped = false
 	_air = 0.0
+	_leap = 0.0
 	_jw = 0.0
 	_land_t = 9.0
 	_eye_y = NAN

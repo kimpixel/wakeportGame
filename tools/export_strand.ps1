@@ -1,7 +1,7 @@
 ﻿# Blender-Master des Strands ins Spiel übernehmen (vorher in Blender mit Strg+S speichern).
 # Aufruf im Projektordner (PowerShell):  .\tools\export_strand.ps1            übernehmen
 #                                        .\tools\export_strand.ps1 -Pruefen   nur anzeigen, was sich ändern würde
-#                                        .\tools\export_strand.ps1 -Nur wasserpark   nur diese Art (Neu_wasserpark) übernehmen
+#                                        .\tools\export_strand.ps1 -Nur wasserpark   nur diese Art (Neu_wasserpark) übernehmen; -Nur startpunkte = nur die Startpunkt-Marker
 param([switch]$Pruefen, [string]$Nur = "", [string]$Master = "")
 $root = Split-Path -Parent $PSScriptRoot
 $exe = "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe"

@@ -10,6 +10,7 @@
 #   Spuren (gemalt: Bild Strand_Spuren, gezeichnet: Collection Strand_Spuren, siehe strand_panel.py)
 #                                      -> assets/geo/strand_spuren.png und strand_spuren.json
 #   geformter Boden (Gelaende_Kern gegen das Attribut hoehe_geo) -> assets/geo/strand_hoehe.json
+#   Strand_Startpunkte (Marker, startpunkte.py) -> assets/geo/strand_startpunkte.json (scripts/beach_walk.gd)
 #   Strand_Objekte/Neu_pflanze -> setups/plants_strand.json (das Spiel zeichnet dort seine eigenen Pflanzen, scripts/plants.gd)
 # Neue Untergruppe "Neu_xyz" = neue Art. Ausgeblendete Objekte kommen nicht ins Spiel. Masten, Rollen, Betonblöcke und
 # der T2-Startsteg sind fest (Seil und Physik hängen daran): Verschiebungen werden gemeldet, aber nicht übernommen.
@@ -88,9 +89,11 @@ def yaw(m):
 
 
 def export(dest, dry, nur=None):
-    """nur = eine Art: allein diese übernehmen, alles andere (Gebäude, Boden, Spuren) bleibt, wie es ist"""
+    """nur = eine Art (oder "startpunkte"): allein diese übernehmen, alles andere (Gebäude, Boden, Spuren) bleibt, wie es ist"""
     out = os.path.join(dest, "assets", "buildings", "strand")
     ground = Ground()
+    if nur in (None, "startpunkte"):
+        startpunkte(ground, dest, dry)
     lib = {o["modell"]: o for o in bpy.data.collections[LIB].objects}
     for kind, col in kinds():
         if nur and kind != nur:
@@ -233,6 +236,33 @@ def pflanzen(obs, dest, dry):
         zeilen.append(json.dumps([o.data["art"], r(p.x, 2), r(-p.y, 2), r(o.data["hoehe"] * m.to_scale().z, 2), r(math.radians(yaw(m)) % math.tau, 2)]))
     text = '{"plants": [\n' + ",\n".join(sorted(zeilen)) + "\n]}\n"
     schreibe(os.path.join(dest, "setups", "plants_strand.json"), text, "Pflanzen: %d gesetzt" % len(zeilen), dry)
+
+
+def startpunkte(ground, dest, dry):
+    """Marker der Startpunkte zu Fuß (Spielkoordinaten): Stelle, Blickrichtung, Höhe nur auf Stegen"""
+    col = bpy.data.collections.get("Strand_Startpunkte")
+    obs = [o for o in col.objects if not o.hide_get()] if col else []
+    if not obs:
+        print("MASTER WARNUNG keine Startpunkte (Collection Strand_Startpunkte), die alten bleiben")
+        return
+    obs.sort(key=lambda o: (o.get("reihe", 99), o.name))
+    wahl = [o for o in obs if o.get("standard")]
+    if len(wahl) != 1:
+        print(f"MASTER WARNUNG {len(wahl)} Startpunkte mit \"standard\", es zählt {(wahl or obs)[0].name}")
+    zeilen = []
+    for o in obs:
+        m = o.matrix_world
+        p, d = m.translation, m.to_3x3() @ Vector((1, 0, 0))
+        z = {"name": re.sub(r"\.\d+$", "", o.name).removeprefix("Start_"), "x": r(p.x, 2), "z": r(-p.y, 2),
+             "look": [r(d.x / d.xy.length, 3), r(-d.y / d.xy.length, 3)]}
+        g = ground(p.x, p.y)
+        if g is None or abs(p.z - g) > SNAP:
+            z["y"] = r(p.z, 2)
+        if o == (wahl or obs)[0]:
+            z["standard"] = True
+        zeilen.append("  " + json.dumps(z, ensure_ascii=False))
+    schreibe(os.path.join(dest, "assets", "geo", "strand_startpunkte.json"), '{"items": [\n' + ",\n".join(zeilen) + "\n]}\n",
+             "Startpunkte: %d" % len(zeilen), dry)
 
 
 def boden_hoehe(dest, dry):
