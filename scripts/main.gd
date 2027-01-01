@@ -152,6 +152,7 @@ var wildlife: Wildlife
 var bathers: Bathers
 var storm: Storm
 var lava_fx: LavaFx
+var eis_fx: EisFx
 var film: FilmCrew                 # Filmteam der Challenges (rotes Boot oder FPV-Drohne)
 var weather: Weather
 var airplanes: Airplanes
@@ -450,12 +451,19 @@ func _ready() -> void:
 	lava_fx.sfx = sfx
 	lava_fx.riders = [rider, npc]
 	add_child(lava_fx)
+	eis_fx = EisFx.new()                      # Nikolaus-Session: Treibeis, Splitter, Eiszapfen (entsteht erst bei Bedarf)
+	eis_fx.weather = weather
+	eis_fx.water = water
+	eis_fx.sfx = sfx
+	eis_fx.riders = [rider, npc]
+	add_child(eis_fx)
 	var season := func() -> void:
 		ambient.apply_season(weather)
 		wildlife.apply_season(weather)
 		bathers.apply_season(weather)
 		storm.apply_season(weather)
 		lava_fx.apply_season(weather)
+		eis_fx.apply_season(weather)
 		get_tree().call_group(WaterPark.KIND, "apply_season", weather)
 	weather.changed.connect(season)
 	weather.changed.connect(_update_costume)

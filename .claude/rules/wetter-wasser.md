@@ -1,10 +1,10 @@
 ---
 paths:
-  - "scripts/{weather,lava_fx,sun_calc,geo,water,wake_trail,spray,spray_sheet,terrain,trees_old,plants}.gd"
+  - "scripts/{weather,lava_fx,eis_fx,sun_calc,geo,water,wake_trail,spray,spray_sheet,terrain,trees_old,plants}.gd"
   - "scripts/npcs/{ambient,bathers,wildlife,storm,strike_fx,airplanes}.gd"
-  - "shaders/{sky,mist,lichtstrahlen,wolken*,water*,wake_*,tropfen,wasserwand,rain_*,precip,puff,bolt,flare,foliage*,bark,grass,terrain,glut,flamme,funke}.gdshader*"
+  - "shaders/{sky,mist,lichtstrahlen,wolken*,water*,wake_*,tropfen,wasserwand,rain_*,precip,puff,bolt,flare,foliage*,bark,grass,terrain,glut,flamme,funke,eis*}.gdshader*"
   - "setups/plants*.json"
-  - "tools/{baeume,wasser,lava}/**"
+  - "tools/{baeume,wasser,lava,eis}/**"
 ---
 
 # Wetter, Wasser, Gelände, Pflanzen, Tiere
@@ -40,6 +40,10 @@ Wetter, Sonnenstand nach echter Lage; **Szenarien** (`Weather.SCENARIOS`); Himme
 ## `scripts/lava_fx.gd` (`LavaFx`), `shaders/glut.gdshaderinc`, `flamme.gdshader`
 
 **Szenario „Der Boden ist Lava“** (id `lava`, nur Optik und Ton, Fahrphysik und Ranglisten wie immer). Alles hängt am globalen Shader-Parameter `lava` 0..1 (`Weather`, wird überblendet; `Weather.lava` = gilt fürs Spiel, `lava_look()` = sichtbar). **See**: `lava_see` in `water.gdshaderinc`, Kruste mit echter Tiefe (Nutzervorgabe): Höhenkarte `assets/water/kruste_hoehe.jpg` und Neigung/Umgebungsschatten `kruste_relief.jpg`, selbst gerechnet mit `tools/lava/build_kruste.js` (nichts aus dem gekauften Asset, dessen Lizenz verbietet die Weitergabe; Maße `KRUSTE_M`/`KRUSTE_H` in beiden gleich), Parallaxe, Schlagschatten der Sonne, Widerschein auf den Bruchkanten. Die Schmelze ist ein **Pegel** in der Höhenkarte: in den Strömen, am Ufer und in der Spur hinter dem Brett (Spurkarte, im Browser alte Schaumspur) steigt er und verschluckt die Schollen, beim Abkühlen tauchen sie wieder auf. **Himmel**: `vulkan()` in `sky.gdshader` (Vogelsberg im Nordosten, `VULKAN_BEARING`), er leuchtet die plastischen Wolken von innen aus (`ausbruch`, `Weather.erupt`, dasselbe Licht wie die Blitze: `vol_blitz_farbe`). **Rauch** volumetrisch (`_storm_fog`), Glow auch beim Fahren, Schein von unten `_under`. Tropfen = Funken, Wasserwand = Schmelze, Wald verkohlt, Sand unter Asche. `LavaFx` baut erst beim ersten Mal: Flammen am Waldrand und auf den Palmen (ein MultiMesh), 12 Feuerlichter, Glut, Qualm am Gestürzten, Zischen und Feuer (`Sfx.set_lava`). Keine Tiere außer dem glühenden Hecht, Gäste nach der Matrix `DA`. Farbe von Glühendem immer mit `glut(hitze)`. Regler F4 „Lava“ (Tiefe der Spalten `DEPTH` 0,5: 1,0 war dem Nutzer zu stark)
+
+## `scripts/eis_fx.gd` (`EisFx`), `shaders/eis.gdshaderinc`, `feature_eis.gdshaderinc`, `eiszapfen.gdshader`, `eisscholle.gdshader`
+
+**Nikolaus-Session mit Treibeis und Features aus Eis** (nur Optik und Ton: keine Kollision, `height_at` unberührt, Wind wie vorher, damit die schwimmenden Features gleich bleiben; Nutzervorgabe: **nur Szenarien, die für die Ranglisten taugen**, etwas weniger Sicht oder Wackeln ist ok). Alles hängt am globalen Shader-Parameter `eis` 0..1 (Szenario-Extra, `Weather.eis` = gilt fürs Spiel, `eis_look()` = sichtbar). **See**: `eis_see`, Karte `assets/water/eis.png` (`tools/eis/build_eis.js`: R Abstand zum Schollenrand, G Splitter, B Nummer; **verlustfrei importieren**, sonst werden die Ränder zackig). Eine Schwelle auf R entscheidet, wie weit die Schollen reichen; die Spurkarte hebt sie an: hinter dem Brett und um Einschläge bricht das Eis auf, Splitter treiben in der Rinne, mit dem Alter der Spur wächst es wieder zu. Auf den Schollen entfällt die teure Spiegelung, darum kostet das Eis nichts zusätzlich (GPU 10,3 ms statt 10,5 ms in Full HD). Im Browser teilt sich die Karte den Platz mit der Lava-Kruste (`Water.set_eis_look`, höchstens 16 Bilder je Shader). **Features**: undurchsichtig, das Innere ist nur vorgetäuscht (`eis_innen`: Blickstrahl sammelt Schlieren, Blasen und ebene Sprünge ein), Schnee auf Rändern und Seiten (Wände tragen den Abstand zur Oberkante in UV.y, `FeaturePart._quad`), Fahrfläche blank, Rails nur bereift. **Eiszapfen** (`FeaturePart._build_icicles`) und dicke Uferschollen (`Wildlife._build_ice`, nie in der Bahn) sind MultiMeshes. Kaltes Sonnenlicht, sonst wird der Schnee rosa. Töne synthetisch in `Sfx` (Knirschen beim Fahren, Knacken, fernes „Singen“ des Eises). Regler F4 „Eis“
 
 ## `scripts/npcs/`
 

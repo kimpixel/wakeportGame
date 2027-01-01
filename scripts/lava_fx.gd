@@ -59,6 +59,7 @@ func apply_season(w: Weather) -> void:
 	_embers.emitting = active
 	if active:
 		_flames.visible = true
+		_look = []                                       # Karten neu setzen (im Browser teilt sie sich den Platz mit dem Eis)
 	for l in _lights:
 		l.visible = active
 	sfx.set_lava(active)

@@ -328,6 +328,111 @@ func eruption() -> void:
 	p.play()
 
 
+# ---------------------------------------------------------------- Nikolaus-Session: Treibeis (EisFx)
+
+var _eis := false
+var _crunch: AudioStreamPlayer
+var _cracks: Array[AudioStreamWAV] = []
+var _sings: Array[AudioStreamWAV] = []
+
+
+func set_eis(on: bool) -> void:
+	_eis = on
+	if on and _crunch == null:
+		_crunch = _player(-80.0)
+		_crunch.stream = _make_crunch()
+		for i in 5:
+			_cracks.append(_make_crack(80 + i))
+		for i in 2:
+			_sings.append(_make_ice_sing(90 + i))
+	if _crunch and not on:
+		_crunch.volume_db = -80.0
+		_keep_loop(_crunch, 0.0)
+
+
+## Eine Scholle bricht (k = Wucht 0..1).
+func ice_crack(k: float) -> void:
+	if _cracks.is_empty():
+		return
+	var p := _player(lerpf(-17.0, -4.0, clampf(k, 0.0, 1.0)) + linear_to_db(maxf(EisFx.SOUND, 0.001)))
+	p.stream = _cracks.pick_random()
+	p.pitch_scale = randf_range(0.8, 1.25) * lerpf(1.1, 0.8, k)
+	p.finished.connect(p.queue_free)
+	p.play()
+
+
+## Das Eis singt: fernes, fallendes Zirpen, wenn sich die Decke irgendwo auf dem See spannt.
+func ice_sing() -> void:
+	if _sings.is_empty():
+		return
+	var p := _player(-21.0 + linear_to_db(maxf(EisFx.SOUND, 0.001)))
+	p.stream = _sings.pick_random()
+	p.pitch_scale = randf_range(0.7, 1.15)
+	p.finished.connect(p.queue_free)
+	p.play()
+
+
+## Brett bricht durchs Eis: dichte Folge kurzer Knackser über leisem Mahlen, nahtlose Schleife.
+func _make_crunch() -> AudioStreamWAV:
+	var n := RATE * 5
+	var s := _lowpass(_noise(n, 77), 0.25)
+	for i in n:
+		s[i] *= 0.12
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 78
+	for k in 420:
+		var at := rng.randi() % n
+		var amp := 0.12 + 0.9 * pow(rng.randf(), 4.0)
+		var len := int(rng.randf_range(0.006, 0.035) * RATE)
+		var f := rng.randf_range(700.0, 3800.0) / RATE
+		for i in len:
+			var x := float(i) / len
+			s[(at + i) % n] += amp * exp(-x * 6.0) * (sin(TAU * f * i) * 0.55 + rng.randf_range(-1.0, 1.0) * 0.45)
+	return _to_wav(_normalize(s, 0.7), true)
+
+
+## Ein Knacken: harter Anriss, danach zwei, drei Nachbrüche und ein dumpfer Schlag der Platte.
+func _make_crack(seed_value: int) -> AudioStreamWAV:
+	var n := int(0.55 * RATE)
+	var s := PackedFloat32Array()
+	s.resize(n)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var at := 0.0
+	var amp := 1.0
+	for k in rng.randi_range(3, 6):
+		var i0 := int(at * RATE)
+		var f := rng.randf_range(900.0, 2600.0) / RATE
+		var low := rng.randf_range(110.0, 210.0) / RATE
+		for i in range(i0, n):
+			var x := float(i - i0) / RATE
+			s[i] += amp * (exp(-x * 190.0) * rng.randf_range(-1.0, 1.0) + 0.5 * exp(-x * 75.0) * sin(TAU * f * (i - i0)) + 0.45 * exp(-x * 24.0) * sin(TAU * low * (i - i0)))
+		at += rng.randf_range(0.018, 0.09)
+		amp *= rng.randf_range(0.4, 0.8)
+	for i in range(n - 400, n):
+		s[i] *= float(n - i) / 400.0
+	return _to_wav(_normalize(s, 0.85))
+
+
+func _make_ice_sing(seed_value: int) -> AudioStreamWAV:
+	var n := int(1.3 * RATE)
+	var s := PackedFloat32Array()
+	s.resize(n)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var hoch := rng.randf_range(1500.0, 2300.0)
+	for echo in 3:
+		var i0 := int(echo * 0.16 * RATE)
+		var ph := 0.0
+		for i in range(i0, n):
+			var x := float(i - i0) / RATE
+			ph += TAU * (140.0 + hoch * exp(-x * 13.0)) / RATE      # hohe Töne laufen im Eis schneller: der Knall kommt als fallendes Zirpen an
+			s[i] += sin(ph) * exp(-x * 5.0) * smoothstep(0.0, 0.01, x) * pow(0.45, echo)
+	for i in range(n - 800, n):
+		s[i] *= float(n - i) / 800.0
+	return _to_wav(_normalize(s, 0.6))
+
+
 func _make_fire() -> AudioStreamWAV:
 	var n := int(7.0 * RATE)
 	var fade := int(0.5 * RATE)
@@ -511,6 +616,8 @@ func _process(delta: float) -> void:
 			_hit(_hits, _thud, 0.5 + 0.5 * wucht)            # Landung auf einem Feature
 		else:
 			_hit(_landings, _splash, 0.35 + 0.65 * wucht)    # Landung auf dem Wasser
+			if _eis:
+				ice_crack(0.4 + 0.6 * wucht)
 	_prev_mode = mode
 	_prev_vy = rider.vel.y
 
@@ -521,6 +628,12 @@ func _process(delta: float) -> void:
 	_water.volume_db = linear_to_db(maxf(lin, 0.0001))
 	_water.pitch_scale = 0.8 + clampf(speed / 9.0, 0.0, 1.0) * 0.5
 	_keep_loop(_water, lin)
+	if _eis:
+		var im_eis := 0.75 * clampf(speed / 8.0, 0.0, 1.0) * EisFx.SOUND if on_water else 0.0
+		var laut := lerpf(db_to_linear(_crunch.volume_db), im_eis, 1.0 - exp(-delta * 8.0))
+		_crunch.volume_db = linear_to_db(maxf(laut, 0.0001))
+		_crunch.pitch_scale = 0.8 + clampf(speed / 9.0, 0.0, 1.0) * 0.35
+		_keep_loop(_crunch, laut)
 
 	# Grinden auf Rail / Box
 	var sliding := rider.is_sliding()

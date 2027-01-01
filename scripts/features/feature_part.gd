@@ -682,9 +682,102 @@ func _apply_wet() -> void:
 		_white.set_shader_parameter("wet_fresnel", WET_FRESNEL)
 		_white.set_shader_parameter("wet_rough", WET_ROUGH)
 		_white.set_shader_parameter("wet_coat", WET_COAT)
+		_white.set_shader_parameter("eis_tief", ICE_DEPTH)
+		_white.set_shader_parameter("eis_schnee", ICE_SNOW)
 	for c in get_children():
 		if c is ReflectionProbe:
 			Util.probe_dim(c, REFLECT * Weather.reflect)
+
+
+# ---------------------------------------------------------------- Eis (Nikolaus-Session, EisFx)
+
+static var ICE_DEPTH := 1.0      # wie weit man ins Eis hineinsieht
+static var ICE_SNOW := 1.0       # Schnee auf Rändern und Seiten
+static var ICICLES := 1.0        # Länge der Eiszapfen
+const ICICLE_MIN_H := 0.38       # m: nur an Kanten, die so hoch über dem Wasser liegen
+const ICICLE_MAX := 420          # je Teil
+const ICICLE_RANGE := 55.0       # m Sichtweite
+static var icy := false          # das Szenario läuft (setzt EisFx)
+static var _icicle_mesh: CylinderMesh
+var _icicles: MultiMeshInstance3D
+
+
+## Eiszapfen an/aus: entstehen erst, wenn das Szenario zum ersten Mal läuft. Nur Optik, ohne Kollision.
+static func set_icy(on: bool) -> void:
+	icy = on
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree:
+		for p in tree.get_nodes_in_group("feature_parts"):
+			(p as FeaturePart)._show_icicles()
+
+
+func _show_icicles() -> void:
+	if icy and _icicles == null:
+		_build_icicles()
+	if _icicles:
+		_icicles.visible = icy
+
+
+## Hängen in Gruppen an den Oberkanten der senkrechten Wände, unter dem Rohr der Rails und an den Flanken der Pipe.
+func _build_icicles() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(_seed() * 100.0) + 7
+	var hl := length * 0.5
+	var hw := width * 0.5
+	var spots: Array[Vector4] = []                   # Ort (Teil-Koordinaten), w = Höhe über dem Wasser
+	var along := func(a: float, b: float, at: Callable) -> void:
+		var u := a + 0.04
+		var phase := rng.randf() * TAU
+		while u < b - 0.04:
+			var dicht := 0.5 + 0.5 * sin(u * 2.3 + phase) * sin(u * 0.9 + phase * 1.7)
+			if rng.randf() < 0.25 + 0.75 * dicht:
+				var q: Vector3 = at.call(u)
+				if q.y > ICICLE_MIN_H:
+					spots.append(Vector4(q.x, q.y, q.z, dicht))
+			u += rng.randf_range(0.03, 0.11)
+	match type:
+		"block", "ramp", "transition":
+			for s: float in [-1.0, 1.0]:
+				along.call(-hl, hl, func(u: float) -> Vector3: return Vector3(s * (hw + 0.006), height_local(u, s * (hw - 0.001)) - 0.01, -u))
+			for s: float in [-1.0, 1.0]:                 # Stirnseiten ohne Auffahrt
+				along.call(-hw, hw, func(v: float) -> Vector3: return Vector3(v, height_local(s * (hl - 0.001), v) - 0.01, -s * (hl + 0.006)))
+		"pipe":
+			for s: float in [-1.0, 1.0]:
+				along.call(-hl + ramp_in * 0.6, hl - ramp_out * 0.6, func(u: float) -> Vector3: return Vector3(s * radius * 0.985, center_y - radius * 0.1, -u))
+		"rail":
+			along.call(-hl + ramp_in, hl - ramp_out, func(u: float) -> Vector3: return Vector3(0.0, height - radius * 1.4, -u))
+	if spots.is_empty():
+		return
+	while spots.size() > ICICLE_MAX:
+		spots.remove_at(rng.randi() % spots.size())
+	if _icicle_mesh == null:
+		_icicle_mesh = CylinderMesh.new()
+		_icicle_mesh.top_radius = 1.0
+		_icicle_mesh.bottom_radius = 0.06
+		_icicle_mesh.height = 1.0
+		_icicle_mesh.radial_segments = 6
+		_icicle_mesh.rings = 2
+		_icicle_mesh.cap_top = false
+		_icicle_mesh.cap_bottom = false
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shaders/eiszapfen.gdshader")
+		_icicle_mesh.material = m
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = _icicle_mesh
+	mm.instance_count = spots.size()
+	for i in spots.size():
+		var q := spots[i]
+		var l := (0.035 + pow(rng.randf(), 2.0) * lerpf(0.12, 0.42, q.w)) * ICICLES
+		l = minf(l, (q.y - 0.12) * 0.75)
+		var r := clampf(l * 0.055, 0.005, 0.019) * rng.randf_range(0.8, 1.25)
+		var b := Basis.from_scale(Vector3(r, l, r))
+		mm.set_instance_transform(i, Transform3D(b, Vector3(q.x, q.y - l * 0.5, q.z)))
+	_icicles = MultiMeshInstance3D.new()
+	_icicles.multimesh = mm
+	_icicles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_icicles.visibility_range_end = ICICLE_RANGE + _reach
+	add_child(_icicles)
 
 
 ## F4-Panel: geänderte Werte sofort auf alle Features übertragen
@@ -755,6 +848,8 @@ func _ready() -> void:
 					_build_black_top(float(black_top[0]), float(black_top[1]))
 	if collide:
 		_build_collider()
+	if icy:
+		_show_icicles()
 
 
 const COLLIDE_BOTTOM := -1.5     # Kollisionskörper reicht so tief: niemand taucht unter einem Feature durch
@@ -1608,9 +1703,14 @@ func _build_transition_rail(black: Material) -> void:
 
 ## Zwei Dreiecke, Reihenfolge so gedreht, dass die Normale nach "outward" zeigt.
 func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, outward: Vector3) -> void:
+	# Wände: UV.x = 1, UV.y = Abstand zur Oberkante (Schnee und Licht im Eis, feature_eis.gdshaderinc)
+	var wall := absf(outward.y) < 0.01
+	var oben := [maxf(a.y, d.y), maxf(b.y, c.y)]
+	var uv := [Vector2(1.0, oben[0] - a.y), Vector2(1.0, oben[1] - b.y), Vector2(1.0, oben[1] - c.y), Vector2(1.0, oben[0] - d.y)]
+	var pts := [a, b, c, d]
+	var order := [0, 1, 2, 0, 2, 3]
 	if Plane(a, b, c).normal.dot(outward) < 0.0:
-		var t := b
-		b = d
-		d = t
-	for vtx: Vector3 in [a, b, c, a, c, d]:
-		st.add_vertex(vtx)
+		order = [0, 3, 2, 0, 2, 1]
+	for k: int in order:
+		st.set_uv(uv[k] if wall else Vector2.ZERO)
+		st.add_vertex(pts[k])

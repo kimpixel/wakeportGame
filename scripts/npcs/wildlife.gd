@@ -609,7 +609,7 @@ func _build_fireflies() -> void:
 func _build_ice() -> void:
 	var pts: Array[Transform3D] = []
 	for k in 6000:
-		if pts.size() >= 160:
+		if pts.size() >= 220:
 			break
 		var x := randf_range(-140.0, 80.0)
 		var z := randf_range(-300.0, 40.0)
@@ -617,27 +617,49 @@ func _build_ice() -> void:
 			continue                                   # nicht auf den Bahnen und nicht dazwischen
 		if not Lake.in_lake(x, z, 0.5) or Lake.in_lake(x, z, 7.0):
 			continue                                   # nur ein Streifen am Ufer
-		var r := randf_range(0.4, 1.6)
-		pts.append(Transform3D(Basis(Vector3.UP, randf() * TAU).scaled(Vector3(r, 1.0, r * randf_range(0.6, 1.0))),
-			Vector3(x, 0.03, z)))
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = 1.0
-	cyl.bottom_radius = 1.05
-	cyl.height = 0.06
-	cyl.radial_segments = 6
-	cyl.rings = 1
+		# aufgeschoben: jede liegt etwas schief, kleine manchmal halb hochkant auf den anderen
+		var r := randf_range(0.35, 1.5)
+		var schief := randf_range(0.0, 0.16) if r > 0.7 else randf_range(0.0, 0.55)
+		var b := Basis(Vector3(cos(x * 7.0), 0.0, sin(x * 7.0)), schief) * Basis(Vector3.UP, randf() * TAU)
+		pts.append(Transform3D(b * Basis.from_scale(Vector3(r, randf_range(0.7, 1.6), r * randf_range(0.6, 1.0))),
+			Vector3(x, 0.02 + r * schief * 0.35, z)))
+	var scholle := _floe_mesh()
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = cyl
+	mm.mesh = scholle
 	mm.instance_count = pts.size()
 	for i in pts.size():
 		mm.set_instance_transform(i, pts[i])
 	_ice = MultiMeshInstance3D.new()
 	_ice.multimesh = mm
-	_ice.material_override = Util.mat(Color(0.85, 0.9, 0.95), 0.25)
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/eisscholle.gdshader")
+	_ice.material_override = mat
 	_ice.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ice.visible = false
 	add_child(_ice)
+
+
+## Scholle: unregelmäßiges Vieleck (Radius ca. 1), 16 cm dick, Kanten leicht schräg gebrochen.
+func _floe_mesh() -> ArrayMesh:
+	var n := 9
+	var oben: Array[Vector3] = []
+	var unten: Array[Vector3] = []
+	for i in n:
+		var a := TAU * (i + 0.35 * sin(i * 5.1)) / n
+		var r := 0.84 + 0.17 * sin(i * 2.7 + 1.0)
+		oben.append(Vector3(cos(a) * r, 0.1, sin(a) * r))
+		r += 0.035 + 0.035 * sin(i * 4.3)
+		unten.append(Vector3(cos(a + 0.03) * r, -0.06, sin(a + 0.03) * r))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(0xFFFFFFFF)
+	for i in n:
+		var j := (i + 1) % n
+		for v: Vector3 in [Vector3(0.0, 0.1, 0.0), oben[i], oben[j], oben[i], unten[i], unten[j], oben[i], unten[j], oben[j]]:
+			st.add_vertex(v)
+	st.generate_normals()
+	return st.commit()
 
 
 # ---------------------------------------------------------------- Helfer

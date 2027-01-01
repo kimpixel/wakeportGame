@@ -18,6 +18,7 @@ varying float axis_len;              // Streckung der Rohrachse
 uniform vec3 schwimm = vec3(0.0);     // schwimmendes Feature (FeatureRaft): Hebung bei x = z = 0 und Neigung, der Schmutzrand geht mit
 global uniform float feature_light;  // Dämmerung/Nacht: helles Weiß abdunkeln (Weather, project.godot [shader_globals])
 global uniform float feature_reflect; // Helligkeit der Spiegelung, nur im Web gebraucht (FeatureSet.dim_probe)
+global uniform float eis;             // Nikolaus-Session: bereift
 #include "res://shaders/feature_common.gdshaderinc"
 
 void vertex() {
@@ -64,6 +65,14 @@ void fragment() {
 	float wear = smoothstep(0.85, 1.0, normalize(wn).y) * smoothstep(0.35, 0.7, noise(vec3(c.x * 30.0, c.y * 0.3, sd + 2.0)));
 	rough = mix(rough, 0.6, wear * 0.5);
 	col = water_dirt(col, wp.y - schwimm.x - dot(schwimm.yz, wp.xz), vec3(c.x, mp.y, c.y), sd, 1.0, rough);
+	if (eis > 0.0) {
+		// Reif: an den Seiten dicht, die Gleitfläche oben ist blank gefahren und bleibt schwarz
+		float kalt = fbm(vec3(c.x * 7.0, c.y * 1.9, sd + 1.0));
+		float korn = noise(vec3(c.x * 120.0, c.y * 120.0, sd));
+		float reif = smoothstep(0.34, 0.72, kalt + (korn - 0.5) * 0.12) * mix(0.75, 0.16, smoothstep(0.35, 0.9, normalize(wn).y)) * eis;
+		col = mix(col, vec3(0.5, 0.6, 0.69), reif);
+		rough = mix(rough, 0.95, reif);
+	}
 	ALBEDO = col * feature_light;
 	ROUGHNESS = clamp(rough, 0.0, 1.0);
 	SPECULAR = 0.3 * feature_light;

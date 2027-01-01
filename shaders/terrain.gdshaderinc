@@ -58,6 +58,7 @@ uniform float nass = 0.0;           // Regen im Strand-Modus (BeachWeather): dun
 #include "res://shaders/rain_rings.gdshaderinc"
 #include "res://shaders/roof.gdshaderinc"
 global uniform float snow;          // Schneedecke 0..1 (Weather, project.godot [shader_globals])
+global uniform float eis;         // Nikolaus-Session: Schnee bis an die Eiskante
 global uniform float lava;          // Szenario „Lava“: Ascheschicht, am Ufer glüht der Boden
 
 varying vec2 v_rel;
@@ -269,7 +270,7 @@ void fragment() {
 	col = mix(col, vec3(0.45, 0.5, 0.42), smoothstep(-0.05, -0.6, v_h));
 	// Schnee: alles über dem Wasser, flache Stellen voll
 	vec3 wn = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
-	col = mix(col, vec3(0.86, 0.88, 0.92), snow * smoothstep(0.1, 0.5, v_h) * clamp(0.5 + wn.y * 0.6, 0.0, 1.0));
+	col = mix(col, vec3(0.86, 0.88, 0.92), snow * smoothstep(mix(0.1, -0.12, eis), mix(0.5, 0.06, eis), v_h) * clamp(0.5 + wn.y * 0.6, 0.0, 1.0));
 	ALBEDO = col * brightness;
 	if (lava > 0.0) {
 		float asche = dot(col, vec3(0.3, 0.59, 0.11));

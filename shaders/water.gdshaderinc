@@ -29,6 +29,7 @@ uniform float whitecaps = 0.0;   // Schaum auf den Kämmen
 uniform float rain_amt = 0.0;    // Regenringe
 global uniform float storm;      // Gewitter: dunkles Petrol, rauere Fläche, Regenringe (nur Optik)
 global uniform float lava;       // Szenario „Lava“: 1 = See aus Lava (nur Optik, siehe lava_see)
+global uniform float eis;        // Nikolaus-Session: 1 = Treibeis (nur Optik, siehe eis.gdshaderinc)
 uniform vec4 lava_look = vec4(1.0, 1.0, 1.0, 1.0);   // Risse, glühende Spur, Blasen, Helligkeit (F4 „Lava“)
 uniform float lava_tiefe = 0.5;                       // Tiefe der Spalten (Parallaxe und Schatten)
 uniform sampler2D kruste_hoehe : filter_linear_mipmap, repeat_enable, hint_default_black;     // tools/lava/build_kruste.js
@@ -541,6 +542,8 @@ void lava_see(vec2 p, vec3 v, vec3 s, float t, float dist, float offen, float du
 	}
 }
 
+#include "res://shaders/eis.gdshaderinc"
+
 void fragment() {
 	if (boat_on && in_boat(v_world_pos)) {
 		discard;
@@ -756,12 +759,29 @@ void fragment() {
 		emit += sun_color * g * sun_energy * 6.0 * (1.0 - foam);
 	}
 
+	// Treibeis: schon hier, damit die Spiegelung auf den Schollen entfällt
+	float eis_decke = 0.0;
+	vec3 eis_farbe = vec3(0.0);
+	vec2 eis_neigung = vec2(0.0);
+	float eis_rau = 0.5;
+	float eis_haut = 0.0;
+	if (eis > 0.0) {
+		// Spurkarte (Desktop), sonst die einfache Schaumspur der Kreiswellen
+		float rinne = max(clamp(tr_calm * 1.15 + tr_foam.y * 0.5 + tr_foam.x * 0.35, 0.0, 1.0), smoothstep(0.02, 0.45, v_foam));
+		eis_see(p, to_cam, t, dist, rinne, 0.0, eis_decke, eis_farbe, eis_neigung, eis_rau, eis_haut);
+		eis_decke *= eis * (1.0 - 0.6 * foam);              // Gischt läuft über die Ränder
+		eis_haut *= eis;
+		n = normalize(mix(n, normalize(v_world_normal + vec3(0.0, 1.5, 0.0)), eis_haut * 0.75));
+		col = mix(col * mix(1.0, 0.55, eis), vec3(0.13, 0.19, 0.22), eis_haut * 0.45);
+		emit *= 1.0 - eis_haut * 0.6;
+	}
+
 	float still = glass;
 	if (patchy > 0.0) {
 		still *= 1.0 - smoothstep(0.15, 0.8, rip) * 0.8;
 	}
 #ifdef MIRROR
-	if (fx_ssr && mirror > 0.0 && foam < 0.8) {
+	if (fx_ssr && mirror > 0.0 && foam < 0.8 && eis_decke < 0.85) {
 		// Wellen verzerren das Bild; weit weg und bei Wind mitteln sich ihre Neigungen, sonst zerfällt es in Punkte
 		vec3 nr = normalize(vec3(n.x, n.y / mix(0.3 / (1.0 + dist * 0.02), 1.0, still), n.z));
 		vec3 vn = normalize((VIEW_MATRIX * vec4(nr, 0.0)).xyz);
@@ -795,7 +815,7 @@ void fragment() {
 		col = mix(shallow_c * 1.15, col, smoothstep(0.0, 1.0, thick));
 	}
 	ALPHA = max(alpha, foam);
-	ALPHA = mix(ALPHA, 1.0, lava);
+	ALPHA = mix(ALPHA, 1.0, max(lava, eis_decke));
 	seicht = 1.0 - smoothstep(0.0, 1.6, thick);
 #endif
 
@@ -810,6 +830,14 @@ void fragment() {
 	METALLIC = 0.0;
 	// im fast lichtlosen Gewitter bekommt der Schaum etwas Streulicht dazu, sonst wird er stumpf grau
 	EMISSION = emit * (1.0 - foam) + strike_glow + foam_color * foam * storm * 0.09;
+	if (eis > 0.0) {
+		ALBEDO = mix(ALBEDO, eis_farbe, eis_decke);
+		ROUGHNESS = mix(ROUGHNESS, eis_rau, eis_decke);
+		SPECULAR = mix(SPECULAR, mix(0.5, 0.25, eis_rau), eis_decke);
+		EMISSION *= 1.0 - eis_decke;
+		vec3 en = normalize(v_world_normal / max(v_world_normal.y, 0.2) + vec3(eis_neigung.x, 0.0, eis_neigung.y));
+		n = normalize(mix(n, en, eis_decke));
+	}
 	if (lava > 0.0) {
 		float hitze;
 		vec2 neigung;

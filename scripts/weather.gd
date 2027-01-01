@@ -52,7 +52,7 @@ const SCENARIOS := [
 	{"id": "nacht", "name": "Night Session", "day": 222, "hour": 22.75, "preset": "sonnig", "wind": 1.2},
 	# Herbst und Winter
 	{"id": "oktober", "name": "Goldener Oktober", "day": 285, "hour": 16.25, "preset": "heiter", "haze": 0.15, "wind": 7.0},
-	{"id": "nikolaus", "name": "Nikolaus-Session", "day": 340, "hour": 15.0, "preset": "schnee", "only": "12-06"},
+	{"id": "nikolaus", "name": "Nikolaus-Session", "day": 340, "hour": 15.0, "preset": "schnee", "only": "12-06", "eis": 1.0},
 	# Verrückt (special: „Zufällig“ zieht sie nur selten, SPECIAL_CHANCE). 24. Oktober = Vesuv, Pompeji
 	{"id": "lava", "name": "Der Boden ist Lava", "day": 297, "hour": 16.75, "preset": "bedeckt", "lava": 1.0, "special": true,
 		"cloud": 0.72, "haze": 0.05, "wind": 2.6},
@@ -165,6 +165,7 @@ var wet_now := 0.0                  # nasser Boden am Strand: Regen oder Schauer
 var snow_now := 0.0
 var storm := 0.0                  # Gewitter (Blitze: Storm)
 var lava := 0.0                   # See aus Lava (Szenario „lava“, LavaFx): nur Optik, gefahren wird wie auf Wasser
+var eis := 0.0                    # Treibeis und Features aus Eis (Nikolaus-Session, EisFx): nur Optik
 var autumn := 0.0                 # Herbstfärbung der Laubbäume
 var bare := 0.0                   # Laubbäume kahl (Winter)
 
@@ -199,6 +200,7 @@ var _ash: CPUParticles3D          # Ascheregen (Lava)
 var _ash_mat: ShaderMaterial
 var _under: DirectionalLight3D    # Lava: Schein des Sees von unten
 var _look_lava := 0.0
+var _look_eis := 0.0
 var _erupt_t := 99.0              # s seit dem letzten Ausbruch des Vulkans
 var _drop_mat: ShaderMaterial
 var _flake_mat: ShaderMaterial
@@ -660,7 +662,7 @@ func set_scenario(id: String) -> void:
 	hour = s["hour"]
 	preset = find_preset(s["preset"])
 	_extra = {}
-	for k: String in ["cloud", "rain", "haze", "mist", "rainbow", "trails", "hot", "wind", "wet", "beams", "front", "sun", "lava"]:
+	for k: String in ["cloud", "rain", "haze", "mist", "rainbow", "trails", "hot", "wind", "wet", "beams", "front", "sun", "lava", "eis"]:
 		if s.has(k):
 			_extra[k] = s[k]
 	apply()
@@ -675,7 +677,7 @@ func _can_blend() -> bool:
 func _target() -> Dictionary:
 	var p: Dictionary = PRESETS[preset]
 	var z := {}
-	for k: String in ["cloud", "rain", "haze", "mist", "snow", "rainbow", "trails", "front", "storm", "wind", "sun", "beams", "wet", "lava"]:
+	for k: String in ["cloud", "rain", "haze", "mist", "snow", "rainbow", "trails", "front", "storm", "wind", "sun", "beams", "wet", "lava", "eis"]:
 		z[k] = _val(p, k)
 	var sp := sun_position()
 	z["el"] = sp.x
@@ -838,6 +840,7 @@ func _val(p: Dictionary, key: String) -> float:
 func _apply_game(z: Dictionary) -> void:
 	storm = z["storm"]
 	lava = z["lava"]
+	eis = z["eis"]
 	rain_now = z["rain"]
 	wet_now = maxf(z["rain"], z["wet"])
 	snow_now = z["snow"]
@@ -886,6 +889,8 @@ func apply() -> void:
 	var lava_l: float = v["lava"]
 	_look_lava = lava_l
 	RenderingServer.global_shader_parameter_set("lava", lava_l)
+	_look_eis = v["eis"]
+	RenderingServer.global_shader_parameter_set("eis", _look_eis)
 	_sky_mat.set_shader_parameter("vol_blitz_farbe", Color(0.62, 0.7, 1.0).lerp(Color(1.5, 0.36, 0.05), smoothstep(0.0, 0.2, lava_l)))
 	_sky_mat.set_shader_parameter("day", dayf)
 	_sky_mat.set_shader_parameter("golden", golden)
@@ -927,6 +932,7 @@ func apply() -> void:
 	sun.light_energy *= 1.0 - (0.6 if _compat else 0.88) * storm_l                   # Gewitter: kaum gerichtetes Licht, Fahrer und Features düster
 	sun.light_color = sun.light_color.lerp(Color(1.0, 0.36, 0.14), lava_l)          # durch den Rauch: rote Sonne
 	sun.light_energy *= 1.0 + 0.9 * lava_l
+	sun.light_color = sun.light_color.lerp(Color(0.9, 0.95, 1.0), 0.75 * _look_eis)      # durch die Schneewolken: kaltes Licht, sonst wird der Schnee rosa
 	_under.visible = lava_l > 0.0
 	_under.light_energy = 0.55 * lava_l * LavaFx.LIGHT
 	_sun_energy = sun.light_energy
@@ -1185,6 +1191,10 @@ func erupt() -> void:
 ## Wie viel Lava man gerade sieht (läuft im Übergang mit; lava = gilt fürs Spiel).
 func lava_look() -> float:
 	return _look_lava
+
+
+func eis_look() -> float:
+	return _look_eis
 
 
 ## Laub nach Tag im Jahr: ab Ende September gelb/rot, ab November kahl, im April wieder grün.

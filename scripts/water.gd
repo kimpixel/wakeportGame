@@ -323,6 +323,15 @@ func set_lava_look(v: Vector4, tiefe: float) -> void:
 		m.set_shader_parameter("kruste_relief", load("res://assets/water/kruste_relief.jpg"))
 
 
+## Nikolaus-Session (EisFx): Bedeckung, Schnee, Rinne, Splitter. Im Browser teilen sich Eis und Lava einen Platz für ihre Karte (dort sind nur
+## 16 Bilder je Shader erlaubt), darum setzt jedes Szenario seine beim Start neu.
+func set_eis_look(v: Vector4) -> void:
+	var compat := RenderingServer.get_current_rendering_method() == "gl_compatibility"
+	for m: ShaderMaterial in [_material, _coarse_material, _pool_material]:
+		m.set_shader_parameter("eis_look", v)
+		m.set_shader_parameter("kruste_hoehe" if compat else "eis_karte", load("res://assets/water/eis.png"))
+
+
 ## Einen Wasser-Effekt an/aus. Durchsicht und Spiegelbilder (nur Desktop) brauchen die Szenentiefe und gehen zusammen: dann
 ## läuft das feine Gitter mit dem (transparenten) Tiefen-Shader, sonst mit dem schnellen.
 func set_fx(key: String, on: bool) -> void:
