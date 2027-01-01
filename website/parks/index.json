@@ -1,0 +1,4 @@
+{
+  "_info": "Alle Parks der Webseite, in dieser Reihenfolge. Neuer Park: Ordner parks/ID/ mit park.json anlegen und ID hier eintragen (Anleitung: website/README.md). Der erste Park mit Szenarien ist der Standard, jeder andere ist über ?park=ID verlinkbar.",
+  "parks": ["wakeport", "hipnotics"]
+}

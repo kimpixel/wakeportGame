@@ -1,7 +1,9 @@
 {
   "version": "0.0.1",
   "configurations": [
+    { "name": "webseite", "runtimeExecutable": "node", "runtimeArgs": ["tools/website/server.mjs", "8099"], "port": 8099 },
     { "name": "animations-katalog", "runtimeExecutable": "node", "runtimeArgs": ["tools/animation/server.js"], "port": 8791 },
-    { "name": "playback-editor", "runtimeExecutable": "node", "runtimeArgs": ["tools/playback/server.mjs"], "port": 8792 }
+    { "name": "playback-editor", "runtimeExecutable": "node", "runtimeArgs": ["tools/playback/server.mjs"], "port": 8792 },
+    { "name": "rangliste", "runtimeExecutable": "npm", "runtimeArgs": ["--prefix", "server", "run", "dev", "--", "--port", "8787"], "port": 8787 }
   ]
 }

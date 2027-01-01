@@ -1,0 +1,37 @@
+# Veröffentlicht die Projekt-Webseite (Ordner website/, reines HTML/JS ohne Bauschritt) auf GitHub Pages:
+#   https://kimpixel.github.io/wakeportGame/projekt/
+# Das Spiel selbst liegt daneben im Hauptordner (web.yml, dort ist projekt/ vom Aufräumen ausgenommen).
+name: Webseite
+
+on:
+  push:
+    branches: [main]
+    paths: ['website/**', '.github/workflows/website.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    # Gleiche Gruppe wie in web.yml: immer nur ein Schreiber auf gh-pages, nichts abbrechen
+    concurrency:
+      group: gh-pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      # Fehlt eine Datei, die ein Park nennt, sähe man das erst auf der Seite
+      - name: Parks prüfen
+        run: node tools/website/pruefen.mjs
+
+      - name: Veröffentlichen
+        uses: JamesIves/github-pages-deploy-action@fa24774553152dd7873cd16ebd8d959b010c5445 # v4
+        with:
+          folder: website
+          branch: gh-pages
+          target-folder: projekt
+          force: false
