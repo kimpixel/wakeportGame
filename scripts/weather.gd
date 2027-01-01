@@ -250,9 +250,9 @@ static func debug_changed() -> void:
 
 ## Schatten für die Nähe (Strand-Modus) bzw. die normalen Werte zum Fahren.
 func _apply_near_light() -> void:
-	var on := near_light and shadow_distance > 0.0
+	var on := (near_light or DemoLook.ride_near()) and shadow_distance > 0.0
 	if on:
-		sun.directional_shadow_max_distance = minf(shadow_distance, NEAR_SHADOW_DIST)
+		sun.directional_shadow_max_distance = minf(shadow_distance, NEAR_SHADOW_DIST if near_light else DemoLook.RIDE_SHADOW)
 		sun.directional_shadow_split_1 = 0.07 if shadow_splits == 4 else 0.12
 		sun.directional_shadow_split_2 = 0.2
 		sun.directional_shadow_split_3 = 0.45
@@ -308,7 +308,7 @@ var lamps := 0.0
 
 
 func _apply_lamps() -> void:
-	var on := near_light and volumetric and GLOW_ON and NEAR_GLOW > 0.0 and not _compat
+	var on := (near_light or DemoLook.ride_near()) and volumetric and GLOW_ON and NEAR_GLOW > 0.0 and not _compat
 	for m in _lamps:
 		m.set_shader_parameter("kraft", lerpf(1.0, 9.0 if on else 4.0, lamps))
 
@@ -317,7 +317,7 @@ func _apply_lamps() -> void:
 ## nur Sonne, Glanzlichter und Birnen strahlen aus. Nur Forward+: der Web-Renderer schneidet bei 1 ab,
 ## der Schein wird dort grünlich oder fehlt ganz.
 func _apply_glow() -> void:
-	var on := near_light and volumetric and GLOW_ON and NEAR_GLOW > 0.0 and not _compat
+	var on := (near_light or DemoLook.ride_near()) and volumetric and GLOW_ON and NEAR_GLOW > 0.0 and not _compat
 	env.glow_enabled = on
 	if not on:
 		return
@@ -352,6 +352,7 @@ func _ready() -> void:
 	we.environment = env
 	add_child(we)
 	sun = DirectionalLight3D.new()
+	sun.shadow_contact_shadows_allow = false
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 200.0
 	add_child(sun)
@@ -634,13 +635,13 @@ func _target() -> Dictionary:
 	var l := _leaves()
 	z["autumn"] = l.x
 	z["bare"] = l.y
-	var wc: Array = WATER_COLORS.get(scenario, WATER_COLORS[""])
+	var wc: Array = DemoLook.morning_water(scenario, WATER_COLORS.get(scenario, WATER_COLORS[""]))
 	for i in 2:
 		z["w%d_r" % i] = wc[i].r
 		z["w%d_g" % i] = wc[i].g
 		z["w%d_b" % i] = wc[i].b
 	# Plastische Wolken: Bedeckung (kleiner = mehr), Höhe der Schicht, Dichte
-	var c: float = z["cloud"]
+	var c := maxf(z["cloud"], DemoLook.morning_clouds(scenario))
 	# Bis 0,2 wolkenlos wie immer (sonnige Szenarien): die Wolken schrumpfen dann im Übergang ganz weg
 	z["v_menge"] = lerpf(lerpf(1.0, lerpf(0.8, 0.27, pow(c, 0.8)), smoothstep(0.2, 0.3, c)), 0.43, z["beams"]) + SHAFT_COVER - 0.43
 	z["v_dicke"] = lerpf(lerpf(420.0 + 260.0 * c, 1000.0, z["storm"]), 650.0, z["beams"]) * VOL_THICK / 650.0
@@ -936,8 +937,41 @@ func apply() -> void:
 			if (pr as ReflectionProbe).reflection_mask != 0:    # noch in der Aufnahme: blendet selbst ein
 				FeatureSet.dim_probe(pr, FeaturePart.REFLECT * reflect)
 	Spray.set_light(lum, sun.light_color if sun else Color(1.0, 0.95, 0.85))
+	DemoLook.apply(self, v, up)
 	if not _step_only:
 		changed.emit()
+
+
+## Demo-Bild (DemoLook): Färbung des Himmels nur für Spiegelung und Umgebungslicht.
+func sky_tint(c: Color) -> void:
+	_sky_mat.set_shader_parameter("licht_ton", Vector3(c.r, c.g, c.b))
+
+
+func sky_polar(k: float) -> void:
+	_sky_mat.set_shader_parameter("polfilter", k)
+
+
+## Kühler Morgen: Dunst und Schatten bläulich, nur die Sonne bleibt golden (sonst ist das ganze Bild ein Ton Beige).
+func cool_morning(k: float) -> void:
+	var hell := maxf(daylight, 0.1)
+	env.fog_light_color = env.fog_light_color.lerp(Color(0.58, 0.68, 0.82) * hell, k)
+	env.fog_density *= 1.0 - 0.9 * minf(k * 1.8, 1.0)         # klare Luft über dem Nebel: Wald dunkel, Himmel blau
+	env.fog_sky_affect *= 1.0 - minf(k * 1.8, 1.0)
+	_mist_mat.set_shader_parameter("mist_color", Color(0.86, 0.8, 0.7).lerp(Color(0.66, 0.74, 0.85), k) * hell)
+	_sky_mat.set_shader_parameter("golden", float(_sky_mat.get_shader_parameter("golden")) * (1.0 - 0.6 * minf(k * 1.8, 1.0)))
+
+
+func hide_mist() -> void:
+	_mist.visible = false
+
+
+## Noch ein Durchgang über das ganze Bild wie der Bodennebel.
+func screen_quad(m: ShaderMaterial) -> MeshInstance3D:
+	var q := _mist.duplicate() as MeshInstance3D
+	q.material_override = m
+	q.visible = false
+	add_child(q)
+	return q
 
 
 ## Dachkarte des Strands: Regen und Schnee nur noch, wo kein Dach ist.
@@ -1069,10 +1103,12 @@ func _storm_fog() -> void:
 ## Farbe des Horizonts, sonst schluckt er die Ferne dunkel.
 func _beach_beams(up: float, golden: float, haze: float, mist: float, hor: Color) -> void:
 	sun.light_volumetric_fog_energy = 1.0
-	if _look_storm > 0.0 or not near_light or not volumetric or _compat or not sun.shadow_enabled or up < 0.05 or not BEAMS_ON or NEAR_BEAMS <= 0.0:
+	if _look_storm > 0.0 or not (near_light or DemoLook.ride_fog()) or not volumetric or _compat or not sun.shadow_enabled or up < 0.05 or not BEAMS_ON or NEAR_BEAMS <= 0.0:
 		return
 	var amount := clampf(0.12 + golden * 0.6 + haze * 0.45 + mist * 0.4, 0.0, 1.0)
 	env.volumetric_fog_enabled = true
+	if not near_light:                         # Demo-Bild beim Fahren: weite Sicht, mittags bliebe nur ein grauer Schleier
+		amount *= maxf(golden, mist)
 	env.volumetric_fog_density = 0.011 * amount * NEAR_BEAM_FOG
 	env.volumetric_fog_albedo = Color(1.0, 0.98, 0.95)
 	env.volumetric_fog_emission = hor
@@ -1189,6 +1225,7 @@ func _process(delta: float) -> void:
 		_step_blend(delta)
 	if _mist.visible:
 		_mist_mat.set_shader_parameter("t", _anim_t)
+	DemoLook.step(self, delta)
 	if live:
 		_live_t += delta
 		if _live_t > 30.0:

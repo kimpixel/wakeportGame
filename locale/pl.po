@@ -450,6 +450,12 @@ msgstr "Średni"
 msgid "Hoch"
 msgstr "Wysoka"
 
+msgid "Ultra"
+msgstr "Ultra"
+
+msgid "Max"
+msgstr "Max"
+
 msgid "Custom"
 msgstr "Custom"
 

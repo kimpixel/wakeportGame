@@ -33,6 +33,7 @@ const float HUB = 0.16;
 const float KORN_TILE = 0.4;
 #ifdef SPUR
 uniform sampler2D spur_tex : filter_linear_mipmap_anisotropic, repeat_enable;    // spuren.png
+const float ZUG = 0.007;                // Anteil, um den das Netz zur Kamera rückt
 varying vec3 v_quer;
 varying float v_kraft;
 varying float v_seite;                 // -1 = Streifen gespiegelt (rechter und linker Fuß)
@@ -82,8 +83,9 @@ void vertex() {
 	v_kraft = COLOR.a;
 	v_seite = COLOR.r * 2.0 - 1.0;
 	v_oben = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz;
-	// ein wenig zur Kamera gezogen (Ort im Bild bleibt gleich): liegt immer knapp über dem Gelände
-	POSITION = PROJECTION_MATRIX * vec4((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz * 0.993, 1.0);
+	// ein wenig zur Kamera gezogen (Ort im Bild bleibt gleich): liegt immer knapp über dem Gelände. Am Rand (COLOR.g = 0) nicht, dort
+	// läuft das Netz in den Boden aus: eine Kante in der Bildtiefe werfen die Kontaktschatten sonst als Rechteck auf den Sand
+	POSITION = PROJECTION_MATRIX * vec4((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz * (1.0 - ZUG * COLOR.g), 1.0);
 #endif
 }
 

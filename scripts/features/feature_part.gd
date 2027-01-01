@@ -1347,7 +1347,10 @@ func _build_pool() -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	mi.material_override = _pool_paint
+	mi.add_to_group("pool_becken")
 	add_child(mi)
+	if DemoLook.on():
+		DemoLook.dress_pool(mi)
 	# Gitter fein genug für Heckwelle und Aufprallwellen (der See-Shader verschiebt die Punkte)
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(width, length)

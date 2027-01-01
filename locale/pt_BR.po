@@ -449,6 +449,12 @@ msgstr "Médio"
 msgid "Hoch"
 msgstr "Alto"
 
+msgid "Ultra"
+msgstr "Ultra"
+
+msgid "Max"
+msgstr "Máx."
+
 msgid "Custom"
 msgstr "Custom"
 

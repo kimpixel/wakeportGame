@@ -66,6 +66,8 @@ var _grid: ImageTexture3D
 var _store: ReflectionProbe
 var _seen := -1.0                    # Tageslicht bei der letzten Aufnahme der Spiegelung
 var _door: SpotLight3D
+var _lamps := {}                     # Light3D -> Stärke laut Tabellen oben (ohne Tageslicht der Tür)
+var _dim := 1.0                      # davon gerade gezeigt (DemoLook.shop_lamps)
 var _inside := {}                    # Instanz-Nummer -> true: hat gerade die Innen-Ebene
 var _t := 0.0
 
@@ -102,6 +104,7 @@ func setup(walk: BeachWalk, quality: int) -> void:
 			var mi := MeshInstance3D.new()
 			mi.mesh = meshes[model]
 			_materials(mi, quality)
+			mi.gi_mode = GeometryInstance3D.GI_MODE_DYNAMIC           # sein Licht ist schon gerechnet, nur empfangen
 			mi.transform = xf
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED     # Wände haben nur eine Seite
 			add_child(mi)
@@ -242,6 +245,7 @@ func _lights(quality: int) -> void:
 	_door.visible = _door.shadow_enabled             # ohne Schatten schiene es durch die Wand
 	for l: Array in FILL:
 		var o := OmniLight3D.new()
+		o.shadow_contact_shadows_allow = false
 		o.position = at(l[0], l[1], l[2])
 		o.light_energy = l[3]
 		o.omni_range = l[4]
@@ -252,6 +256,9 @@ func _lights(quality: int) -> void:
 	_probe(Vector3(7.36, 2.6, 6.55), at(3.75, 1.2, 3.36))
 	_probe(Vector3(6.1, 2.6, 2.44), at(-3.05, 1.2, 4.89))
 	_store_light(quality > 0 and not web)
+	for l: Light3D in find_children("*", "Light3D", true, false):
+		if l != _door:
+			_lamps[l] = l.light_energy
 	add_to_group("shop_innen")
 	apply_baked()
 
@@ -282,6 +289,7 @@ static func _warm(w: float) -> Color:
 ## Deckenleuchte im Gastro-Raum.
 func _tube(p: Vector3, energy: float, warm: float) -> OmniLight3D:
 	var o := OmniLight3D.new()
+	o.shadow_contact_shadows_allow = false
 	o.position = p
 	o.light_energy = energy
 	o.omni_range = 5.0
@@ -300,6 +308,7 @@ func _tube(p: Vector3, energy: float, warm: float) -> OmniLight3D:
 ## Spot von a nach b (u, Höhe, w).
 func _spot(a: Vector3, b: Vector3, energy: float, angle: float, warm: float, shadow: bool) -> SpotLight3D:
 	var s := SpotLight3D.new()
+	s.shadow_contact_shadows_allow = false
 	var p := at(a.x, a.y, a.z)
 	var dir := (at(b.x, b.y, b.z) - p).normalized()
 	s.transform = Transform3D(Basis.looking_at(dir, Vector3.UP if absf(dir.y) < 0.95 else BeachWalk.house_dir(1.0, 0.0)), p)
@@ -376,7 +385,16 @@ func _process(delta: float) -> void:
 		var sky := _sky()
 		for m in _mats:
 			m.set_shader_parameter("tag", Vector3(sky.r, sky.g, sky.b) * BAKED_SKY)
-		_door.light_energy = float(DOOR[2]) * minf(sky.g, 1.2)
+		_door.light_energy = float(DOOR[2]) * minf(sky.g, 1.2) * (0.5 if DemoLook.on() else 1.0)
+		var lamps := DemoLook.shop_lamps(_walk.game.weather.daylight)
+		if not is_equal_approx(lamps, _dim):
+			_dim = lamps
+			for l: Light3D in _lamps:
+				l.light_energy = _lamps[l] * lamps
+			for m in _mats:
+				m.set_shader_parameter("lampen", BAKED_LAMPS * lamps)
+		for m in _mats:
+			m.set_shader_parameter("dazu", DemoLook.shop_fill())
 	_t -= delta
 	if _t > 0.0:
 		return

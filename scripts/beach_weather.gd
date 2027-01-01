@@ -64,7 +64,7 @@ var _next_blast := 0
 func setup(w: BeachWalk, quality: int) -> void:
 	walk = w
 	weather = w.game.weather
-	_q = quality
+	_q = clampi(quality, 0, 2)                 # Ultra und Max wie Hoch
 	_compat = RenderingServer.get_current_rendering_method() == "gl_compatibility"
 	_rng.randomize()
 	_build_drift()

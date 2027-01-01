@@ -415,12 +415,21 @@ func _build_tracks() -> void:
 	# eigene Fußabdrücke
 	var quad := SurfaceTool.new()
 	quad.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for c: Array in [[-0.1, -0.2], [0.1, -0.2], [0.1, 0.2], [-0.1, -0.2], [0.1, 0.2], [-0.1, 0.2]]:
-		quad.set_normal(Vector3.UP)
-		quad.set_tangent(Plane(1, 0, 0, 1))
-		quad.set_uv(Vector2(0.875 + c[0] * 1.24, 0.5 - c[1] * 2.48))
-		quad.set_color(Color.WHITE)
-		quad.add_vertex(Vector3(c[0], 0.0, c[1]))
+	for j in 4:
+		for i in 4:
+			var inner := (i == 1 or i == 2) and (j == 1 or j == 2)
+			var c := Vector2(-0.1 if i < 2 else 0.1, -0.2 if j < 2 else 0.2)
+			var out := Vector2(RIM if i == 3 else (-RIM if i == 0 else 0.0), RIM if j == 3 else (-RIM if j == 0 else 0.0))
+			quad.set_normal(Vector3.UP)
+			quad.set_tangent(Plane(1, 0, 0, 1))
+			quad.set_uv(Vector2(0.875 + c.x * 1.24, 0.5 - c.y * 2.48))
+			quad.set_color(Color(1, 1, 1, 1) if inner else Color(1, 0, 1, 0))
+			quad.add_vertex(Vector3(c.x + out.x, 0.0 if inner else -0.014, c.y + out.y))
+	for j in 3:
+		for i in 3:
+			var a := j * 4 + i
+			for k: int in ([0, 1, 5, 0, 5, 4] if (i + j) % 2 == 0 else [0, 1, 4, 1, 5, 4]):
+				quad.add_index(a + k)
 	_prints = MultiMesh.new()
 	_prints.transform_format = MultiMesh.TRANSFORM_3D
 	_prints.use_colors = true
@@ -441,6 +450,9 @@ func _build_tracks() -> void:
 	add_child(mm)
 
 
+const RIM := 0.1                     # m: Rand um Abdrücke und Reifenspuren, der in den Boden ausläuft (siehe SPUR in terrain.gdshaderinc)
+
+
 ## Ein Rad: schmales Netz auf dem Gelände, side = Versatz quer, half = halbe Breite, u = Streifen in spuren.png, length = m je Kachel.
 func _add_track(st: SurfaceTool, pts: PackedVector2Array, side: float, half: float, u: Vector2, length: float, power: float, first: int) -> int:
 	var n := pts.size()
@@ -452,19 +464,21 @@ func _add_track(st: SurfaceTool, pts: PackedVector2Array, side: float, half: flo
 			way += pts[i].distance_to(pts[i - 1])
 		var a := power * minf(1.0, minf(i, n - 1 - i) * TRACK_STEP / 2.0)       # läuft an den Enden aus
 		a *= 0.72 + 0.28 * sin(way * 0.9 + side * 5.0) * sin(way * 0.37 + 1.0)    # mal deutlicher, mal verweht
-		for k: int in 2:
-			var p := pts[i] + across * (side + (half if k == 1 else -half))
+		for k: int in 4:                       # Rand, links, rechts, Rand
+			var rim := k == 0 or k == 3
+			var p := pts[i] + across * (side + (half + (RIM if rim else 0.0)) * (-1.0 if k < 2 else 1.0))
 			var e := 0.5
 			st.set_normal(Vector3(Geo.height(p.x - e, p.y) - Geo.height(p.x + e, p.y), 2.0 * e, Geo.height(p.x, p.y - e) - Geo.height(p.x, p.y + e)).normalized())
 			st.set_tangent(Plane(across.x, 0.0, across.y, 1.0))
-			st.set_uv(Vector2(lerpf(u.x, u.y, 0.01 + 0.98 * k), way / length))
-			st.set_color(Color(1, 1, 1, a))
-			st.add_vertex(Vector3(p.x, Geo.height(p.x, p.y) + 0.008, p.y))
+			st.set_uv(Vector2(lerpf(u.x, u.y, 0.01 if k < 2 else 0.99), way / length))
+			st.set_color(Color(1, 0, 1, 0) if rim else Color(1, 1, 1, a))
+			st.add_vertex(Vector3(p.x, Geo.height(p.x, p.y) + (-0.004 if rim else 0.008), p.y))
 	for i in n - 1:
-		var q := first + i * 2
-		for k: int in [q, q + 2, q + 1, q + 1, q + 2, q + 3]:
-			st.add_index(k)
-	return first + n * 2
+		for j in 3:
+			var q := first + i * 4 + j
+			for k: int in [q, q + 4, q + 1, q + 1, q + 4, q + 5]:
+				st.add_index(k)
+	return first + n * 4
 
 
 ## Fuß setzt auf: Abdruck, wenn man auf dem Gelände steht (nicht auf Terrasse oder Steg). Neben dem Sand zeigt der Shader nichts.

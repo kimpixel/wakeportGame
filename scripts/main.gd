@@ -71,6 +71,7 @@ extends Node3D
 ##   --ohne-relief     Strand-Modus ohne Relief auf Holz und Beton (Vergleich); --view=… gilt mit --strand auch dort
 ##   --strand[=u,w]    Strand-Modus (BeachWalk) direkt starten, wahlweise an Hauskoordinaten des Shops; laufen mit --hold=pitch_front@1-3
 ##   --strand-licht=STRAHLEN,DUNST,GLOW  Faktoren für das Licht im Strand-Modus (Weather.NEAR_*, Vergleich ohne: 0,0,0)
+##   --demo-bild[=NAME=WERT,…]  Demo-Bild an (F4 „Demo-Bild“, scripts/demo_look.gd), wahlweise einzelne Werte, z. B. =GI=0,TONE=1
 ##   --romy=WARE       Romy zeigt im Shop immer dieses Teil und gleich (bindung, brett, helm; mit --strand)
 ##   --strand-paket=URL  Strand-Figuren von dort nachladen (Spiel ohne sie gestartet: --main-pack DATEI.pck, siehe scripts/beach_pack.gd)
 ##   --mode=ID[:N]     Spielmodus (wende, kicker, slider, raley, sprungstart, drift, transfer) mit Aufgabe N (ab 1) direkt starten;
@@ -608,6 +609,8 @@ func _ready() -> void:
 			var t := typeof(GameSettings.DEFAULTS[kv[0]])
 			settings.values[kv[0]] = kv[1] if t == TYPE_STRING else type_convert(str_to_var(kv[1]), t)   # Text: wie geschrieben
 	settings.emit_all()
+	if start_screen and not _set_args.is_empty():
+		start_screen.sync_settings()         # Menü zeigt auch die Werte aus --set
 	if _view_arg.size() == 6:
 		# Testansicht: feste Kamera (x,y,z -> Blickpunkt x,y,z)
 		cam.set_process(false)
@@ -1276,12 +1279,14 @@ func _set_npc(on: bool) -> void:
 ## Grafikqualität: Auflösung der 3D-Szene, Schatten, Baumdichte, Kantenglättung, Gischt.
 ## Die Wasser-Effekte setzt GameSettings.set_quality mit (eigene Schlüssel w_*).
 func _apply_quality(q: int) -> void:
-	q = clampi(q, 0, 2)
+	DemoLook.set_level(q)
+	q = clampi(q, 0, 2)                      # Ultra und Max: sonst wie Hoch
 	Spray.set_quality(q)
 	SpraySheet.set_quality(q)
 	StrikeFx.quality = q
 	var vp := get_viewport()
 	vp.scaling_3d_scale = [0.6, 0.8, 1.0][q]
+	DemoLook.base_scale([0.6, 0.8, 1.0][q])
 	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_DISABLED, _msaa_default][q]
 	weather.shadow_distance = [0.0, 110.0, 200.0][q]
 	weather.shadow_splits = [2, 2, 4][q]
@@ -2506,6 +2511,8 @@ func _parse_args() -> void:
 				walk.test_pitch = deg_to_rad(sa[3])
 			if sa.size() > 4:
 				walk.test_dist = sa[4]
+		elif arg == "--demo-bild" or arg.begins_with("--demo-bild="):
+			DemoLook.parse(arg.substr(12))
 		elif arg.begins_with("--strand-licht="):
 			var la := arg.substr(15).split_floats(",")
 			Weather.NEAR_BEAMS = la[0]

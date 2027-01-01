@@ -1031,18 +1031,20 @@ func _opt_row(p: VBoxContainer, title: String, labels: Array, key: String, value
 			sel.disabled = settings.costume)
 
 
-## Grafikstufe (Reiter Technik und Wasser): Niedrig/Mittel/Hoch setzen auch die Wasser-Effekte;
+## Grafikstufe (Reiter Technik und Wasser): Niedrig … Max (im Browser bis Hoch) setzen auch die Wasser-Effekte;
 ## "Custom" erscheint von selbst, wenn ein Wasser-Effekt von der Stufe abweicht (wählen ändert nichts).
 func _quality_row(p: VBoxContainer) -> void:
 	var sel := _select(18)
-	for n: String in GameSettings.QUALITY_NAMES:
-		sel.add_item(tr(n))
+	var n := GameSettings.max_quality() + 1
+	for i in n:
+		sel.add_item(tr(GameSettings.QUALITY_NAMES[i]))
+	sel.add_item(tr(GameSettings.QUALITY_NAMES[GameSettings.QUALITY_CUSTOM]))
 	sel.item_selected.connect(func(i: int) -> void:
-		if i != GameSettings.QUALITY_CUSTOM:
+		if i < n:
 			settings.set_quality(i)
 		sync_settings())
 	_row(p, tr("GRAFIK   (niedrig = flüssiger, schont den Akku; stellt auch das Wasser ein)")).add_child(sel)
-	_syncers.append(func() -> void: sel.select(settings.quality_shown()))
+	_syncers.append(func() -> void: sel.select(mini(settings.quality_shown(), n)))
 
 
 ## Gleicher Einstellungswert? (Zahlen aus der Datei können als float zurückkommen)

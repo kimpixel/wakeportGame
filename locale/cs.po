@@ -450,6 +450,12 @@ msgstr "Střední"
 msgid "Hoch"
 msgstr "Vysoká"
 
+msgid "Ultra"
+msgstr "Ultra"
+
+msgid "Max"
+msgstr "Max"
+
 msgid "Custom"
 msgstr "Custom"
 

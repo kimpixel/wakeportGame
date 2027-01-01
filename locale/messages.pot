@@ -64,7 +64,7 @@ msgid "Ein Haubentaucher ist direkt unter dir durchgetaucht."
 msgstr ""
 
 #: scripts/achievements.gd:19
-#: scripts/main.gd:461
+#: scripts/main.gd:462
 msgid "Schwanenliebe"
 msgstr ""
 
@@ -237,7 +237,7 @@ msgid "Nochmal versuchen"
 msgstr ""
 
 #: scripts/beach_pack.gd:105
-#: scripts/ui/setup_editor.gd:206
+#: scripts/ui/setup_editor.gd:207
 #: scripts/ui/task_panel.gd:251
 msgid "Zurück"
 msgstr ""
@@ -266,15 +266,15 @@ msgstr ""
 msgid "↑ / ↓: paddeln     ← / →: drehen     Umschalt: kräftiger     am Steg oder Ufer Alt: absteigen"
 msgstr ""
 
-#: scripts/beach_walk.gd:652
+#: scripts/beach_walk.gd:666
 msgid "Pfeile: laufen     Finger ziehen: umsehen     AKTION: setzen, Tür, Brett, SUP     Menü oben links: zurück zur Startseite"
 msgstr ""
 
-#: scripts/beach_walk.gd:654
+#: scripts/beach_walk.gd:668
 msgid "Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Alt: Aktion (setzen, bestellen, Brett, SUP …)     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite     K: Outfit würfeln     Z / 1 – 9: Szenario"
 msgstr ""
 
-#: scripts/beach_walk.gd:823
+#: scripts/beach_walk.gd:837
 msgid "Weiter geht es hier noch nicht."
 msgstr ""
 
@@ -319,8 +319,8 @@ msgid "Bremst zur Wende"
 msgstr ""
 
 #: scripts/cable_system.gd:357
-#: scripts/ui/setup_editor.gd:1798
 #: scripts/ui/setup_editor.gd:1799
+#: scripts/ui/setup_editor.gd:1800
 msgid "Wende"
 msgstr ""
 
@@ -499,16 +499,16 @@ msgid "als %s"
 msgstr ""
 
 #: scripts/challenge.gd:979
-#: scripts/main.gd:1691
-#: scripts/main.gd:1696
-#: scripts/main.gd:1697
+#: scripts/main.gd:1694
+#: scripts/main.gd:1699
+#: scripts/main.gd:1700
 msgid "Rangliste: %s"
 msgstr ""
 
 #: scripts/challenge.gd:979
 #: scripts/ui/name_field.gd:79
-#: scripts/ui/start_screen.gd:1269
-#: scripts/ui/start_screen.gd:1468
+#: scripts/ui/start_screen.gd:1271
+#: scripts/ui/start_screen.gd:1470
 msgid "Fehler"
 msgstr ""
 
@@ -557,13 +557,13 @@ msgid "Bestwert %s"
 msgstr ""
 
 #: scripts/challenge.gd:113
-#: scripts/main.gd:1851
+#: scripts/main.gd:1854
 msgid "VERSUCH"
 msgstr ""
 
 #: scripts/challenge.gd:134
 #: scripts/hud.gd:262
-#: scripts/main.gd:1851
+#: scripts/main.gd:1854
 msgid "ZEIT"
 msgstr ""
 
@@ -620,6 +620,14 @@ msgid "Hoch"
 msgstr ""
 
 #: scripts/game_settings.gd:35
+msgid "Ultra"
+msgstr ""
+
+#: scripts/game_settings.gd:35
+msgid "Max"
+msgstr ""
+
+#: scripts/game_settings.gd:35
 msgid "Custom"
 msgstr ""
 
@@ -671,7 +679,7 @@ msgid ""
 msgstr ""
 
 #: scripts/leaderboard.gd:165
-#: scripts/ui/start_screen.gd:1342
+#: scripts/ui/start_screen.gd:1344
 msgid "Runde %s"
 msgstr ""
 
@@ -786,192 +794,192 @@ msgstr ""
 msgid "Diesen Namen bitte nicht"
 msgstr ""
 
-#: scripts/main.gd:367
+#: scripts/main.gd:368
 msgid "Abgesoffen!"
 msgstr ""
 
-#: scripts/main.gd:458
+#: scripts/main.gd:459
 msgid "Was ein Frechdachs!"
 msgstr ""
 
-#: scripts/main.gd:466
+#: scripts/main.gd:467
 msgid "Badegast nass gespritzt!"
 msgstr ""
 
-#: scripts/main.gd:470
+#: scripts/main.gd:471
 msgid "Zugvogel!"
 msgstr ""
 
-#: scripts/main.gd:484
+#: scripts/main.gd:485
 msgid "Hecht erwischt!"
 msgstr ""
 
-#: scripts/main.gd:490
+#: scripts/main.gd:491
 msgid "SUP nass gespritzt!"
 msgstr ""
 
-#: scripts/main.gd:493
+#: scripts/main.gd:494
 msgid "Igitt – Insekt verschluckt!"
 msgstr ""
 
-#: scripts/main.gd:499
+#: scripts/main.gd:500
 msgid "Arschbombe!"
 msgstr ""
 
-#: scripts/main.gd:502
+#: scripts/main.gd:503
 msgid "Steg-Landung!"
 msgstr ""
 
-#: scripts/main.gd:838
+#: scripts/main.gd:839
 msgid "Ho ho ho! Das Kostüm bleibt an."
 msgstr ""
 
-#: scripts/main.gd:1259
+#: scripts/main.gd:1260
 msgid "Seil reißt ab: an"
 msgstr ""
 
-#: scripts/main.gd:1259
+#: scripts/main.gd:1260
 msgid "Seil reißt ab: aus – keine Rangliste"
 msgstr ""
 
-#: scripts/main.gd:1376
+#: scripts/main.gd:1379
 msgid "Setup: %s"
 msgstr ""
 
-#: scripts/main.gd:1630
+#: scripts/main.gd:1633
 msgid "Strafzeit −%d:%02d"
 msgstr ""
 
-#: scripts/main.gd:1644
+#: scripts/main.gd:1647
 msgid "Zeit um!  %d Punkte"
 msgstr ""
 
-#: scripts/main.gd:1653
-#: scripts/main.gd:1690
+#: scripts/main.gd:1656
+#: scripts/main.gd:1693
 msgid "Letzte Runde: %d Punkte"
 msgstr ""
 
-#: scripts/main.gd:1683
+#: scripts/main.gd:1686
 msgid "Rangliste …"
 msgstr ""
 
-#: scripts/main.gd:1689
+#: scripts/main.gd:1692
 msgid "Platz %d von %d"
 msgstr ""
 
-#: scripts/main.gd:1691
 #: scripts/main.gd:1694
+#: scripts/main.gd:1697
 msgid "Dein Bestwert: %s"
 msgstr ""
 
-#: scripts/main.gd:1692
+#: scripts/main.gd:1695
 msgid "PLATZ %d von %d"
 msgstr ""
 
-#: scripts/main.gd:1849
+#: scripts/main.gd:1852
 msgid "FREI"
 msgstr ""
 
-#: scripts/main.gd:1855
+#: scripts/main.gd:1858
 msgid ""
 "Fahrer %d km/h   ·   Anlage %s: %s (Tempo %d km/h)\n"
 "Wenden %d   ·   Kamera: %s%s"
 msgstr ""
 
-#: scripts/main.gd:1885
+#: scripts/main.gd:1888
 msgid "STURZ  –  der Operator bringt dir die Handle"
 msgstr ""
 
-#: scripts/main.gd:1886
+#: scripts/main.gd:1889
 msgid "STURZ  –  die Handle liegt bereit"
 msgstr ""
 
-#: scripts/main.gd:1888
+#: scripts/main.gd:1891
 msgid "ca. %d s"
 msgstr ""
 
-#: scripts/main.gd:1890
+#: scripts/main.gd:1893
 msgid "SCHWIMMEN halten"
 msgstr ""
 
-#: scripts/main.gd:1890
-#: scripts/main.gd:1894
+#: scripts/main.gd:1893
+#: scripts/main.gd:1897
 msgid "Zur Handle schwimmen"
 msgstr ""
 
-#: scripts/main.gd:1891
+#: scripts/main.gd:1894
 #: scripts/ui/touch_pad.gd:251
 msgid "SKIP"
 msgstr ""
 
-#: scripts/main.gd:1891
-#: scripts/main.gd:1895
+#: scripts/main.gd:1894
+#: scripts/main.gd:1898
 msgid "Sofort weiterfahren"
 msgstr ""
 
-#: scripts/main.gd:1891
-#: scripts/main.gd:1892
+#: scripts/main.gd:1894
 #: scripts/main.gd:1895
-#: scripts/main.gd:1896
+#: scripts/main.gd:1898
+#: scripts/main.gd:1899
 msgid "keine Strafzeit"
 msgstr ""
 
-#: scripts/main.gd:1892
-#: scripts/main.gd:1896
+#: scripts/main.gd:1895
+#: scripts/main.gd:1899
 msgid "Zurück zum Steg"
 msgstr ""
 
-#: scripts/main.gd:1894
+#: scripts/main.gd:1897
 msgid "LEERTASTE halten"
 msgstr ""
 
-#: scripts/main.gd:1895
+#: scripts/main.gd:1898
 msgid "STRG"
 msgstr ""
 
-#: scripts/main.gd:1907
+#: scripts/main.gd:1910
 msgid ""
 "Neigungssensor nicht verfügbar –\n"
 "Bewegungssensoren im Browser erlauben"
 msgstr ""
 
-#: scripts/main.gd:1912
+#: scripts/main.gd:1915
 msgid "SPRUNG-START  %d %%"
 msgstr ""
 
-#: scripts/main.gd:1998
+#: scripts/main.gd:2001
 msgid "Hitboxen an"
 msgstr ""
 
-#: scripts/main.gd:1998
+#: scripts/main.gd:2001
 msgid "Hitboxen aus"
 msgstr ""
 
-#: scripts/main.gd:2041
+#: scripts/main.gd:2044
 msgid "Wende um die Boje"
 msgstr ""
 
-#: scripts/main.gd:2041
+#: scripts/main.gd:2044
 msgid "Saubere Wende"
 msgstr ""
 
-#: scripts/main.gd:2206
+#: scripts/main.gd:2209
 msgid "Ins Boot gefahren!"
 msgstr ""
 
-#: scripts/main.gd:2207
+#: scripts/main.gd:2210
 msgid "Boot crash!"
 msgstr ""
 
-#: scripts/main.gd:142
+#: scripts/main.gd:143
 msgid "Terminal 1"
 msgstr ""
 
-#: scripts/main.gd:142
+#: scripts/main.gd:143
 msgid "Terminal 2"
 msgstr ""
 
-#: scripts/main.gd:1851
+#: scripts/main.gd:1854
 msgid "MODUS"
 msgstr ""
 
@@ -1248,7 +1256,7 @@ msgid "Der Press braucht knapp eine Sekunde, bis er ganz drin ist – nicht zu h
 msgstr ""
 
 #: scripts/training.gd:65
-#: scripts/ui/start_screen.gd:1380
+#: scripts/ui/start_screen.gd:1382
 msgid "Competition"
 msgstr ""
 
@@ -2544,7 +2552,7 @@ msgid "DU"
 msgstr ""
 
 #: scripts/ui/mini_rank.gd:265
-#: scripts/ui/start_screen.gd:1182
+#: scripts/ui/start_screen.gd:1184
 msgid "RANGLISTE"
 msgstr ""
 
@@ -2581,12 +2589,12 @@ msgid "dein Name"
 msgstr ""
 
 #: scripts/ui/name_field.gd:44
-#: scripts/ui/start_screen.gd:1247
+#: scripts/ui/start_screen.gd:1249
 msgid "Dein Name für die Rangliste (2 bis 16 Zeichen)"
 msgstr ""
 
 #: scripts/ui/name_field.gd:73
-#: scripts/ui/start_screen.gd:1531
+#: scripts/ui/start_screen.gd:1533
 msgid "Wird gespeichert …"
 msgstr ""
 
@@ -2622,303 +2630,303 @@ msgstr ""
 msgid "Startseite"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:209
+#: scripts/ui/setup_editor.gd:210
 msgid "SETUP-EDITOR"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:214
+#: scripts/ui/setup_editor.gd:215
 msgid "Name des Setups"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:227
+#: scripts/ui/setup_editor.gd:228
 msgid "Terminal 2 (Strand)"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:227
+#: scripts/ui/setup_editor.gd:228
 msgid "Terminal 1 (Lounge-Steg)"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:231
+#: scripts/ui/setup_editor.gd:232
 msgid "Rückgängig"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:232
+#: scripts/ui/setup_editor.gd:233
 msgid "Strg+Z"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:235
+#: scripts/ui/setup_editor.gd:236
 msgid "Wiederholen"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:236
+#: scripts/ui/setup_editor.gd:237
 msgid "Strg+Y"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:251
+#: scripts/ui/setup_editor.gd:252
 msgid "SPEICHERN"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:254
+#: scripts/ui/setup_editor.gd:255
 msgid "SPEICHERN & FAHREN"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:294
+#: scripts/ui/setup_editor.gd:295
 msgid "Ganze Bahn zeigen"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:340
+#: scripts/ui/setup_editor.gd:341
 msgid "Hacks werden beim Öffnen gesammelt …"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:376
+#: scripts/ui/setup_editor.gd:377
 msgid "Antippen stellt das Teil in die Mitte der Karte. Danach ziehen, drehen, Richtung wählen."
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:407
+#: scripts/ui/setup_editor.gd:408
 msgid "VORLAGE LADEN   (ersetzt beide Terminals)"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:414
+#: scripts/ui/setup_editor.gd:415
 #: scripts/ui/start_screen.gd:274
 msgid "TERMINAL"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:418
+#: scripts/ui/setup_editor.gd:419
 msgid "Terminal leeren"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:426
+#: scripts/ui/setup_editor.gd:427
 msgid "Vom anderen Terminal"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:428
+#: scripts/ui/setup_editor.gd:429
 msgid "Teile des anderen Terminals hierher kopieren (ersetzt dieses Terminal)"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:435
+#: scripts/ui/setup_editor.gd:436
 msgid "JSON   (zum Weitergeben oder für setups/ im Projekt)"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:438
+#: scripts/ui/setup_editor.gd:439
 msgid "Hier ein Setup-JSON einfügen und „Aus Text laden“ drücken"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:445
-#: scripts/ui/setup_editor.gd:1577
+#: scripts/ui/setup_editor.gd:446
+#: scripts/ui/setup_editor.gd:1578
 msgid "Als JSON kopieren"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:451
+#: scripts/ui/setup_editor.gd:452
 msgid "JSON in die Zwischenablage kopiert"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:453
+#: scripts/ui/setup_editor.gd:454
 msgid "Aus Text laden"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:457
+#: scripts/ui/setup_editor.gd:458
 msgid "Eigenes Setup löschen"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:466
+#: scripts/ui/setup_editor.gd:467
 msgid "Leeres Setup"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:512
+#: scripts/ui/setup_editor.gd:513
 msgid "Nicht gespeichert! Nochmal „Zurück“ = trotzdem verlassen (bleibt bis zum Neuladen erhalten)"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:522
+#: scripts/ui/setup_editor.gd:523
 msgid "Mein %s"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:823
+#: scripts/ui/setup_editor.gd:824
 msgid "verschieben   s %+.1f m   x %+.1f m"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1020
-#: scripts/ui/setup_editor.gd:1040
+#: scripts/ui/setup_editor.gd:1021
+#: scripts/ui/setup_editor.gd:1041
 msgid "%s eingefügt"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1183
+#: scripts/ui/setup_editor.gd:1184
 msgid ""
 "Nichts ausgewählt. Ein Feature in der Karte antippen (doppelt = ganzer Hack), Umschalt/Strg + Klick wählt mehrere.\n"
 "\n"
 "Tasten: Pfeile verschieben (Umschalt 1 m), Q/E drehen, F Richtung, M spiegeln, Strg+D duplizieren, Entf löschen, Strg+Z rückgängig."
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1200
+#: scripts/ui/setup_editor.gd:1201
 msgid "POSITION ENTLANG DES SEILS  s (m)"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1202
+#: scripts/ui/setup_editor.gd:1203
 msgid "SEITLICH  x (m)   + rechts, − links (Blick zum Endmast)"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1204
+#: scripts/ui/setup_editor.gd:1205
 msgid "DREHUNG (Grad)"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1207
+#: scripts/ui/setup_editor.gd:1208
 msgid "RICHTUNG (Anfahrt)"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1239
+#: scripts/ui/setup_editor.gd:1240
 msgid "%d Teile ausgewählt – sie werden gemeinsam verschoben, gedreht und gespiegelt."
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1268
+#: scripts/ui/setup_editor.gd:1269
 msgid "%d Teil"
 msgid_plural "%d Teile"
 msgstr[0] ""
 msgstr[1] ""
 
-#: scripts/ui/setup_editor.gd:1374
+#: scripts/ui/setup_editor.gd:1375
 msgid "Antippen fügt den Hack in die Mitte der Karte ein (gleiche Anordnung, seitlich wie im Original)."
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1384
+#: scripts/ui/setup_editor.gd:1385
 msgid ""
 "%s\n"
 "Im Setup: %s"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1401
+#: scripts/ui/setup_editor.gd:1402
 msgid "%s: %d Features/Hacks (%d Zeilen), davon %d Hacks.   %s: %d Zeilen."
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1408
+#: scripts/ui/setup_editor.gd:1409
 msgid "Achtung: %s bei s = %.0f m liegt außerhalb der Fahrstrecke."
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1409
+#: scripts/ui/setup_editor.gd:1410
 msgid "Eigenes Setup (gespeichert)"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1409
+#: scripts/ui/setup_editor.gd:1410
 msgid "Noch nicht gespeichert – „Speichern“ legt ein eigenes Setup an."
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1413
+#: scripts/ui/setup_editor.gd:1414
 msgid "Pflanzen   ·   %s: %s   ·   linke Taste = Pinsel, rechte Taste ziehen = Karte bewegen, Rad / + − = Zoom"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1416
+#: scripts/ui/setup_editor.gd:1417
 msgid "%s   ·   %d Teile   ·   Ziehen = verschieben, freie Fläche ziehen = Karte bewegen, Rad / + − = Zoom"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1445
+#: scripts/ui/setup_editor.gd:1446
 msgid "Kein gültiges Setup-JSON (braucht \"T2\" und/oder \"T1\")"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1449
+#: scripts/ui/setup_editor.gd:1450
 msgid "Setup aus Text geladen"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1457
-#: scripts/ui/setup_editor.gd:1723
+#: scripts/ui/setup_editor.gd:1458
+#: scripts/ui/setup_editor.gd:1724
 msgid "Speichern fehlgeschlagen"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1463
+#: scripts/ui/setup_editor.gd:1464
 msgid "Gespeichert: %s"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1478
+#: scripts/ui/setup_editor.gd:1479
 msgid "Eigenes Setup gelöscht (bleibt hier zum Weiterbearbeiten)"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1486
+#: scripts/ui/setup_editor.gd:1487
 msgid "Auf dem Luftbild malen. Wo du malst, radierst oder die Automatik zurückholst, übernimmst du die Stelle: dort setzt das Spiel nichts Automatisches mehr (Wiesengras, Schilf, Ufergras bzw. Sträucher und Bäume aus dem Wald) – getrennt für Bodenpflanzen und Gehölze. Rechte Maustaste ziehen = Karte bewegen."
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1490
+#: scripts/ui/setup_editor.gd:1491
 msgid "WERKZEUG"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1510
+#: scripts/ui/setup_editor.gd:1511
 msgid "PFLANZE   (Radieren/Automatik wirken auf ihre Ebene)"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1525
+#: scripts/ui/setup_editor.gd:1526
 msgid "%s: %.1f–%.1f m hoch, Abstand %.1f m – %s"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1534
+#: scripts/ui/setup_editor.gd:1535
 msgid "PINSEL"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1552
+#: scripts/ui/setup_editor.gd:1553
 msgid "DICHTE BEIM MALEN"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1571
+#: scripts/ui/setup_editor.gd:1572
 msgid "PFLANZEN SPEICHERN"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1579
+#: scripts/ui/setup_editor.gd:1580
 msgid "Für setups/plants.json im Projekt"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1582
+#: scripts/ui/setup_editor.gd:1583
 msgid "Bepflanzung als JSON in die Zwischenablage kopiert"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1584
+#: scripts/ui/setup_editor.gd:1585
 msgid "Zurücksetzen"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1586
+#: scripts/ui/setup_editor.gd:1587
 msgid "Eigene Bepflanzung löschen, wieder die aus dem Spiel"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1593
+#: scripts/ui/setup_editor.gd:1594
 msgid "Bepflanzung aus dem Spiel geladen"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1612
+#: scripts/ui/setup_editor.gd:1613
 msgid "Gemalt: %s"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1612
+#: scripts/ui/setup_editor.gd:1613
 msgid "noch nichts"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1613
+#: scripts/ui/setup_editor.gd:1614
 msgid "Von Hand gepflegt: %d m² Boden, %d m² Gehölz"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1616
+#: scripts/ui/setup_editor.gd:1617
 msgid "Ebene der Pflanze: %s"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1618
+#: scripts/ui/setup_editor.gd:1619
 msgid "Nicht gespeichert."
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1729
+#: scripts/ui/setup_editor.gd:1730
 msgid "Bepflanzung gespeichert (%s), im Spiel neu aufgebaut"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1804
+#: scripts/ui/setup_editor.gd:1805
 msgid "links (−x)"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1806
+#: scripts/ui/setup_editor.gd:1807
 msgid "rechts (+x)"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1861
+#: scripts/ui/setup_editor.gd:1862
 msgid "2 Ausgänge (wählbar)"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1862
+#: scripts/ui/setup_editor.gd:1863
 msgid "Modul: %s"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1867
-#: scripts/ui/start_screen.gd:1667
+#: scripts/ui/setup_editor.gd:1868
+#: scripts/ui/start_screen.gd:1669
 msgid "%s   %.1f × %.1f m, Höhe %.2f m"
 msgstr ""
 
@@ -2958,112 +2966,112 @@ msgstr ""
 msgid "Schieben"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:320
+#: scripts/ui/setup_editor.gd:321
 msgid "Teile"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:320
+#: scripts/ui/setup_editor.gd:321
 msgid "Hacks"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:320
+#: scripts/ui/setup_editor.gd:321
 msgid "Auswahl"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:320
+#: scripts/ui/setup_editor.gd:321
 msgid "Setup"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:320
+#: scripts/ui/setup_editor.gd:321
 msgid "Pflanzen"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1212
+#: scripts/ui/setup_editor.gd:1213
 msgid "Zum Endmast  →"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1212
+#: scripts/ui/setup_editor.gd:1213
 msgid "←  Zum Steg"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1228
+#: scripts/ui/setup_editor.gd:1229
 msgid "AUSGANG LINKS (Blick von der Rampe)"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1228
+#: scripts/ui/setup_editor.gd:1229
 msgid "AUSGANG RECHTS (Blick von der Rampe)"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1232
+#: scripts/ui/setup_editor.gd:1233
 msgid "AUFFAHRT VORNE (m, 0 = ab)"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1232
+#: scripts/ui/setup_editor.gd:1233
 msgid "AUFFAHRT HINTEN (m, 0 = ab)"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1245
+#: scripts/ui/setup_editor.gd:1246
 msgid "Drehen +15°  (Q)"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1246
+#: scripts/ui/setup_editor.gd:1247
 msgid "Drehen −15°  (E)"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1247
+#: scripts/ui/setup_editor.gd:1248
 msgid "Umdrehen  (F)"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1248
+#: scripts/ui/setup_editor.gd:1249
 msgid "Spiegeln  (M)"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1249
+#: scripts/ui/setup_editor.gd:1250
 msgid "Duplizieren"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1250
+#: scripts/ui/setup_editor.gd:1251
 msgid "Ganzen Hack wählen"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1251
+#: scripts/ui/setup_editor.gd:1252
 msgid "Löschen"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1375
+#: scripts/ui/setup_editor.gd:1376
 msgid "HACKS"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1375
+#: scripts/ui/setup_editor.gd:1376
 msgid "GÄNGIGE KOMBINATIONEN"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1503
+#: scripts/ui/setup_editor.gd:1504
 msgid "Gewählte Pflanze setzen"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1503
+#: scripts/ui/setup_editor.gd:1504
 msgid "Pflanzen der Ebene entfernen (auch die automatischen)"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1504
+#: scripts/ui/setup_editor.gd:1505
 msgid "Stellen wieder der Automatik überlassen (entfernt Gemaltes der Ebene)"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1504
+#: scripts/ui/setup_editor.gd:1505
 msgid "Karte mit dem Finger bewegen"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1798
+#: scripts/ui/setup_editor.gd:1799
 msgid "Startmast"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1798
 #: scripts/ui/setup_editor.gd:1799
+#: scripts/ui/setup_editor.gd:1800
 msgid "rote Boje"
 msgstr ""
 
-#: scripts/ui/setup_editor.gd:1799
+#: scripts/ui/setup_editor.gd:1800
 msgid "Endmast"
 msgstr ""
 
@@ -3494,121 +3502,121 @@ msgstr ""
 msgid "Skate-Punk bei Spotify"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1044
+#: scripts/ui/start_screen.gd:1046
 msgid "GRAFIK   (niedrig = flüssiger, schont den Akku; stellt auch das Wasser ein)"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1060
+#: scripts/ui/start_screen.gd:1062
 msgid "Nr. %d"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1114
+#: scripts/ui/start_screen.gd:1116
 msgid "FEATURES & HACKS"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1149
+#: scripts/ui/start_screen.gd:1151
 msgid "GEHEIME ERFOLGE"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1168
+#: scripts/ui/start_screen.gd:1170
 msgid "%d von %d entdeckt – was es gibt, siehst du erst, wenn du es geschafft hast."
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1220
+#: scripts/ui/start_screen.gd:1222
 msgid "IN DER RANGLISTE ERSCHEINEN"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1232
+#: scripts/ui/start_screen.gd:1234
 #: scripts/ui/task_panel.gd:115
 msgid "DEIN NAME"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1236
+#: scripts/ui/start_screen.gd:1238
 msgid "ohne Namen: anonym"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1253
+#: scripts/ui/start_screen.gd:1255
 #: scripts/ui/task_panel.gd:112
 msgid "Speichern"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1264
+#: scripts/ui/start_screen.gd:1266
 msgid "Wird gelöscht …"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1271
+#: scripts/ui/start_screen.gd:1273
 msgid "Gelöscht: Name und alle deine Einträge."
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1298
+#: scripts/ui/start_screen.gd:1300
 msgid "Heads up! Das Game ist noch mitten im Shape – Physik und Punkte werden ständig nachgeschliffen. Darum wird die Rangliste ab und zu gewiped. Kein Stress: einfach neu droppen und wieder ganz nach oben shredden."
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1318
-#: scripts/ui/start_screen.gd:1463
+#: scripts/ui/start_screen.gd:1320
+#: scripts/ui/start_screen.gd:1465
 msgid "Lädt …"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1380
+#: scripts/ui/start_screen.gd:1382
 msgid "Challenge"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1383
+#: scripts/ui/start_screen.gd:1385
 msgid "Noch keine Einträge"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1453
+#: scripts/ui/start_screen.gd:1455
 msgid "Noch niemand in der Rangliste – fahr den ersten Eintrag!"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1454
-#: scripts/ui/start_screen.gd:1492
+#: scripts/ui/start_screen.gd:1456
+#: scripts/ui/start_screen.gd:1494
 msgid "Test-Version: eigene Test-Rangliste"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1484
+#: scripts/ui/start_screen.gd:1486
 msgid "Noch kein Eintrag – fahr den ersten!"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1486
+#: scripts/ui/start_screen.gd:1488
 msgid "%d Fahrer"
 msgid_plural "%d Fahrer"
 msgstr[0] ""
 msgstr[1] ""
 
-#: scripts/ui/start_screen.gd:1488
+#: scripts/ui/start_screen.gd:1490
 msgid "Wertung geändert: ältere Ergebnisse stehen in einer früheren Rangliste"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1528
+#: scripts/ui/start_screen.gd:1530
 msgid "Der Name bleibt. Ganz raus: Schalter oben auf Aus (löscht alles)."
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1534
+#: scripts/ui/start_screen.gd:1536
 msgid "Gespeichert. Deine Einträge stehen jetzt unter diesem Namen."
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1547
+#: scripts/ui/start_screen.gd:1549
 msgid "Deine Bestwerte erscheinen öffentlich in der Rangliste – ohne Namen als „Anonym #…“. Gespeichert werden nur Name (falls angegeben), Bestwerte und Datum, dazu eine zufällige Geräte-Nummer als Prüfsumme. Aus = alles löschen."
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1550
+#: scripts/ui/start_screen.gd:1552
 msgid "Du erscheinst nicht in der Rangliste, es wird nichts gesendet."
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1582
+#: scripts/ui/start_screen.gd:1584
 msgid "erreicht am %s"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1584
+#: scripts/ui/start_screen.gd:1586
 msgid "Geheim"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1585
+#: scripts/ui/start_screen.gd:1587
 msgid "Noch nicht entdeckt"
 msgstr ""
 
-#: scripts/ui/start_screen.gd:1669
+#: scripts/ui/start_screen.gd:1671
 msgid "Im Setup: %s"
 msgstr ""
 
