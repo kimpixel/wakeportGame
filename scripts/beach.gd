@@ -48,7 +48,7 @@ func _ready() -> void:
 
 
 ## Einen Bereich bauen und seine festen Einzelteile zu wenigen Netzen zusammenfassen (MeshMerge): der Strand darf beim
-## Fahren kaum Zeichenaufrufe kosten. Das Boot bekommt eigene Netze (wird ausgeblendet, wenn es unterwegs ist).
+## Fahren kaum Zeichenaufrufe kosten. Das Boot bekommt eigene Netze (schaukelt; wird ausgeblendet, wenn es unterwegs ist).
 ## Für die Blender-Referenz (--export-glb) bleiben die Teile einzeln.
 func _stage(build: Callable) -> void:
 	var before := get_child_count()
@@ -58,7 +58,7 @@ func _stage(build: Callable) -> void:
 			return
 	var nodes := get_children().slice(before)
 	if boat:
-		MeshMerge.merge(boat, boat.get_children())
+		FilmCrew.finish(boat)
 	var skip: Array[Node] = []
 	if boat:
 		skip.append(boat)
@@ -342,6 +342,7 @@ func _build_water_items() -> void:
 	boat = FilmCrew.make_boat()
 	var moor := _node(12.05, 5.9, 0.03, 4.0)
 	moor.add_child(boat)
+	BoatFloat.moor(moor, boat)
 
 
 ## Zweite gelbe Bojenleine (Abgrenzung zum Badebereich im Norden): ca. 4 m lange gelbe Schwimmzylinder, aneinandergekettet, schaukeln einzeln.

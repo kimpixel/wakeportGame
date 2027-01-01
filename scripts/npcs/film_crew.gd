@@ -36,6 +36,14 @@ const HULL_M := 9              # Punkte je halbem Spant
 const PLASTIC := Color(0.93, 0.24, 0.1)
 const FLOOR_Y := 0.0           # Innenboden
 
+# Was ein Teil ist, steht im Alpha seiner Farbe (kunststoffboot.gdshader): so bleibt das ganze Boot ein Netz
+const KIND_OUTER := 1.0        # Rumpf außen
+const KIND_INNER := 0.92       # Rumpf innen, Bänke
+const KIND_RUBBER := 0.75
+const KIND_PAINT := 0.5        # Außenborder
+const KIND_SMOOTH := 0.25      # Kühlbox, Tank
+const SHADER := preload("res://shaders/kunststoffboot.gdshader")
+
 var game: Node                 # main.gd
 signal sup_chased(person: Node3D)   # Patrouille: Boot ist beim Paddler angekommen
 
@@ -70,6 +78,7 @@ func build() -> void:
 	boat = make_boat()
 	boat.visible = false
 	add_child(boat)
+	finish(boat)
 	var grip: Node3D = boat.get_node("motor/tiller_grip")
 	_driver = _crew(boat, "boat_driver", "res://assets/characters/guest_m.glb", Vector3(-0.38, 0.24, 1.45), PI - 0.2)
 	if _driver:
@@ -514,9 +523,11 @@ func _make_drone() -> Node3D:
 ## Knoten "motor" = Außenborder samt Pinne (dreht sich beim Lenken um die Hochachse), darin "tiller_grip" = Griff der Pinne.
 static func make_boat() -> Node3D:
 	var boat := Node3D.new()
-	var red := Util.mat(PLASTIC, 0.42)
-	var red_dark := Util.mat(PLASTIC.darkened(0.12), 0.5)
-	var black := Util.mat(Color(0.06, 0.06, 0.07), 0.6)
+	var red := _stuff(PLASTIC, 0.42, KIND_OUTER)
+	var red_in := _stuff(PLASTIC, 0.42, KIND_INNER)
+	var rib_out := _stuff(PLASTIC.darkened(0.12), 0.5, KIND_OUTER)
+	var rib_in := _stuff(PLASTIC.darkened(0.12), 0.5, KIND_INNER)
+	var black := _stuff(Color(0.06, 0.06, 0.07), 0.6, KIND_RUBBER)
 	var outer: Array[PackedVector3Array] = []
 	var inner: Array[PackedVector3Array] = []
 	for i in HULL_N + 1:
@@ -525,8 +536,10 @@ static func make_boat() -> Node3D:
 		inner.append(_section(t, true))
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var st_in := SurfaceTool.new()
+	st_in.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_grid(st, outer, 1.0)
-	_grid(st, inner, -1.0)
+	_grid(st_in, inner, -1.0)
 	# Bordkante (Außen- zu Innenhaut) und Spiegel (Wandstärke + Platte)
 	for i in HULL_N:
 		for j: int in [0, 2 * HULL_M]:
@@ -536,32 +549,41 @@ static func make_boat() -> Node3D:
 	var top_mid := (inner[0][0] + inner[0][2 * HULL_M]) * 0.5
 	for j in 2 * HULL_M:
 		_tri(st, top_mid, inner[0][j], inner[0][j + 1], Vector3.BACK)
-		_tri(st, top_mid, inner[0][j], inner[0][j + 1], Vector3.FORWARD)
-	var hull := MeshInstance3D.new()
-	hull.mesh = st.commit()
-	hull.material_override = red
-	boat.add_child(hull)
+		_tri(st_in, top_mid, inner[0][j], inner[0][j + 1], Vector3.FORWARD)
+	for part: Array in [[st, red], [st_in, red_in]]:
+		var hull := MeshInstance3D.new()
+		hull.mesh = (part[0] as SurfaceTool).commit()
+		hull.material_override = part[1]
+		boat.add_child(hull)
 	# Scheuerleiste und Rippen außen (waagerechte Kanten im Kunststoff)
 	var ribs := SurfaceTool.new()
 	ribs.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for frac: float in [0.35, 0.62]:
 		var j := int(round(HULL_M * (1.0 - frac)))
 		for side: int in [j, 2 * HULL_M - j]:
-			for i in HULL_N - 2:
+			for i in HULL_N - 4:
 				var a := outer[i][side]
 				var b := outer[i + 1][side]
-				var oa := Vector3(a.x, 0.0, 0.0).normalized() * 0.012
-				var ob := Vector3(b.x, 0.0, 0.0).normalized() * 0.012
-				var up := Vector3(0, 0.014, 0)
-				_quad(ribs, a + oa - up, b + ob - up, b + ob + up, a + oa + up, oa)
+				var ta := minf((HULL_N - 4 - i) / 6.0, 1.0)              # läuft zum Bug hin aus
+				var tb := minf((HULL_N - 5 - i) / 6.0, 1.0)
+				var oa := Vector3(a.x, 0.0, 0.0).normalized() * 0.012 * ta
+				var ob := Vector3(b.x, 0.0, 0.0).normalized() * 0.012 * tb
+				var ua := Vector3(0, 0.014 * ta, 0)
+				var ub := Vector3(0, 0.014 * tb, 0)
+				var ia := a - oa                                         # bis in den Rumpf hinein, sonst klafft ein Spalt
+				var ib := b - ob
+				_quad(ribs, a + oa - ua, b + ob - ub, b + ob + ub, a + oa + ua, oa)
+				_quad(ribs, ia + ua * 1.8, ib + ub * 1.8, b + ob + ub, a + oa + ua, Vector3.UP)
+				_quad(ribs, ia - ua * 1.8, ib - ub * 1.8, b + ob - ub, a + oa - ua, Vector3.DOWN)
 	var rib_mesh := MeshInstance3D.new()
 	rib_mesh.mesh = ribs.commit()
-	rib_mesh.material_override = red_dark
+	rib_mesh.material_override = rib_out
 	boat.add_child(rib_mesh)
 	# eingeformte Sitzbänke (Heck, Mitte, vorne) und Bugdeck
 	for seat: Array in [[1.55, 0.6, 0.22], [0.1, 0.45, 0.2], [-1.05, 0.35, 0.22]]:
 		var z: float = seat[0]
-		_seat(boat, _half_width(z, true) * 2.0 + 0.02, seat[1], z, seat[2], red, red_dark)
+		var end: float = z - seat[1] * 0.5                           # vorne ist der Rumpf enger: dort darf sie nicht hinausragen
+		_seat(boat, minf(_inner_at(z, seat[2] - 0.04), _inner_at(end, seat[2] - 0.04)) * 2.0 + 0.03, seat[1], z, seat[2], red_in, rib_in)
 	# schwarze Griffe auf der Bordkante
 	for z: float in [1.45, 0.1, -1.2]:
 		for sx: float in [-1.0, 1.0]:
@@ -571,10 +593,10 @@ static func make_boat() -> Node3D:
 			Util.beam(boat, Vector3(x, y + 0.03, z - 0.05), Vector3(x, y + 0.03, z + 0.05), 0.012, black)
 			Util.beam(boat, Vector3(x, y + 0.03, z + 0.05), Vector3(x, y, z + 0.08), 0.012, black)
 	# Ausstattung: weiße Kühlbox vorne, roter Tank mit schwarzem Deckel hinten
-	Util.box(boat, Vector3(0.5, 0.32, 0.36), Vector3(0.12, 0.15, -0.5), Util.mat(Color(0.94, 0.94, 0.92), 0.5))
-	Util.box(boat, Vector3(0.52, 0.04, 0.38), Vector3(0.12, 0.32, -0.5), Util.mat(Color(0.85, 0.86, 0.84), 0.5))
-	Util.box(boat, Vector3(0.3, 0.22, 0.42), Vector3(0.38, 0.34, 1.5), Util.mat(Color(0.8, 0.1, 0.08), 0.5))
-	Util.box(boat, Vector3(0.06, 0.04, 0.06), Vector3(0.38, 0.47, 1.38), black)
+	_soft_box(boat, Vector3(0.5, 0.32, 0.36), Vector3(0.12, 0.15, -0.5), _stuff(Color(0.94, 0.94, 0.92), 0.5, KIND_SMOOTH), 0.03)
+	_soft_box(boat, Vector3(0.52, 0.04, 0.38), Vector3(0.12, 0.32, -0.5), _stuff(Color(0.85, 0.86, 0.84), 0.5, KIND_SMOOTH), 0.014)
+	_soft_box(boat, Vector3(0.3, 0.22, 0.42), Vector3(0.38, 0.34, 1.5), _stuff(Color(0.8, 0.1, 0.08), 0.5, KIND_SMOOTH), 0.045)
+	_soft_box(boat, Vector3(0.06, 0.04, 0.06), Vector3(0.38, 0.47, 1.38), black, 0.012)
 	_outboard(boat)
 	# Innenboden als Kollisionskörper: wer hineinfällt (Ragdoll), bleibt im Boot liegen (Erfolg "boot")
 	var floor_pts := PackedVector3Array()
@@ -591,6 +613,84 @@ static func make_boat() -> Node3D:
 	body.add_child(col)
 	boat.add_child(body)
 	return boat
+
+
+## Material eines Bootsteils; kind = KIND_* (glatt genug, damit MeshMerge alle in dasselbe Netz legt).
+static func _stuff(color: Color, rough: float, kind: float) -> StandardMaterial3D:
+	return Util.mat(Color(color, kind), rough)
+
+
+## Nach dem Einhängen in den Szenenbaum: Rumpf und Außenborder werden je ein Netz mit dem Kunststoff-Shader.
+## Für die Blender-Referenz und mit --einzelteile bleiben die Teile einzeln und einfarbig.
+static func finish(boat: Node3D) -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--export-glb") or arg == "--einzelteile":
+			return
+	Water.hulls = Water.hulls.filter(func(b: Variant) -> bool: return is_instance_valid(b))
+	Water.hulls.append(boat)
+	if _plastic == null:
+		_plastic = ShaderMaterial.new()
+		_plastic.shader = SHADER
+	var motor: Node3D = boat.get_node("motor")
+	MeshMerge.merge(boat, boat.get_children(), [motor])
+	MeshMerge.merge(motor, motor.get_children())
+	for n: Node3D in [boat, motor]:
+		for c in n.get_children():
+			if c is MeshInstance3D:
+				(c as MeshInstance3D).material_override = _plastic
+
+
+static var _plastic: ShaderMaterial
+
+
+## Kasten mit runden Kanten (Radius r): scharfe Kanten ohne Glanzlicht sehen nach Spielzeug aus.
+static func _soft_box(parent: Node3D, size: Vector3, center: Vector3, mat: Material, r: float) -> MeshInstance3D:
+	var half := size * 0.5
+	r = minf(r, minf(half.x, minf(half.y, half.z)) * 0.98)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for axis in 3:
+		var u := (axis + 1) % 3
+		var v := (axis + 2) % 3
+		for side: float in [-1.0, 1.0]:
+			var pts: Array[PackedVector3Array] = []
+			var nrm: Array[PackedVector3Array] = []
+			for a in 6:
+				var row := PackedVector3Array()
+				var rown := PackedVector3Array()
+				for b in 6:
+					var q := Vector3.ZERO
+					q[axis] = half[axis] * side
+					q[u] = _soft_step(a, half[u], r)
+					q[v] = _soft_step(b, half[v], r)
+					var core := q.clamp(-half + Vector3.ONE * r, half - Vector3.ONE * r)
+					var n := (q - core).normalized()
+					row.append(core + n * r)
+					rown.append(n)
+				pts.append(row)
+				nrm.append(rown)
+			for a in 5:
+				for b in 5:
+					# Vorderseite im Uhrzeigersinn
+					var ring := [[a, b], [a, b + 1], [a + 1, b + 1], [a, b], [a + 1, b + 1], [a + 1, b]]
+					if side < 0.0:
+						ring.reverse()
+					for k: Array in ring:
+						st.set_normal(nrm[k[0]][k[1]])
+						st.add_vertex(pts[k[0]][k[1]])
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	mi.position = center
+	parent.add_child(mi)
+	return mi
+
+
+## Rasterpunkt 0..5 auf einer Kante: drei Stützstellen je Rundung (0°, 22,5°, 45°), dazwischen eben.
+static func _soft_step(i: int, half: float, r: float) -> float:
+	var k := mini(i, 5 - i)
+	var out: float = half - r + r * [1.0, 0.4142, 0.0][k]
+	return -out if i < 3 else out
 
 
 ## Ist der Punkt (Welt) im Boot? Grundriss des Rumpfs plus margin, bis height über der Wasserlinie.
@@ -633,6 +733,15 @@ static func _width_t(t: float) -> float:
 static func _half_width(z: float, inner: bool) -> float:
 	var t := clampf((STERN_Z - z) / (STERN_Z - BOW_Z), 0.0, 1.0)
 	return maxf(_width_t(t) - (0.06 if inner else 0.0), 0.0)
+
+
+## Halbe Breite innen in der Höhe y (Umkehrung von _section).
+static func _inner_at(z: float, y: float) -> float:
+	var t := clampf((STERN_Z - z) / (STERN_Z - BOW_Z), 0.0, 1.0)
+	var g := _gunwale_y(z)
+	var k := minf(-0.17 + 0.62 * pow(maxf(t - 0.55, 0.0) / 0.45, 1.7) + 0.13, g - 0.02)
+	var c := 1.0 - clampf((y - k) / (g - k), 0.0, 1.0)
+	return maxf(_width_t(t) - 0.05, 0.0) * pow(1.0 - c * c, 0.225)
 
 
 static func _gunwale_y(z: float) -> float:
@@ -713,9 +822,9 @@ static func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector
 
 ## Eingeformte Sitzbank: Block mit geriffelter Oberseite.
 static func _seat(boat: Node3D, w: float, depth: float, z: float, top: float, mat: Material, ribs: Material) -> void:
-	Util.box(boat, Vector3(w, 0.05, depth), Vector3(0, top - 0.025, z), mat)          # Sitzfläche
+	_soft_box(boat, Vector3(w, 0.05, depth), Vector3(0, top - 0.025, z), mat, 0.02)   # Sitzfläche
 	var h := top - FLOOR_Y
-	Util.box(boat, Vector3(w * 0.55, h, depth * 0.85), Vector3(0, FLOOR_Y + h * 0.5, z), mat)   # Sockel
+	_soft_box(boat, Vector3(w * 0.55, h, depth * 0.85), Vector3(0, FLOOR_Y + h * 0.5, z), mat, 0.03)   # Sockel
 	var n := int(depth / 0.08)
 	for k in n:
 		var zz := z - depth * 0.5 + (k + 0.5) * depth / n
@@ -728,17 +837,16 @@ static func _outboard(boat: Node3D) -> void:
 	m.name = "motor"
 	m.position = Vector3(0, 0.0, STERN_Z + 0.12)
 	boat.add_child(m)
-	var cowl := Util.mat(Color(0.2, 0.21, 0.23), 0.35)
-	var dark := Util.mat(Color(0.08, 0.08, 0.09), 0.6)
-	var light := Util.mat(Color(0.55, 0.56, 0.58), 0.4)
-	Util.box(m, Vector3(0.1, 0.18, 0.1), Vector3(0, 0.22, -0.06), dark)              # Klemmbock am Spiegel
-	var c := Util.box(m, Vector3(0.3, 0.32, 0.42), Vector3(0, 0.52, 0.12), cowl)      # Motorhaube
+	var cowl := _stuff(Color(0.2, 0.21, 0.23), 0.35, KIND_PAINT)
+	var dark := _stuff(Color(0.08, 0.08, 0.09), 0.6, KIND_RUBBER)
+	var light := _stuff(Color(0.55, 0.56, 0.58), 0.4, KIND_PAINT)
+	_soft_box(m, Vector3(0.1, 0.18, 0.1), Vector3(0, 0.22, -0.06), dark, 0.012)              # Klemmbock am Spiegel
+	var c := _soft_box(m, Vector3(0.3, 0.32, 0.42), Vector3(0, 0.52, 0.12), cowl, 0.07)      # Motorhaube
 	c.name = "cowl"
-	var top := Util.sphere(m, 0.2, Vector3(0, 0.66, 0.12), cowl)
-	top.scale = Vector3(0.75, 0.4, 1.05)
+	_soft_box(m, Vector3(0.25, 0.12, 0.35), Vector3(0, 0.665, 0.125), cowl, 0.055)     # Deckel
 	Util.box(m, Vector3(0.305, 0.035, 0.425), Vector3(0, 0.42, 0.12), light)         # Zierstreifen
-	Util.box(m, Vector3(0.12, 0.62, 0.12), Vector3(0, 0.06, 0.12), cowl)              # Schaft
-	Util.box(m, Vector3(0.11, 0.12, 0.34), Vector3(0, -0.3, 0.14), cowl)              # Getriebe
+	_soft_box(m, Vector3(0.12, 0.62, 0.12), Vector3(0, 0.06, 0.12), cowl, 0.03)       # Schaft
+	_soft_box(m, Vector3(0.11, 0.12, 0.34), Vector3(0, -0.3, 0.14), cowl, 0.05)       # Getriebe
 	Util.box(m, Vector3(0.02, 0.14, 0.12), Vector3(0, -0.42, 0.2), cowl)              # Skeg
 	Util.box(m, Vector3(0.32, 0.015, 0.2), Vector3(0, -0.18, 0.12), cowl)             # Antiventilationsplatte
 	for k in 3:

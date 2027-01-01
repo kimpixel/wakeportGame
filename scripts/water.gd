@@ -82,6 +82,10 @@ const PATCH_SIZE := 160.0          # feines Gitter rund um den Fahrer
 const LAKE_RECT := Rect2(-490.0, -635.0, 595.0, 720.0)   # ganzer See in Spielkoordinaten
 const COARSE_CELL := 4.0            # m Rasterweite des groben Gitters
 
+## Boote (FilmCrew.finish): in ihrem Rumpf wird kein Wasser gezeichnet (Cut). Zu sehen ist immer höchstens eins.
+static var hulls: Array = []
+const CUT_RANGE := 120.0
+
 ## Dem folgt das feine Wassergitter (normalerweise der Fahrer).
 var follow: Node3D
 ## Features (für das Wasser in den Pool-Becken, FeatureSet.pool_level)
@@ -141,6 +145,10 @@ func _ready() -> void:
 			m.set_shader_parameter("trail_foam", trail.foam_texture())
 			m.set_shader_parameter("trail_shape", trail.shape_texture())
 			m.set_shader_parameter("foam_cells", cells)
+
+	var cut := Cut.new()
+	cut.water = self
+	add_child(cut)
 
 	# Feines Gitter (Wellen + Heckwelle), folgt dem Fahrer in ganzen Gitterschritten.
 	# Im Browser gröber, damit es auch auf schwächeren Rechnern flüssig läuft.
@@ -217,6 +225,32 @@ func _cell_tex() -> NoiseTexture2D:
 	tex.invert = true                  # 1 = Zellgrenze
 	tex.noise = nz
 	return tex
+
+
+## Meldet dem Shader, wo das Boot gerade liegt: innen im Rumpf (Form wie FilmCrew._section) lässt er das Wasser weg, sonst schwappt es
+## sichtbar durch den Boden. Läuft als Letztes im Bild, wenn das Boot schon an seinem neuen Platz ist (sonst hinkt das Loch hinterher).
+class Cut extends Node:
+	var water: Water
+	var _on := false
+
+	func _ready() -> void:
+		process_priority = 1000
+
+	func _process(_delta: float) -> void:
+		var cam := get_viewport().get_camera_3d()
+		var boat: Node3D = null
+		for b: Variant in Water.hulls:
+			if is_instance_valid(b) and (b as Node3D).is_visible_in_tree():
+				boat = b
+		var on := boat != null and cam != null and cam.global_position.distance_to(boat.global_position) < CUT_RANGE
+		if on != _on:
+			_on = on
+			for m: ShaderMaterial in [water._material, water._coarse_material]:
+				m.set_shader_parameter("boat_on", on)
+		if on:
+			var inv := Projection(boat.global_transform.affine_inverse())
+			for m: ShaderMaterial in [water._material, water._coarse_material]:
+				m.set_shader_parameter("boat_inv", inv)
 
 
 ## Aus WakeTrail, je Bild: Spurkarte an/aus und ihr Fenster (x, z der Ecke, 1 / Kantenlänge, m je Bildpunkt).

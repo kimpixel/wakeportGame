@@ -2206,7 +2206,10 @@ func _check_boat() -> void:
 		return                                      # schwimmend zählt nicht
 	var hit := false
 	for b: Node3D in [film.boat, beach.boat]:
-		if b and b.is_visible_in_tree() and FilmCrew.in_boat(b, rider.pos, 0.0 if crashed else 0.25):
+		if b == null or not b.is_visible_in_tree():
+			continue
+		# Das festgemachte Boot schaukelt nur zur Ansicht: es zählt die Ruhelage (der Liegeplatz)
+		if FilmCrew.in_boat(b if b == film.boat else b.get_parent() as Node3D, rider.pos, 0.0 if crashed else 0.25):
 			hit = true
 	if hit and not _in_boat:
 		if not crashed:

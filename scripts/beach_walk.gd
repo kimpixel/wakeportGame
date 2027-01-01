@@ -280,6 +280,7 @@ func respawn(at := AT_SPAWN) -> void:
 
 func _build_collision() -> void:
 	FloatDock.still()
+	BoatFloat.still()
 	var solid := StaticBody3D.new()
 	solid.collision_layer = LAYER
 	solid.collision_mask = 0
