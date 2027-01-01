@@ -315,6 +315,9 @@ func _build_game() -> void:
 	cable_t1.start_z = npc_local_z - 9.0
 	cable_t1.turn_a_z = npc_local_z - 16.0
 	add_child(cable_t1)
+	for i in 2:
+		var c: CableSystem = [cable, cable_t1][i]
+		water.set_cable(i, c.transform * Vector3(0.0, c.shore_y, c.mast_a_z + c.shore_back), c.transform * Vector3(0.0, Lake.CABLE_Y, c.mast_b_z))
 	await SoftStart.schritt(0.6)
 	rider = Rider.new()
 	rider.test_pitch = _test_pitch
