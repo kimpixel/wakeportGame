@@ -1,0 +1,227 @@
+{
+  "_info": "Instagram-Reel nach video/STORYBOARD.md. Je Szene ein Godot-Lauf (Movie Maker, 1080x1920, 60 fps). from/len = Spielzeit (main._elapsed), parts mit film/pause = Filmzeit. Rendern: node video/film.mjs",
+  "music": "../../assets/music/BombinSound - Action Rock.mp3",
+  "musicVolume": 0.35,
+  "scenes": [
+    {
+      "id": "01-hook",
+      "args": [
+        "--scenario=gewitter",
+        "--set=film=3",
+        "--mode=kicker:3",
+        "--go=0.5",
+        "--mode-auto",
+        "--jump-at=5.55",
+        "--pitch=-1",
+        "--bolt-at=6.3@6",
+        "--hud=off",
+        "--cam=4.8@r(-4,0.6,-8)>r(0,1.5,0)@60;6.3@r(-6.5,0.3,-1.5)>r(0,2.4,0)@72;7.6@r(-5,0.8,4)>r(0,1,0)@62"
+      ],
+      "from": 4.9,
+      "len": 2.7
+    },
+    {
+      "id": "02-titel",
+      "args": [
+        "--scenario=earlybird",
+        "--hud=off",
+        "--cam=0.5@w(-70,38,-190)>w(0,0,-70)@55;3.2@w(-24,12,-30)>w(6,1,-2)@55",
+        "--film-text=0.9-3.1:mitte:openWake|Wakeport Raunheim"
+      ],
+      "from": 0.5,
+      "len": 2.6
+    },
+    {
+      "id": "03-raley-start",
+      "args": [
+        "--scenario=afterhour",
+        "--set=film=3",
+        "--mode=sprungstart:3",
+        "--go=0.5",
+        "--passive",
+        "--hold=pitch_back@0-15,steer_right@0-1.55"
+      ],
+      "from": 2.4,
+      "len": 3
+    },
+    {
+      "id": "04-rail",
+      "args": [
+        "--scenario=baumschatten",
+        "--set=film=3",
+        "--mode=slider:6",
+        "--go=0.5",
+        "--passive",
+        "--drop-at=8.5,-6,1.3,-125,0,0.3,-8.3",
+        "--hold=steer_right@9.0-9.2,pitch_front@9.4-13.0,steer_left@13.4-13.6"
+      ],
+      "from": 8.3,
+      "len": 3.6
+    },
+    {
+      "id": "05-raley",
+      "args": [
+        "--scenario=regenbogen",
+        "--set=film=3",
+        "--mode=raley:1",
+        "--go=0.5",
+        "--mode-auto",
+        "--jump-at=9.55"
+      ],
+      "from": 9,
+      "len": 3
+    },
+    {
+      "id": "06-drift-press",
+      "args": [
+        "--scenario=regen",
+        "--set=film=3",
+        "--mode=drift:5",
+        "--go=0.5",
+        "--passive",
+        "--hold=release@0.1-20,pitch_front@0.15-20"
+      ],
+      "from": 3,
+      "len": 3.5
+    },
+    {
+      "id": "07-jet",
+      "args": [
+        "--scenario=kondens",
+        "--plane=-420,nah,land",
+        "--hud=off",
+        "--cam=2.5@r(1.5,0.5,-8)>r(0,7,10)@78;5.6@r(2.5,0.4,-10)>r(0,12,6)@78"
+      ],
+      "from": 2.5,
+      "len": 3
+    },
+    {
+      "id": "08-boot",
+      "args": [
+        "--scenario=hochsommer",
+        "--set=film=1",
+        "--mode=kicker:3",
+        "--go=0.5",
+        "--mode-auto",
+        "--hud=off",
+        "--cam=1.0@r(37,2.2,-20)>r(22,0.9,-12)@44;4.5@r(35,2.0,-22)>r(21,0.9,-12)@44"
+      ],
+      "from": 1,
+      "len": 3.5
+    },
+    {
+      "id": "09a-blau",
+      "args": [
+        "--scenario=blauestunde",
+        "--hud=off",
+        "--cam=6@r(-2.5,1.6,7)>r(-0.5,1,-10)@60;7@r(-2.5,1.6,7)>r(-0.5,1,-10)@60",
+        "--film-text=5.5-8:unten:12 Szenarien|Z drücken = neu würfeln"
+      ],
+      "from": 6,
+      "len": 0.75
+    },
+    {
+      "id": "09b-nacht",
+      "args": [
+        "--scenario=nacht",
+        "--hud=off",
+        "--cam=6@r(-2.5,1.6,7)>r(-0.5,1,-10)@60;7@r(-2.5,1.6,7)>r(-0.5,1,-10)@60",
+        "--film-text=5.5-8:unten:12 Szenarien|Z drücken = neu würfeln"
+      ],
+      "from": 6,
+      "len": 0.75
+    },
+    {
+      "id": "09c-oktober",
+      "args": [
+        "--scenario=oktober",
+        "--hud=off",
+        "--cam=6@r(-2.5,1.6,7)>r(-0.5,1,-10)@60;7@r(-2.5,1.6,7)>r(-0.5,1,-10)@60",
+        "--film-text=5.5-8:unten:12 Szenarien|Z drücken = neu würfeln"
+      ],
+      "from": 6,
+      "len": 0.75
+    },
+    {
+      "id": "09d-nikolaus",
+      "args": [
+        "--scenario=nikolaus",
+        "--hud=off",
+        "--cam=6@r(-2.5,1.6,7)>r(-0.5,1,-10)@60;7@r(-2.5,1.6,7)>r(-0.5,1,-10)@60",
+        "--film-text=5.5-8:unten:12 Szenarien|Z drücken = neu würfeln"
+      ],
+      "from": 6,
+      "len": 1
+    },
+    {
+      "id": "10-erfolge",
+      "args": [
+        "--scenario=afterhour",
+        "--screen=@erfolge",
+        "--film-text=1.5-6:oben:12 geheime Erfolge|Findest du sie?"
+      ],
+      "from": 2,
+      "len": 3
+    },
+    {
+      "id": "11-challenge",
+      "args": [
+        "--scenario=oktober",
+        "--set=film=3",
+        "--mode=drift:5",
+        "--go=0.5",
+        "--passive",
+        "--hold=release@0.1-20,pitch_front@0.15-20",
+        "--film-text=0-0.5:oben:Community Challenges|Medaillen · Online-Rangliste"
+      ],
+      "parts": [
+        {
+          "film": 0.6,
+          "len": 2.4
+        },
+        {
+          "pause": "last",
+          "offset": 0.4,
+          "len": 1.6
+        }
+      ]
+    },
+    {
+      "id": "12-editor",
+      "args": [
+        "--scenario=afterhour",
+        "--screen=@editor:t2:3d:sel=2:zoom=3",
+        "--film-text=1.5-6:fuss:Bau deine eigenen Setups|Setup-Editor"
+      ],
+      "from": 2,
+      "len": 3
+    },
+    {
+      "id": "13-handy",
+      "args": [
+        "--scenario=afterhour",
+        "--set=film=3",
+        "--mobile",
+        "--fingers",
+        "--mode=sprungstart:1",
+        "--go=0.5",
+        "--passive",
+        "--hold=pitch_back@0-15",
+        "--film-text=1.6-3.6:mitte:Auch am Handy|und mit Controller"
+      ],
+      "from": 1.8,
+      "len": 3.5
+    },
+    {
+      "id": "14-outro",
+      "args": [
+        "--scenario=afterhour",
+        "--hud=off",
+        "--cam=7@r(1.5,1.4,7)>r(0,1.2,-15)@60;10@r(2.5,3.5,12)>r(0,1,-25)@60",
+        "--film-text=7.6-10.5:oben:WAKE THE HACK|Kostenlos im Browser|kimpixel.github.io/wakeportGame"
+      ],
+      "from": 7,
+      "len": 3
+    }
+  ]
+}

@@ -11,7 +11,7 @@ const VERSION_FILE := "res://version.txt"
 
 ## Web/Export: Build-Version vorhanden; lokal am Desktop: Git-Checkout.
 static func available() -> bool:
-	return text() != ""
+	return text() != "" and not FilmOverlay.wanted()   # Video: kein Branch im Bild
 
 
 ## Anzeigetext: Build-Version, sonst (nur Desktop) der Branch; "" wenn nichts davon.

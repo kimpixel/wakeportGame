@@ -1,0 +1,17 @@
+; Abspieler für den DLSS-5-Durchgang (../dlss5.mjs): zeigt fertige Einzelbilder, ReShade filtert und speichert sie
+config_version=5
+
+[application]
+
+config/name="DLSS-5-Durchgang"
+run/main_scene="res://spieler.tscn"
+
+[display]
+
+window/size/borderless=true
+window/size/no_focus=true
+window/vsync/vsync_mode=0
+
+[rendering]
+
+textures/vram_compression/import_etc2_astc=false

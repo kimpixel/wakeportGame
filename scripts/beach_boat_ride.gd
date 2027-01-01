@@ -544,7 +544,7 @@ func _engine(stick: Vector2, delta: float) -> void:
 	var thrust := maxf(_hull.prop, 1.0 if _hull.on > 0.1 else 0.0)
 	if _hull.on > 0.1:
 		thrust *= 1.0 + 3.0 * clampf(f.dot(Vector2(-_xf.basis.y.x, -_xf.basis.y.z)), 0.0, 0.5)      # bergauf kräftiger
-	var fast: bool = (Input.is_action_pressed("release") and not Input.is_physical_key_pressed(KEY_ALT)) or Input.is_physical_key_pressed(KEY_SHIFT) or _test_now.get("schnell", false)
+	var fast: bool = _walk.wants_run() or _test_now.get("schnell", false)
 	var gas := 0.0
 	if state == RIDE:
 		if stick.y < -0.1:

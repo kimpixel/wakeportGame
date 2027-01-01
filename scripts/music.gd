@@ -346,10 +346,10 @@ func clear_all() -> void:
 
 ## Musik kurz leiser (Jubel, Countdown-Ansage): Sfx ruft das auf.
 static func duck(sec: float) -> void:
-	duck_until = maxf(duck_until, Time.get_ticks_msec() / 1000.0 + sec)
+	duck_until = maxf(duck_until, TestRun.clock() + sec)
 
 
 func _process(delta: float) -> void:
-	var loud := Time.get_ticks_msec() / 1000.0 < duck_until
+	var loud := TestRun.clock() < duck_until
 	_duck = move_toward(_duck, 1.0 if loud else 0.0, delta * (6.0 if loud else 1.2))
 	_player.volume_db = DUCK_DB * _duck

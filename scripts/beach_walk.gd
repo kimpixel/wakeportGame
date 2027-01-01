@@ -121,6 +121,31 @@ var _scare := 0.0                    # erschrockener Hüpfer: Tempo nach oben be
 var _log := 0.0
 
 
+## Startplätze für Aufnahmen (--strand=ID, Playback Editor liest die Liste): Stelle und Blickpunkt in Spielkoordinaten (x, z)
+const PLACES := [
+	{"id": "shop", "name": "Vor dem Shop", "at": Vector2(19.61, 20.0), "look": Vector2(29.0, 22.3)},
+	{"id": "t2", "name": "Terminal 2", "at": Vector2(12.5, 1.0), "look": Vector2(3.5, -4.5)},
+	{"id": "t1", "name": "Terminal 1", "at": Vector2(29.8, 3.5), "look": Vector2(31.0, -5.0)},
+	{"id": "bar", "name": "Außenbar und Feier", "at": Vector2(19.0, 36.5), "look": Vector2(26.0, 38.5)},
+	{"id": "waschplatz", "name": "Waschplatz am Geländeende", "at": Vector2(11.6, 50.0), "look": Vector2(10.5, 55.0)},
+	{"id": "tor", "name": "Blaues Tor am Zugang", "at": Vector2(90.5, -31.6), "look": Vector2(80.0, -31.0)},
+]
+
+
+## Startplatz -> Hauskoordinaten für enter(), dazu die Blickrichtung (test_yaw).
+func start_place(id: String) -> Vector2:
+	for p: Dictionary in PLACES:
+		if p["id"] == id:
+			var to: Vector2 = p["look"] - p["at"]
+			test_yaw = atan2(to.x, to.y)
+			var d: Vector2 = p["at"] - Terrain.SHOP_CORNER
+			var s := sin(Terrain.SHOP_YAW)
+			var c := cos(Terrain.SHOP_YAW)
+			return Vector2(-d.x * s + d.y * c, d.x * c + d.y * s)
+	push_warning("--strand: unbekannter Platz " + id)
+	return AT_SPAWN
+
+
 ## Hauskoordinaten des Shops -> Spiel (u = nach rechts mit Blick auf die Front, w = nach hinten); Gegenstück zu Terrain._on_shop.
 static func house(u: float, w: float) -> Vector2:
 	var s := sin(Terrain.SHOP_YAW)
@@ -755,8 +780,7 @@ func _physics_process(delta: float) -> void:
 		_shove = Vector3.ZERO
 		_scare = 0.0
 		return
-	# L2 liegt auch auf „release“ (Driften), wechselt am Strand aber den Startpunkt
-	var run := (Input.is_action_pressed("release") and not Input.is_physical_key_pressed(KEY_ALT) and not Input.is_action_pressed("spawn_prev")) or Input.is_physical_key_pressed(KEY_SHIFT)
+	var run := wants_run()
 	var want := _bounded(dir * (RUN if run else WALK) + _shove, delta)
 	_shove *= exp(-5.0 * delta)
 	var v := _body.velocity
@@ -820,6 +844,57 @@ func _physics_process(delta: float) -> void:
 			d.dot(Vector2(cos(Terrain.SHOP_YAW), sin(Terrain.SHOP_YAW))), _body.position.y, _speed, ground, _lift])
 		for r: Rider in [game.npc, game.beach_npc]:
 			print("  FAHRER %s x=%.1f z=%.1f %s %.1f km/h" % ["Terminal 2" if r.cable == game.cable else "Terminal 1", r.pos.x, r.pos.z, Rider.Mode.keys()[r.mode], r.horizontal_speed() * 3.6])
+
+
+var run_held := false                # Wiedergabe einer Aufnahme (Replay): rennt gerade
+
+
+func wants_run() -> bool:
+	if game.replay._playing:
+		return run_held
+	# L2 liegt auch auf „release“ (Driften), wechselt am Strand aber den Startpunkt
+	return (Input.is_action_pressed("release") and not Input.is_physical_key_pressed(KEY_ALT) and not Input.is_action_pressed("spawn_prev")) or Input.is_physical_key_pressed(KEY_SHIFT)
+
+
+## Für Replay: wo die Figur steht.
+func place() -> Vector3:
+	return _body.position
+
+
+## Womit man gerade über den See fährt (SUP oder Boot), sonst null.
+func _ride() -> LakeRide:
+	if acts.sup.state == BeachSupRide.RIDE:
+		return acts.sup
+	return acts.boat if acts.boat.state == BeachBoatRide.RIDE else null
+
+
+## Für Replay: Figur und Kamera in diesem Tick (x, y, z, Drehung, Kamera: Richtung, Neigung, Abstand, beschäftigt mit einer Aktion).
+func track() -> Array:
+	var p := _body.position.snappedf(0.001)
+	var ride := _ride()
+	if ride:                             # Mitte des Bretts bzw. Boots: dort sitzt man am Heck, nicht in der Mitte
+		p = Vector3(ride._pos.x, p.y, ride._pos.y).snappedf(0.001)
+	return [p.x, p.y, p.z, snappedf(ride._yaw if ride else _fig.rotation.y, 0.001), snappedf(_yaw, 0.0001), snappedf(_pitch, 0.0001), snappedf(_dist, 0.001), 2 if ride else int(acts.busy())]
+
+
+## Wiedergabe: Kamera genau wie aufgenommen, die Figur läuft selbst und wird nur sanft auf dem aufgenommenen Weg gehalten.
+## a, b = zwei Punkte aus track() mit dem Tick davor, k dazwischen.
+func follow(a: Array, b: Array, k: float) -> void:
+	_yaw = lerp_angle(a[5], b[5], k)
+	_pitch = lerpf(a[6], b[6], k)
+	_dist = lerpf(a[7], b[7], k)
+	_idle = 0.0
+	var ride := _ride()
+	if int(a[8]) == 2 and int(b[8]) == 2 and ride:
+		ride.follow(Vector2(a[1], a[3]).lerp(Vector2(b[1], b[3]), k), lerp_angle(a[4], b[4], k))
+	if acts.busy() or int(a[8]) != 0:
+		return
+	var off := Vector3(a[1], a[2], a[3]).lerp(Vector3(b[1], b[2], b[3]), k) - _body.position
+	if off.length() > 1.0:
+		_body.position += off
+	elif off.length() > 0.002:
+		_body.position += off * 0.25
+	_fig.rotation.y = lerp_angle(_fig.rotation.y, lerp_angle(a[4], b[4], k), 0.25)
 
 
 ## Wieder am Boden (fall = Tempo nach unten): abfedern, Ton, Abdrücke; nach einem Satz geht der Schritt mit dem vorderen Bein weiter.

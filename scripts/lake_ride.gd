@@ -32,6 +32,13 @@ func active() -> bool:
 	return state != 0
 
 
+## Wiedergabe (Replay): sanft auf dem aufgenommenen Kurs halten.
+func follow(at: Vector2, yaw: float) -> void:
+	var off := at - _pos
+	_pos += off if off.length() > 1.0 else off * 0.25
+	_yaw = lerp_angle(_yaw, yaw, 0.25)
+
+
 func _ahead() -> Vector2:
 	return Vector2(sin(_yaw), cos(_yaw))
 

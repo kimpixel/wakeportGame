@@ -278,7 +278,7 @@ func _follow_path(delta: float) -> bool:
 
 ## Paddeln: Takt, Schub und Drehen. ←/→ zieht auf der Gegenseite im weiten Bogen durch.
 func _paddle_on(stick: Vector2, delta: float) -> void:
-	var fast: bool = state == RIDE and ((Input.is_action_pressed("release") and not Input.is_physical_key_pressed(KEY_ALT)) or Input.is_physical_key_pressed(KEY_SHIFT))
+	var fast: bool = state == RIDE and _walk.wants_run()
 	var f := _ahead()
 	var v := _vel.dot(f)
 	var want := maxf(absf(stick.x), absf(stick.y))

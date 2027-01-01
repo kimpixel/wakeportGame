@@ -139,7 +139,7 @@ func _build_t2_start() -> void:
 	waiting_spots.append({"pos": Vector3(0.1, Lake.DOCK_Y, -9.15), "face": east2, "kind": "wait_stand"})
 	# Gäste auf der Bank vor dem Raum – je nach Session 0 bis 3
 	var rng := RandomNumberGenerator.new()
-	rng.randomize()
+	rng.seed = randi()          # aus dem Spiel-Zufall (beim Replay fest)
 	var guests := rng.randi_range(0, 3)
 	for gi in guests:
 		var gz := -0.45 - gi * 0.8
