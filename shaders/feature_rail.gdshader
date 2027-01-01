@@ -20,6 +20,7 @@ global uniform float feature_light;  // Dämmerung/Nacht: helles Weiß abdunkeln
 global uniform float feature_reflect; // Helligkeit der Spiegelung, nur im Web gebraucht (FeatureSet.dim_probe)
 global uniform float eis;             // Nikolaus-Session: bereift
 global uniform float lava;            // Der Boden ist Lava: das Rail glüht
+global uniform float schoko;          // Schoko-See: Zuckerstange
 #include "res://shaders/glut.gdshaderinc"
 #include "res://shaders/feature_common.gdshaderinc"
 
@@ -87,6 +88,21 @@ void fragment() {
 		h -= 0.2 * smoothstep(0.66, 0.82, noise(vec3(c.x * 34.0, c.y * 9.0, sd + 3.0))) * aa3;
 		ALBEDO = mix(ALBEDO, vec3(0.045, 0.036, 0.034), lava);
 		EMISSION = glut(h) * lava;
+	}
+	if (schoko > 0.0) {
+		// Zuckerstange: breite rote und dünne rote Streifen laufen schräg um das weiße Rohr
+		float um = tube ? atan(mp.z, mp.x) / TAU : c.x * 1.1;
+		float s = c.y / 0.6 + um;
+		float w = (fwidth(c.y) + (tube ? fwidth(mp.x) + fwidth(mp.z) : fwidth(c.x))) / 0.6 + 0.004;
+		float q = abs(fract(s) - 0.5);
+		float rot = smoothstep(0.27 - w, 0.27 + w, q);
+		rot = max(rot, 1.0 - smoothstep(0.03, 0.03 + w, abs(q - 0.12)));
+		rot = mix(rot, 0.5, smoothstep(0.15, 0.4, w));
+		vec3 zucker = mix(vec3(0.93, 0.9, 0.87), vec3(0.78, 0.02, 0.045), rot);
+		zucker = mix(zucker, zucker * 0.8, scratch * 0.5);
+		ALBEDO = mix(ALBEDO, zucker * feature_light, schoko);
+		ROUGHNESS = mix(ROUGHNESS, 0.16, schoko);
+		SPECULAR = mix(SPECULAR, 0.5 * feature_light, schoko);
 	}
 	if (CURRENT_RENDERER == RENDERER_COMPATIBILITY) {
 		RADIANCE = vec4(0.0, 0.0, 0.0, 1.0 - min(feature_reflect, 1.0));      // Web: Spiegelung dämpfen (Desktop: Util.probe_dim)

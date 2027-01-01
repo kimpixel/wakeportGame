@@ -30,6 +30,7 @@ uniform float rain_amt = 0.0;    // Regenringe
 global uniform float storm;      // Gewitter: dunkles Petrol, rauere Fläche, Regenringe (nur Optik)
 global uniform float lava;       // Szenario „Lava“: 1 = See aus Lava (nur Optik, siehe lava_see)
 global uniform float eis;        // Nikolaus-Session: 1 = Treibeis (nur Optik, siehe eis.gdshaderinc)
+global uniform float schoko;     // Schoko-See: 1 = flüssige Schokolade (nur Optik, siehe schoko.gdshaderinc)
 uniform vec4 lava_look = vec4(1.0, 1.0, 1.0, 1.0);   // Risse, glühende Spur, Blasen, Helligkeit (F4 „Lava“)
 uniform float lava_tiefe = 0.5;                       // Tiefe der Spalten (Parallaxe und Schatten)
 uniform sampler2D kruste_hoehe : filter_linear_mipmap, repeat_enable, hint_default_black;     // tools/lava/build_kruste.js
@@ -543,6 +544,7 @@ void lava_see(vec2 p, vec3 v, vec3 s, float t, float dist, float offen, float du
 }
 
 #include "res://shaders/eis.gdshaderinc"
+#include "res://shaders/schoko.gdshaderinc"
 
 void fragment() {
 	if (boat_on && in_boat(v_world_pos)) {
@@ -776,6 +778,31 @@ void fragment() {
 		emit *= 1.0 - eis_haut * 0.6;
 	}
 
+	vec3 schaum = foam_color * mix(vec3(0.62, 0.72, 0.8), vec3(1.0), foam_shade);
+	if (schoko > 0.0) {
+		vec3 sf;
+		vec2 sn;
+		float rinne = max(clamp(tr_calm * 0.9 + tr_foam.y * 0.5, 0.0, 1.0), smoothstep(0.02, 0.45, v_foam) * 0.6);
+		schoko_see(p, t, dist, rinne, max(length(dFdx(p)), length(dFdy(p))), sf, sn);
+		// dickflüssig: nur die großen Wellen und die Spur, keine Kräuselung
+		vec3 zn = normalize(v_world_normal / max(v_world_normal.y, 0.2) + vec3(sn.x - tr_grad.x * 1.2, 0.0, sn.y - tr_grad.y * 1.2));
+		n = normalize(mix(n, zn, schoko));
+		facing = mix(facing, clamp(dot(n, to_cam), 0.0, 1.0), schoko);
+		float flanke = clamp(-dot(tr_grad, normalize(CAMERA_POSITION_WORLD.xz - p)) * 5.0, -1.0, 1.0);
+		sf *= 1.0 - 0.45 * flanke;
+		col = mix(col, sf, schoko);
+		emit *= 1.0 - schoko;
+		rough = mix(rough, 0.1, schoko);
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+		sf = min(sf * vec3(2.0, 2.3, 2.2), vec3(0.62, 0.48, 0.35));                        // der Browser beleuchtet schwächer und spiegelt den Himmel stärker
+		col = mix(col, sf, schoko);
+		spec = mix(spec, 0.2, schoko);
+#else
+		spec = mix(spec, 0.5, schoko);
+#endif
+		schaum = mix(schaum, SCHOKO_SAHNE * mix(0.62, 1.08, foam_shade * foam_shade), schoko);       // statt Schaum: Sahne
+	}
+
 	float still = glass;
 	if (patchy > 0.0) {
 		still *= 1.0 - smoothstep(0.15, 0.8, rip) * 0.8;
@@ -790,7 +817,7 @@ void fragment() {
 		if (up > 0.0) {
 			vec4 img = mirror_image(VERTEX, rd, PROJECTION_MATRIX, INV_PROJECTION_MATRIX, (1.0 - still) * 2.5);
 			float look = clamp(dot(nr, to_cam), 0.0, 1.0);
-			float fr = (0.03 + 0.97 * pow(1.0 - look, 4.0)) * mirror * mix(0.55, 1.0, still) * (1.0 - 0.7 * max(lee, 0.0)) * (1.0 - foam) * img.a * MIRROR_MAX * smoothstep(0.0, 0.03, up);
+			float fr = (0.03 + 0.97 * pow(1.0 - look, 4.0)) * mirror * (1.0 - 0.45 * schoko) * mix(0.55, 1.0, still) * (1.0 - 0.7 * max(lee, 0.0)) * (1.0 - foam) * img.a * MIRROR_MAX * smoothstep(0.0, 0.03, up);
 			col *= 1.0 - fr;
 			emit = emit * (1.0 - fr) + img.rgb * fr;
 			spec *= 1.0 - mix(0.6, 1.0, still) * img.a * mirror;      // sonst spiegelt der Himmel doppelt
@@ -812,10 +839,10 @@ void fragment() {
 	if (fx_clear) {
 		// im Flachen durchsichtig und heller, schnell trüber mit der Tiefe (Waldsee)
 		alpha = mix(0.6, 1.0, smoothstep(0.0, 1.0, thick));   // trüber Waldsee: nur am Rand etwas durchsichtig
-		col = mix(shallow_c * 1.15, col, smoothstep(0.0, 1.0, thick));
+		col = mix(mix(shallow_c * 1.15, col, schoko), col, smoothstep(0.0, 1.0, thick));      // Schokolade bleibt auch im Flachen braun
 	}
 	ALPHA = max(alpha, foam);
-	ALPHA = mix(ALPHA, 1.0, max(lava, eis_decke));
+	ALPHA = mix(ALPHA, 1.0, max(max(lava, schoko), eis_decke));
 	seicht = 1.0 - smoothstep(0.0, 1.6, thick);
 #endif
 
@@ -824,7 +851,7 @@ void fragment() {
 	float graze = smoothstep(0.55, 0.98, 1.0 - facing);
 	spec *= mix(1.0, 0.18, graze);
 	rough = mix(rough, mix(0.18, 0.05, still), graze);
-	ALBEDO = mix(col, foam_color * mix(vec3(0.62, 0.72, 0.8), vec3(1.0), foam_shade), foam) + vec3(0.10, 0.12, 0.13) * drop;
+	ALBEDO = mix(col, schaum, mix(foam, min(foam * schoko_look.y, 1.0), schoko)) + vec3(0.10, 0.12, 0.13) * drop;
 	ROUGHNESS = mix(rough, 0.7, foam);
 	SPECULAR = mix(spec, 0.3, foam);
 	METALLIC = 0.0;

@@ -56,6 +56,9 @@ const SCENARIOS := [
 	# Verrückt (special: „Zufällig“ zieht sie nur selten, SPECIAL_CHANCE). 24. Oktober = Vesuv, Pompeji
 	{"id": "lava", "name": "Der Boden ist Lava", "day": 297, "hour": 16.75, "preset": "bedeckt", "lava": 1.0, "special": true,
 		"cloud": 0.72, "haze": 0.05, "wind": 2.6},
+	# 7. Juli = Tag der Schokolade
+	{"id": "schoko", "name": "Schoko-See, bitte mit Sahne", "day": 188, "hour": 16.5, "preset": "heiter", "schoko": 1.0, "special": true,
+		"cloud": 0.36, "haze": 0.05, "wind": 1.6},
 ]
 # i18n-end
 ## Tasten je Szenario in der Reihenfolge der Liste (1 … 9, 0, dann die Taste links neben der 1 und die rechts neben der 0 = ß;
@@ -76,6 +79,7 @@ const CLOUD_LOOK := {
 	"gewitter": [7600.0, 330.0, 1.0, 1.5, 0.7],
 	"nikolaus": [5600.0, 300.0, 0.8, 1.6, 0.6],
 	"lava": [5200.0, 420.0, 1.0, 1.1, 1.3],
+	"schoko": [3600.0, 620.0, 0.9, 1.5, 0.7],
 }
 ## Wasserfarbe je Szenario (Tiefe, flach/hell), "" = von Hand eingestelltes Wetter (Seeblau). Gewitter: Petrol im Shader.
 const WATER_COLORS := {
@@ -94,9 +98,10 @@ const WATER_COLORS := {
 	"strahlen": [Color(0.02, 0.17, 0.16), Color(0.1, 0.37, 0.31)],           # Smaragd
 	"nikolaus": [Color(0.08, 0.13, 0.18), Color(0.23, 0.31, 0.37)],          # Stahlgrau
 	"lava": [Color(0.05, 0.02, 0.015), Color(0.2, 0.05, 0.02)],              # nur im Übergang zu sehen, sonst rechnet der Shader (lava_see)
+	"schoko": [Color(0.05, 0.02, 0.01), Color(0.2, 0.09, 0.04)],             # ebenso (schoko_see)
 }
 ## Fester Platz jedes Szenarios auf der Wolkenkarte (unabhängig von der Reihenfolge oben, sonst änderte sich der Himmel). Neue hinten anhängen.
-const CLOUD_PLACE := ["afterhour", "earlybird", "hochsommer", "regen", "nacht", "baumschatten", "regenbogen", "blauestunde", "oktober", "kondens", "gewitter", "strahlen", "nikolaus", "lava"]
+const CLOUD_PLACE := ["afterhour", "earlybird", "hochsommer", "regen", "nacht", "baumschatten", "regenbogen", "blauestunde", "oktober", "kondens", "gewitter", "strahlen", "nikolaus", "lava", "schoko"]
 const NIKOLAUS_DAY := 340         # 6. Dezember: im Schnee fahren = geheimer Erfolg "nikolaus"
 const CITY_BEARING := 65.0        # Frankfurt (Stadt + Flughafen) von Raunheim aus: Lichtglocke am Nachthimmel
 const VULKAN_BEARING := 45.0      # Vogelsberg (erloschener Vulkan nordöstlich): bricht im Szenario „Lava“ aus
@@ -166,6 +171,7 @@ var snow_now := 0.0
 var storm := 0.0                  # Gewitter (Blitze: Storm)
 var lava := 0.0                   # See aus Lava (Szenario „lava“, LavaFx): nur Optik, gefahren wird wie auf Wasser
 var eis := 0.0                    # Treibeis und Features aus Eis (Nikolaus-Session, EisFx): nur Optik
+var schoko := 0.0                 # See aus Schokolade, Features aus Waffel (Szenario „schoko“, SchokoFx): nur Optik
 var autumn := 0.0                 # Herbstfärbung der Laubbäume
 var bare := 0.0                   # Laubbäume kahl (Winter)
 
@@ -201,6 +207,7 @@ var _ash_mat: ShaderMaterial
 var _under: DirectionalLight3D    # Lava: Schein des Sees von unten
 var _look_lava := 0.0
 var _look_eis := 0.0
+var _look_schoko := 0.0
 var _erupt_t := 99.0              # s seit dem letzten Ausbruch des Vulkans
 var _drop_mat: ShaderMaterial
 var _flake_mat: ShaderMaterial
@@ -662,7 +669,7 @@ func set_scenario(id: String) -> void:
 	hour = s["hour"]
 	preset = find_preset(s["preset"])
 	_extra = {}
-	for k: String in ["cloud", "rain", "haze", "mist", "rainbow", "trails", "hot", "wind", "wet", "beams", "front", "sun", "lava", "eis"]:
+	for k: String in ["cloud", "rain", "haze", "mist", "rainbow", "trails", "hot", "wind", "wet", "beams", "front", "sun", "lava", "eis", "schoko"]:
 		if s.has(k):
 			_extra[k] = s[k]
 	apply()
@@ -677,7 +684,7 @@ func _can_blend() -> bool:
 func _target() -> Dictionary:
 	var p: Dictionary = PRESETS[preset]
 	var z := {}
-	for k: String in ["cloud", "rain", "haze", "mist", "snow", "rainbow", "trails", "front", "storm", "wind", "sun", "beams", "wet", "lava", "eis"]:
+	for k: String in ["cloud", "rain", "haze", "mist", "snow", "rainbow", "trails", "front", "storm", "wind", "sun", "beams", "wet", "lava", "eis", "schoko"]:
 		z[k] = _val(p, k)
 	var sp := sun_position()
 	z["el"] = sp.x
@@ -841,6 +848,7 @@ func _apply_game(z: Dictionary) -> void:
 	storm = z["storm"]
 	lava = z["lava"]
 	eis = z["eis"]
+	schoko = z["schoko"]
 	rain_now = z["rain"]
 	wet_now = maxf(z["rain"], z["wet"])
 	snow_now = z["snow"]
@@ -891,6 +899,9 @@ func apply() -> void:
 	RenderingServer.global_shader_parameter_set("lava", lava_l)
 	_look_eis = v["eis"]
 	RenderingServer.global_shader_parameter_set("eis", _look_eis)
+	var schoko_l: float = v["schoko"]
+	_look_schoko = schoko_l
+	RenderingServer.global_shader_parameter_set("schoko", schoko_l)
 	_sky_mat.set_shader_parameter("vol_blitz_farbe", Color(0.62, 0.7, 1.0).lerp(Color(1.5, 0.36, 0.05), smoothstep(0.0, 0.2, lava_l)))
 	_sky_mat.set_shader_parameter("day", dayf)
 	_sky_mat.set_shader_parameter("golden", golden)
@@ -933,6 +944,7 @@ func apply() -> void:
 	sun.light_color = sun.light_color.lerp(Color(1.0, 0.36, 0.14), lava_l)          # durch den Rauch: rote Sonne
 	sun.light_energy *= 1.0 + 0.9 * lava_l
 	sun.light_color = sun.light_color.lerp(Color(0.9, 0.95, 1.0), 0.75 * _look_eis)      # durch die Schneewolken: kaltes Licht, sonst wird der Schnee rosa
+	sun.light_color = sun.light_color.lerp(Color(1.0, 0.9, 0.84), 0.6 * schoko_l)
 	_under.visible = lava_l > 0.0
 	_under.light_energy = 0.55 * lava_l * LavaFx.LIGHT
 	_sun_energy = sun.light_energy
@@ -947,6 +959,7 @@ func apply() -> void:
 	env.ambient_light_energy = (lerpf(0.12, 1.0, dayf) * (1.0 + 0.3 * cloud + 0.25 * snow)
 		* (0.7 if _compat else 1.0) * (1.0 - (0.35 if _compat else 0.9) * storm_l))
 	env.ambient_light_color = env.ambient_light_color.lerp(Color(0.62, 0.27, 0.17), lava_l)
+	env.ambient_light_color = env.ambient_light_color.lerp(Color(0.74, 0.58, 0.62), schoko_l)
 	env.ambient_light_energy *= 1.0 - 0.25 * lava_l
 	if _compat:
 		env.ambient_light_energy *= 1.0 + 1.1 * lava_l                             # im Browser fehlen Rauch und Glow, sonst zu dunkel
@@ -961,6 +974,7 @@ func apply() -> void:
 	hor = hor.lerp(Color(0.92, 0.83, 0.66) * maxf(dayf, 0.06), mist * 0.6)   # Morgennebel: hell, warm
 	hor = hor.lerp((Color(0.42, 0.49, 0.53) if _compat else Color(0.22, 0.28, 0.3)) * maxf(dayf, 0.06), storm_l * 0.85)  # Gewitter: dunkler, bläulicher Regendunst
 	hor = hor.lerp(Color(0.17, 0.04, 0.014), lava_l)                         # Rauch, von der Glut beschienen
+	hor = hor.lerp(Color(0.93, 0.6, 0.67), schoko_l * 0.9)                   # Schoko-See: rosa Ferne
 	if _compat:
 		hor = hor * 0.75
 	env.fog_light_color = hor
@@ -1009,7 +1023,7 @@ func apply() -> void:
 		for pr in get_tree().get_nodes_in_group("feature_probe"):
 			if (pr as ReflectionProbe).reflection_mask != 0:    # noch in der Aufnahme: blendet selbst ein
 				FeatureSet.dim_probe(pr, FeaturePart.REFLECT * reflect)
-	Spray.set_light(lum, sun.light_color if sun else Color(1.0, 0.95, 0.85), lava_l)
+	Spray.set_light(lum, sun.light_color if sun else Color(1.0, 0.95, 0.85), lava_l, schoko_l)
 	if not _step_only:
 		changed.emit()
 
@@ -1196,6 +1210,10 @@ func lava_look() -> float:
 
 func eis_look() -> float:
 	return _look_eis
+
+
+func schoko_look() -> float:
+	return _look_schoko
 
 
 ## Laub nach Tag im Jahr: ab Ende September gelb/rot, ab November kahl, im April wieder grün.

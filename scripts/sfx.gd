@@ -433,6 +433,50 @@ func _make_ice_sing(seed_value: int) -> AudioStreamWAV:
 	return _to_wav(_normalize(s, 0.6))
 
 
+# ---------------------------------------------------------------- Schoko-See (SchokoFx)
+
+var _blubbs: Array[AudioStreamWAV] = []
+var _blubb_zufall := RandomNumberGenerator.new()      # eigener: der gemeinsame steuert auch den NPC-Fahrer
+
+
+func set_schoko(on: bool) -> void:
+	if on and _blubbs.is_empty():
+		for i in 5:
+			_blubbs.append(_make_blubb(120 + i))
+
+
+## Dicke Schokolade blubbert (k = Wucht 0..1).
+func blubb(k: float) -> void:
+	if _blubbs.is_empty():
+		return
+	var p := _player(lerpf(-19.0, -5.0, clampf(k, 0.0, 1.0)) + linear_to_db(maxf(SchokoFx.SOUND, 0.001)))
+	p.stream = _blubbs[_blubb_zufall.randi() % _blubbs.size()]
+	p.pitch_scale = _blubb_zufall.randf_range(0.85, 1.25) * lerpf(1.15, 0.7, k)
+	p.finished.connect(p.queue_free)
+	p.play()
+
+
+## Zwei bis vier Blasen: jeder Ton steigt schnell an (die Blase wird kleiner) und reißt weich ab.
+func _make_blubb(seed_value: int) -> AudioStreamWAV:
+	var n := int(0.7 * RATE)
+	var s := PackedFloat32Array()
+	s.resize(n)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var at := 0.0
+	for k in rng.randi_range(2, 4):
+		var i0 := int(at * RATE)
+		var f := rng.randf_range(95.0, 210.0)
+		var dauer := rng.randf_range(0.09, 0.2)
+		var ph := 0.0
+		for i in range(i0, mini(n, i0 + int(dauer * RATE))):
+			var x := float(i - i0) / RATE / dauer
+			ph += TAU * f * (1.0 + 1.6 * x * x) / RATE
+			s[i] += (sin(ph) + 0.25 * sin(2.0 * ph)) * smoothstep(0.0, 0.12, x) * smoothstep(1.0, 0.7, x) * (1.0 - 0.18 * k)
+		at += dauer * rng.randf_range(0.7, 1.4)
+	return _to_wav(_normalize(s, 0.8))
+
+
 func _make_fire() -> AudioStreamWAV:
 	var n := int(7.0 * RATE)
 	var fade := int(0.5 * RATE)

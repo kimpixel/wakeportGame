@@ -59,6 +59,10 @@ eis={
 "type": "float",
 "value": 0.0
 }
+schoko={
+"type": "float",
+"value": 0.0
+}
 lava={
 "type": "float",
 "value": 0.0

@@ -156,6 +156,7 @@ var bathers: Bathers
 var storm: Storm
 var lava_fx: LavaFx
 var eis_fx: EisFx
+var schoko_fx: SchokoFx
 var film: FilmCrew                 # Filmteam der Challenges (rotes Boot oder FPV-Drohne)
 var weather: Weather
 var airplanes: Airplanes
@@ -462,6 +463,14 @@ func _ready() -> void:
 	eis_fx.sfx = sfx
 	eis_fx.riders = [rider, npc]
 	add_child(eis_fx)
+	schoko_fx = SchokoFx.new()                # Schoko-See: Streusel, Lutscher, Donuts (entsteht erst bei Bedarf)
+	schoko_fx.weather = weather
+	schoko_fx.water = water
+	schoko_fx.terrain = terrain
+	schoko_fx.buoys = buoys
+	schoko_fx.sfx = sfx
+	schoko_fx.riders = [rider, npc]
+	add_child(schoko_fx)
 	var season := func() -> void:
 		ambient.apply_season(weather)
 		wildlife.apply_season(weather)
@@ -469,6 +478,7 @@ func _ready() -> void:
 		storm.apply_season(weather)
 		lava_fx.apply_season(weather)
 		eis_fx.apply_season(weather)
+		schoko_fx.apply_season(weather)
 		features.apply_season(weather)
 		get_tree().call_group(WaterPark.KIND, "apply_season", weather)
 	weather.changed.connect(season)

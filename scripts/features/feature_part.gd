@@ -722,7 +722,7 @@ func _show_icicles() -> void:
 # ---------------------------------------------------------------- Lava („Der Boden ist Lava“, LavaFx)
 
 static var LAVA_GLOW := 1.0      # Helligkeit der Glut auf den Features
-static var hot := false          # das Szenario läuft (setzt LavaFx)
+static var hot := false          # Lava oder Schoko-See läuft (setzt LavaFx)
 var _hot_swap: Array[Array] = []  # was keinen Feature-Shader hat: [Netz, normales Material, Aufruf für das heiße, heißes Material]
 
 
@@ -733,6 +733,15 @@ static func set_hot(on: bool) -> void:
 	if tree:
 		for p in tree.get_nodes_in_group("feature_parts"):
 			(p as FeaturePart)._show_hot()
+
+
+## Schoko-See: wie weit der Guss an den Wänden herunterläuft (F4).
+static func set_drip(k: float) -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree:
+		for p in tree.get_nodes_in_group("feature_parts"):
+			if (p as FeaturePart)._white:
+				(p as FeaturePart)._white.set_shader_parameter("guss_tropf", k)
 
 
 func _show_hot() -> void:

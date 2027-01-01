@@ -31,6 +31,7 @@ uniform float t = 0.0;            // Zeit für den Wolkenzug
 global uniform float lava;        // Szenario „Lava“: Feuerhimmel, am Horizont bricht der Vogelsberg aus
 uniform vec3 vulkan_dir = vec3(-0.7, 0.0, -0.7);   // waagrecht dorthin
 uniform float ausbruch = 0.5;     // so stark speit er gerade (Weather.erupt): Fontäne und Schein in den Rauchwolken
+global uniform float schoko;      // Schoko-See: rosa Himmel, Wolken aus Zuckerwatte, am Horizont ein Eisbecher
 #include "res://shaders/glut.gdshaderinc"
 
 // Hash ohne sin (sin mit großen Werten ist auf der GPU ungenau: Wolken bekamen kantige Facetten)
@@ -100,6 +101,8 @@ vec3 grundfarben(vec2 dh, vec2 sh, float twilight, out vec3 zen) {
 	hor = mix(hor, vec3(0.42, 0.6, 0.86), trails * 0.6 * day);
 	hor = mix(hor, vec3(0.5, 0.095, 0.018), lava * 0.95);
 	zen = mix(zen, vec3(0.06, 0.016, 0.014), lava * 0.97);
+	hor = mix(hor, vec3(0.98, 0.49, 0.58), schoko * 0.95);
+	zen = mix(zen, vec3(0.13, 0.33, 0.78), schoko * 0.95);
 	return hor;
 }
 
@@ -120,6 +123,7 @@ vec4 wolken_bild(vec3 cam, vec3 d, vec2 pixel) {
 	lf = mix(lf, vec3(0.72, 0.88, 1.0) * dot(lf, vec3(0.33)), storm);        // Gewitter: kühles Schieferblau
 	lf *= (1.0 - 0.88 * storm) * (1.0 - 0.6 * rain * (1.0 - storm)) * (1.0 - 0.35 * snow);
 	lf = mix(lf, vec3(0.22, 0.06, 0.02), lava);
+	lf = mix(lf, vec3(1.0, 0.8, 0.82), schoko * 0.8);
 	if (sd.y < -0.07) {
 		ld = normalize(moon_dir);
 		lf = vec3(0.5, 0.6, 0.9) * 0.05 * smoothstep(0.15, 0.02, day);
@@ -140,6 +144,9 @@ vec4 wolken_bild(vec3 cam, vec3 d, vec2 pixel) {
 	oben = mix(oben, vec3(0.04, 0.02, 0.018), lava);
 	unten = mix(unten, vec3(0.26, 0.045, 0.01), lava);
 	ferne = mix(ferne, vec3(0.4, 0.075, 0.015), lava);
+	oben = mix(oben, vec3(0.66, 0.43, 0.54), schoko);
+	unten = mix(unten, vec3(0.46, 0.25, 0.37), schoko);
+	ferne = mix(ferne, vec3(0.82, 0.5, 0.58), schoko);
 	oben *= hell;
 	unten = unten * hell + vec3(0.022, 0.013, 0.007) * (1.0 - day);       // nachts von unten orange angestrahlt (Frankfurt)
 	vec4 blitz = vec4(0.0);
@@ -156,6 +163,8 @@ vec4 wolken_bild(vec3 cam, vec3 d, vec2 pixel) {
 	return w;
 }
 #endif
+
+#include "res://shaders/eisbecher.gdshaderinc"
 
 // Der Vogelsberg (erloschener Vulkan nordöstlich vom See) bricht wieder aus: Kegel mit Lavaströmen, Fontäne aus dem Krater,
 // Aschesäule mit Glut von unten und ab und zu einem Blitz darin (höchstens einer alle 4 s, weich)
@@ -411,6 +420,7 @@ void sky() {
 		cc = mix(cc, cc * vec3(1.0, 0.65, 0.45), twilight * 0.8);
 		cc = mix(cc, vec3(0.8, 0.82, 0.86), snow * 0.5);
 		cc = mix(cc, mix(vec3(0.5, 0.1, 0.02), vec3(0.05, 0.022, 0.02), body), lava);
+		cc = mix(cc, mix(vec3(0.86, 0.5, 0.64), vec3(1.0, 0.8, 0.87), body), schoko);
 		cc *= mix(0.05, 1.0, day);
 		cc += vec3(0.05, 0.03, 0.015) * night * (0.4 + 0.6 * city) * glow_h * 2.0;   // von unten orange angestrahlt
 		col = mix(col, cc, cover * 0.95);
@@ -450,6 +460,9 @@ void sky() {
 	}
 	if (lava > 0.0 && h > -0.07) {
 		col = mix(col, vulkan(d, col, hor), lava);
+	}
+	if (schoko > 0.0 && h > -0.07) {
+		col = mix(col, eisbecher(d, col, hor, sd, normalize(vulkan_dir.xz)), schoko);
 	}
 	COLOR = col * energy;
 	if (AT_CUBEMAP_PASS) {

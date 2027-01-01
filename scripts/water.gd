@@ -323,6 +323,12 @@ func set_lava_look(v: Vector4, tiefe: float) -> void:
 		m.set_shader_parameter("kruste_relief", load("res://assets/water/kruste_relief.jpg"))
 
 
+## Schoko-See (SchokoFx): Marmor, Sahne in der Spur, Streusel, Falten.
+func set_schoko_look(v: Vector4) -> void:
+	for m: ShaderMaterial in [_material, _coarse_material, _pool_material]:
+		m.set_shader_parameter("schoko_look", v)
+
+
 ## Nikolaus-Session (EisFx): Bedeckung, Schnee, Rinne, Splitter. Im Browser teilen sich Eis und Lava einen Platz für ihre Karte (dort sind nur
 ## 16 Bilder je Shader erlaubt), darum setzt jedes Szenario seine beim Start neu.
 func set_eis_look(v: Vector4) -> void:

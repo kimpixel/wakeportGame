@@ -20,6 +20,7 @@ global uniform float feature_light;  // Dämmerung/Nacht: helles Weiß abdunkeln
 global uniform float feature_reflect; // Helligkeit der Spiegelung, nur im Web gebraucht (FeatureSet.dim_probe)
 global uniform float eis;             // Nikolaus-Session: Features aus Eis (feature_eis.gdshaderinc)
 global uniform float lava;            // Der Boden ist Lava: Features aus Basalt (feature_lava.gdshaderinc)
+global uniform float schoko;          // Schoko-See: Features aus Waffel und Zuckerguss (feature_schoko.gdshaderinc)
 varying vec3 lp;                     // lokale Position (Teil-Koordinaten)
 varying vec3 wp;                     // Weltposition
 varying vec3 ln;                     // lokale Normale
@@ -28,6 +29,7 @@ varying vec3 lv;                     // zur Kamera (Teil-Koordinaten)
 #include "res://shaders/feature_common.gdshaderinc"
 #include "res://shaders/feature_eis.gdshaderinc"
 #include "res://shaders/feature_lava.gdshaderinc"
+#include "res://shaders/feature_schoko.gdshaderinc"
 
 void vertex() {
 	lp = VERTEX;
@@ -131,6 +133,22 @@ void fragment() {
 		SPECULAR = mix(SPECULAR, 0.3, lava);
 		CLEARCOAT = mix(CLEARCOAT, 0.0, lava);
 		NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(mat3(MODEL_MATRIX) * fn, 0.0)).xyz, lava));
+	}
+	if (schoko > 0.0) {
+		vec3 farbe;
+		vec3 fn;
+		float rau;
+		float px = max(length(dFdx(lp)), length(dFdy(lp)));
+		naschwerk(lp, n, half_width - abs(lp.x), UV.x > 0.5 ? UV.y : -1.0, wp.y - schwimm.x - dot(schwimm.yz, wp.xz), sd, px, farbe, fn, rau);
+		farbe = mix(farbe, farbe * 0.72, kratzer * 0.6 * (1.0 - smoothstep(0.01, 0.05, px)));
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+		farbe = pow(farbe, vec3(0.75));       // der Browser beleuchtet schwächer
+#endif
+		ALBEDO = mix(ALBEDO, farbe * 0.92 * feature_light, schoko);
+		ROUGHNESS = mix(ROUGHNESS, rau, schoko);
+		SPECULAR = mix(SPECULAR, 0.4 * feature_light, schoko);
+		CLEARCOAT = mix(CLEARCOAT, 0.0, schoko);
+		NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(mat3(MODEL_MATRIX) * fn, 0.0)).xyz, schoko));
 	}
 	if (eis > 0.0) {
 		float wy = wp.y - schwimm.x - dot(schwimm.yz, wp.xz);

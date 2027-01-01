@@ -60,6 +60,7 @@ uniform float nass = 0.0;           // Regen im Strand-Modus (BeachWeather): dun
 global uniform float snow;          // Schneedecke 0..1 (Weather, project.godot [shader_globals])
 global uniform float eis;         // Nikolaus-Session: Schnee bis an die Eiskante
 global uniform float lava;          // Szenario „Lava“: Ascheschicht, am Ufer glüht der Boden
+global uniform float schoko;        // Schoko-See: Pfefferminzwiese, Strand aus Kekskrümeln, am Ufer Schokolade
 
 varying vec2 v_rel;
 varying float v_h;
@@ -275,6 +276,12 @@ void fragment() {
 	if (lava > 0.0) {
 		float asche = dot(col, vec3(0.3, 0.59, 0.11));
 		ALBEDO = mix(ALBEDO, vec3(0.5, 0.45, 0.43) * asche * 0.75 * brightness, lava * 0.85);
+	}
+	if (schoko > 0.0) {
+		float g = dot(col, vec3(0.3, 0.59, 0.11));
+		vec3 naschen = mix(vec3(0.16, 0.5, 0.3) * (0.5 + 2.2 * g), vec3(0.78, 0.5, 0.27) * (0.3 + 0.95 * g), sand);
+		naschen = mix(naschen, vec3(0.11, 0.042, 0.017), smoothstep(0.16, 0.05, v_h));
+		ALBEDO = mix(ALBEDO, naschen * brightness, schoko);
 	}
 	ROUGHNESS = mix(mix(0.95, 0.68, feucht * sand), 0.04, pf);
 	SPECULAR = mix(0.2, 0.5, max(pf, feucht * sand * 0.5));

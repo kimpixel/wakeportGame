@@ -14,6 +14,7 @@ global uniform float snow;          // Schneedecke 0..1 (Weather, project.godot 
 global uniform float autumn;        // Herbstfärbung der Laubbäume 0..1 (Weather._leaves)
 global uniform float bare;          // Laubbäume kahl 0..1 (Winter)
 global uniform float lava;          // Szenario „Lava“: verkohlt, innen glimmt es
+global uniform float schoko;        // Schoko-See: Zuckerwatte
 global uniform vec4 wind_now;       // Wetter-Wind (Weather._step_wind), w = mittlere Stärke in m/s
 uniform float wind = 0.06;           // Ausschlag oben in m
 
@@ -74,6 +75,7 @@ void vertex() {
 	v_tone = hash3(floor(origin * 0.5) + 0.5);
 }
 
+#include "res://shaders/zuckerwatte.gdshaderinc"
 #include "res://shaders/glut.gdshaderinc"
 
 void fragment() {
@@ -118,6 +120,10 @@ void fragment() {
 		// Glut wandert durch die Krone: innen und unten am stärksten, je Astpartie verschieden
 		float g = 0.5 + 0.5 * sin(TIME * (0.5 + 0.7 * v_clump) + v_clump * 31.0 + v_tone * 17.0);
 		EMISSION = glut((0.16 + 0.34 * g) * smoothstep(0.75, 0.1, v_ao) + 0.42 * g * smoothstep(0.86, 1.0, v_clump)) * t.g * lava;
+	}
+	if (schoko > 0.0) {
+		c = mix(c, zuckerwatte(v_tone) * (0.42 + 0.5 * clamp(shade, 0.0, 1.2)) * (0.86 + 0.28 * t.g) * mix(0.93, 1.06, v_clump), schoko);
+		ALBEDO = c;
 	}
 	if (cards) {
 		BACKLIGHT = c * 0.45;        // Sonne scheint durch die Blätter
