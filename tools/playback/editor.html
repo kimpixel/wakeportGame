@@ -282,12 +282,14 @@ document.addEventListener('focusin', e => { const m = e.target.closest?.('[data-
 document.addEventListener('pointerdown', e => { const m = e.target.closest?.('[data-tip]'); if (m) tipAuf(m); else if (!e.target.closest?.('#tip')) tipZu(); });
 $('#liste').addEventListener('scroll', tipZu);
 const passt = v => !v || v.abAb === null || v.abweichung <= .05;
+const versetzt = v => !passt(v) && v.abweichung <= 2;      // m: meist nur Seil oder Feature verschoben, die Tricks bleiben
 function chName(c) { const [m, n] = (c.challenge || '').split(':'), x = D.challenges.find(k => k.id === m); return x ? `${x.name}: ${x.aufgaben[n - 1] ?? n}` : ''; }
 function clipMarken(c) {
   const sz = D.szenarien.find(s => s[0] === c.scenario)?.[1], v = c.vorschau;
   return marke(c.strand ? 'Strand' : chName(c) || c.terminal || 'T2') + (sz ? marke(sz + (c.wetter.length ? ' …' : ''), '', c.wetter.length ? 'Wetter wechselt unterwegs: ' + c.wetter.map(w => D.szenarien.find(s => s[0] === w)?.[1] ?? w).join(', ') : '') : '') + (c.strand ? '' : marke(c.stance)) +
     (v?.neu ? marke('Vorschau veraltet', 'alt', 'Der Clip hat sich geändert') : v?.seit?.length ? markeSeit('Spiel geändert', v.seit, {strand: c.strand}) : '') +
-    (!passt(v) ? marke(`passt nicht mehr (${sek(v.abweichung)} m)`, 'schlecht', 'Die Fahrphysik hat sich seit der Aufnahme geändert: neu aufnehmen') : '');
+    (c.f4?.length ? marke('F4', '', 'Im F4-Panel verstellt (zuletzt):\n' + c.f4.map(([n, w]) => `${n} = ${typeof w === 'number' ? +w.toFixed(3) : w ? 'an' : 'aus'}`).join('\n')) : '') +
+    (versetzt(v) ? marke(`leicht versetzt (${sek(v.abweichung)} m)`, 'alt', 'Seil, Features oder Fahrphysik haben sich seit der Aufnahme etwas geändert. Kurz ansehen, ob die Fahrt noch stimmt.') : !passt(v) ? marke(`passt nicht mehr (${sek(v.abweichung)} m)`, 'schlecht', 'Die Fahrphysik hat sich seit der Aufnahme geändert: neu aufnehmen') : '');
 }
 const ortVon = s => ({strand: teileVon(s).every(t => t.clip ? clip(nameVon(t))?.strand : s.args?.some(a => a.startsWith('--strand'))), hud: s.args?.includes('--hud')});
 function filmStand(f, z) {        // [Text, Farbe, Gründe (Text), Änderungen am Spiel]
@@ -717,7 +719,7 @@ function maleInfo() {
     const c = clip(wer.id);
     e.innerHTML = `<section><h2>${esc(c.name)}</h2><div class="mk">${clipMarken(c)}</div>
       <p class="mu klein" style="margin:0">Aufgenommen ${new Date(c.zeit).toLocaleString('de', {dateStyle: 'medium', timeStyle: 'short'})}${c.setup ? `, Setup ${esc(D.setups.find(s => s[0] === c.setup)?.[1] ?? c.setup)}` : ''}</p>
-      ${!passt(v) ? '<p class="klein" style="margin:0;color:var(--rot)">Die Wiedergabe weicht von der Aufnahme ab. Der Clip wurde mit einer anderen Fahrphysik gefahren und muss neu aufgenommen werden.</p>' : ''}</section>
+      ${versetzt(v) ? `<p class="klein" style="margin:0">Die Fahrt läuft bis zu ${sek(v.abweichung)} m neben der Aufnahme, weil sich Seil, Features oder Fahrphysik etwas geändert haben. Kurz ansehen, ob sie noch stimmt.</p>` : !passt(v) ? '<p class="klein" style="margin:0;color:var(--rot)">Die Wiedergabe weicht von der Aufnahme ab. Der Clip wurde mit einer anderen Fahrphysik gefahren und muss neu aufgenommen werden.</p>' : ''}</section>
       <section><button class="haupt" data-i="film">Film daraus machen</button><button data-i="uebernehmen" ${v ? '' : 'disabled'}>Ab hier selbst weiterfahren</button><button data-i="spiel">Im Spiel ansehen</button></section>
       ${v?.tricks.length ? `<section><h3>Tricks</h3>${v.tricks.map(([a, n, p]) => `<button data-zu="${a}" style="text-align:left">${sek(a)} s  ${esc(n)} <span class="mu">+${p}</span></button>`).join('')}</section>` : ''}
       ${c.filme.length ? `<section><h3>Kommt vor in</h3>${c.filme.map(f => `<button data-film="${esc(f)}">${esc(titel(film(f).szene))}</button>`).join('')}</section>` : ''}

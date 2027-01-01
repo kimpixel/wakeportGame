@@ -92,6 +92,8 @@ const GROUPS := [
 const SCRIPTS := {"schoko": "res://scripts/schoko_fx.gd", "demo": "res://scripts/demo_look.gd", "eis": "res://scripts/eis_fx.gd", "objektiv": "res://scripts/camera_lens.gd", "lava": "res://scripts/lava_fx.gd", "floss": "res://scripts/features/feature_raft.gd", "sup": "res://scripts/beach_sup_ride.gd", "boot": "res://scripts/beach_boat_ride.gd", "gaeste": "res://scripts/npcs/guest_flow.gd", "gewebe": "res://scripts/fabric.gd", "boden": "res://scripts/terrain.gd", "lampen": "res://scripts/beach_lamps.gd", "props": "res://scripts/beach_props.gd", "shop": "res://scripts/shop_inside.gd", "wetter": "res://scripts/weather.gd", "wasser": "res://scripts/water.gd", "rig": "res://scripts/human_rig.gd", "walk": "res://scripts/beach_walk.gd", "strandwetter": "res://scripts/beach_weather.gd", "stoff": "res://scripts/npcs/cloth_sim.gd", "look": "res://scripts/rider_look.gd", "rider": "res://scripts/rider.gd", "challenge": "res://scripts/challenge.gd", "sheet": "res://scripts/spray_sheet.gd", "spur": "res://scripts/wake_trail.gd", "tropfen": "res://scripts/spray.gd",
 	"feature": "res://scripts/features/feature_part.gd"}
 
+signal param_changed(file: String, param: String, value: Variant)     # für die Aufnahme (Replay): jede echte Änderung
+
 var rider: Rider                 # Live-Werte oben im Fenster
 var _dim: Control
 var _live: Label
@@ -334,6 +336,7 @@ func _add_switch(list: VBoxContainer, e: Array, note: String) -> void:
 
 
 func _apply(r: Dictionary, x: float) -> void:
+	var was: Variant = r["script"].get(r["name"])
 	if r.has("check"):
 		r["script"].set(r["name"], x > 0.5)
 	else:
@@ -341,6 +344,29 @@ func _apply(r: Dictionary, x: float) -> void:
 	if r["script"].has_method("debug_changed"):
 		r["script"].call("debug_changed")      # z. B. Features: neue Werte in die Materialien übertragen
 	_show(r)
+	var now: Variant = r["script"].get(r["name"])
+	if now != was:
+		param_changed.emit(r["file"], r["name"], now)
+
+
+## Wert von außen setzen (Wiedergabe einer Aufnahme), der Regler zieht mit. false = den Parameter gibt es nicht mehr.
+func put(file: String, param: String, value: Variant) -> bool:
+	for r: Dictionary in _rows:
+		if r["file"] != file or r["name"] != param:
+			continue
+		var x := float(value)
+		if r.has("check"):
+			r["check"].set_pressed_no_signal(x > 0.5)
+		else:
+			var s: HSlider = r["slider"]
+			s.set_block_signals(true)
+			s.max_value = maxf(s.max_value, x)
+			s.min_value = minf(s.min_value, x)
+			s.value = x
+			s.set_block_signals(false)
+		_apply(r, x)                         # genauer Wert, nicht der auf die Reglerstufe gerundete
+		return true
+	return false
 
 
 func _show(r: Dictionary) -> void:

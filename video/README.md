@@ -23,6 +23,8 @@ Lokale Browserseite (Port 8792) für alles, was unten als Befehl steht:
   mit dem Brett und die Fahrt danach. Strand-Clips laufen mit 60 statt 240 Bildern je Spielsekunde (echtes Tempo, lange Rundgänge möglich), ebenso Fahrten in
   echtem Tempo (halbes Tempo: 120). Weiche Zeitlupe im Video geht nur mit 240, also höchstens viertel Tempo beim Fahren;
   für das Video schreibt `film.gd --bilder` nur die Bilder des Ausschnitts.
+- **F4-Panel**: Jeder dort verstellte Wert wird mit Zeitpunkt aufgenommen und wirkt in Vorschau und Video genauso (Marke „F4“ am Clip). Werte,
+  die man danach im Code ändert, gelten für alle Clips, die sie nicht selbst verstellen.
 - **Clips**: Vorschau, umbenennen (Filme ziehen mit), löschen
   (Papierkorb), ab einer Stelle selbst weiterfahren. Nach der Aufnahme entsteht die Vorschau von selbst.
 - **Filme**: der Katalog aus `tools/website/film.json`. Ausschnitt, Zeitlupe und Reihenfolge der Clips auf der Zeitleiste ziehen,

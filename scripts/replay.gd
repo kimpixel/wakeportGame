@@ -14,7 +14,7 @@ extends Node
 ##                       (bis 2 s davor im Schnelldurchlauf); jede Spieltaste übernimmt auch sofort
 ##
 ## Gespeichert je Physik-Tick (120 Hz) nur die Änderungen der Spieltasten, dazu Start/R als Ereignis, jede geänderte
-## Einstellung (auch Outfit mit K), jeder Wetterwechsel (egal ob Z, Ziffern oder Einstellungen), die von Hand gedrehte
+## Einstellung (auch Outfit mit K), jeder im F4-Panel verstellte Wert, jeder Wetterwechsel (egal ob Z, Ziffern oder Einstellungen), die von Hand gedrehte
 ## Kamera, die Knöpfe im Challenge-Fenster und zur Kontrolle alle 0,5 s die Lage (Wiedergabe meldet Abweichungen).
 ## Am Strand zusätzlich der Weg der Figur und die Kamera: dort sind so viele Leute, Türen und Blätter unterwegs, dass die
 ## Eingaben allein nach Minuten nicht mehr genau an derselben Stelle ankämen. Pausen und Menüs sind nicht mit drauf.
@@ -157,6 +157,8 @@ func begin(settings: GameSettings) -> void:
 		_rec["settings"] = settings.values.duplicate()
 		_wetter = _weather_now()
 		settings.changed.connect(_on_setting)
+		if game.debug_params:
+			game.debug_params.param_changed.connect(_on_param)
 		game.task_panel.go_pressed.connect(_on_panel.bind("go"))
 		game.task_panel.next_pressed.connect(_on_panel.bind("next"))
 	_playing = replay_path != "" and not clip.is_empty()
@@ -291,6 +293,10 @@ func _play_tick() -> void:
 			var key: String = evs[_ev_i - 1][2]
 			if GameSettings.DEFAULTS.has(key):
 				game.settings.set_v(key, type_convert(evs[_ev_i - 1][3], typeof(GameSettings.DEFAULTS[key])))
+		elif what == "f4":
+			var e: Array = evs[_ev_i - 1]
+			if game.debug_params == null or not game.debug_params.put(e[2], e[3], e[4]):
+				print("REPLAY F4-WERT fehlt: %s.%s" % [e[2], e[3]])
 		elif what == "wetter":
 			_set_weather(evs[_ev_i - 1][2])
 		else:
@@ -355,6 +361,20 @@ func _set_weather(w: Array) -> void:
 func _on_setting(key: String) -> void:
 	if record_path != "" and not key in SKIP_SETTINGS and not (key == "quality" or key.begins_with("w_") or key.begins_with("vol_") or key.begins_with("music")):     # Grafik und Ton bestimmt das Video
 		_rec["events"].append([tick, "set", key, game.settings.get_v(key)])
+
+
+## Wert im F4-Panel verstellt. Er wirkt ab dem nächsten Tick; beim Ziehen am Regler zählt je Tick nur der letzte.
+func _on_param(file: String, param: String, value: Variant) -> void:
+	if record_path == "":
+		return
+	var evs: Array = _rec["events"]
+	for i in range(evs.size() - 1, -1, -1):
+		if int(evs[i][0]) != tick:
+			break
+		if evs[i][1] == "f4" and evs[i][2] == file and evs[i][3] == param:
+			evs[i][4] = value
+			return
+	evs.append([tick, "f4", file, param, value])
 
 
 func _on_panel(which: String) -> void:

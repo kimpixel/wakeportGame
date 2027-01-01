@@ -42,7 +42,8 @@
     {"id":"modus-invert","von":8.6,"dauer":6.4,"args":["--autotest","--scenario=afterhour","--set=film=3","--mode=raley:3","--go=0.5","--mode-auto","--jump-at=9.3","--hud"],"fps":60},
     {"id":"modus-rail-to-rail","von":3,"dauer":6,"args":["--autotest","--scenario=hochsommer","--set=film=3","--mode=r2r:2","--go=0.5","--mode-auto","--lane=-9.5","--hop=1,2","--hud"],"fps":60},
     {"id":"editor","von":3,"dauer":14,"args":["--hud","--screen=@editor:t2","--editor=1@leer;1.5@blick=95,1,42,0.5;4@teil=kicker_l,72,5,in;5@schieb=4,2,1;6.4@teil=pipe_long,86,-5;7.4@dreh=8,0.6;8.4@teil=stair_pool_6,96,5;10@teil=cheese_wedge,110,-5;11@schieb=-3,1,0.8;12@3d;12.2@blick=95,0,37,4.5"]},
-    {"id":"strand-tor","titel":"strand-tor","ziel":["insta"],"clip":"video/clips/strand-tor.json","von":0,"dauer":168.933,"bilder":60,"style":false}
+    {"id":"strand-tor","titel":"strand-tor","ziel":["insta"],"clip":"video/clips/strand-tor.json","von":0,"dauer":168.933,"bilder":60,"style":false},
+    {"id":"toeside-raley-180","titel":"toeside-raley-180","ziel":["web"],"clip":"video/clips/toeside-raley-180.json","von":1.85,"dauer":3.983,"zeitlupe":[2.8,5.033,0.5],"bilder":60,"args":["--set=film=3"]}
   ],
   "_kurven": "Szenarien mit kurvendem Fahrer, fertig gemessen (kein Sturz). Erst nach Freigabe von „nikolaus“ gegen die Einträge oben tauschen",
   "kurven": [

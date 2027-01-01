@@ -39,7 +39,7 @@ function clipInfo(name) {
     const c = json(f);
     if (!c) return null;
     const arg = a => c.args?.find(x => x.startsWith(a + '='))?.slice(a.length + 1) ?? '';
-    merk.set(name, {name, zeit: z, dauer: c.ticks / c.tick_rate, fps: c.fps || FPS, strand: !!c.walk?.length, challenge: arg('--mode'), musik: !!c.args?.includes('--set=music=true'), wetter: [...new Set((c.events ?? []).filter(e => e[1].startsWith('scenario:')).map(e => e[1].slice(9)))], summe: stand.dateisumme(f), args: c.args ?? [], terminal: arg('--terminal'), setup: arg('--setup'),
+    merk.set(name, {name, zeit: z, dauer: c.ticks / c.tick_rate, fps: c.fps || FPS, strand: !!c.walk?.length, challenge: arg('--mode'), musik: !!c.args?.includes('--set=music=true'), wetter: [...new Set((c.events ?? []).filter(e => e[1].startsWith('scenario:')).map(e => e[1].slice(9)))], f4: [...new Map((c.events ?? []).filter(e => e[1] === 'f4').map(e => [e[3], e[4]]))], summe: stand.dateisumme(f), args: c.args ?? [], terminal: arg('--terminal'), setup: arg('--setup'),
       scenario: arg('--scenario'), entry: arg('--entry'), stance: c.settings?.goofy ? 'Goofy' : 'Regular'});
   }
   return merk.get(name);
