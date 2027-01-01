@@ -457,10 +457,10 @@ func _cross(delta: float) -> bool:
 func _walk_inside(delta: float) -> bool:
 	if _path.size() > 1:
 		var to := _path[1] - _path[0]
-		var len := maxf(Vector2(to.x, to.z).length(), 0.01)
+		var len := Vector2(to.x, to.z).length()
 		var go := WALK * delta
 		_walk._speed = WALK
-		if len <= go:
+		if len <= maxf(go, 0.01):                        # 0.01: bei über 115 Bildern/s ist ein Schritt kürzer, sonst bleibt man stehen
 			_path.remove_at(0)
 		else:
 			_path[0] += to * (go / len)
