@@ -325,6 +325,7 @@ static func _apply_fog(w: Weather, v: Dictionary, up: float, on_now: bool) -> vo
 	env.volumetric_fog_length = FOG_LENGTH
 	env.volumetric_fog_detail_spread = 2.0
 	env.volumetric_fog_ambient_inject = 0.5
+	env.volumetric_fog_gi_inject = 1.0
 	env.volumetric_fog_sky_affect = 0.0
 	env.volumetric_fog_temporal_reprojection_amount = 0.9
 	w.sun.light_volumetric_fog_energy = 1.2 * up

@@ -170,6 +170,8 @@ static var BEAMS_ON := true             # Lichtstrahlen im Dunst (Strand-Modus)
 static var GLOW_ON := true              # Lampen, Lichterketten und tiefe Sonne strahlen aus (Strand-Modus)
 static var AO_ON := true                # Kontaktschatten in Ecken und unter Dingen (SSAO, Strand-Modus)
 static var NEAR_BEAMS := 1.0            # Strand-Modus: Lichtstrahlen im Dunst (nur Forward+, ab Mittel), 0 = aus
+static var RIDE_HAZE := 0.35            # Demo-Bild beim Fahren: Anteil dieses Dunstes, mehr = grauer in der Ferne
+static var RIDE_BEAMS := 1.2            # … und wie stark die Sonne darin leuchtet (nur zur Sonne hin sichtbar)
 static var NEAR_BEAM_FOG := 1.0         # Menge des Dunstes dafür (Faktor; mehr = deutlichere Strahlen, aber milchiger)
 static var NEAR_GLOW := 1.0             # Strand-Modus: Lampen, Lichterketten und tiefe Sonne strahlen aus, 0 = aus
 var shadow_splits := 4           # Grafikqualität: Schatten-Kaskaden (2 = jeder Schattenwerfer halb so oft gezeichnet)
@@ -1103,6 +1105,7 @@ func _storm_fog() -> void:
 ## Farbe des Horizonts, sonst schluckt er die Ferne dunkel.
 func _beach_beams(up: float, golden: float, haze: float, mist: float, hor: Color) -> void:
 	sun.light_volumetric_fog_energy = 1.0
+	env.volumetric_fog_gi_inject = 1.0
 	if _look_storm > 0.0 or not (near_light or DemoLook.ride_fog()) or not volumetric or _compat or not sun.shadow_enabled or up < 0.05 or not BEAMS_ON or NEAR_BEAMS <= 0.0:
 		return
 	var amount := clampf(0.12 + golden * 0.6 + haze * 0.45 + mist * 0.4, 0.0, 1.0)
@@ -1120,6 +1123,13 @@ func _beach_beams(up: float, golden: float, haze: float, mist: float, hor: Color
 	env.volumetric_fog_sky_affect = 0.35
 	env.volumetric_fog_temporal_reprojection_amount = 0.9
 	sun.light_volumetric_fog_energy = lerpf(1.7, 0.45, clampf(haze * 0.5 + mist * 0.6, 0.0, 1.0)) * NEAR_BEAMS   # im Morgendunst ist es schon hell
+	if not near_light:                         # beim Fahren nur Sonnenlicht im Dunst: im Schatten und mit der Sonne im Rücken klare Sicht,
+		env.volumetric_fog_density *= RIDE_HAZE   # zur Sonne hin warme Strahlen. Himmel und Global Illumination darin gaben einen grauen Schleier
+		env.volumetric_fog_emission_energy = 0.05
+		env.volumetric_fog_ambient_inject = 0.0
+		env.volumetric_fog_gi_inject = 0.0
+		env.volumetric_fog_anisotropy = 0.65
+		sun.light_volumetric_fog_energy *= RIDE_BEAMS
 
 
 func _light_sheets(f: float) -> void:

@@ -10,7 +10,7 @@ extends CanvasLayer
 const GROUPS := [
 	["Demo-Bild", [["demo", "ON", "DEMO-BILD (an bei Ultra und Max; Vorher/Nachher)"],
 		["demo", "TONE", 0.0, 2.0], ["demo", "EXPOSURE", 0.5, 2.5], ["demo", "CONTRAST", 0.8, 1.5], ["demo", "SATURATION", 0.5, 1.8], ["demo", "POLAR", 0.0, 1.0], ["demo", "WARMTH", -1.0, 1.0], ["demo", "SPLIT", 0.0, 1.0],
-		["demo", "RIDE_NEAR", "Fahren: Kontaktschatten (SSAO), Glow, feine Schatten"], ["demo", "RIDE_FOG", "Fahren: Lichtstrahlen im Dunst"], ["demo", "CONTACT", "Feinste Kontaktschatten"],
+		["demo", "RIDE_NEAR", "Fahren: Kontaktschatten (SSAO), Glow, feine Schatten"], ["demo", "RIDE_FOG", "Fahren: Lichtstrahlen im Dunst"], ["wetter", "RIDE_HAZE", 0.0, 1.5], ["wetter", "RIDE_BEAMS", 0.0, 4.0], ["demo", "CONTACT", "Feinste Kontaktschatten"],
 		["demo", "GI", "Global Illumination"], ["demo", "GI_POWER", 0.0, 3.0], ["demo", "GI_WARM", 0.0, 1.0], ["demo", "GI_SHOP", 0.0, 1.5], ["demo", "SHOP_LAMPS", 0.0, 1.5], ["demo", "HUTS", 0.0, 1.5],
 		["demo", "SSS", "Haut: Licht dringt ein (heller Rand vor Wasser!)"], ["demo", "SSS_POWER", 0.0, 1.0],
 		["demo", "POOL", "Pool: klares Wasser mit Lichtlinien"], ["demo", "POOL_POWER", 0.0, 3.0], ["demo", "SHARP", 1.0, 2.0]]],
