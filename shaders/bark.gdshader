@@ -7,6 +7,7 @@ uniform float brightness = 1.0;
 uniform float alt = 0.0;             // 1 = Rinde der früheren Bäume (Terrain.OLD_TREES)
 global uniform float lava;           // Szenario „Lava“: verkohlt
 global uniform float schoko;         // Schoko-See: Zuckerstangen
+global uniform float weltall;        // Szenario „Weltraum“: dunkel, mit leuchtenden Adern
 
 varying float v_h;
 varying vec3 v_world;
@@ -53,4 +54,7 @@ void fragment() {
 	float rw = clamp(fwidth(v_world.y) * 1.6, 0.01, 0.2);
 	ALBEDO = mix(ALBEDO, mix(vec3(0.9, 0.86, 0.82), vec3(0.78, 0.08, 0.16), smoothstep(0.27 - rw, 0.27 + rw, ringel)) * (0.9 + 0.1 * n), schoko);
 	ROUGHNESS = mix(1.0, 0.3, schoko);
+	ALBEDO = mix(ALBEDO, vec3(0.055, 0.045, 0.075) * (0.5 + n), weltall);
+	float ader = abs(noise(vec2(UV.x * 7.0, v_world.y * 0.9 + 3.0)) - 0.5);
+	EMISSION = vec3(0.1, 0.55, 0.8) * (1.0 - smoothstep(0.0, 0.05, ader)) * 0.35 * weltall;
 }

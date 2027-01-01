@@ -21,6 +21,7 @@ global uniform float feature_reflect; // Helligkeit der Spiegelung, nur im Web g
 global uniform float eis;             // Nikolaus-Session: Features aus Eis (feature_eis.gdshaderinc)
 global uniform float lava;            // Der Boden ist Lava: Features aus Basalt (feature_lava.gdshaderinc)
 global uniform float schoko;          // Schoko-See: Features aus Waffel und Zuckerguss (feature_schoko.gdshaderinc)
+global uniform float weltall;         // Szenario „Weltraum“: Module einer Raumstation (feature_weltall.gdshaderinc)
 varying vec3 lp;                     // lokale Position (Teil-Koordinaten)
 varying vec3 wp;                     // Weltposition
 varying vec3 ln;                     // lokale Normale
@@ -30,6 +31,7 @@ varying vec3 lv;                     // zur Kamera (Teil-Koordinaten)
 #include "res://shaders/feature_eis.gdshaderinc"
 #include "res://shaders/feature_lava.gdshaderinc"
 #include "res://shaders/feature_schoko.gdshaderinc"
+#include "res://shaders/feature_weltall.gdshaderinc"
 
 void vertex() {
 	lp = VERTEX;
@@ -149,6 +151,23 @@ void fragment() {
 		SPECULAR = mix(SPECULAR, 0.4 * feature_light, schoko);
 		CLEARCOAT = mix(CLEARCOAT, 0.0, schoko);
 		NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(mat3(MODEL_MATRIX) * fn, 0.0)).xyz, schoko));
+	}
+	if (weltall > 0.0) {
+		vec3 farbe;
+		vec3 fn;
+		float rau;
+		float metall;
+		vec3 neon;
+		float px = max(length(dFdx(lp)), length(dFdy(lp)));
+		station(lp, n, half_width - abs(lp.x), UV.x > 0.5 ? UV.y : -1.0, wp.y - schwimm.x - dot(schwimm.yz, wp.xz), sd, TIME, px, farbe, fn, rau, metall, neon);
+		farbe = mix(farbe, farbe * 0.6, kratzer * 0.6 * (1.0 - smoothstep(0.01, 0.05, px)));
+		ALBEDO = mix(ALBEDO, farbe * feature_light, weltall);
+		EMISSION = mix(EMISSION, neon, weltall);
+		METALLIC = metall * weltall;
+		ROUGHNESS = mix(ROUGHNESS, rau, weltall);
+		SPECULAR = mix(SPECULAR, 0.5 * feature_light, weltall);
+		CLEARCOAT = mix(CLEARCOAT, 0.0, weltall);
+		NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(mat3(MODEL_MATRIX) * fn, 0.0)).xyz, weltall));
 	}
 	if (eis > 0.0) {
 		float wy = wp.y - schwimm.x - dot(schwimm.yz, wp.xz);

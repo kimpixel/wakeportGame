@@ -34,6 +34,9 @@ global uniform float lava;        // Szenario „Lava“: Feuerhimmel, am Horizo
 uniform vec3 vulkan_dir = vec3(-0.7, 0.0, -0.7);   // waagrecht dorthin
 uniform float ausbruch = 0.5;     // so stark speit er gerade (Weather.erupt): Fontäne und Schein in den Rauchwolken
 global uniform float schoko;      // Schoko-See: rosa Himmel, Wolken aus Zuckerwatte, am Horizont ein Eisbecher
+global uniform float weltall;     // Szenario „Weltraum“: schwarzer Himmel mit Nebeln, Ringplanet und Erde (weltall.gdshaderinc)
+uniform sampler2D all_karte : filter_linear, repeat_enable, hint_default_black;      // Nebelkarte (WeltraumFx.nebel_karte)
+uniform vec2 all_look = vec2(1.0, 1.0);      // Nebel, Sterne (F4 „Weltraum“)
 #include "res://shaders/glut.gdshaderinc"
 
 // Hash ohne sin (sin mit großen Werten ist auf der GPU ungenau: Wolken bekamen kantige Facetten)
@@ -108,6 +111,8 @@ vec3 grundfarben(vec2 dh, vec2 sh, float twilight, out vec3 zen) {
 	zen = mix(zen, vec3(0.06, 0.016, 0.014), lava * 0.97);
 	hor = mix(hor, vec3(0.98, 0.49, 0.58), schoko * 0.95);
 	zen = mix(zen, vec3(0.13, 0.33, 0.78), schoko * 0.95);
+	hor = mix(hor, vec3(0.03, 0.018, 0.07), weltall);
+	zen = mix(zen, vec3(0.002, 0.002, 0.008), weltall);
 	return hor;
 }
 
@@ -170,6 +175,42 @@ vec4 wolken_bild(vec3 cam, vec3 d, vec2 pixel) {
 #endif
 
 #include "res://shaders/eisbecher.gdshaderinc"
+
+#include "res://shaders/weltall.gdshaderinc"
+
+// Sternschnuppe: alle 6 s höchstens eine, jedes Mal woanders
+float schnuppe(vec3 d) {
+	float k = floor(t / 6.0);
+	float x = fract(t / 6.0) * 6.0;
+	if (x > 1.4 || h2(vec2(k, 3.0)) < 0.25) {
+		return 0.0;
+	}
+	vec3 a = normalize(vec3(h2(vec2(k, 5.0)) - 0.5, 0.2 + 0.45 * h2(vec2(k, 7.0)), h2(vec2(k, 9.0)) - 0.5));
+	vec3 w = normalize(cross(a, normalize(vec3(h2(vec2(k, 11.0)) - 0.5, 0.6, h2(vec2(k, 13.0)) - 0.5))));
+	float hinten = x * 0.38 - atan(dot(d, w), dot(d, a));
+	float quer = abs(dot(d, cross(a, w)));
+	return (1.0 - smoothstep(0.0, 0.0016, quer)) * step(0.0, hinten) * exp(-hinten * 13.0) * smoothstep(0.0, 0.2, x) * (1.0 - smoothstep(0.8, 1.4, x));
+}
+
+// Himmel im Weltraum ohne Planeten (die kommen nach der Sonne)
+vec3 weltraum(vec3 d, bool karte) {
+	vec3 n = textureLod(all_karte, all_uv(d), 0.0).rgb;
+	vec3 col = vec3(0.0015, 0.002, 0.006) + n * n * all_look.x;
+	float dicht = dot(n, vec3(0.33));
+	float st = stars(d, 260.0, 0.975 - dicht * 0.02);
+	float gross = stars(d, 95.0, 0.99);
+	float funkel = 0.8 + 0.2 * sin(t * 1.7 + h3(floor(d * 260.0)) * 40.0);
+	vec3 ton = mix(vec3(0.7, 0.82, 1.0), vec3(1.0, 0.84, 0.66), h3(floor(d * 95.0) + 7.0));
+	if (!karte) {
+		col += (vec3(0.85, 0.9, 1.0) * st * funkel * 0.8 + ton * gross * gross * 2.6) * all_look.y;
+		col += vec3(0.8, 0.9, 1.0) * schnuppe(d) * 2.0;
+	}
+	col += vec3(0.05, 0.03, 0.12) * exp(-max(d.y, 0.0) * 9.0);            // schwacher Schimmer über dem Boden: davor steht der Wald
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	col *= 1.9;              // der Browser zeigt dunkle Töne dunkler
+#endif
+	return col;
+}
 
 // Der Vogelsberg (erloschener Vulkan nordöstlich vom See) bricht wieder aus: Kegel mit Lavaströmen, Fontäne aus dem Krater,
 // Aschesäule mit Glut von unten und ab und zu einem Blitz darin (höchstens einer alle 4 s, weich)
@@ -292,6 +333,9 @@ void sky() {
 		float tw = 0.75 + 0.25 * sin(t * 3.0 + h3(floor(d * 260.0)) * 40.0);
 		col += vec3(0.9, 0.93, 1.0) * st * tw * vis * 0.9;
 	}
+	if (weltall > 0.0) {
+		col = mix(col, weltraum(d, AT_CUBEMAP_PASS), weltall);
+	}
 	// Mond (nachts): Scheibe mit Flecken, Hof
 	vec3 md = normalize(moon_dir);
 	float cm = dot(d, md);
@@ -311,7 +355,8 @@ void sky() {
 	vec3 sun_col = mix(vec3(1.0, 0.95, 0.85), vec3(1.0, 0.55, 0.25), golden);
 	sun_col = mix(sun_col, vec3(1.0, 0.2, 0.05), lava);
 	float disk = smoothstep(0.99955, 0.9998, cs);
-	float glow = pow(max(cs, 0.0), 180.0) * 0.6 + pow(max(cs, 0.0), 12.0) * 0.12 * (1.0 - cloud);
+	float glow = pow(max(cs, 0.0), 180.0) * 0.6 + pow(max(cs, 0.0), 12.0) * 0.12 * (1.0 - cloud) * (1.0 - 0.75 * weltall);
+	sun_col = mix(sun_col, vec3(0.95, 0.97, 1.0), weltall);
 	float above = smoothstep(-0.03, 0.02, sd.y);
 	col += sun_col * (disk * 12.0 * (1.0 - 0.95 * cloud) + glow) * above;
 	// Kondensstreifen ("Chemtrail"-Himmel): viele lange gerade Bahnen (Großkreise) kreuz und quer. Frische sind schmal,
@@ -468,6 +513,9 @@ void sky() {
 	}
 	if (schoko > 0.0 && h > -0.07) {
 		col = mix(col, eisbecher(d, col, hor, sd, normalize(vulkan_dir.xz)), schoko);
+	}
+	if (weltall > 0.0 && h > -0.07) {
+		col = mix(col, all_koerper(d, vulkan_dir, sd, AT_CUBEMAP_PASS ? 0.02 : 0.0012, col), weltall);
 	}
 	COLOR = col * energy;
 	if (AT_CUBEMAP_PASS) {

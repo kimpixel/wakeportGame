@@ -33,6 +33,9 @@ const TAIL_COLORS := [Color(0.05, 0.14, 0.38), Color(0.78, 0.1, 0.1), Color(0.95
 	Color(0.1, 0.42, 0.3), Color(0.18, 0.18, 0.2), Color(0.35, 0.55, 0.85)]
 
 var jet_sound: AudioStream
+var _ufo := false                 # Szenario „Weltraum“: Ufos statt Jets (WeltraumFx)
+var _ufo_sound: AudioStream
+var _ufo_netz: Mesh
 var _heading := 0.0               # Kurs zum Flughafen im Spiel (rad um +Y, 0 = -Z)
 var _north := Vector3.RIGHT       # waagerecht Richtung Norden
 var _lake := Vector3.ZERO         # Mitte der T2-Bahn
@@ -56,6 +59,16 @@ func _ready() -> void:
 	_lake = Vector3(0.0, 0.0, Lake.MAST_B_Z * 0.5)
 	if rate == 2:
 		_fill_rush()
+
+
+## Weltraum: Ufos auf denselben Linien. Was gerade fliegt, verschwindet, das nächste kommt bald.
+func set_ufo(on: bool, sound: AudioStream) -> void:
+	_ufo = on
+	_ufo_sound = sound
+	for p in _planes:
+		(p["node"] as Node).queue_free()
+	_planes.clear()
+	_next = 7.0 if on else 25.0
 
 
 func _process(delta: float) -> void:
@@ -149,13 +162,15 @@ func _spawn(near := -1, land := -1) -> void:
 			type = t
 			break
 	var landing := randf() >= DEPART_SHARE if land < 0 else land == 1
-	var info := _build(type, TAIL_COLORS.pick_random(), landing)
+	var farbe: Color = TAIL_COLORS.pick_random()
+	var info := _build_ufo(type) if _ufo else _build(type, farbe, landing)
 	var node: Node3D = info["node"]
 	add_child(node)
-	if jet_sound:
+	var ton := _ufo_sound if _ufo else jet_sound
+	if ton:
 		var snd := AudioStreamPlayer3D.new()
 		snd.bus = Sfx.BUS_PLANES
-		snd.stream = jet_sound
+		snd.stream = ton
 		snd.unit_size = 90.0 * (1.3 if int(type["engines"]) == 4 else 1.0) * (1.0 if float(type["len"]) < 50.0 else 1.25) \
 			* (1.0 if landing else 1.4)
 		snd.max_distance = 8000.0
@@ -240,6 +255,31 @@ func _build(type: Dictionary, tail: Color, gear := true) -> Dictionary:
 	lights["beacons"].append(_light(root, Vector3(0, r * 1.02, 0), Color(1.0, 0.15, 0.1), r * 0.12))
 	lights["beacons"].append(_light(root, Vector3(0, -r * 1.02, L * 0.05), Color(1.0, 0.15, 0.1), r * 0.12))
 	return {"node": root, "strobes": lights["strobes"], "beacons": lights["beacons"]}
+
+
+## Fliegende Untertasse: Drehkörper mit Glaskuppel, laufende Lichter rundum (himmelskoerper.gdshader).
+func _build_ufo(type: Dictionary) -> Dictionary:
+	var root := Node3D.new()
+	if _ufo_netz == null:
+		var profil: Array[Vector2] = [Vector2(0.0, -0.1), Vector2(0.3, -0.12), Vector2(0.34, -0.09), Vector2(0.6, -0.075), Vector2(0.9, -0.03), Vector2(1.0, 0.0),
+			Vector2(0.9, 0.035), Vector2(0.6, 0.1), Vector2(0.34, 0.15), Vector2(0.33, 0.19), Vector2(0.27, 0.28), Vector2(0.15, 0.34), Vector2(0.0, 0.36)]
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		st.set_smooth_group(0)
+		const N := 64
+		for i in profil.size() - 1:
+			for k in N:
+				var q: Array[Vector3] = []
+				for e: Vector2i in [Vector2i(0, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(1, 0)]:
+					var w := TAU * (k + e.y) / N
+					q.append(Vector3(cos(w) * profil[i + e.x].x, profil[i + e.x].y, sin(w) * profil[i + e.x].x))
+				for v: Vector3 in [q[0], q[2], q[1], q[0], q[3], q[2]]:
+					st.add_vertex(v)
+		st.generate_normals()
+		_ufo_netz = st.commit()
+	var mi := _mesh(root, _ufo_netz, WeltraumFx.material(5), Vector3.ZERO)
+	mi.scale = Vector3.ONE * float(type["len"]) * 0.32
+	return {"node": root, "strobes": [], "beacons": []}
 
 
 func _mesh(parent: Node3D, m: Mesh, mat: Material, at: Vector3) -> MeshInstance3D:

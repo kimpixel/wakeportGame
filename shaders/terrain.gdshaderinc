@@ -62,6 +62,7 @@ global uniform float snow;          // Schneedecke 0..1 (Weather, project.godot 
 global uniform float eis;         // Nikolaus-Session: Schnee bis an die Eiskante
 global uniform float lava;          // Szenario „Lava“: Ascheschicht, am Ufer glüht der Boden
 global uniform float schoko;        // Schoko-See: Pfefferminzwiese, Strand aus Kekskrümeln, am Ufer Schokolade
+global uniform float weltall;       // Szenario „Weltraum“: Mondstaub mit Kratern, das Ufer leuchtet
 
 varying vec2 v_rel;
 varying float v_h;
@@ -101,6 +102,30 @@ float relief(vec2 p, float tritt, float lod) {
 	float a = textureLod(sand_hoehe, p / SAND_TILE, lod).r;
 	float b = tritt > 0.02 ? textureLod(sand_hoehe, p / TRITT_TILE, lod).g : a;
 	return (mix(a, b, tritt) - 0.5) * HUB;
+}
+
+// Mondkrater: je Zelle einer, verschieden groß. xy = Anstieg der Höhe, z = Helligkeit (Mulde dunkler, Wall heller)
+vec3 mondkrater(vec2 p, float zelle) {
+	vec2 c0 = floor(p / zelle);
+	vec3 s = vec3(0.0, 0.0, 1.0);
+	for (int j = -1; j <= 1; j++) {
+		for (int i = -1; i <= 1; i++) {
+			vec2 c = c0 + vec2(float(i), float(j));
+			vec3 h = fract(vec3(c.xyx) * 0.1031);
+			h += dot(h, h.yzx + 33.33);
+			h = fract((h.xxy + h.yzz) * h.zyx);
+			float r = zelle * (0.1 + 0.36 * h.z * h.z);
+			vec2 q = p - (c + 0.25 + 0.5 * h.xy) * zelle;
+			float l = length(q);
+			float d = l / r;
+			if (d < 1.6) {
+				float steil = d < 0.8 ? d * 0.95 : mix(0.76, -0.5, smoothstep(0.8, 1.06, d)) * (1.0 - smoothstep(1.0, 1.6, d));
+				s.xy += q / max(l, 0.001) * steil;
+				s.z *= mix(1.0, mix(0.72, 1.22, smoothstep(0.55, 1.0, d)), (1.0 - smoothstep(1.05, 1.6, d)));
+			}
+		}
+	}
+	return s;
 }
 
 void fragment() {
@@ -285,6 +310,20 @@ void fragment() {
 		naschen = mix(naschen, vec3(0.11, 0.042, 0.017), smoothstep(0.16, 0.05, v_h));
 		ALBEDO = mix(ALBEDO, naschen * brightness, schoko);
 	}
+	float ufer_licht = 0.0;
+	if (weltall > 0.0) {
+		float g = dot(col, vec3(0.3, 0.59, 0.11));
+		float weit = length((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz - CAMERA_POSITION_WORLD);
+		vec3 gross = mondkrater(v_xz, 7.0);
+		vec3 klein = weit < 60.0 ? mondkrater(v_xz + 41.0, 1.7) : vec3(0.0, 0.0, 1.0);
+		float k2 = 1.0 - smoothstep(25.0, 60.0, weit);
+		vec3 staub = mix(vec3(0.24, 0.23, 0.27), vec3(0.46, 0.45, 0.5), sand) * (0.55 + 1.1 * g) * gross.z * mix(1.0, klein.z, k2);
+		ALBEDO = mix(ALBEDO, staub * brightness, weltall);
+		vec3 mn = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
+		mn -= vec3(gross.x, 0.0, gross.y) * 0.75 + vec3(klein.x, 0.0, klein.y) * 0.6 * k2;
+		NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(normalize(mn), 0.0)).xyz, weltall));
+		ufer_licht = weltall * (1.0 - smoothstep(0.02, 0.3, v_h)) * smoothstep(-0.5, -0.05, v_h);
+	}
 	ROUGHNESS = mix(mix(0.95, 0.68, feucht * sand), 0.04, pf);
 	SPECULAR = mix(0.2, 0.5, max(pf, feucht * sand * 0.5));
 #ifdef KRATER
@@ -292,6 +331,6 @@ void fragment() {
 	SPECULAR = mix(SPECULAR, 0.6, glas);
 	EMISSION = mix(vec3(0.9, 0.06, 0.0), vec3(1.0, 0.42, 0.08), glut) * glas * glut * 3.0;
 #else
-	EMISSION = vec3(1.1, 0.14, 0.01) * lava * smoothstep(0.55, 0.0, v_h) * smoothstep(-0.6, -0.1, v_h);
+	EMISSION = vec3(1.1, 0.14, 0.01) * lava * (1.0 - smoothstep(0.0, 0.55, v_h)) * smoothstep(-0.6, -0.1, v_h) + vec3(0.05, 0.3, 0.55) * ufer_licht * 0.5;
 #endif
 }

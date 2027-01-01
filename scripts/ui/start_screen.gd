@@ -220,7 +220,7 @@ func build(terminals: Array, terminal_names: Array, setup_names: Array) -> void:
 	# Szenario (Datum, Uhrzeit, Wetter): Standard Zufällig = nach jedem Spiel ein neues
 	if weather and settings:
 		left.add_child(_small(tr("SZENARIO")))
-		var scenes := Weather.SCENARIOS
+		var scenes := Weather.regular()
 		var ss := _select(18)
 		ss.add_item(tr("Zufällig"))
 		for sc: Dictionary in scenes:
@@ -239,9 +239,9 @@ func build(terminals: Array, terminal_names: Array, setup_names: Array) -> void:
 		shuffle.custom_minimum_size = Vector2(56, 0)
 		shuffle.draw.connect(func() -> void: _draw_next(shuffle))
 		shuffle.pressed.connect(func() -> void:
-			var id := Weather.next_scenario(weather.scenario)
+			var id := weather.next_scenario()
 			settings.set_v("scenario", id)
-			ss.select(Weather.SCENARIOS.find_custom(func(sc: Dictionary) -> bool: return sc["id"] == id) + 1)
+			ss.select(scenes.find_custom(func(sc: Dictionary) -> bool: return sc["id"] == id) + 1)
 			weather.set_scenario(id))
 		_shuffle_btn = shuffle
 		var srow := HBoxContainer.new()
@@ -1853,7 +1853,8 @@ func _input(event: InputEvent) -> void:
 		_shuffle_btn.pressed.emit()          # Z / Touchpad: nächstes Szenario
 	elif weather and settings and not _popup_open() and Weather.scenario_of_key(event) != "":
 		var id := Weather.scenario_of_key(event)     # Ziffernreihe und Ziffernblock: Szenario direkt
-		settings.set_v("scenario", id)
+		if not Weather.is_special(id):
+			settings.set_v("scenario", id)
 		weather.set_scenario(id)
 		sync_settings()
 	else:

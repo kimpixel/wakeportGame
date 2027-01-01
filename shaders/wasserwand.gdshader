@@ -15,6 +15,7 @@ uniform float tear = 1.0;         // wie stark die Wand zerreißt
 uniform float glass = 1.0;        // wie klar der Wasserfilm an der Kante ist
 global uniform float lava;        // Szenario „Lava“: Vorhang aus Schmelze
 global uniform float schoko;      // Schoko-See: Vorhang aus flüssiger Schokolade
+global uniform float weltall;     // Szenario „Weltraum“: Vorhang aus Sternenstaub
 #include "res://shaders/glut.gdshaderinc"
 
 void fragment() {
@@ -51,6 +52,10 @@ void fragment() {
 		vec3 s = mix(vec3(0.13, 0.05, 0.02), vec3(0.27, 0.115, 0.045), 0.45 * white + 0.35 * streak) * (0.55 + 0.6 * lit) + vec3(1.0, 0.9, 0.8) * spec * 0.5;
 		ALBEDO = mix(ALBEDO, s * light, schoko);
 		ALPHA = mix(ALPHA, COLOR.a * torn * mix(0.85, 1.0, streak), schoko);
+	}
+	if (weltall > 0.0) {
+		vec3 s = mix(mix(vec3(0.03, 0.1, 0.32), vec3(0.16, 0.5, 1.0), streak), vec3(0.62, 0.42, 1.0), 0.75 * smoothstep(0.25, 0.9, life)) * (0.5 + 0.7 * white) + vec3(0.8, 0.9, 1.0) * (spec * 0.6 + 0.5 * smoothstep(0.75, 0.95, streak));
+		ALBEDO = mix(ALBEDO, s, weltall);
 	}
 	if (lava > 0.0) {
 		// an der Kante gelbweiß, im Flug kühlt sie ab und reißt zu roten Fetzen

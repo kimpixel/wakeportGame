@@ -31,6 +31,7 @@ uniform float brightness = 1.0;
 global uniform float snow;          // Schneedecke 0..1 (Weather, project.godot [shader_globals])
 global uniform float lava;         // Szenario „Lava“: verbrannt
 global uniform float schoko;       // Schoko-See: Zuckergras, pfefferminzgrün
+global uniform float weltall;      // Szenario „Weltraum“: dunkle Halme, die Spitzen leuchten
 global uniform vec4 wind_now;      // Wetter-Wind (Weather._step_wind), w = mittlere Stärke in m/s
 uniform float wind_strength = 0.12;
 uniform vec2 wind_direction = vec2(0.8, 0.6);
@@ -69,6 +70,8 @@ void fragment() {
 	ALBEDO = mix(ALBEDO, vec3(0.045, 0.034, 0.028) * (0.4 + t.g), lava * 0.92);
 	ALBEDO = mix(ALBEDO, mix(vec3(0.1, 0.45, 0.26), vec3(0.5, 0.82, 0.5), 1.0 - UV.y) * (0.45 + 1.1 * t.g), schoko);
 	EMISSION = vec3(0.9, 0.12, 0.01) * lava * smoothstep(0.3, 0.0, UV.y) * 0.25;       // Spitzen glimmen
+	ALBEDO = mix(ALBEDO, vec3(0.03, 0.07, 0.13) * (0.4 + t.g), weltall);
+	EMISSION += vec3(0.05, 0.6, 0.65) * weltall * (1.0 - smoothstep(0.0, 0.35, UV.y)) * 0.3 * t.g;
 	ALPHA = t.a;
 	if (alpha_boost > 0.0) {
 		vec2 px = UV * vec2(textureSize(texture_albedo, 0));

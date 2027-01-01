@@ -61,7 +61,7 @@ var _bats: Array[Dictionary] = []
 var _fireflies: Array[CPUParticles3D] = []
 var _ice: MultiMeshInstance3D
 var _grebes_on := true
-var _lava := false                  # Szenario „Lava“: keine Tiere auf und am See
+var _lava := false                  # Szenarien „Lava“ und „Weltraum“: keine Tiere auf und am See
 var _flies_on := false
 var _bats_on := false
 
@@ -81,7 +81,7 @@ func build() -> void:
 func apply_season(w: Weather) -> void:
 	var m := w.month()
 	var night := w.daylight < 0.3
-	_lava = w.lava > 0.0
+	_lava = w.lava > 0.0 or w.weltall > 0.0
 	_swans.visible = not _lava
 	if _lava:
 		_heron.visible = false

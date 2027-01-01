@@ -346,6 +346,14 @@ func set_schoko_look(v: Vector4) -> void:
 		m.set_shader_parameter("schoko_look", v)
 
 
+## Weltraum (WeltraumFx): Spiegelbild, Tiefe, Sternenstaub, Spur; dazu die Nebelkarte (im Browser auf dem gemeinsamen Platz, siehe unten).
+func set_weltall_look(v: Vector4, karte: Texture2D) -> void:
+	var compat := RenderingServer.get_current_rendering_method() == "gl_compatibility"
+	for m: ShaderMaterial in [_material, _coarse_material, _pool_material]:
+		m.set_shader_parameter("all_look", v)
+		m.set_shader_parameter("kruste_hoehe" if compat else "all_karte", karte)
+
+
 ## Nikolaus-Session (EisFx): Bedeckung, Schnee, Rinne, Splitter. Im Browser teilen sich Eis und Lava einen Platz für ihre Karte (dort sind nur
 ## 16 Bilder je Shader erlaubt), darum setzt jedes Szenario seine beim Start neu.
 func set_eis_look(v: Vector4) -> void:

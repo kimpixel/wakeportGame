@@ -10,6 +10,8 @@ global uniform float snow;          // Schneedecke 0..1 (Weather, project.godot 
 global uniform float lava;          // Szenario „Lava“: der ferne Wald glimmt
 global uniform float schoko;        // Schoko-See: Zuckerwatte
 #include "res://shaders/zuckerwatte.gdshaderinc"
+global uniform float weltall;       // Szenario „Weltraum“
+#include "res://shaders/weltkraut.gdshaderinc"
 
 varying float v_n;
 
@@ -45,6 +47,8 @@ void fragment() {
 	ALBEDO = mix(ALBEDO, vec3(0.02, 0.015, 0.014), lava * 0.95);
 	EMISSION = vec3(1.0, 0.16, 0.02) * lava * 0.35 * smoothstep(0.5, 0.2, v_n);
 	ALBEDO = mix(ALBEDO, zuckerwatte(fract(v_n * 3.0)) * (0.35 + 0.6 * v_n), schoko);
+	ALBEDO = mix(ALBEDO, weltkraut(fract(v_n * 3.0)) * (0.35 + 0.6 * v_n), weltall);
+	EMISSION += weltlicht(fract(v_n * 3.0)) * 0.03 * smoothstep(0.4, 0.8, v_n) * weltall;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.1;
 }

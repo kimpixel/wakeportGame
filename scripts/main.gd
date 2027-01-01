@@ -159,6 +159,7 @@ var storm: Storm
 var lava_fx: LavaFx
 var eis_fx: EisFx
 var schoko_fx: SchokoFx
+var weltraum_fx: WeltraumFx
 var film: FilmCrew                 # Filmteam der Challenges (rotes Boot oder FPV-Drohne)
 var weather: Weather
 var airplanes: Airplanes
@@ -473,6 +474,14 @@ func _ready() -> void:
 	schoko_fx.sfx = sfx
 	schoko_fx.riders = [rider, npc]
 	add_child(schoko_fx)
+	weltraum_fx = WeltraumFx.new()            # Weltraum: Glashelme, Kristalle, Felsbrocken, Ufos (entsteht erst bei Bedarf)
+	weltraum_fx.weather = weather
+	weltraum_fx.water = water
+	weltraum_fx.terrain = terrain
+	weltraum_fx.buoys = buoys
+	weltraum_fx.sfx = sfx
+	weltraum_fx.riders = [rider, npc]
+	add_child(weltraum_fx)
 	var season := func() -> void:
 		ambient.apply_season(weather)
 		wildlife.apply_season(weather)
@@ -481,6 +490,8 @@ func _ready() -> void:
 		lava_fx.apply_season(weather)
 		eis_fx.apply_season(weather)
 		schoko_fx.apply_season(weather)
+		if airplanes:                          # beim ersten Mal gibt es sie noch nicht, dann unten
+			weltraum_fx.apply_season(weather)
 		features.apply_season(weather)
 		get_tree().call_group(WaterPark.KIND, "apply_season", weather)
 	weather.changed.connect(season)
@@ -512,6 +523,8 @@ func _ready() -> void:
 	airplanes = Airplanes.new()
 	airplanes.jet_sound = sfx.make_jet_loop()
 	add_child(airplanes)
+	weltraum_fx.airplanes = airplanes
+	weltraum_fx.apply_season(weather)
 	if not is_nan(_plane_arg):
 		airplanes.spawn_at(_plane_arg, _plane_near, _plane_land)
 	cam.doppler_tracking = Camera3D.DOPPLER_TRACKING_IDLE_STEP
@@ -545,6 +558,8 @@ func _ready() -> void:
 	Wood.set_look(int(settings.get_v("wood")))
 	Terrain.OLD_TREES = int(settings.get_v("trees")) == 1
 	Terrain.debug_changed()
+	if Weather.is_special(str(settings.get_v("scenario"))):      # aus der Zeit, als sie noch in der Auswahl standen
+		settings.set_v("scenario", "")
 	if OS.get_cmdline_user_args().is_empty() and str(settings.get_v("scenario")) != "":
 		weather.set_scenario(str(settings.get_v("scenario")))   # fest gewähltes Szenario
 	# eigene Musik des Spielers (an/aus kommt mit den Einstellungen)
@@ -837,12 +852,14 @@ func _roll_scenario() -> void:
 
 ## Im Spiel das nächste Szenario (Z, Touchpad, ☰-Menü): alle der Reihe nach, bleibt wie von Hand gewählt eingestellt; zeigt den Namen.
 func _next_scenario() -> void:
-	_pick_scenario(Weather.next_scenario(weather.scenario))
+	_pick_scenario(weather.next_scenario())
 
 
-## Szenario direkt wählen (1 – 9, 0, Taste links neben der 1, ß): bleibt gewählt wie in der Auswahl der Startseite.
+## Szenario direkt wählen (1 – 9, 0, Taste links neben der 1, ß): bleibt gewählt wie in der Auswahl der Startseite. Ein verstecktes gilt nur
+## bis zur nächsten Startseite.
 func _pick_scenario(id: String) -> void:
-	settings.set_v("scenario", id)
+	if not Weather.is_special(id):
+		settings.set_v("scenario", id)
 	weather.set_scenario(id)
 	start_screen.sync_settings()
 	var title := tr(weather.scenario_name())

@@ -293,19 +293,21 @@ static func _apply_look() -> void:
 		_drop_mat.set_shader_parameter("light", _light)
 		_drop_mat.set_shader_parameter("sun_tint", _sun)
 	if _mist_mat:
-		var c := Color(0.86 * _light, 0.91 * _light, 0.96 * _light).lerp(Color(0.5, 0.12, 0.03), _lava).lerp(Color(0.5, 0.33, 0.23) * _light, _schoko)      # Lava: glühender Qualm, Schoko-See: Kakao
+		var c := Color(0.86 * _light, 0.91 * _light, 0.96 * _light).lerp(Color(0.5, 0.12, 0.03), _lava).lerp(Color(0.5, 0.33, 0.23) * _light, _schoko).lerp(Color(0.1, 0.24, 0.55), _weltall)      # Lava: glühender Qualm, Schoko-See: Kakao
 		_mist_mat.albedo_color = Color(c, clampf(MIST, 0.0, 1.0))
 
 
 ## Helligkeit mit dem Tageslicht (sonst leuchten die Tropfen nachts) und Farbe der Sonne, aus Weather.apply.
 static var _lava := 0.0
 static var _schoko := 0.0
+static var _weltall := 0.0
 
 
-static func set_light(l: float, sun := Color(1.0, 0.95, 0.85), lava := 0.0, schoko := 0.0) -> void:
+static func set_light(l: float, sun := Color(1.0, 0.95, 0.85), lava := 0.0, schoko := 0.0, weltall := 0.0) -> void:
 	_light = l
 	_lava = lava
 	_schoko = schoko
+	_weltall = weltall
 	_sun = sun
 	_apply_look()
 

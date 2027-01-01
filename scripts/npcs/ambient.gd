@@ -130,7 +130,7 @@ func apply_season(w: Weather) -> void:
 		pm.emission_enabled = w.lava > 0.0
 	# SUPs: Winter/Regen/Nacht keine, Übergangszeit wenige, Sommer alle, Hitzetag noch mehr
 	var n := 0
-	if w.rain_now < 0.3 and w.snow_now == 0.0 and w.daylight > 0.5 and w.lava == 0.0:
+	if w.rain_now < 0.3 and w.snow_now == 0.0 and w.daylight > 0.5 and w.lava == 0.0 and w.weltall == 0.0:
 		if w.warm > 0.75:
 			n = 4
 		elif w.warm > 0.55:

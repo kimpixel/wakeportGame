@@ -69,6 +69,7 @@ var _hint_t := 0.0
 var _title: Label                    # Name des Szenarios nach dem Wechsel (wie Hud.show_trick)
 var _title_t := 0.0
 var test_path: Array[Vector2] = []   # nur Test (--strand-weg): Spiel-x/z, erster Punkt = Start, dann der Reihe nach hinlaufen
+var quake := Vector3.ZERO            # Kamera wackelt (BeachDream)
 var _test_t := 0.0
 var test_yaw := NAN                  # nur Test (--strand=u,w,GRAD)
 var test_pitch := -0.16              # nur Test, vierter Wert: Blick nach unten in Grad, fünfter: Abstand
@@ -1013,7 +1014,7 @@ func _place_cam(delta: float) -> void:
 	var free := get_world_3d().direct_space_state.cast_motion(q)
 	var room := _dist * (free[0] if free.size() > 0 else 1.0)
 	_dist_now = room if room < _dist_now else lerpf(_dist_now, room, 1.0 - exp(-delta * 4.0))
-	_cam.look_at_from_position(eye - view * maxf(_dist_now, 0.05), eye + view, Vector3.UP)
+	_cam.look_at_from_position(eye - view * maxf(_dist_now, 0.05) + quake, eye + view, Vector3.UP)
 	_fig.visible = _dist_now > 0.7           # ganz nah: durch die Augen der Figur
 	if test_view.size() == 6:
 		_cam.look_at_from_position(Vector3(test_view[0], test_view[1], test_view[2]), Vector3(test_view[3], test_view[4], test_view[5]), Vector3.UP)

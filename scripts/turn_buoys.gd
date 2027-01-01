@@ -22,6 +22,7 @@ var _dip: Array[float] = []        # wie tief die Boje gerade unter Wasser gedr�
 var _dip_v: Array[float] = []      # Geschwindigkeit dieser Auf-/Abbewegung (Feder)
 var _touched := {}                 # "fahrer:boje" -> gerade berührt (nur einmal "Ups" je Überfahrt)
 var _nasch: Array[Node3D] = []     # Schoko-See: Kirschen und Marshmallows an der Stelle der Bojen
+var _sterne: Array[Node3D] = []    # Weltraum: rote Ringplaneten und Monde
 
 
 func add_cable(cable: CableSystem) -> void:
@@ -84,13 +85,42 @@ func set_schoko(on: bool) -> void:
 				mi.rotation = Vector3(0.12, i * 1.3, 0.1)
 				n.add_child(mi)
 			_nasch.append(n)
-	for n in _nasch:
-		n.visible = on
-	if not _nasch.is_empty():
+	_tausch(_nasch, on)
+
+
+## Weltraum: rote Bojen werden Planeten mit Ring, weiße Monde (gleich groß, nur Optik).
+func set_weltall(on: bool) -> void:
+	if on and _sterne.is_empty():
 		for i in _floats.size():
-			for c in _floats[i].get_children():
-				if c != _nasch[i]:
-					(c as Node3D).visible = not on
+			var n := Node3D.new()
+			_floats[i].add_child(n)
+			var r := _radius[i]
+			var rot := i % 3 == 0
+			Util.sphere(n, r, Vector3.ZERO, WeltraumFx.material(2 if rot else 3, r))
+			if rot:
+				var ring := TorusMesh.new()
+				ring.inner_radius = r * 1.3
+				ring.outer_radius = r * 1.85
+				ring.rings = 48
+				ring.ring_segments = 6
+				var mi := MeshInstance3D.new()
+				mi.mesh = ring
+				mi.material_override = WeltraumFx.material(4, r)
+				mi.scale.y = 0.06
+				mi.position.y = r * 0.35
+				mi.rotation = Vector3(0.3, 0.0, 0.2)
+				n.add_child(mi)
+			_sterne.append(n)
+	_tausch(_sterne, on)
+
+
+## Ersatz statt der Bojen zeigen; beim Ausschalten nur, wenn er gerade zu sehen ist (sonst nähme ein Szenario dem nächsten seine Bojen weg).
+func _tausch(ersatz: Array[Node3D], on: bool) -> void:
+	if ersatz.is_empty() or (not on and not ersatz[0].visible):
+		return
+	for i in _floats.size():
+		for c in _floats[i].get_children():
+			(c as Node3D).visible = (c == ersatz[i]) if on else not (c in _nasch or c in _sterne)
 
 
 ## Fährt ein Fahrer (Brett-Radius r) über eine Boje? Dann wird sie unter Wasser gedrückt.

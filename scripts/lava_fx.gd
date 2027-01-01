@@ -52,7 +52,7 @@ static func debug_changed() -> void:
 ## Weather.changed (im Übergang in der Mitte).
 func apply_season(w: Weather) -> void:
 	active = w.lava > 0.0
-	FeaturePart.set_hot(active or w.schoko > 0.0)         # auch der Schoko-See tauscht Ball, Pool-Anstrich und Stahl-Rail
+	FeaturePart.set_hot(active or w.schoko > 0.0 or w.weltall > 0.0)         # auch Schoko-See und Weltraum tauschen Ball, Pool-Anstrich und Stahl-Rail
 	if active and _embers == null:
 		_build()
 	if _embers == null:

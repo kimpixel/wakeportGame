@@ -21,8 +21,10 @@ global uniform float feature_reflect; // Helligkeit der Spiegelung, nur im Web g
 global uniform float eis;             // Nikolaus-Session: bereift
 global uniform float lava;            // Der Boden ist Lava: das Rail glüht
 global uniform float schoko;          // Schoko-See: Zuckerstange
+global uniform float weltall;         // Szenario „Weltraum“: Leuchtröhre
 #include "res://shaders/glut.gdshaderinc"
 #include "res://shaders/feature_common.gdshaderinc"
+#include "res://shaders/feature_weltall.gdshaderinc"
 
 void vertex() {
 	mp = VERTEX;
@@ -103,6 +105,16 @@ void fragment() {
 		ALBEDO = mix(ALBEDO, zucker * feature_light, schoko);
 		ROUGHNESS = mix(ROUGHNESS, 0.16, schoko);
 		SPECULAR = mix(SPECULAR, 0.5 * feature_light, schoko);
+	}
+	if (weltall > 0.0) {
+		// Leuchtröhre: in der Mitte fast weiß, zum Rand hin die volle Farbe; dunkle Fassungen alle 2 m
+		vec3 neon = leuchtfarbe(sd + 0.9);
+		float mitte = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+		float fass = smoothstep(0.045, 0.045 + fwidth(c.y), abs(fract(c.y / 2.0 + 0.5) - 0.5) * 2.0);
+		float l = (0.85 + 0.15 * sin(TIME * 1.2 - c.y * 0.9 + sd)) * (1.0 - scratch * 0.35);
+		ALBEDO = mix(ALBEDO, mix(vec3(0.1, 0.105, 0.12), neon * 0.25, fass), weltall);
+		EMISSION = mix(neon * 0.95, mix(neon, vec3(1.0), 0.72) * 1.35, pow(mitte, 2.5)) * l * fass * station_licht * weltall;
+		ROUGHNESS = mix(ROUGHNESS, 0.25, weltall);
 	}
 	if (CURRENT_RENDERER == RENDERER_COMPATIBILITY) {
 		RADIANCE = vec4(0.0, 0.0, 0.0, 1.0 - min(feature_reflect, 1.0));      // Web: Spiegelung dämpfen (Desktop: Util.probe_dim)

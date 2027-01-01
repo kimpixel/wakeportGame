@@ -12,6 +12,7 @@ uniform vec3 sun_tint : source_color = vec3(1.0, 0.95, 0.85);
 uniform float glint = 1.0;        // Aufblitzen in der Sonne
 global uniform float lava;        // Szenario „Lava“: Funken statt Wassertropfen
 global uniform float schoko;      // Schoko-See: Schokolade, dazwischen Sahne
+global uniform float weltall;     // Szenario „Weltraum“: leuchtender Sternenstaub
 
 varying float v_rnd;
 varying float v_fade;
@@ -50,6 +51,7 @@ void fragment() {
 	col += sun_tint * flash * core * glint * light;
 	col = mix(col, mix(mix(vec3(0.1, 0.038, 0.015), vec3(0.24, 0.085, 0.035), core), vec3(0.93, 0.8, 0.66), step(0.8, fract(v_rnd * 7.7))) * light
 		+ sun_tint * core * core * 0.05 * light, schoko);
+	col = mix(col, mix(mix(vec3(0.1, 0.5, 1.0), vec3(0.7, 0.3, 1.0), step(0.6, fract(v_rnd * 5.3))), vec3(1.0), core * 0.75) * (0.7 + 0.9 * core * fract(v_rnd * 9.1)), weltall);
 	// Funken: heiß los, im Flug kühler (COLOR.a sinkt zum Ende hin), jeder anders
 	ALBEDO = mix(col, glut(0.45 + 0.35 * v_rnd + 0.3 * core * COLOR.a), lava);
 	ALPHA = a * COLOR.a * v_fade * mix(0.5 + 0.5 * core, 1.0, schoko);
