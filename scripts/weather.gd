@@ -59,8 +59,13 @@ const SCENARIOS := [
 ]
 # i18n-end
 ## Tasten je Szenario in der Reihenfolge der Liste (1 … 9, 0, dann die Taste links neben der 1 und die rechts neben der 0 = ß;
-## Lage auf der Tastatur, nicht das Zeichen). Neue Szenarien verschieben die Tasten: README nachziehen. Nikolaus und die verrückten (hinten) haben keine.
+## Lage auf der Tastatur, nicht das Zeichen). Ab dem 13. Szenario dieselben Tasten noch einmal mit Umschalt.
+## Neue Szenarien verschieben die Tasten: README nachziehen; verrückte hinten anhängen, dann bleibt alles, wo es ist.
 const SCENARIO_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_0, KEY_QUOTELEFT, KEY_MINUS]
+## Ziffernblock: jedes Szenario eine eigene Taste (Nutzervorgabe, für Entwicklung und Demos): 1 … 9, 0, dann rechts von unten nach oben
+## Enter, +, −, *, / und zuletzt das Komma. Enter und + / − dort starten also nicht und ändern nicht das Anlagen-Tempo. Die Ziffern brauchen Num an.
+const SCENARIO_KEYS_PAD: Array[Key] = [KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_KP_4, KEY_KP_5, KEY_KP_6, KEY_KP_7, KEY_KP_8, KEY_KP_9, KEY_KP_0,
+	KEY_KP_ENTER, KEY_KP_ADD, KEY_KP_SUBTRACT, KEY_KP_MULTIPLY, KEY_KP_DIVIDE, KEY_KP_PERIOD]
 const SPECIAL_CHANCE := 0.06      # so oft zieht „Zufällig“ ein verrücktes Szenario (special)
 ## Plastische Wolken je Szenario: Größe (m je Kachel der Wolkenkarte), Höhe (m), Faktoren für Dicke, Ballengröße, Verwirbelung.
 ## Auch wolkenlose haben Werte: so lösen sich die Wolken beim Wechsel klein und hoch auf, statt nur zu verblassen.
@@ -591,15 +596,19 @@ func find_preset(id: String) -> int:
 
 # ---------------------------------------------------------------- Szenarien
 
-## Szenario zu einer gedrückten Zifferntaste ("" = keine).
+## Szenario zu einer gedrückten Taste der Ziffernreihe oder des Ziffernblocks ("" = keine).
 static func scenario_of_key(event: InputEvent) -> String:
 	var k := event as InputEventKey
 	if k == null or not k.pressed or k.echo:
 		return ""
 	if k.keycode == KEY_MINUS:
 		return ""                            # Tastaturen mit − rechts neben der 0: dort stellt sie das Anlagen-Tempo
-	var i := SCENARIO_KEYS.find(k.physical_keycode)
-	return SCENARIOS[i]["id"] if i >= 0 else ""
+	var i := SCENARIO_KEYS_PAD.find(k.keycode)
+	if i < 0:
+		i = SCENARIO_KEYS.find(k.physical_keycode)
+		if i >= 0 and k.shift_pressed and i + SCENARIO_KEYS.size() < SCENARIOS.size():
+			i += SCENARIO_KEYS.size()        # Umschalt ohne zweites Szenario (Rennen am Strand) = wie ohne
+	return SCENARIOS[i]["id"] if i >= 0 and i < SCENARIOS.size() else ""
 
 
 static func find_scenario(id: String) -> Dictionary:

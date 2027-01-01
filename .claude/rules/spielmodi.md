@@ -104,7 +104,7 @@ Spiel (Competition):
   Wetter/Datum/Uhrzeit von Hand (Einstellungen → Welt) bleiben bis zum Neustart. Vom Nutzer festgelegt: **After Hour Raley Session** (18. Aug.
   19:45 sonnig), **Early Bird Session** (8. Sep. 8:45 Dunst + Bodennebel), **Hochsommer. Was für eine Hitze** (6. Juli 12:00);
   dazu Regen, Nacht, Sonne hinter den Bäumen (Baumschatten halb über der Bahn), Nach dem Schauer (Regenbogen), Blaue Stunde,
-  Goldener Oktober, Kondensstreifen, Gewitter, Nikolaus, Wenn der Himmel aufreißt (Lichtstrahlen). **Verrückte Szenarien** (`special` in `SCENARIOS`, ganz hinten, ohne Zifferntaste; „Zufällig“ zieht sie nur mit `Weather.SPECIAL_CHANCE` 6 %): „Der Boden ist Lava“ (`lava`). Tests nehmen fest `afterhour` (`--scenario=ID`).
+  Goldener Oktober, Kondensstreifen, Gewitter, Nikolaus, Wenn der Himmel aufreißt (Lichtstrahlen). **Verrückte Szenarien** (`special` in `SCENARIOS`, ganz hinten, neue dort anhängen; Taste = Umschalt + Ziffer, auf dem Ziffernblock je eine eigene (`Weather.SCENARIO_KEYS_PAD`, auch Enter, +, −, *, frei noch / und Komma), Nutzervorgabe: für Entwicklung und Demos jedes Szenario direkt erreichbar; „Zufällig“ zieht sie nur mit `Weather.SPECIAL_CHANCE` 6 %): „Der Boden ist Lava“ (`lava`). Tests nehmen fest `afterhour` (`--scenario=ID`).
   Wetter/Uhrzeit werden nicht gespeichert, „Jetzt“ nur auf Knopfdruck.
 - Jubel (und beim Sturz ein enttäuschter Ruf aus `assets/sounds/negativ`, 0,4 s danach): nur vom **eigenen Operator**, immer nur **ein** Ruf (kein neuer, solange einer läuft + 3 s).
 - Flugzeuge: Anflug Frankfurt (Betriebsrichtung 07) tief über dem See. Geräusch **ohne reine Töne**

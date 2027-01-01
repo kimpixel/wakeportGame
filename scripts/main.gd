@@ -2113,8 +2113,8 @@ func _setup_input() -> void:
 	_bind("rope_rip", [KEY_G], [], [])  # Seil-Abreißen an/aus
 	_bind("start", [KEY_SPACE], [JOY_BUTTON_A], [])
 	_bind("reset", [KEY_R], [], [])         # nur Tastatur (Handy: ☰)
-	_bind("speed_up", [KEY_PAGEUP], [], [], [KEY_PLUS, KEY_KP_ADD])        # Anlagen-Tempo nur Tastatur
-	_bind("speed_down", [KEY_PAGEDOWN], [], [], [KEY_MINUS, KEY_KP_SUBTRACT])
+	_bind("speed_up", [KEY_PAGEUP], [], [], [KEY_PLUS])        # Anlagen-Tempo nur Tastatur (Ziffernblock: Szenarien)
+	_bind("speed_down", [KEY_PAGEDOWN], [], [], [KEY_MINUS])
 	_bind("spawn_prev", [KEY_PAGEUP], [], [[JOY_AXIS_TRIGGER_LEFT, 1.0]])      # nur am Strand: Startpunkt wechseln (BeachWalk.SPAWNS)
 	_bind("spawn_next", [KEY_PAGEDOWN], [], [[JOY_AXIS_TRIGGER_RIGHT, 1.0]])
 	_bind("jump_analog", [], [], [[JOY_AXIS_TRIGGER_RIGHT, 1.0]])   # R2: Sprung analog aufladen
@@ -2125,7 +2125,7 @@ func _setup_input() -> void:
 	_bind("tab_next", [], [JOY_BUTTON_RIGHT_SHOULDER], [])
 	_bind("cam_zoom", [], [JOY_BUTTON_RIGHT_STICK], [])   # R3 halten: rechter Stick ↕ zoomt
 	# Menüs (MenuNav): Enter / PS = Start, O / Options = Einstellungen, Esc / PS = Pause
-	_bind("menu_start", [KEY_ENTER, KEY_KP_ENTER], [JOY_BUTTON_GUIDE], [])
+	_bind("menu_start", [KEY_ENTER], [JOY_BUTTON_GUIDE], [])        # Enter auf dem Ziffernblock ist ein Szenario
 	_bind("settings", [KEY_O], [JOY_BUTTON_START], [])
 	_bind("shuffle", [], [JOY_BUTTON_TOUCHPAD], [], [KEY_Z])   # nächstes Szenario (Z, Touchpad drücken): Startseite und im Spiel
 	_bind("outfit", [KEY_K], [JOY_BUTTON_BACK], [])   # Outfit würfeln (K wie Klamotten, Share): beim Fahren und am Strand
