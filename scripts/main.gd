@@ -66,6 +66,9 @@ extends Node3D
 ##   --zeit            Bildzeiten messen (ohne --fixed-fps starten): alle 2 s Log „ZEIT t=… Bild X ms (Y FPS), GPU Z ms“
 ##   --tropfen=N       Menge der Tropfen (Spray.DROPS), zum Messen
 ##   --spur=aus|karte  Spur auf dem Wasser (WakeTrail): ohne Spurkarte (alte Schaumspur, zum Vergleich) bzw. Karte unten links einblenden
+##   --unschaerfe=TIEFE,BEWEGUNG[,AB]  Filmaufnahmen mit Tiefen- und Bewegungsunschärfe (CameraLens; Faktoren, 1,1 = Standard, 0,0 = aus,
+##                     gelten auch für die Fotos des Filmteams; AB = ab so vielen Abständen zur Figur weich, Standard 5)
+##   --fotos=ORDNER    Test: Fotos des Filmteams dort als foto_N.png speichern
 ##   --set=NAME=WERT   Test: Einstellung setzen (ohne zu speichern), z. B. --set=goofy=true
 ##   --music=DATEI[,…] Test: Musik aus diesen Dateien (nichts kopiert; eigene Titel werden im Test nie gespielt)
 ##   --ohne-relief     Strand-Modus ohne Relief auf Holz und Beton (Vergleich); --view=… gilt mit --strand auch dort
@@ -230,6 +233,7 @@ var _zeit_n := 0
 var _zeit_gpu := 0.0            # Summe der Rechenzeit der Grafikkarte (ms)
 var _set_args: Array[String] = []   # Test: --set=NAME=WERT
 var _music_args := PackedStringArray()   # Test: --music=DATEI[,DATEI]
+const FILM_FOCUS := 25.0        # m: bis hier stellt eine Filmaufnahme auf die Figur scharf (--unschaerfe)
 var _hold: Array = []           # Test: [Aktion, von, bis] (--hold)
 var _jump_at := -1.0           # Test: zu dieser Zeit abspringen
 var _peak_y := 0.0             # Test-Ausgabe: größte Höhe des laufenden Sprungs
@@ -376,6 +380,7 @@ func _ready() -> void:
 	cam.water = water
 	add_child(cam)
 	cam.current = true
+	CameraLens.for_film(self, _film_focus)
 	# Zoom im Spiel = Einstellung „Kamera-Abstand“ (Mausrad, R3 + rechter Stick; R3 kurz = Standard)
 	cam.zoom_changed.connect(func(d: float) -> void: _set_cam_dist(snappedf(d, ChaseCamera.DIST_STEP)))
 	cam.zoom_reset.connect(func() -> void: _set_cam_dist(float(settings.default_of("cam_dist"))))
@@ -1952,6 +1957,20 @@ func _process(_delta: float) -> void:
 		_take_shot()
 
 
+## Worauf eine Filmaufnahme scharf stellt (--unschaerfe): auf die eigene Figur, solange sie groß genug im Bild ist, sonst auf das,
+## was in der Bildmitte liegt.
+func _film_focus(c: Camera3D) -> Vector3:
+	var p := walk.focus_point() if walk.active else rider.visual_position() + Vector3.UP
+	if c.is_position_in_frustum(p) and c.global_position.distance_to(p) < FILM_FOCUS:
+		return p
+	var from := c.global_position
+	var dir := -c.global_basis.z
+	var far := minf(-from.y / dir.y, 200.0) if dir.y < -0.001 else 200.0       # See
+	var q := PhysicsRayQueryParameters3D.create(from, from + dir * far, BeachWalk.LAYER | FeaturePart.LAYER_COLLIDE)
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	return hit["position"] if hit else from + dir * far
+
+
 func _take_shot() -> void:
 	if _shot_taken:
 		return
@@ -2428,6 +2447,10 @@ func _parse_args() -> void:
 			_zeit = true
 		elif arg.begins_with("--tropfen="):
 			Spray.DROPS = arg.substr(10).to_float()
+		elif arg.begins_with("--unschaerfe="):
+			CameraLens.set_factor(arg.substr(13))
+		elif arg.begins_with("--fotos="):
+			FilmCam.save_dir = arg.substr(8)
 		elif arg.begins_with("--spur"):
 			# --spur=aus: ohne Spurkarte (Vergleich mit der alten Schaumspur); --spur=karte: Karte unten links einblenden
 			WakeTrail.ON = not arg.ends_with("=aus")
