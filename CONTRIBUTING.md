@@ -91,6 +91,6 @@ Alle Test-Argumente stehen im Kopf von `scripts/main.gd` und in `CLAUDE.md`.
 ## Wo was steht
 
 - `README.md` – Spielerdoku (Steuerung, Punkte, Anlage)
-- `CLAUDE.md` – ausführliche Projektdoku: Fachbegriffe, Architektur, festgelegte Regeln und Entscheidungen.
+- `CLAUDE.md` – Projektdoku: Fachbegriffe, allgemeine Regeln, Testen; Einzelheiten je Thema (Architektur, Regeln, Entscheidungen) in `.claude/rules/`.
   Lohnt sich zu lesen, auch ohne Claude Code. Wer mit Claude Code arbeitet, bekommt sie automatisch.
 - `setups/README.md` – Feature-Setups und Bauteil-Katalog

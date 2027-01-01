@@ -1,7 +1,7 @@
 # Arbeiten mit Blender: Anleitung für Sessions
 
 Der Strand wird **in Blender gebaut und positioniert**, nicht in Godot (Entscheidung des Nutzers). Diese Datei beschreibt den Ablauf.
-Was der Master im Einzelnen enthält (Boden, Spuren, Pflanzen, Ausrüstung …), steht in `CLAUDE.md` in der Zeile `strand_master.blend`.
+Was der Master im Einzelnen enthält (Boden, Spuren, Pflanzen, Ausrüstung …), steht in `.claude/rules/strand.md`, Abschnitt `strand_master.blend`.
 
 ```
 strand_master.blend ── speichern ── export_strand.ps1 ── assets/, setups/ ── --import ── testen ── „passt so“ ── main
@@ -47,7 +47,7 @@ Master, `blender/modelle/` und Fotos liegen zusätzlich im **privaten** Repo `ki
 3. **Nichts zurücksetzen, was der Nutzer verschoben oder gemalt hat.** Bauskripte ersetzen Netze, die Lage vorhandener Objekte bleibt.
 4. Masten, Seilrollen, Betonblöcke und T2-Startsteg sind fest (Seil und Physik hängen daran).
 5. Das Google-Bild ist nur Vorlage zum Malen und Ausrichten.
-6. Beim Fahren darf der Strand kaum etwas kosten (Budget in `CLAUDE.md`, Zeile `scripts/beach.gd`).
+6. Beim Fahren darf der Strand kaum etwas kosten (Budget in `.claude/rules/strand.md`, Abschnitt `scripts/beach.gd`).
 7. `tools/export_reference.ps1` nur auf Wunsch ausführen (überschreibt die Referenz-Szene).
 
 ## Ändern im offenen Master (Blender-MCP)
@@ -93,7 +93,7 @@ Es gibt nur ein offenes Blender mit einem Master. Damit sich Sessions nicht stö
 - In den Master nur **kurz** einsetzen: Prüfen, Einsetzen, `undo_push` und Speichern in **einem** `execute_blender_code`-Aufruf, wenige
   Sekunden, keine Renderings und keine Simulation darin. Die Lage der Nachbarn dabei frisch auslesen, nie aus dem Gedächtnis.
 - Nur die **eigenen** Objekte anfassen. Kein Strg+Z/`undo`, kein Neuladen der Datei: das nimmt den anderen ihre Arbeit weg.
-- Gemeinsame Dateien (`beach_props.gd`, `build_relief.py`, `CLAUDE.md`) ändert nur die Haupt-Session; die anderen schreiben auf, was dort
+- Gemeinsame Dateien (`beach_props.gd`, `build_relief.py`, `CLAUDE.md`, `.claude/rules/`) ändert nur die Haupt-Session; die anderen schreiben auf, was dort
   hinein muss. Export, `--import` und Test macht ebenfalls nur die Haupt-Session, einmal für alle.
 
 ## Neues Objekt
@@ -204,6 +204,26 @@ blender -b --factory-startup --python tools/strand/build_relief.py -- assets/bui
 ```
 
 Danach `--import`. Zu sehen nur im Strand-Modus am Desktop (`BeachProps.set_relief`), Vergleich mit `--ohne-relief`.
+
+## Flimmernde Flächen (Z-Fighting)
+
+Zwei Flächen genau übereinander (Brett bündig im Balken, Aufkleber ohne Abstand, doppelte Platte) flimmern im Spiel. Der Nutzer will das **nicht
+einzeln melden**: nach jedem Bau selbst prüfen und beheben (`tools/flaechen_pruefen.py`, Optionen im Kopf).
+
+- **Beim Modellieren**: sichtbare Flächen mindestens 2 mm auseinander. Im Bauskript vor dem Export `flaechen_pruefen.loesen([ob], lokal=True)`
+  (Vorlage `tools/board/build_boot.py`): hebt von zwei Flächen die kleinere um 2 mm an.
+- **Modell-Datei prüfen**: `blender -b --factory-startup --python tools/flaechen_pruefen.py -- DATEI.glb je`
+- **Strand-Master** (gespeicherter Stand, ca. 1 min im Hintergrund, speichert nichts):
+
+  ```bash
+  blender -b C:/projecte/wakeportGame/blender/master/strand_master.blend --python tools/flaechen_pruefen.py -- loesen=C:/PFAD/satz.pkl
+  ```
+
+  Danach im offenen Master die Datei mit `exec` laden (`__file__` mitgeben), `satz_anwenden("C:/PFAD/satz.pkl")`, `undo_push`, speichern. Netze, die
+  seither jemand geändert hat, lässt es aus.
+- Der Export meldet, was übrig ist (`MASTER WARNUNG flimmert: …`, ab 50 cm²): vor der Übernahme beheben.
+- Meldet das Werkzeug „lässt sich nicht von selbst beheben“, stimmt die Form nicht (Flächen über Kreuz): im Bauskript ändern.
+- **Features**: `--export-glb=PFAD --export-setups=all`, dann je Setup `nur=Features_ID/`. Formen in `parts.json` sind Physik und Rangliste, nie nebenbei ändern.
 
 ## Größe im Browser
 

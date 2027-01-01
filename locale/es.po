@@ -93,6 +93,9 @@ msgstr "Levantarse"
 msgid "Absteigen"
 msgstr "Bajar"
 
+msgid "Aussteigen"
+msgstr "Desembarcar"
+
 msgid "Tür schließen"
 msgstr "Cerrar la puerta"
 
@@ -144,6 +147,9 @@ msgstr "Coger la tabla"
 msgid "SUP fahren"
 msgstr "Montar en SUP"
 
+msgid "Boot fahren"
+msgstr "Conducir la lancha"
+
 msgid "An die Kante setzen"
 msgstr "Sentarse en el borde"
 
@@ -177,6 +183,12 @@ msgstr "Spritz"
 msgid "Hugo"
 msgstr "Hugo"
 
+msgid "Pfeile: Gas geben, bremsen, lenken     RENNEN: Vollgas     am Steg oder Ufer AKTION: aussteigen"
+msgstr "Flechas: acelerar, frenar, girar     CORRER: a todo gas     en un muelle o la orilla ACCIÓN: desembarcar"
+
+msgid "↑: Gas     ↓: bremsen, rückwärts     ← / →: lenken     Umschalt: Vollgas     am Steg oder Ufer Alt: aussteigen"
+msgstr "↑: acelerar     ↓: frenar, marcha atrás     ← / →: girar     Mayús: a todo gas     en un muelle o la orilla Alt: desembarcar"
+
 msgid "Nochmal versuchen"
 msgstr "Reintentar"
 
@@ -201,14 +213,29 @@ msgstr "Flechas: remar y girar     CORRER: más fuerte     en un muelle o la ori
 msgid "↑ / ↓: paddeln     ← / →: drehen     Umschalt: kräftiger     am Steg oder Ufer Alt: absteigen"
 msgstr "↑ / ↓: remar     ← / →: girar     Mayús: más fuerte     en un muelle o la orilla Alt: bajar"
 
-msgid "Pfeile: laufen     Finger ziehen: umsehen     AKTION: setzen, Tür, Brett, SUP     Menü oben links: zurück zur Startseite"
-msgstr "Flechas: andar     Arrastrar el dedo: mirar     ACCIÓN: sentarse, puerta, tabla, SUP     Menú arriba a la izquierda: volver al inicio"
+msgid "Pfeile: laufen     Finger ziehen: umsehen     AKTION: setzen, Tür, Brett, SUP, Boot     Menü oben links: zurück zur Startseite"
+msgstr "Flechas: andar     Arrastrar el dedo: mirar     ACCIÓN: sentarse, puerta, tabla, SUP, lancha     Menú arriba a la izquierda: volver al inicio"
 
-msgid "Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Alt: Aktion (setzen, bestellen, Brett, SUP …)     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite     K: Outfit würfeln     Z / 1 – 9: Szenario"
-msgstr "Flechas / WASD: andar     Mayús: correr     Espacio: saltar     Alt: acción (sentarse, pedir, tabla, SUP …)     Ratón (clic): mirar     R: volver al punto de partida     Tab: pantalla de inicio     K: ropa al azar     Z / 1 – 9: escenario"
+msgid "Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Alt: Aktion (setzen, bestellen, Brett, SUP, Boot …)     Maus (Klick): umsehen     R: zurück zum Startpunkt     Bild auf / ab: Startpunkt wechseln     Tab: Startseite     K: Outfit würfeln     Z / 1 – 9: Szenario"
+msgstr "Flechas / WASD: andar     Mayús: correr     Espacio: saltar     Alt: acción (sentarse, pedir, tabla, SUP, lancha …)     Ratón (clic): mirar     R: volver al punto de partida     Re Pág / Av Pág: cambiar de punto de partida     Tab: pantalla de inicio     K: ropa al azar     Z / 1 – 9: escenario"
 
 msgid "Weiter geht es hier noch nicht."
 msgstr "Por aquí todavía no se puede seguir."
+
+msgid "Blaues Tor"
+msgstr "Puerta azul"
+
+msgid "Terminal 1"
+msgstr "Terminal 1"
+
+msgid "Terminal 2"
+msgstr "Terminal 2"
+
+msgid "SUP-Steg"
+msgstr "Muelle de SUP"
+
+msgid "Strand"
+msgstr "Playa"
 
 msgid "Zeitung"
 msgstr "Periódico"
@@ -723,12 +750,6 @@ msgstr "¡Te estrellaste contra el barco!"
 
 msgid "Boot crash!"
 msgstr "¡Choque con el barco!"
-
-msgid "Terminal 1"
-msgstr "Terminal 1"
-
-msgid "Terminal 2"
-msgstr "Terminal 2"
 
 msgid "MODUS"
 msgstr "MODO"
@@ -2436,6 +2457,12 @@ msgstr "Envejecida"
 
 msgid "Neu"
 msgstr "Nueva"
+
+msgid "BÄUME"
+msgstr "ÁRBOLES"
+
+msgid "Klassisch"
+msgstr "Clásico"
 
 msgid "CHALLENGE: FILMTEAM"
 msgstr "CHALLENGE: EQUIPO DE GRABACIÓN"

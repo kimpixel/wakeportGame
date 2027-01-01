@@ -509,6 +509,8 @@ func _ready() -> void:
 			settings.values["lang"] = _lang_web
 			settings.save_file()
 	Wood.set_look(int(settings.get_v("wood")))
+	Terrain.OLD_TREES = int(settings.get_v("trees")) == 1
+	Terrain.debug_changed()
 	if OS.get_cmdline_user_args().is_empty() and str(settings.get_v("scenario")) != "":
 		weather.set_scenario(str(settings.get_v("scenario")))   # fest gewähltes Szenario
 	# eigene Musik des Spielers (an/aus kommt mit den Einstellungen)
@@ -888,7 +890,7 @@ func _on_beach_pressed() -> void:
 
 ## Strand-Modus: zu Fuß am Shop (BeachWalk). Der eigene Fahrer verschwindet vom Steg, seine Anlage steht still; der NPC
 ## auf der anderen Anlage und das Leben am See laufen weiter.
-func _enter_beach(at := BeachWalk.START) -> void:
+func _enter_beach(at := BeachWalk.AT_SPAWN) -> void:
 	_session = false
 	_finishing = false
 	hud.visible = false
@@ -1222,6 +1224,9 @@ func _apply_setting(key: String) -> void:
 		"wood":
 			Wood.set_look(int(v))
 			walk.refresh_relief()
+		"trees":
+			Terrain.OLD_TREES = int(v) == 1
+			Terrain.debug_changed()
 		"vol_fx":
 			Sfx.set_volume(Sfx.BUS_FX, float(v))
 		"vol_cheer":
@@ -2007,7 +2012,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_open_start_screen()
 
 
-## Strand-Modus: nur R (Anfang) und H (Hilfe) wirken anders, Szenario/Einstellungen/Startseite wie sonst,
+## Strand-Modus: nur R (Startpunkt) und H (Hilfe) wirken anders, Szenario/Einstellungen/Startseite wie sonst,
 ## alles, was zur Anlage oder zum Fahren gehört, gar nicht. true = erledigt.
 func _beach_input(event: InputEvent) -> bool:
 	if event.is_action_pressed("reset"):
@@ -2104,6 +2109,8 @@ func _setup_input() -> void:
 	_bind("reset", [KEY_R], [], [])         # nur Tastatur (Handy: ☰)
 	_bind("speed_up", [KEY_PAGEUP], [], [], [KEY_PLUS, KEY_KP_ADD])        # Anlagen-Tempo nur Tastatur
 	_bind("speed_down", [KEY_PAGEDOWN], [], [], [KEY_MINUS, KEY_KP_SUBTRACT])
+	_bind("spawn_prev", [KEY_PAGEUP], [], [[JOY_AXIS_TRIGGER_LEFT, 1.0]])      # nur am Strand: Startpunkt wechseln (BeachWalk.SPAWNS)
+	_bind("spawn_next", [KEY_PAGEDOWN], [], [[JOY_AXIS_TRIGGER_RIGHT, 1.0]])
 	_bind("jump_analog", [], [], [[JOY_AXIS_TRIGGER_RIGHT, 1.0]])   # R2: Sprung analog aufladen
 	# L1/R1 in der Luft: schnelle halbe Drehung, im Menü Reiter wechseln
 	_bind("spin_left", [], [JOY_BUTTON_LEFT_SHOULDER], [])
@@ -2204,7 +2211,10 @@ func _check_boat() -> void:
 		return                                      # schwimmend zählt nicht
 	var hit := false
 	for b: Node3D in [film.boat, beach.boat]:
-		if b and b.is_visible_in_tree() and FilmCrew.in_boat(b, rider.pos, 0.0 if crashed else 0.25):
+		if b == null or not b.is_visible_in_tree():
+			continue
+		# Das festgemachte Boot schaukelt nur zur Ansicht: es zählt die Ruhelage (der Liegeplatz)
+		if FilmCrew.in_boat(b if b == film.boat else b.get_parent() as Node3D, rider.pos, 0.0 if crashed else 0.25):
 			hit = true
 	if hit and not _in_boat:
 		if not crashed:
@@ -2504,7 +2514,7 @@ func _parse_args() -> void:
 			_passive_arg = true
 		elif arg == "--strand" or arg.begins_with("--strand="):
 			var sa := arg.substr(9).split_floats(",") if arg.length() > 9 else PackedFloat64Array()
-			_strand_arg = Vector2(sa[0], sa[1]) if sa.size() >= 2 else BeachWalk.START
+			_strand_arg = Vector2(sa[0], sa[1]) if sa.size() >= 2 else BeachWalk.AT_SPAWN
 			if sa.size() > 2:
 				walk.test_yaw = deg_to_rad(sa[2])
 			if sa.size() > 3:
@@ -2524,7 +2534,7 @@ func _parse_args() -> void:
 			for part in arg.substr(13).split(";"):
 				var wp := part.split_floats(",")
 				walk.test_path.append(Vector2(wp[0], wp[1]))
-			_strand_arg = BeachWalk.START
+			_strand_arg = BeachWalk.AT_SPAWN
 		elif arg.begins_with("--ava="):
 			AvaService.test_ziel = arg.substr(6)
 		elif arg.begins_with("--ball="):

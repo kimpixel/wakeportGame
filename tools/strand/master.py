@@ -199,7 +199,17 @@ def export(dest, dry, nur=None):
     sand_maske(dest, dry)
     spuren(dest, dry)
     boden_hoehe(dest, dry)
+    flimmern()
     print("MASTER fertig" + (" (nur geprüft)" if dry else ""))
+
+
+def flimmern():
+    """Meldet Flächen, die direkt übereinander liegen (flimmern im Spiel). Beheben: BLENDER.md, Abschnitt „Flimmernde Flächen“"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+    import flaechen_pruefen as fp
+    netz = fp.aus_blend()
+    for e in fp.bericht(netz, fp.pruefen(netz), 0.005, leise=True):
+        print(f"MASTER WARNUNG flimmert: {e['a']} + {e['b']}, {e['cm2']:.0f} cm² bei {e['orte'][0]}")
 
 
 def schreibe(path, text, meldung, dry):

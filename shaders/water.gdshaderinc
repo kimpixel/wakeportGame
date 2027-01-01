@@ -260,6 +260,27 @@ float surface(vec2 p, float t, out float foam, out float wk) {
 	return h;
 }
 
+// Im Rumpf des roten Boots kein Wasser (Water.Cut). Form = Mitte zwischen Außen- und Innenhaut, Maße wie FilmCrew._section
+uniform bool boat_on = false;
+uniform mat4 boat_inv;           // Welt -> Boot (Bug nach -z, y = 0 Wasserlinie)
+
+bool in_boat(vec3 world) {
+	vec3 q = (boat_inv * vec4(world, 1.0)).xyz;
+	if (abs(q.x) > 0.78 || q.z > 1.895 || q.z < -2.1 || q.y > 1.0) {
+		return false;
+	}
+	float l = clamp((1.9 - q.z) / 4.0, 0.0, 1.0);
+	float u = (l - 0.42) / 0.58;
+	float w = l < 0.42 ? mix(0.68, 0.78, smoothstep(0.0, 0.42, l)) : 0.78 * pow(max(1.0 - u * u, 0.0), 0.7);
+	float rim = 0.3 + 0.2 * pow(l, 2.2);
+	float keel = -0.17 + 0.62 * pow(max(l - 0.55, 0.0) / 0.45, 1.7);
+	if (q.y < keel) {
+		return false;
+	}
+	float c = 1.0 - (min(q.y, rim) - keel) / max(rim - keel, 0.001);
+	return abs(q.x) < w * pow(max(1.0 - c * c, 0.0), 0.225) - 0.025;
+}
+
 void vertex() {
 	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float foam;
@@ -391,6 +412,9 @@ vec4 mirror_image(vec3 vp, vec3 dir, mat4 proj, mat4 inv_p, float blur) {
 #endif
 
 void fragment() {
+	if (boat_on && in_boat(v_world_pos)) {
+		discard;
+	}
 	vec2 p = v_world_pos.xz;
 	float t = sim_time;
 	vec3 n = v_world_normal;

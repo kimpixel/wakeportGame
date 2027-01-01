@@ -36,12 +36,19 @@ var _sand: Image       # gemalter Strandboden (Blender-Master), r = Sand (keine 
 var _veg: Array[MultiMeshInstance3D] = []        # alle Pflanzen-MultiMeshes (Neuaufbau)
 var _density: Array[MultiMeshInstance3D] = []    # werden je Grafikstufe ausgedünnt
 var _tree_near: Array[MultiMeshInstance3D] = []  # Kronen mit Blattkarten (bis FAR_RANGE)
+static var OLD_TREES := false     # die früheren Bäume zeigen (Einstellung "trees")
+var _crowns: Array = []           # [MultiMesh, Krone (Art * VARIANTS + Variante), Stufe] zum Umschalten
+var _crowns_new: Array = []       # Kronen-Netze: neu / früher (erst beim ersten Umschalten gebaut)
+var _crowns_old: Array = []
+var _crowns_shown := false        # gerade sichtbar: die früheren?
+var _bark: ShaderMaterial
 var _tree_far: Array[MultiMeshInstance3D] = []   # Kronen fern (ab FAR_RANGE)
 var _tree_vfar: Array[MultiMeshInstance3D] = []  # Kronen sehr fern (ab VFAR_RANGES)
 var _quality := 2
 
 
 func _ready() -> void:
+	add_to_group("gelaende")          # Umschalten der Bäume (debug_changed)
 	Geo.ensure_loaded()
 	var compat := RenderingServer.get_current_rendering_method() == "gl_compatibility"
 	_material = ShaderMaterial.new()
@@ -154,16 +161,39 @@ func _build_vegetation() -> void:
 
 
 ## Nach dem Speichern im Setup-Editor: Bepflanzung neu aufbauen (Gelände bleibt).
+## Neue oder frühere Bäume (OLD_TREES): nur die Kronen-Netze und die Rinde wechseln, jeder Baum bleibt stehen, wo er ist.
+func apply_trees() -> void:
+	if _crowns_shown == OLD_TREES or _crowns.is_empty():
+		return
+	_crowns_shown = OLD_TREES
+	if OLD_TREES and _crowns_old.is_empty():
+		_crowns_old = preload("res://scripts/trees_old.gd").new().build()
+	var from := _crowns_old if OLD_TREES else _crowns_new
+	for c: Array in _crowns:
+		(c[0] as MultiMesh).mesh = from[c[1]][c[2]]
+	_bark.set_shader_parameter("alt", 1.0 if OLD_TREES else 0.0)
+	print("BÄUME ", "früher" if OLD_TREES else "neu")
+
+
+static func debug_changed() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	for t: Terrain in tree.get_nodes_in_group("gelaende"):
+		t.apply_trees()
+
+
 func rebuild_vegetation() -> void:
 	for c in _veg:
 		c.queue_free()
 	_veg.clear()
 	_density.clear()
 	_tree_near.clear()
+	_crowns.clear()
+	_crowns_shown = false
 	_tree_far.clear()
 	_tree_vfar.clear()
 	_build_vegetation()
 	set_quality(_quality)
+	apply_trees()
 
 
 # ---------------------------------------------------------------- Gelände
@@ -666,6 +696,7 @@ func _build_trees() -> void:
 		hull_mats.append(h)
 	var bark_mat := ShaderMaterial.new()
 	bark_mat.shader = preload("res://shaders/bark.gdshader")
+	_bark = bark_mat
 	var ball := SphereMesh.new()
 	ball.radius = 1.0
 	ball.height = 2.0
@@ -688,6 +719,7 @@ func _build_trees() -> void:
 			(pair[3] as ArrayMesh).surface_set_material(0, solid_mat)
 			(pair[3] as ArrayMesh).surface_set_material(1, leaf_mats[1] if art == 1 else leaf_mats[0])
 			meshes.append(pair)
+	_crowns_new = meshes
 	var trunk := CylinderMesh.new()
 	trunk.top_radius = 0.7
 	trunk.bottom_radius = 1.0
@@ -788,6 +820,8 @@ func _build_trees() -> void:
 			var shadow := _add_multimesh(meshes[key.z][2], entry[0], entry[1])
 			shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 			_density.append_array([near, far, shadow, vfar])
+			for k in 4:
+				_crowns.append([([near, far, shadow, vfar][k] as MultiMeshInstance3D).multimesh, key.z, k])
 			_tree_near.append(near)
 			_tree_far.append(far)
 			_tree_vfar.append(vfar)

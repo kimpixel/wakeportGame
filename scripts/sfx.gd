@@ -679,6 +679,11 @@ func make_outboard_loop() -> AudioStreamWAV:
 	return _to_wav(_normalize(s, 0.8), true)
 
 
+## Schleifen auf einem Feature, auch für das Boot vom Strand.
+func grind_loop() -> AudioStream:
+	return _grind.stream
+
+
 func _make_grind_loop() -> AudioStreamWAV:
 	var n := RATE * 3            # ganze Sekunden: alle Frequenzen schließen nahtlos
 	var s := _noise(n, 33)

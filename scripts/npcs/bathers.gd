@@ -57,6 +57,11 @@ func apply_season(w: Weather) -> void:
 			_sunbathers[i].visible = i < sb and int(_sunbathers[i].get_meta("towel")) < towels
 
 
+## Wer gerade im Wasser treibt (für Boot und SUP des Spielers: nicht hindurchfahren).
+func floating() -> Array:
+	return _floaters.filter(func(f: Dictionary) -> bool: return (f["node"] as Node3D).visible).map(func(f: Dictionary) -> Node3D: return f["node"])
+
+
 func _build() -> void:
 	_built = true
 	# Bereiche (Spielkoordinaten x, z): Badebereich nördlich der Bojenkette und seeseitig hinter der T2-Bahn
