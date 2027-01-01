@@ -17,7 +17,7 @@
   {"model": "absperrung_pfosten_a", "x": -3.6, "z": 15.0, "rot": 117.0, "scale": 1.0, "note": "aus dem Blender-Master"},
   {"model": "absperrung_pfosten_a", "x": -2.1, "z": 16.7, "rot": -37.3, "scale": 1.0, "note": "aus dem Blender-Master"},
   {"model": "absperrung_seile", "x": 42.094, "z": -10.933, "rot": 0.0, "scale": 1.0, "y": 5.864, "note": "aus dem Blender-Master"},
-  {"model": "absperrung_pfosten_a", "x": 4.98, "z": -0.5, "rot": -76.3, "scale": 1.0, "note": "aus dem Blender-Master"},
-  {"model": "absperrung_pfosten_b", "x": 5.65, "z": 2.25, "rot": 53.0, "scale": 1.0, "note": "aus dem Blender-Master"},
+  {"model": "absperrung_pfosten_a", "x": 4.869, "z": 1.177, "rot": -91.8, "scale": 1.0, "note": "aus dem Blender-Master"},
+  {"model": "absperrung_pfosten_b", "x": 4.831, "z": 2.368, "rot": 44.6, "scale": 1.0, "note": "aus dem Blender-Master"},
   {"model": "absperrung_schild", "x": 25.411, "z": -1.156, "rot": 16.6, "scale": 1.0, "y": 5.005, "note": "aus dem Blender-Master"}
 ]}

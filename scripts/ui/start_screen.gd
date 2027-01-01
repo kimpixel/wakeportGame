@@ -903,6 +903,8 @@ func _page_world(p: VBoxContainer) -> void:
 	p.add_child(std)
 	_opt_row(p, tr("FLUGZEUGE"), [tr("Aus"), tr("Normal"), tr("Rush Hour")], "planes", [0, 1, 2])
 	_opt_row(p, tr("FAHRER AUF DER ANDEREN ANLAGE"), [tr("An"), tr("Aus")], "npc", [true, false])
+	_opt_row(p, tr("HOLZ AM STRAND"), [tr("Verwittert"), tr("Neu")], "wood", [0, 1])
+	_opt_row(p, tr("BÄUME"), [tr("Neu"), tr("Klassisch")], "trees", [0, 1])
 	_opt_row(p, tr("CHALLENGE: FILMTEAM"), [tr("Zufall"), tr("Boot"), tr("Drohne"), tr("Aus")], "film", [0, 1, 2, 3])
 
 
@@ -1848,7 +1850,7 @@ func _input(event: InputEvent) -> void:
 	elif event.is_action_pressed("shuffle") and _shuffle_btn and not _popup_open():
 		_shuffle_btn.pressed.emit()          # Z / Touchpad: nächstes Szenario
 	elif weather and settings and not _popup_open() and Weather.scenario_of_key(event) != "":
-		var id := Weather.scenario_of_key(event)     # 1 – 9, 0, Taste links neben der 1, ß: Szenario direkt
+		var id := Weather.scenario_of_key(event)     # Ziffernreihe und Ziffernblock: Szenario direkt
 		settings.set_v("scenario", id)
 		weather.set_scenario(id)
 		sync_settings()

@@ -28,6 +28,11 @@ uniform float mirror = 0.0;      // Stärke der Spiegelbilder (nur mit Szenentie
 uniform float whitecaps = 0.0;   // Schaum auf den Kämmen
 uniform float rain_amt = 0.0;    // Regenringe
 global uniform float storm;      // Gewitter: dunkles Petrol, rauere Fläche, Regenringe (nur Optik)
+global uniform float lava;       // Szenario „Lava“: 1 = See aus Lava (nur Optik, siehe lava_see)
+uniform vec4 lava_look = vec4(1.0, 1.0, 1.0, 1.0);   // Risse, glühende Spur, Blasen, Helligkeit (F4 „Lava“)
+uniform float lava_tiefe = 0.5;                       // Tiefe der Spalten (Parallaxe und Schatten)
+uniform sampler2D kruste_hoehe : filter_linear_mipmap, repeat_enable, hint_default_black;     // tools/lava/build_kruste.js
+uniform sampler2D kruste_relief : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;   // Neigung x, z, Umgebungsschatten
 uniform bool use_wake = true;
 uniform vec2 hole_center;       // grobes Gitter: unter dem feinen Gitter absenken
 uniform float hole_half = 0.0;
@@ -103,8 +108,16 @@ const int SEA_COUNT = 6;
 const int SEA_GEO = 3;
 const vec4 SEA[SEA_COUNT] = {vec4(0.1, 8.5, 0.36, 0.0), vec4(0.9, 5.7, 0.36, 1.7), vec4(-0.55, 4.1, 0.28, 4.1),
 	vec4(1.15, 2.7, 0.16, 2.6), vec4(-0.25, 1.9, 0.11, 5.3), vec4(0.6, 1.25, 0.07, 0.9)};
+// Dieselben Wellen fertig ausgerechnet (cos, sin des Winkels, k = TAU / Länge, Frequenz = sqrt(9.81 k)): spart Winkel und Wurzeln je Bildpunkt
+const vec4 SEA_RUN[SEA_COUNT] = {vec4(0.9950042, 0.0998334, 0.7391983, 2.6928674), vec4(0.62161, 0.7833269, 1.1023132, 3.2884179),
+	vec4(0.8525245, -0.5226872, 1.5324842, 3.8773277), vec4(0.4084874, 0.9127639, 2.3271057, 4.7779605),
+	vec4(0.9689124, -0.247404, 3.3069396, 5.695707), vec4(0.8253356, 0.5646425, 5.0265482, 7.0221392)};
 const float SEA_NEAR = 58.0;     // m um die Mitte des feinen Gitters: dahinter nur noch Neigung, keine Höhe
 const float SEA_FAR = 76.0;
+
+vec2 sea_dir(vec2 c) {           // Windrichtung (Länge 1) um den Winkel mit cos, sin = c gedreht
+	return vec2(storm_wind.x * c.x - storm_wind.y * c.y, storm_wind.y * c.x + storm_wind.x * c.y);
+}
 
 float sea_group(vec2 p, float t) {
 	return 0.72 + 0.28 * sin(p.x * 0.047 - p.y * 0.071 + t * 0.21) * sin(p.x * 0.083 + p.y * 0.039 - t * 0.13);
@@ -114,31 +127,69 @@ float wind_wave(vec2 p, float t) {
 	float h = 0.0;
 	for (int i = 0; i < SEA_GEO; i++) {
 		vec4 s = SEA[i];
-		float a = atan(storm_wind.y, storm_wind.x) + s.x;
-		float k = TAU / s.y;
-		h += s.z * (exp(sin(k * dot(p, vec2(cos(a), sin(a))) - sqrt(9.81 * k) * t + s.w)) - 1.2661) * 0.69;
+		vec4 r = SEA_RUN[i];
+		h += s.z * (exp(sin(r.z * dot(p, sea_dir(r.xy)) - r.w * t + s.w)) - 1.2661) * 0.69;
 	}
 	return h * sea * sea_group(p, t) * (1.0 - smoothstep(SEA_NEAR, SEA_FAR, distance(p, hole_center)));
 }
 
-// Neigung der Windwellen, je Bildpunkt: scharf auch auf dem groben Gitter. Zu kurze Wellen laufen in der Ferne weich aus.
-vec2 wind_slope(vec2 p, float t, float px, out float crest) {
+// Wenige gerade Wellen ergeben von weit oben (Startseite) ein sichtbares Raster. Ab SEA_WILD m von der Kamera übernimmt darum ein
+// Wellenbild aus vielen hundert Wellen (tools/wasser/build_wellen.js), in drei Größen gedreht übereinander, jede Lage läuft so
+// schnell wie ihre Wellen. Nur Neigung (Optik): Höhe, Figur und Bojen richten sich weiter nach SEA.
+uniform sampler2D sea_waves : filter_linear_mipmap, repeat_enable;
+const vec2 SEA_WILD = vec2(16.0, 45.0);
+const int FAR_COUNT = 3;
+// Drehung gegen den Wind (cos, sin), 1 / Kachel (m), Tempo (m/s); Anteil an der Neigung, am Schaum (hängt an den kurzen Wellen)
+const vec4 SEA_LAYERS[FAR_COUNT] = {vec4(0.946042, 0.324043, 0.0104, 3.4), vec4(0.913089, -0.40776, 0.0192, 2.4), vec4(0.98, 0.198997, 0.0476, 1.5)};
+const vec2 SEA_SHARE[FAR_COUNT] = {vec2(0.68, 0.16), vec2(0.6, 0.35), vec2(0.42, 0.42)};
+
+vec2 sea_far(vec2 p, float t, out float crest) {
 	vec2 g = vec2(0.0);
 	crest = 0.0;
-	for (int i = 0; i < SEA_COUNT; i++) {
-		vec4 s = SEA[i];
-		float a = atan(storm_wind.y, storm_wind.x) + s.x;
-		float k = TAU / s.y;
-		vec2 d = vec2(cos(a), sin(a));
-		float ph = k * dot(p, d) - sqrt(9.81 * k) * t + s.w;
-		float e = exp(sin(ph));
-		float w = s.z * (1.0 - smoothstep(0.15, 0.45, px / s.y));
-		g += d * (w * k * 0.69 * e * cos(ph));
-		crest += w * (e - 1.2661) * 0.69;
+	// Böen: raue und ruhigere Bahnen ziehen langsam über den See
+	vec2 pw = p - storm_wind * t * 0.9;
+	float gust = mix(0.65, 1.35, smoothstep(0.3, 0.7, texture(foam_noise, pw * 0.0055).r));
+	for (int i = 0; i < FAR_COUNT; i++) {
+		vec4 l = SEA_LAYERS[i];
+		vec2 d = sea_dir(l.xy);
+		vec2 q = vec2(dot(p, d) - l.w * t, dot(p, vec2(-d.y, d.x)));
+		vec3 s = (texture(sea_waves, q * l.z + float(i) * 0.37).rgb - 0.5) * 8.0;
+		g += (d * s.x + vec2(-d.y, d.x) * s.y) * SEA_SHARE[i].x;
+		crest += s.z * SEA_SHARE[i].y;
 	}
-	float grp = sea_group(p, t);
-	crest *= grp;
-	return g * sea * grp;
+	crest *= 0.5 * gust;
+	return g * 0.55 * gust * sea;
+}
+
+// Neigung der Windwellen, je Bildpunkt: scharf auch auf dem groben Gitter. Zu kurze Wellen laufen in der Ferne weich aus.
+vec2 wind_slope(vec2 p, float t, float px, float dist, out float crest) {
+	vec2 g = vec2(0.0);
+	crest = 0.0;
+	float wild = smoothstep(SEA_WILD.x, SEA_WILD.y, dist);
+	if (wild < 1.0) {
+		for (int i = 0; i < SEA_COUNT; i++) {
+			vec4 s = SEA[i];
+			float w = s.z * (1.0 - smoothstep(0.15, 0.45, px / s.y));
+			if (w <= 0.0) {
+				continue;
+			}
+			vec4 r = SEA_RUN[i];
+			vec2 d = sea_dir(r.xy);
+			float ph = r.z * dot(p, d) - r.w * t + s.w;
+			float e = exp(sin(ph));
+			g += d * (w * r.z * 0.69 * e * cos(ph));
+			crest += w * (e - 1.2661) * 0.69;
+		}
+		float grp = sea_group(p, t);
+		crest *= grp;
+		g *= sea * grp;
+	}
+	if (wild > 0.0) {
+		float far_crest;
+		g = mix(g, sea_far(p, t, far_crest), wild);
+		crest = mix(crest, far_crest, wild);
+	}
+	return g;
 }
 
 // wk (nur mit Spurkarte) = Summe der Kreiswellen der Fahrer und Einschläge. Sie zeichnen sich dann nicht in der Neigung
@@ -211,6 +262,27 @@ float surface(vec2 p, float t, out float foam, out float wk) {
 		}
 	}
 	return h;
+}
+
+// Im Rumpf des roten Boots kein Wasser (Water.Cut). Form = Mitte zwischen Außen- und Innenhaut, Maße wie FilmCrew._section
+uniform bool boat_on = false;
+uniform mat4 boat_inv;           // Welt -> Boot (Bug nach -z, y = 0 Wasserlinie)
+
+bool in_boat(vec3 world) {
+	vec3 q = (boat_inv * vec4(world, 1.0)).xyz;
+	if (abs(q.x) > 0.78 || q.z > 1.895 || q.z < -2.1 || q.y > 1.0) {
+		return false;
+	}
+	float l = clamp((1.9 - q.z) / 4.0, 0.0, 1.0);
+	float u = (l - 0.42) / 0.58;
+	float w = l < 0.42 ? mix(0.68, 0.78, smoothstep(0.0, 0.42, l)) : 0.78 * pow(max(1.0 - u * u, 0.0), 0.7);
+	float rim = 0.3 + 0.2 * pow(l, 2.2);
+	float keel = -0.17 + 0.62 * pow(max(l - 0.55, 0.0) / 0.45, 1.7);
+	if (q.y < keel) {
+		return false;
+	}
+	float c = 1.0 - (min(q.y, rim) - keel) / max(rim - keel, 0.001);
+	return abs(q.x) < w * pow(max(1.0 - c * c, 0.0), 0.225) - 0.025;
 }
 
 void vertex() {
@@ -343,7 +415,136 @@ vec4 mirror_image(vec3 vp, vec3 dir, mat4 proj, mat4 inv_p, float blur) {
 }
 #endif
 
+#include "res://shaders/glut.gdshaderinc"
+
+float lava_hash(vec2 p) {
+	vec3 q = fract(vec3(p.xyx) * 0.1031);
+	q += dot(q, q.yzx + 33.33);
+	return fract((q.x + q.y) * q.z);
+}
+
+const float KRUSTE_M = 14.0;       // m je Kachel, gleich in tools/lava/build_kruste.js
+const float KRUSTE_H = 0.45;       // m von der tiefsten Spalte bis zur höchsten Scholle
+
+// Kruste der Lava mit echter Tiefe: geborstene Schollen aus einer Höhenkarte, die Schmelze steht als Pegel in den Spalten. Wo der Pegel
+// steigt (Ströme, dünne Stellen, Spur hinter dem Brett), verschluckt er die Schollen, beim Abkühlen tauchen sie wieder auf.
+// v = Richtung zur Kamera, s = zur Sonne (Welt), offen/duenn = Glut der Spur, heiss = Ufer
+// Ergebnis: Hitze 0..1, Neigung (x, z), Höhe, Umgebungsschatten, Sonne 0..1, Schein der Glut auf den Bruchkanten, fl = 1 flüssig
+void lava_see(vec2 p, vec3 v, vec3 s, float t, float dist, float offen, float duenn, float heiss,
+		out float hitze, out vec2 neigung, out float h, out float ao, out float sonnig, out float schein, out float fl) {
+	// zähes Fließen: die Schollen treiben langsam
+	vec2 w = vec2(texture(foam_noise, p * 0.006 + vec2(t * 0.0006, 0.0)).r, texture(foam_noise, p.yx * 0.006 + vec2(0.37, t * 0.0007)).r) - 0.5;
+	vec2 q = p + w * 3.5 + vec2(t * 0.045, t * 0.025);
+	vec2 uv = q / KRUSTE_M;
+	vec2 dx = dFdx(uv);
+	vec2 dy = dFdy(uv);
+	float feld = smoothstep(0.48, 0.74, texture(foam_noise, p * 0.0052 + vec2(t * 0.0006, 0.2)).r);      // wo die Kruste dünn ist
+	float gross = texture(foam_cells, (p + w * 14.0 + vec2(t * 0.045, t * 0.025)) * 0.0155).r;             // große Ströme zwischen den Feldern
+	float strom = smoothstep(0.9 - 0.1 * feld, 1.03, gross);
+	float puls = texture(foam_noise, p * 0.019 + vec2(-t * 0.012, t * 0.009)).r;
+	float pegel = 0.05 + 0.08 * puls + 0.2 * feld + 0.75 * strom;
+	pegel = (pegel - 0.12) * lava_look.x + 0.12 + 0.35 * heiss;
+	float auf = clamp(offen * 1.5, 0.0, 1.0) * lava_look.y;
+	pegel = max(pegel + 0.3 * duenn * lava_look.y, auf * 1.25);
+	pegel = min(pegel, 1.2);
+
+	// Parallaxe: den Blickstrahl von der höchsten Scholle hinunter bis auf Stein oder Schmelze verfolgen
+	float groesse = float(textureSize(kruste_hoehe, 0).x);
+	float lod = max(0.5 * log2(max(dot(dx, dx), dot(dy, dy)) * groesse * groesse) - 1.0, 0.0);
+	float tief = lava_tiefe * (1.0 - smoothstep(30.0, 70.0, dist));
+	vec2 schub = -v.xz / max(v.y, 0.2) * (KRUSTE_H / KRUSTE_M) * tief;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	int schritte = int(mix(10.0, 4.0, smoothstep(5.0, 40.0, dist)));
+#else
+	int schritte = int(mix(30.0, 8.0, smoothstep(5.0, 50.0, dist)));
+#endif
+	float d = 1.0 / float(schritte);
+	float lage = 1.0;
+	vec2 o = uv;
+	h = max(textureLod(kruste_hoehe, uv, lod).r, pegel);
+	if (tief > 0.0) {
+		for (int i = 0; i < schritte; i++) {
+			if (h >= lage) {
+				break;
+			}
+			lage -= d;
+			o += schub * d;
+			h = max(textureLod(kruste_hoehe, o, lod).r, pegel);
+		}
+		// Kante zwischen den letzten zwei Schritten einkreisen, sonst sieht man Stufen
+		float a = 0.0;
+		float b = 1.0;
+		for (int i = 0; i < 4; i++) {
+			float m = (a + b) * 0.5;
+			if (max(textureLod(kruste_hoehe, o - schub * d * m, lod).r, pegel) >= lage + d * m) {
+				a = m;
+			} else {
+				b = m;
+			}
+		}
+		o -= schub * d * a;
+	}
+	float stein = textureLod(kruste_hoehe, o, lod).r;
+	vec3 rel = textureGrad(kruste_relief, o, dx, dy).rgb;
+	fl = smoothstep(pegel + 0.015, pegel - 0.045, stein);
+	h = max(stein, pegel);
+	vec2 nn = (rel.rg - 0.5) * 2.0;
+	neigung = nn / sqrt(max(1.0 - dot(nn, nn), 0.12)) * (1.0 - fl) * mix(1.0, 0.45, smoothstep(20.0, 90.0, dist));
+	float relief = min(0.3 + 0.7 * lava_tiefe, 1.4);        // Neigung und Schatten gehen mit der Tiefe mit
+	neigung *= relief;
+	ao = mix(1.0, rel.b, (1.0 - fl) * min(relief, 1.0));
+
+	// Schlagschatten der Schollen: die Sonne steht tief
+	sonnig = 1.0;
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+	if (dist < 45.0) {
+		vec2 weg = s.xz / max(s.y, 0.16) * (KRUSTE_H / KRUSTE_M) * lava_tiefe;
+		float zu = 0.0;
+		for (int i = 1; i <= 8; i++) {
+			float hh = mix(h, 1.0, float(i) * 0.11);
+			zu = max(zu, (textureLod(kruste_hoehe, o + weg * (hh - h), lod).r - hh) * 7.0);
+		}
+		sonnig = 1.0 - clamp(zu, 0.0, 1.0) * (1.0 - smoothstep(30.0, 45.0, dist));
+	}
+#endif
+
+	// Schmelze: gelbe Adern in einer rot abkühlenden Haut, in der frischen Spur überall gelbweiß
+	vec2 fq = o * KRUSTE_M;
+	float haut = texture(foam_noise, fq * 0.11 + vec2(t * 0.013, -t * 0.009)).r;
+	float adern = texture(foam_cells, fq * 0.09 + (haut - 0.5) * 0.25 + vec2(t * 0.006, 0.0)).r;
+	float glueh = 0.33 + 0.2 * haut + 0.34 * smoothstep(0.55, 0.98, adern) + 0.1 * puls;
+	glueh *= mix(0.72, 1.0, smoothstep(0.0, 0.2, pegel - stein));       // am Rand kühlt der Stein sie ab
+	glueh = max(glueh, auf * (0.62 + 0.4 * haut) + 0.25 * auf * auf);
+	// je dichter über der Schmelze, desto heißer der Stein: rot glühender Saum und Widerschein auf den Bruchkanten
+	float ueber = stein - pegel;
+	float saum = 0.5 * exp(-max(ueber, 0.0) * 26.0);
+	schein = exp(-max(ueber, 0.0) * 5.0) * (1.0 - fl);
+	hitze = mix(saum, glueh, fl);
+	hitze = max(hitze, 0.16 * smoothstep(0.55, 1.0, textureLod(foam_cells, (p + w * 14.0) * 0.0155, 3.5).r) * smoothstep(20.0, 80.0, dist));
+	// Blasen: steigen in der Schmelze auf, platzen, die Stelle glüht als Ring nach
+	if (dist < 70.0 && lava_look.z > 0.0 && fl > 0.0) {
+		vec2 c = floor(fq / 1.7);
+		float z = lava_hash(c + 7.0);
+		float takt = t * (0.12 + 0.1 * z) + z * 17.0;
+		float runde = floor(takt);
+		float a = fract(takt);
+		if (lava_hash(c + runde * 1.7) > 0.4) {
+			vec2 m = (c + 0.25 + 0.5 * vec2(lava_hash(c + runde), lava_hash(c.yx + runde + 3.0))) * 1.7;
+			float r = distance(fq, m);
+			float gr = 0.1 + 0.2 * z;
+			float wuchs = smoothstep(0.0, 0.5, a) * (1.0 - step(0.5, a));
+			float ring = exp(-pow((r - gr * (1.0 + (a - 0.5) * 2.4)) / 0.06, 2.0)) * step(0.5, a) * exp(-(a - 0.5) * 9.0);
+			float kuppe = smoothstep(gr * wuchs + 0.02, gr * wuchs * 0.4, r) * wuchs;
+			hitze = max(hitze, max(kuppe * 0.8, ring) * lava_look.z * fl);
+			neigung += (fq - m) / max(gr, 0.05) * kuppe * fl * 0.8;
+		}
+	}
+}
+
 void fragment() {
+	if (boat_on && in_boat(v_world_pos)) {
+		discard;
+	}
 	vec2 p = v_world_pos.xz;
 	float t = sim_time;
 	vec3 n = v_world_normal;
@@ -372,7 +573,7 @@ void fragment() {
 		}
 	}
 	if (sea > 0.0) {
-		vec2 gw = wind_slope(p, t, max(length(dFdx(p)), length(dFdy(p))), crest_w) * (1.0 - 0.45 * tr_calm);
+		vec2 gw = wind_slope(p, t, max(length(dFdx(p)), length(dFdy(p))), dist, crest_w) * (1.0 - 0.45 * tr_calm);
 		n = normalize(n / max(n.y, 0.2) - vec3(gw.x, 0.0, gw.y));
 		vec2 view = normalize(CAMERA_POSITION_WORLD.xz - p);
 		lee = clamp(-dot(gw, view) * 6.5, -1.0, 1.0) * smoothstep(0.0, 0.08, sea);
@@ -410,6 +611,7 @@ void fragment() {
 	vec3 shallow_c = mix(shallow_color, vec3(0.015, 0.12, 0.135), storm);
 #endif
 	float drop = 0.0;
+	float seicht = 0.0;           // 1 = am Ufer (nur mit Szenentiefe)
 	float rings = max(storm, rain_amt);
 	if (rings > 0.0 && fx_detail && dist < 26.0) {
 		vec3 rr = rain_rings(p, t) * (1.0 - smoothstep(9.0, 26.0, dist)) * rings;
@@ -593,6 +795,8 @@ void fragment() {
 		col = mix(shallow_c * 1.15, col, smoothstep(0.0, 1.0, thick));
 	}
 	ALPHA = max(alpha, foam);
+	ALPHA = mix(ALPHA, 1.0, lava);
+	seicht = 1.0 - smoothstep(0.0, 1.6, thick);
 #endif
 
 	// Flach geschaut spiegelt die (nie ganz glatte) Oberfläche weniger Himmel: Godot skaliert die
@@ -606,5 +810,31 @@ void fragment() {
 	METALLIC = 0.0;
 	// im fast lichtlosen Gewitter bekommt der Schaum etwas Streulicht dazu, sonst wird er stumpf grau
 	EMISSION = emit * (1.0 - foam) + strike_glow + foam_color * foam * storm * 0.09;
+	if (lava > 0.0) {
+		float hitze;
+		vec2 neigung;
+		float hoch;
+		float schatten;
+		float sonnig;
+		float schein;
+		float fl;
+		// Spurkarte (Desktop), sonst die einfache Schaumspur der Kreiswellen
+		float offen = max(tr_foam.x * 0.9, smoothstep(0.03, 0.6, v_foam));
+		lava_see(p, normalize(CAMERA_POSITION_WORLD - v_world_pos), sun_dir, t, dist, offen, clamp(tr_foam.y * 0.8 + tr_calm * 0.35, 0.0, 1.0), seicht,
+			hitze, neigung, hoch, schatten, sonnig, schein, fl);
+		vec3 ln = normalize(v_world_normal / max(v_world_normal.y, 0.2) + vec3(neigung.x - tr_grad.x * fl, 0.0, neigung.y - tr_grad.y * fl));
+		// Basalt: in den Spalten fast schwarz, oben grau von der Asche, je Stelle anders
+		float fleck = texture(foam_noise, p * 0.07).r;
+		vec3 stein = mix(vec3(0.02, 0.017, 0.017), mix(vec3(0.085, 0.074, 0.07), vec3(0.2, 0.18, 0.172), fleck), smoothstep(0.15, 0.95, hoch));
+		stein *= mix(0.4, 1.0, schatten) * mix(0.35, 1.0, sonnig);
+		ALBEDO = mix(ALBEDO, mix(stein, vec3(0.01), fl), lava);
+		ROUGHNESS = mix(ROUGHNESS, mix(0.8, 0.5, fl), lava);
+		SPECULAR = mix(SPECULAR, 0.3 * schatten, lava);
+		AO = mix(1.0, schatten, lava);
+		AO_LIGHT_AFFECT = 0.35;
+		vec3 glanz = vec3(1.0, 0.24, 0.035) * schein * (0.25 + 0.75 * clamp(length(neigung), 0.0, 1.0)) * mix(0.5, 1.0, schatten) * 0.42;
+		EMISSION = mix(EMISSION, (glut(hitze) + glanz) * lava_look.w, lava);
+		n = normalize(mix(n, ln, lava));
+	}
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 }

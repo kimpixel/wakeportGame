@@ -38,7 +38,8 @@ TUER = (3.34, 4.22, 2.07)
 RAUM_U, RAUM_W = 5.20, 3.80              # abgeteilter Raum hinten rechts
 # Gastro-Raum im linken Anbau: Tür in der linken Shop-Wand (w von/bis, Höhe), Verkaufsfenster wie in der Fassade (u von/bis, z von/bis)
 G_U0, G_U1, G_W0, G_W1 = -6.10, -.05, 3.70, 6.08
-L_U0, L_U1, L_W0, L_W1 = .20, 2.90, 6.10, 7.16    # überdachter Lagerplatz hinter der Rückwand
+L_U0, L_U1, L_W0, L_W1 = .20, 2.90, 6.10, 7.23    # Vorraum hinter der Rückwand, hinten offen zum Lager (build_dach.py)
+D_U0, D_U1 = .80, 1.66                   # Durchgang dorthin, bleibt frei
 G_TUER = (4.92, 5.80, 2.04)
 G_FENSTER = (-4.60, -2.84, 1.02, 2.00)
 T_U0, T_U1, T_W, T_TIEF, T_H = 1.80, 5.20, 3.05, .66, 1.12     # Tresen
@@ -637,13 +638,13 @@ def raum(n):
         wand(n, (u, d1), (u, b), ZF, ZD, (s, 0, 0))
         wand(n, (u, d0), (u, d1), dz, ZD, (s, 0, 0))
     wand(n, (U1, W0), (U1, W1), ZF, ZD, (-1, 0, 0))
-    wand(n, (U0, W1), (.98, W1), ZF, ZD, (0, -1, 0))
-    wand(n, (1.62, W1), (U1, W1), ZF, ZD, (0, -1, 0))
-    wand(n, (.98, W1), (1.62, W1), 2.0, ZD, (0, -1, 0))
-    for u, s in ((.98, 1), (1.62, -1)):                    # Öffnung zum überdachten Lager
+    wand(n, (U0, W1), (D_U0, W1), ZF, ZD, (0, -1, 0))
+    wand(n, (D_U1, W1), (U1, W1), ZF, ZD, (0, -1, 0))
+    wand(n, (D_U0, W1), (D_U1, W1), 2.0, ZD, (0, -1, 0))
+    for u, s in ((D_U0, 1), (D_U1, -1)):                   # Durchgang zum Lager
         wand(n, (u, W1), (u, L_W0), ZF, 2.0, (s, 0, 0), "lack")
-    n.flaeche([(.98, W1, 2), (1.62, W1, 2), (1.62, L_W0, 2), (.98, L_W0, 2)], -UP, "lack")
-    n.flaeche([(.98, W1, ZF), (1.62, W1, ZF), (1.62, L_W0, ZF), (.98, L_W0, ZF)], UP, "latte1")
+    n.flaeche([(D_U0, W1, 2), (D_U1, W1, 2), (D_U1, L_W0, 2), (D_U0, L_W0, 2)], -UP, "lack")
+    n.flaeche([(D_U0, W1, ZF), (D_U1, W1, ZF), (D_U1, L_W0, ZF), (D_U0, L_W0, ZF)], UP, "latte1")
     r, d0, d1, dz = .08, 4.62, 5.42, 2.02
     wand(n, (RAUM_U, RAUM_W), (U1, RAUM_W), ZF, ZD, (0, -1, 0))
     wand(n, (RAUM_U + r, RAUM_W + r), (U1, RAUM_W + r), ZF, ZD, (0, 1, 0))
@@ -684,54 +685,30 @@ def raum(n):
     for i in range(9):
         quader(n, 3.40 + i * .088, 3.43 + i * .088, .26, .82, ZF + .012, ZF + .016, "schwarz", "z-")
     # Kollision
-    KW.extend([(-.1, 7.6, .0, 7.2, -.2, ZF), (-.1, 7.6, 0, 7.2, ZD - .1, ZD + .2), (G_U1, U0, 0, d0 + .02, 0, 2.5), (G_U1, U0, d1 - .02, 6.6, 0, 2.5), (G_U1, U0, d0, d1, dz - .04, 2.5), (U1, 7.5, 0, 6.6, 0, 2.5), (0, .98, W1, 6.6, 0, 2.5), (1.62, 7.5, W1, 6.6, 0, 2.5),
-               (0, 7.5, 7.1, 7.2, 0, 2.5), (.98, 1.62, W1, 7.2, 2.0, 2.5), (0, TUER[0], .02, W0, 0, 2.5), (TUER[1], 7.5, .02, W0, 0, 2.5), (TUER[0], TUER[1], .02, W0, TUER[2], 2.5),
+    KW.extend([(-.1, 7.6, .0, 7.2, -.2, ZF), (-.1, 7.6, 0, 7.2, ZD - .1, ZD + .2), (G_U1, U0, 0, d0 + .02, 0, 2.5), (G_U1, U0, d1 - .02, 6.6, 0, 2.5), (G_U1, U0, d0, d1, dz - .04, 2.5), (U1, 7.5, 0, 6.6, 0, 2.5), (0, D_U0, W1, L_W0, 0, 2.5), (D_U1, 7.5, W1, L_W0, 0, 2.5), (0, L_U0, L_W0, 7.2, 0, 2.5), (L_U1, 7.5, L_W0, 7.2, 0, 2.5),
+               (D_U0, D_U1, W1, L_W0, 2.0, 2.5), (0, TUER[0], .02, W0, 0, 2.5), (TUER[1], 7.5, .02, W0, 0, 2.5), (TUER[0], TUER[1], .02, W0, TUER[2], 2.5),
                (RAUM_U, 7.5, RAUM_W, RAUM_W + r, 0, 2.5), (RAUM_U, RAUM_U + r, RAUM_W, d0, 0, 2.5), (RAUM_U, RAUM_U + r, d1, W1, 0, 2.5), (RAUM_U, RAUM_U + r, d0, d1, dz, 2.5)])
 
 
 def lager(n):
-    """Öffnung hinten links zum überdachten Lagerplatz (draußen: Dielen, Lattenzaun mit Grün dahinter, helles Wellplattendach,
-    Ständer mit liegenden Brettern wie auf dem Foto) und der abgeteilte Raum"""
+    """Vorraum hinter dem Durchgang hinten links (hinten offen, dort beginnt das Lager aus build_dach.py; hier steht nichts, der Weg
+    bleibt frei) und der abgeteilte Raum"""
     u0, u1, w0, w1, h = L_U0, L_U1, L_W0, L_W1, 2.36
-    n.flaeche([(u0, w0, ZF - .06), (u1, w0, ZF - .06), (u1, w1, ZF - .06), (u0, w1, ZF - .06)], UP, "schwarz")
-    for i in range(8):                                     # Dielen
-        a = w0 + (w1 - w0) * i / 8
-        n.flaeche([(u0, a, ZF - .03), (u1, a, ZF - .03), (u1, a + .125, ZF - .03), (u0, a + .125, ZF - .03)], UP, "dunkel%d" % (i % 2), (1, 0, 0))
-    n.flaeche([(u0, w1, ZF - .03), (u1, w1, ZF - .03), (u1, w1, h), (u0, w1, h)], (0, -1, 0), "laub")
-    for i in range(14):
-        quader(n, u0, u1, w1 - .05, w1 - .025, .10 + i * .135, .20 + i * .135, "latte%d" % (i % 3), "w+u-u+")
-    for u in (u0 + .3, 1.55, u1 - .3):
-        quader(n, u - .04, u + .04, w1 - .13, w1 - .05, ZF - .03, h, "latte1", "z-z+")
+    for i in range(8):                                     # Dielen, bündig mit denen im Lager
+        a, b = w0 + (w1 - w0) * i / 8, w0 + (w1 - w0) * (i + 1) / 8
+        n.flaeche([(u0, a, ZF - .03), (u1, a, ZF - .03), (u1, b - .006, ZF - .03), (u0, b - .006, ZF - .03)], UP, "dunkel%d" % (i % 2), (1, 0, 0))
+    n.flaeche([(u0, w0, ZF - .04), (u1, w0, ZF - .04), (u1, w1, ZF - .04), (u0, w1, ZF - .04)], UP, "schwarz")
     for u, s in ((u0, 1), (u1, -1)):
         wand(n, (u, w0), (u, w1), ZF - .03, h, (s, 0, 0), "dunkel0")
-    wand(n, (u0, w0), (.98, w0), ZF - .03, h, (0, 1, 0), "dunkel1")
-    wand(n, (1.62, w0), (u1, w0), ZF - .03, h, (0, 1, 0), "dunkel1")
-    wand(n, (.98, w0), (1.62, w0), 2.0, h, (0, 1, 0), "dunkel1")
-    k = 54                                                 # Wellplatte, lichtdurchlässig
-    for i in range(k):
-        a, b = u0 + (u1 - u0) * i / k, u0 + (u1 - u0) * (i + 1) / k
-        za, zb = (h - .02 + .018 * (1 if j % 2 else -1) for j in (i, i + 1))
-        n.flaeche([(a, w0, za), (b, w0, zb), (b, w1, zb), (a, w1, za)], -UP, "platte_hell")
-    for w in (w0 + .25, w1 - .3):
-        quader(n, u0, u1, w - .025, w + .025, h - .11, h - .035, "latte0", "u-u+z+")
-    # Ständer: die Bretter liegen mit der Spitze zur Öffnung
-    for u in (1.00, 1.50):
-        for w in (w0 + .10, w1 - .17):
-            quader(n, u - .02, u + .02, w - .02, w + .02, ZF - .03, 1.86, "matt", "z-")
-    for i in range(8):
-        z = .30 + i * .20
-        for w in (w0 + .10, w1 - .17):
-            quader(n, 1.0, 1.5, w - .012, w + .012, z - .025, z, "matt")
-        f, r = (("creme", "matt"), ("tuerkis", "weiss"), ("lachs", "schwarz"), ("schwarz", "gruen"), ("weiss", "blau"), ("orange", "schwarz"), ("flieder", "weiss"), ("oliv", "creme"))[i]
-        umriss = [(1.25 + x, w0 - .02 + y) for x, y in ((-.10, .02), (.10, .02), (.17, .09), (.20, .22), (.21, .90), (-.21, .90), (-.20, .22), (-.17, .09))]
-        auf = lambda y: .045 * max(0, 1 - (y - w0) / .32) ** 2      # Aufbiegung der Spitze
-        for a, b, c, d in ((0, 1, 2, 7), (7, 2, 3, 6), (6, 3, 4, 5)):
-            p = [umriss[j] for j in (a, b, c, d)]
-            n.flaeche([(x, y, z + .022 + auf(y)) for x, y in p], UP, f)
-            n.flaeche([(x, y, z + .004 + auf(y)) for x, y in p], -UP, r)
-        for (xa, ya), (xb, yb) in zip(umriss, umriss[1:] + umriss[:1]):
-            n.flaeche([(xa, ya, z + .004 + auf(ya)), (xb, yb, z + .004 + auf(yb)), (xb, yb, z + .022 + auf(yb)), (xa, ya, z + .022 + auf(ya))], ((ya - yb), (xb - xa), 0) if (ya - yb) * ((xa + xb) / 2 - 1.25) + (xb - xa) * ((ya + yb) / 2 - w0 - .45) > 0 else ((yb - ya), (xa - xb), 0), "sohle")
-    KM.append((.96, 1.64, 6.06, 7.1, 0, 2))
+    wand(n, (u0, w0), (D_U0, w0), ZF - .03, h, (0, 1, 0), "dunkel1")
+    wand(n, (D_U1, w0), (u1, w0), ZF - .03, h, (0, 1, 0), "dunkel1")
+    wand(n, (D_U0, w0), (D_U1, w0), 2.0, h, (0, 1, 0), "dunkel1")
+    for i in range(8):                                     # Bretterdecke mit zwei Balken
+        a, b = w0 + (w1 - w0) * i / 8, w0 + (w1 - w0) * (i + 1) / 8
+        n.flaeche([(u0, a, h), (u1, a, h), (u1, b - .006, h), (u0, b - .006, h)], -UP, "latte%d" % (i % 3), (1, 0, 0))
+    n.flaeche([(u0, w0, h + .01), (u1, w0, h + .01), (u1, w1, h + .01), (u0, w1, h + .01)], -UP, "schwarz")
+    for u in (.75, 2.35):
+        quader(n, u - .035, u + .035, w0, w1, h - .08, h, "latte0", "z+")
     n.rohr([(5.40, 5.70, 1.72), (7.36, 5.70, 1.72)], .014)
     reihe(n, (5.45, 5.70, 1.72), (7.3, 5.70, 1.72), [("jacke", "oliv", 3), ("pulli", "grau", 4), ("shirt", "senf", 3), ("jacke", "schwarz", 5), ("pulli", "navy", 3)], None, .10)
     for i in range(3):
@@ -835,7 +812,7 @@ def links(n):
     KW.append((0, .84, 3.58, 4.46, 0, 1.13))
     # Handtücher bei der Küchentür
     kleid(n, lage((U0 + .06, 4.72, 1.78), (1, 0, 0)), "kleid", "tuch", None, .9)
-    kleid(n, lage((.52, W1 - .08, 1.74), (0, -1, 0)), "pulli", "oliv", None)
+    kleid(n, lage((.455, W1 - .08, 1.74), (0, -1, 0)), "pulli", "oliv", None)
 
 
 def vorne(n):

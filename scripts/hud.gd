@@ -11,7 +11,7 @@ Leertaste halten + loslassen   Absprung (Ollie; voll aufgeladen mit Seilzug übe
 Start mit Countdown 3 – 2 – 1 – GO (Runde 7:30)     R  zurück zum Steg (−2:00, dann Countdown), in den Spielmodi: neuer Versuch     + / -  Anlagentempo
 Nach Sturz:  Leertaste halten = zur Handle schwimmen     Strg = sofort weiter (−1:00)     R = Steg (−2:00)
 C  Kamera     Maus: umsehen (Klick fängt Maus), Rad: Zoom     Esc  Pause     P  Pause ohne Menü     O  Einstellungen
-Z  Nächstes Szenario     1 – 9, 0, die Taste links neben der 1 und ß  Szenario direkt (Reihenfolge wie auf der Startseite)     K  Outfit würfeln     I  Autopilot     M  Ton aus/an     G  Seil-Abreißen an/aus (aus: keine Rangliste)     H  Hilfe ein/aus     F11  Vollbild     F3  Hitboxen + Drift-Winkel (Debug)     F4  Parameter (Debug, nur lokal)
+Z  Nächstes Szenario     1 – 9, 0, die Taste links neben der 1 und ß  Szenario direkt (Reihenfolge wie auf der Startseite), mit Umschalt die weiteren     Ziffernblock  Szenario direkt, auch Enter, +, −, *     K  Outfit würfeln     I  Autopilot     M  Ton aus/an     G  Seil-Abreißen an/aus (aus: keine Rangliste)     H  Hilfe ein/aus     F11  Vollbild     F3  Hitboxen + Drift-Winkel (Debug)     F4  Parameter (Debug, nur lokal)
 Tab  Startseite (Terminal, Feature-Setup, Einstellungen)     Menüs: Tab / Pfeile wählen, Leertaste drücken, Enter Start, Esc zurück
 Gamepad: Stick/Steuerkreuz lenken, Kreuz oder R2 (analog) Sprung, Kreis Drift, L1/R1 in der Luft: schnelle 180, rechter Stick umsehen (R3 halten + ↕: Zoom = Kamera-Abstand, R3 tippen: Zoom zurück), Touchpad Nächstes Szenario, Share Outfit würfeln, PS Pause, Options Einstellungen"""
 
@@ -69,8 +69,7 @@ var _speed: SpeedGauge
 var _font: Font
 var _t := 0.0
 var mini_rank: MiniRank           # kurze Rangliste rechts in der Mitte (Daten von main.gd)
-var left_reserved := 0.0          # Handy: links bis hierher (y) belegt das ☰ unter der Leiste (TouchPad), 0 = frei
-var left_right := 0.0             # … und bis hierher (x); Texte unter der Leiste rücken rechts daneben
+var left_right := 0.0             # Handy: links bis hierher (x) belegt das ☰ unter der Leiste (TouchPad), 0 = frei; Texte unter der Leiste rücken rechts daneben
 
 
 func _ready() -> void:
@@ -419,7 +418,25 @@ static func fade_in(c: CanvasItem, time := 0.35) -> void:
 
 func show_trick(text: String) -> void:
 	_trick.text = text
+	_trick.visible = true                 # gleich, nicht erst im nächsten Bild: im Countdown einer Challenge steht das HUD
 	_trick_time = 2.0
+
+
+func hide_trick() -> void:
+	_trick_time = 0.0
+	_trick.visible = false
+
+
+## Neuer Versuch: nichts von der Fahrt davor stehen lassen (Trick-Name, Punkte-Zuwachs, Spitzenwert im Seilzug).
+func clear_run() -> void:
+	hide_trick()
+	set_center("")
+	_score_target = 0
+	_score_shown = 0.0
+	_score_pop = 0.0
+	_gain_time = 0.0
+	_score_gain.visible = false
+	_gauge.clear_peak()
 
 
 ## Geheimer Erfolg freigeschaltet: Meldung in der Mitte (unteres Drittel), ACH_TIME Sekunden.
@@ -624,8 +641,8 @@ func bar_bottom() -> float:
 	return _top_bar.position.y + _top_bar.size.y * _bar_k
 
 
-## Unterkante von Leiste, Aufgabenzeile und Brettzustand (darunter ist Platz, z. B. fürs Livebild).
-## Die Zeile des Brettzustands ist immer eingerechnet, auch leer – sonst spränge das Livebild beim Driften.
+## Unterkante von Leiste, Aufgabenzeile und Brettzustand (darunter ist Platz, z. B. für die Mini-Rangliste).
+## Die Zeile des Brettzustands ist immer eingerechnet, auch leer – sonst spränge sie beim Driften.
 func info_bottom() -> float:
 	return _board.offset_top + _board.get_theme_font_size("font_size") * 1.4
 
@@ -724,6 +741,10 @@ class TensionGauge extends Control:
 		_ratio = clampf(ratio, 0.0, 1.2)
 		_limit = maxf(limit, 1.0)
 		_peak = maxf(_peak, _ratio)
+
+	func clear_peak() -> void:
+		_peak = 0.0
+		_ratio = 0.0
 
 	func _process(delta: float) -> void:
 		_t += delta

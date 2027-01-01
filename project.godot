@@ -55,6 +55,10 @@ bare={
 "type": "float",
 "value": 0.0
 }
+lava={
+"type": "float",
+"value": 0.0
+}
 
 [internationalization]
 

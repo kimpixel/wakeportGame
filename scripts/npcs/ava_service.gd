@@ -9,7 +9,7 @@ extends ShopService
 
 const TUER := Vector2(30.93, 24.41)  # im Shop vor dem Tresen (Haus u 3,75 / w 2,55), die Tür bleibt frei
 const VOR := Vector2(28.1, 23.75)
-const T1_WEG := [Vector2(27.2, 22.4), Vector2(27.5, 20.2), Vector2(28.75, 18.75), Vector2(29.5, 15.5), Vector2(30.9, 13.1), Vector2(31.3, 11.25), Vector2(33.2, -3.0), Vector2(31.5, -1.6),
+const T1_WEG := [Vector2(27.2, 22.4), Vector2(27.5, 20.2), Vector2(28.75, 18.75), Vector2(29.5, 15.5), Vector2(30.5, 14.75), Vector2(30.9, 13.1), Vector2(31.3, 11.25), Vector2(33.2, -3.0), Vector2(31.5, -1.6),
 	Vector2(30.3, -3.3), Vector2(30.1, -4.3), Vector2(30.07, -5.74), Vector2(32.1, -7.28), Vector2(34.45, -8.99), Vector2(34.86, -10.1), Vector2(34.0, -11.46), Vector2(32.31, -13.75), Vector2(33.3, -15.31), Vector2(33.46, -17.6),
 	Vector2(32.6, -18.6), Vector2(30.7, -18.9), Vector2(29.35, -19.15)]
 const ZIELE := [
@@ -251,6 +251,12 @@ func step(delta: float, me: Vector3) -> void:
 ## Wo das Essen steht: Höhe aus den Netzen (Tischplatte, Bank, Steg, Sand).
 ## Beim Bringen so nah an der Kante, wie Brett und Tablett es zulassen, damit die Hände hinkommen; beim Abräumen dort, wo es steht.
 func _platz() -> Vector3:
+	var p := _ruhe()
+	return p + Vector3.UP * FloatDock.lift_at(p)
+
+
+## Dasselbe bei glattem Wasser (das T1-Dock schwimmt).
+func _ruhe() -> Vector3:
 	if _steht != Vector3.INF:
 		return _steht
 	if _raeumen and _da.has(_ziel["id"]):
@@ -276,7 +282,7 @@ func _platz() -> Vector3:
 
 ## Bücken bzw. Hocken, je nachdem wie tief der Platz liegt (0 Tisch … 1 Boden).
 func _tief() -> float:
-	return clampf(1.0 - (_platz().y - (s["fig"] as Node3D).position.y) / 0.7, 0.0, 1.0)
+	return clampf(1.0 - (_ruhe().y - (s["fig"] as Node3D).position.y) / 0.7, 0.0, 1.0)
 
 
 ## Brett hinstellen / Gläser einzeln vom Tablett nehmen, beim Abräumen umgekehrt. true = fertig
@@ -316,7 +322,7 @@ func _umsetzen() -> bool:
 			add_child(halter)
 			for g in _ziel_gl:
 				g.reparent(halter)
-			_da[id] = {"node": halter, "art": "tablett", "teile": _ziel_gl.duplicate(), "leer": false, "at": _platz(), "t": randf_range(LEER.x, LEER.y)}
+			_da[id] = {"node": halter, "art": "tablett", "teile": _ziel_gl.duplicate(), "leer": false, "at": _ruhe(), "t": randf_range(LEER.x, LEER.y)}
 			_leer_tablett = node                          # leeres Tablett unter den Arm
 			_ware = {}
 		_ziel_gl.clear()
@@ -328,7 +334,7 @@ func _umsetzen() -> bool:
 		_ab_brett = (_ware["node"] as Node3D).global_transform
 	elif not _raeumen and not _ware.is_empty() and _arm_t > ganz * 0.62:  # loslassen
 		_ware["leer"] = false
-		_ware["at"] = _platz()
+		_ware["at"] = _ruhe()
 		_ware["t"] = randf_range(BISS.x, BISS.y)
 		_da[id] = _ware
 		_ware = {}
@@ -366,6 +372,9 @@ func _nehmen(wer: Array[BeachGuest]) -> void:
 func _essen(delta: float) -> void:
 	for id: String in _da:
 		var w: Dictionary = _da[id]
+		var hub := FloatDock.lift_at(w["at"])               # Abgestelltes schaukelt mit dem Dock
+		(w["node"] as Node3D).position.y += hub - float(w.get("hub", hub))
+		w["hub"] = hub
 		if w["leer"]:
 			continue
 		w["t"] = float(w["t"]) - delta

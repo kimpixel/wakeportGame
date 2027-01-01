@@ -51,7 +51,7 @@ Gamepad names as on the PS4 controller (Xbox: ✕ = A, ○ = B, Options = Start,
 | Hold Space + release | ✕, or R2 (analog) | Pop: an **Ollie**; fully charged with rope tension above the **RALEY** mark and no feature ahead an **Invert** (Raley; with ↑/↓ S-Bend or Backroll). Raley 180 = **Blind Judge** (left) / **Krypt** (right), Raley 360 = **313** / **BS 313** |
 | R | – | back to the start dock (costs 2:00) |
 | Z | Touchpad (press) | next **scenario** |
-| K | Share | shuffle your **outfit** (locked in the St. Nicholas Session: you always wear the Santa costume there and get your own clothes back with the next scenario) |
+| K | Share | shuffle your **outfit**, board and bindings (locked in the St. Nicholas Session: you always wear the Santa costume there and get your own clothes back with the next scenario) |
 | Hold Space | ✕ | after a crash: swim to the handle |
 | + / − | – | cable speed (16–40 km/h) |
 | – | L1 / R1 (in the air) | quick 180 left / right |
@@ -109,7 +109,7 @@ Based on the **open geodata of Hesse** by the Hessian administration for land ma
 
 ## Project structure
 
-The most important files are listed in [README.md](README.md#projektaufbau) and in detail (all files, rules and decisions, in German) in [CLAUDE.md](CLAUDE.md).
+The most important files are listed in [README.md](README.md#projektaufbau) and in detail (all files, rules and decisions, in German) in [CLAUDE.md](CLAUDE.md) and by topic in [.claude/rules/](.claude/rules/).
 
 ## Support
 

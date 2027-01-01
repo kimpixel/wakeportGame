@@ -66,6 +66,8 @@ var _points := PackedVector4Array()
 var _next := 0
 var _emit_timers := {}   # pro Fahrer ein eigener Takt
 var _boat_points := PackedVector4Array()
+var _live := PackedVector4Array()    # laufende Kreiswellen in diesem Schritt (rings_near)
+var _live_t := -1.0
 var _boat_next := 0
 ## Pool-Becken (6-Stair Pool): eigene Kreiswellen (Heckwelle, Landung, Sturz im Becken), nur dort sichtbar und
 ## wirksam; das Wasser im Becken nutzt denselben Shader wie der See (_pool_material).
@@ -78,6 +80,11 @@ var _strike_count := 0
 var _boat_timer := 0.0
 const PATCH_SIZE := 160.0          # feines Gitter rund um den Fahrer
 const LAKE_RECT := Rect2(-490.0, -635.0, 595.0, 720.0)   # ganzer See in Spielkoordinaten
+const COARSE_CELL := 4.0            # m Rasterweite des groben Gitters
+
+## Boote (FilmCrew.finish): in ihrem Rumpf wird kein Wasser gezeichnet (Cut). Zu sehen ist immer höchstens eins.
+static var hulls: Array = []
+const CUT_RANGE := 120.0
 
 ## Dem folgt das feine Wassergitter (normalerweise der Fahrer).
 var follow: Node3D
@@ -120,22 +127,28 @@ func _ready() -> void:
 	_material = _make_material(compat)
 	_coarse_material = _make_material(compat)
 	_coarse_material.set_shader_parameter("use_wake", false)
-	_coarse_material.set_shader_parameter("hole_half", PATCH_SIZE * 0.5 - 1.0)
+	# Das grobe Gitter sinkt zwischen zwei Punkten (4 m) ab: das muss ganz unter dem feinen geschehen. Sonst klafft an dessen Kante eine
+	# Lücke, die als heller Strich mit dem Fahrer über den See wandert
+	_coarse_material.set_shader_parameter("hole_half", PATCH_SIZE * 0.5 - COARSE_CELL - 2.0)
 	_pool_material = _make_material(compat)
 	_pool_material.set_shader_parameter("boat_points", _no_boat)
 	_pool_material.set_shader_parameter("strike_waves", false)
+	var cells := _cell_tex()
 	for m: ShaderMaterial in [_material, _coarse_material, _pool_material]:
 		m.set_shader_parameter("storm_wind", Vector2(cos(wa), sin(wa)))
+		m.set_shader_parameter("foam_cells", cells)          # Schaumnetz der Spur und Schollen der Lava
 	if WakeTrail.supported():
 		# Spurkarte (Schaum, Rinne, Glätte hinter den Brettern): nur Optik, gelesen vom feinen Gitter und den Pool-Becken
 		trail = WakeTrail.new()
 		trail.water = self
 		add_child(trail)
-		var cells := _cell_tex()
 		for m: ShaderMaterial in [_material, _pool_material]:
 			m.set_shader_parameter("trail_foam", trail.foam_texture())
 			m.set_shader_parameter("trail_shape", trail.shape_texture())
-			m.set_shader_parameter("foam_cells", cells)
+
+	var cut := Cut.new()
+	cut.water = self
+	add_child(cut)
 
 	# Feines Gitter (Wellen + Heckwelle), folgt dem Fahrer in ganzen Gitterschritten.
 	# Im Browser gröber, damit es auch auf schwächeren Rechnern flüssig läuft.
@@ -154,8 +167,8 @@ func _ready() -> void:
 	# Grobes Gitter für den restlichen See; unter dem feinen Gitter abgesenkt.
 	var coarse := PlaneMesh.new()
 	coarse.size = LAKE_RECT.size
-	coarse.subdivide_width = int(LAKE_RECT.size.x / 4.0)
-	coarse.subdivide_depth = int(LAKE_RECT.size.y / 4.0)
+	coarse.subdivide_width = int(LAKE_RECT.size.x / COARSE_CELL)
+	coarse.subdivide_depth = int(LAKE_RECT.size.y / COARSE_CELL)
 	coarse.material = _coarse_material
 	var cm := MeshInstance3D.new()
 	cm.mesh = coarse
@@ -171,6 +184,7 @@ func _make_material(compat: bool) -> ShaderMaterial:
 	m.set_shader_parameter("detail_a", _tex_a)
 	m.set_shader_parameter("detail_b", _tex_b)
 	m.set_shader_parameter("foam_noise", _tex_foam)
+	m.set_shader_parameter("sea_waves", preload("res://assets/water/wellen.png"))
 	return m
 
 
@@ -211,6 +225,32 @@ func _cell_tex() -> NoiseTexture2D:
 	tex.invert = true                  # 1 = Zellgrenze
 	tex.noise = nz
 	return tex
+
+
+## Meldet dem Shader, wo das Boot gerade liegt: innen im Rumpf (Form wie FilmCrew._section) lässt er das Wasser weg, sonst schwappt es
+## sichtbar durch den Boden. Läuft als Letztes im Bild, wenn das Boot schon an seinem neuen Platz ist (sonst hinkt das Loch hinterher).
+class Cut extends Node:
+	var water: Water
+	var _on := false
+
+	func _ready() -> void:
+		process_priority = 1000
+
+	func _process(_delta: float) -> void:
+		var cam := get_viewport().get_camera_3d()
+		var boat: Node3D = null
+		for b: Variant in Water.hulls:
+			if is_instance_valid(b) and (b as Node3D).is_visible_in_tree():
+				boat = b
+		var on := boat != null and cam != null and cam.global_position.distance_to(boat.global_position) < CUT_RANGE
+		if on != _on:
+			_on = on
+			for m: ShaderMaterial in [water._material, water._coarse_material, water._pool_material]:
+				m.set_shader_parameter("boat_on", on)
+		if on:
+			var inv := Projection(boat.global_transform.affine_inverse())
+			for m: ShaderMaterial in [water._material, water._coarse_material, water._pool_material]:
+				m.set_shader_parameter("boat_inv", inv)
 
 
 ## Aus WakeTrail, je Bild: Spurkarte an/aus und ihr Fenster (x, z der Ecke, 1 / Kantenlänge, m je Bildpunkt).
@@ -271,6 +311,16 @@ func _step_look() -> void:
 		if _color_idx == 2:
 			m.set_shader_parameter("deep_color", Weather.water_deep * hell)
 			m.set_shader_parameter("shallow_color", Weather.water_shallow * hell)
+
+
+## Szenario „Lava“ (LavaFx): Risse, glühende Spur, Blasen, Helligkeit.
+## Die Karten der Kruste kommen erst dazu, wenn das Szenario zum ersten Mal läuft.
+func set_lava_look(v: Vector4, tiefe: float) -> void:
+	for m: ShaderMaterial in [_material, _coarse_material, _pool_material]:
+		m.set_shader_parameter("lava_look", v)
+		m.set_shader_parameter("lava_tiefe", tiefe)
+		m.set_shader_parameter("kruste_hoehe", load("res://assets/water/kruste_hoehe.jpg"))
+		m.set_shader_parameter("kruste_relief", load("res://assets/water/kruste_relief.jpg"))
 
 
 ## Einen Wasser-Effekt an/aus. Durchsicht und Spiegelbilder (nur Desktop) brauchen die Szenentiefe und gehen zusammen: dann
@@ -353,12 +403,25 @@ func emit_boat_wake(pos: Vector3, speed: float, delta: float) -> void:
 	_boat_next = (_boat_next + 1) % BOAT_COUNT
 
 
+## Das Boot platscht nach einem Sprung ins Wasser: eine Bootswelle und ein Schaumkranz.
+func boat_splash(pos: Vector3, strength: float) -> void:
+	_boat_points[_boat_next] = Vector4(pos.x, pos.z, sim_time, strength)
+	_boat_next = (_boat_next + 1) % BOAT_COUNT
+	if trail:
+		trail.stamp(pos, strength * 2.0)
+
+
+## Nur die Bootswellen weg (das Boot vom Strand fährt nicht mehr, gleich beginnt vielleicht eine Runde).
+func clear_boat_wake() -> void:
+	for i in BOAT_COUNT:
+		_boat_points[i] = Vector4(0.0, 0.0, -1000.0, 0.0)
+
+
 func clear_wake() -> void:
 	for i in WAKE_COUNT:
 		_points[i] = Vector4(0.0, 0.0, -1000.0, 0.0)
 		_pool_points[i] = Vector4(0.0, 0.0, -1000.0, 0.0)
-	for i in BOAT_COUNT:
-		_boat_points[i] = Vector4(0.0, 0.0, -1000.0, 0.0)
+	clear_boat_wake()
 	if trail:
 		trail.clear()
 
@@ -378,6 +441,38 @@ func height_at(x: float, z: float, min_age := 0.0) -> float:
 		var dx := x - p.x
 		var dz := z - p.y
 		h += boat_ring(sqrt(dx * dx + dz * dz), age, p.w)
+	return h
+
+
+## Für schwimmende Features (FeatureRaft): Kreiswellen (Heckwelle, Aufprall) und Bootswellen, die gerade höchstens reach m um mid
+## herum ankommen, damit nicht jeder Messpunkt alle durchrechnet. Dazu passend ring_height.
+func rings_near(mid: Vector2, reach: float) -> Array[PackedVector4Array]:
+	if _live_t != sim_time:                    # je Schritt einmal: was überhaupt noch läuft
+		_live_t = sim_time
+		_live.clear()
+		for p: Vector4 in _points:
+			if sim_time - p.z <= WAKE_LIFE:
+				_live.append(p)
+	var wake := PackedVector4Array()
+	var most := reach + WAKE_WIDTH * 2.0
+	for p: Vector4 in _live:
+		var age := sim_time - p.z
+		if age >= 0.0 and absf(Vector2(p.x, p.y).distance_to(mid) - WAKE_SPEED * age - 0.3) < most:
+			wake.append(p)
+	var boat := PackedVector4Array()
+	for p: Vector4 in _boat_points:
+		var age := sim_time - p.z
+		if age >= 0.0 and age <= BOAT_LIFE and absf(Vector2(p.x, p.y).distance_to(mid) - BOAT_SPEED * age - 0.5) < reach + BOAT_WIDTH * 2.0:
+			boat.append(p)
+	return [wake, boat]
+
+
+func ring_height(near: Array[PackedVector4Array], x: float, z: float) -> float:
+	var h := 0.0
+	for p: Vector4 in near[0]:
+		h += ring(sqrt((x - p.x) * (x - p.x) + (z - p.y) * (z - p.y)), sim_time - p.z, p.w)
+	for p: Vector4 in near[1]:
+		h += boat_ring(sqrt((x - p.x) * (x - p.x) + (z - p.y) * (z - p.y)), sim_time - p.z, p.w)
 	return h
 
 
@@ -404,6 +499,18 @@ func wave_lift(x: float, z: float) -> float:
 			var group := 0.72 + 0.28 * sin(x * 0.047 - z * 0.071 + sim_time * 0.21) * sin(x * 0.083 + z * 0.039 - sim_time * 0.13)
 			h += w * sea * group * (1.0 - smoothstep(SEA_NEAR, SEA_FAR, far))
 	return h
+
+
+## Sichtbare Wellen für Schwimmendes, das sich im Shader bewegt (wasserpark.gdshader): dieselben Werte wie im Wasser.
+func float_params(m: ShaderMaterial) -> void:
+	m.set_shader_parameter("sim_time", sim_time)
+	m.set_shader_parameter("spitz", sharp)
+	m.set_shader_parameter("swell", swell)
+	m.set_shader_parameter("sea", sea)
+	m.set_shader_parameter("sea_k", _sea_k)
+	m.set_shader_parameter("hole_center", Vector2(_patch.position.x, _patch.position.z))
+	m.set_shader_parameter("strike_count", _strike_count)
+	m.set_shader_parameter("strikes", _strikes)
 
 
 ## Wellen der Blitzeinschläge an (x, z), 0 ohne Gewitter und im Pool-Becken.

@@ -6,10 +6,12 @@ aufgenommen (Knochen, Brett, Handle, Seil, Features), nichts ist nachgebaut.
 
 ## Ansehen
 
-`node tools/animation/server.js` → http://localhost:8791 (in Claude: `preview_start` mit `animations-katalog` aus `.claude/launch.json`).
+`node tools/leitstand/server.js animations-katalog` startet den Server im Leitstand und nennt die Adresse für diesen Checkout
+(http://localhost:8791/w/WORKTREE/, main: `/w/main/`). **Ein Server zeigt alle Checkouts**, umschalten oben links; die Auswahl nennt main und alle mit eigenen
+Aufnahmen. Ohne Leitstand: `node tools/animation/server.js`.
 Die offene Seite aktualisiert sich selbst (auch in Chrome): neue Aufnahmen, `katalog.json` und `katalog.html` erscheinen ohne Neuladen, Trick, Zeit und
 Kamera bleiben stehen. Nur nach Änderungen an `server.js` den Server neu starten.
-Direkt zu einem Trick: `#sbend`, mit Vergleich `#sbend~sbend@vorher`. Ziehen = drehen, Mausrad = Zoom, Leertaste = Pause, ← / → = ein Bild. Unten in der Mitte
+Direkt zu einem Trick: `#sbend`, mit Vergleich `#sbend~sbend@main` (Stand in main) oder `#sbend~sbend@vorher`. Ziehen = drehen, Mausrad = Zoom, Leertaste = Pause, ← / → = ein Bild. Unten in der Mitte
 steht groß der Timecode (Sekunden ab dem Auslöser, davor negativ): die Zeit, die der Nutzer nennt, wenn an einer Stelle etwas nicht stimmt.
 Bildfolge zum Prüfen (Browser-Konsole): `dbg.folge('raley_toe','vorne',[0,.2,.4,.8],4,2)`, `dbg.folge()` schließt sie.
 three.js kommt aus dem Netz (jsdelivr), Modelle und Aufnahmen vom eigenen Rechner.
@@ -20,17 +22,20 @@ Seite des Seils (Spur, Features, Lenktasten). Rechts steht unter „Anfahrt“ d
 
 ## Standard-Ablauf für Animationen
 
-1. **Vorher festhalten**: `node tools/animation/aufnehmen.js --stand=vorher ID`
+1. **Vorher**: ist die Aufnahme aus main, sie steht von selbst als Stand „main“ daneben. Nur wenn der eigene Zwischenstand verglichen werden soll (oder
+   main inzwischen anders fährt): `node tools/animation/aufnehmen.js --stand=vorher ID`
 2. Haltung/Animation im Spiel ändern (nur Optik, Physik nie ohne Rückfrage).
 3. **Neu aufnehmen**: `node tools/animation/aufnehmen.js ID` (oder im Katalog „Neu aus dem Spiel aufnehmen“).
-4. Im Katalog neben „vorher“ zeigen. Die Kennwerte (Flugzeit, Höhe, Weite, „Drehen frei ab“) müssen gleich sein, sonst hat sich die
+4. Im Katalog neben „main“ bzw. „vorher“ zeigen. Die Kennwerte (Flugzeit, Höhe, Weite, „Drehen frei ab“) müssen gleich sein, sonst hat sich die
    Mechanik geändert.
 5. Nutzer prüft dort und im Spiel, nach „passt so“ committen.
+6. Nach dem Merge in main: `node tools/animation/aufnehmen.js --uebernehmen` macht die eigenen Aufnahmen zum neuen Stand „main“ für alle.
 
 Neue Bewegung aus einem Video: Phasen ablesen, gleich als Haltungstabelle bauen (Vorlage `scripts/sbend_pose.gd`), aufnehmen, zeigen.
-Ohne ID nimmt `aufnehmen.js` alle auf (beide Stances, ca. 100 s; `--regular` / `--goofy` nur eine). Regular schwankt von Lauf zu Lauf
-zwischen zwei minimal verschiedenen Flügen (Landung 2,07 / 2,10 s) – das ist keine Änderung der Mechanik. Aufgenommen wird immer ohne Filmteam (`--set=film=3`): die Bootswelle hob und senkte die Figur sonst zufällig, der Katalog zeigt aber glattes Wasser. Aufnahmen liegen in `aufnahmen/` und sind nicht im Git: in einem neuen Checkout einmal
-alle aufnehmen.
+Ohne ID nimmt `aufnehmen.js` alle auf (beide Stances, ca. 4 min, vier gleichzeitig über die gemeinsame Warteschlange `tools/godot.js`; `--regular` / `--goofy` nur eine). Regular schwankt von Lauf zu Lauf
+zwischen zwei minimal verschiedenen Flügen (Landung 2,07 / 2,10 s) – das ist keine Änderung der Mechanik. Aufgenommen wird immer ohne Filmteam (`--set=film=3`): die Bootswelle hob und senkte die Figur sonst zufällig, der Katalog zeigt aber glattes Wasser. Aufnahmen sind nicht im Git und liegen
+**für alle Checkouts im Haupt-Checkout** unter `tools/animation/aufnahmen/`: direkt darin der Stand von main, in `WORKTREE/` die eigenen (`orte.js`). Ein neuer
+Checkout zeigt darum sofort alle Tricks; aufnehmen nur, was man ändert.
 
 ## Hände: immer die Vorlagen
 
@@ -73,4 +78,4 @@ Gemessen, nicht aus einer Liste: `Rider.spin_free` (←/→ dreht gerade), `Ride
 `INVERT_PICK`. Prozent = Anteil der Flugzeit, wie das Spiel ihn rechnet (`_air_phase`). Sie gelten für die Höhe dieser Aufnahme: höher
 gesprungen bleibt mehr Zeit. „Reicht noch für“ = Rest × `SPIN_RATE`, „Überschlag spätestens“ aus `FLIP_RATE` und `FLIP_LAND_TOL`.
 
-Dateien: `scripts/anim_recorder.gd` (Aufnahme, nur mit `--anim-record`), `aufnehmen.js`, `server.js`, `katalog.html`, `haende.html`.
+Dateien: `scripts/anim_recorder.gd` (Aufnahme, nur mit `--anim-record`), `aufnehmen.js`, `orte.js` (Ablage), `server.js`, `katalog.html`, `haende.html`.

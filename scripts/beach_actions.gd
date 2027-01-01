@@ -11,6 +11,7 @@ extends Node
 ##  * an die Kante der Stege setzen (_edge findet jede Kante über Wasser), auf ein freies Handtuch legen, den Hund streicheln
 ##  * Helme und Westen, die am Strand liegen, anziehen; in der Umkleide im Shop (CABIN) die eigene Ausrüstung an- und ausziehen
 ##  * Duschen neben dem Shop
+##  * auf ein Leih-SUP steigen und über den See paddeln (BeachSupRide), mit dem roten Boot fahren (BeachBoatRide)
 ## Die Haltungen kommen von den Badegästen (BeachGuest: _sit_chair, _act("brett")). Test: --hold=use@3-3.2, --strand-sitze (Liste).
 
 const REACH := 1.25                  # m bis zum Sitz
@@ -24,9 +25,9 @@ const EYE := 0.92                    # Blickpunkt der Kamera über der Sitzfläc
 
 ## Feste Bänke (Teil der Hütten): Hütte, Wandlinie von/bis (a, d), Richtung in den Raum. Zahlen wie bank(…) in build_starthaus_t2.py bzw. build_t1.py
 const BENCHES := [
-	["T2", Vector2(1.38, 2.18), Vector2(4.62, 2.18), Vector2(0, -1)], ["T2", Vector2(1.33, 2.26), Vector2(1.33, 5.58), Vector2(-1, 0)],
-	["T2", Vector2(1.46, 2.25), Vector2(4.50, 2.25), Vector2(0, 1)], ["T2", Vector2(1.40, 2.78), Vector2(1.40, 5.05), Vector2(1, 0)],
-	["T2", Vector2(1.46, 5.58), Vector2(4.80, 5.58), Vector2(0, -1)],
+	["T2", Vector2(1.38, 2.18), Vector2(4.62, 2.18), Vector2(0, -1)], ["T2", Vector2(1.33, 2.26), Vector2(1.33, 5.26), Vector2(-1, 0)],
+	["T2", Vector2(1.46, 2.25), Vector2(4.50, 2.25), Vector2(0, 1)], ["T2", Vector2(1.40, 2.78), Vector2(1.40, 4.73), Vector2(1, 0)],
+	["T2", Vector2(1.46, 5.26), Vector2(4.80, 5.26), Vector2(0, -1)],
 	["T1", Vector2(0.95, 3.90), Vector2(4.30, 3.94), Vector2(0, -1)], ["T1", Vector2(4.39, 4.01), Vector2(5.16, 2.65), Vector2(-0.870, -0.493)],
 	["T1", Vector2(0.54, 2.58), Vector2(0.70, 3.87), Vector2(0.99, -0.11)], ["T1", Vector2(1.75, 1.33), Vector2(4.50, 1.36), Vector2(0, 1)],
 	["T1", Vector2(0.75, 1.20), Vector2(3.60, 1.22), Vector2(0, -1)]]
@@ -45,6 +46,7 @@ var _walk: BeachWalk
 var _doors: BeachDoors
 var _seats: Array[Dictionary] = []   # {pos, yaw, seat, feet, lean, boden, tisch}
 var _poser: BeachGuest
+var _home_in := {}                   # Wakeboard -> Knoten, an dem es da hängt
 var _home := {}                      # Wakeboard -> Platz am Anfang
 var _shapes := {}                    # Wakeboard -> Kollision
 var _pick := {}                      # was die Taste gerade täte: {kind, text, …}
@@ -79,6 +81,8 @@ var _showers: Array[Dictionary] = [] # {head, stand, water, drops, sound, t}
 var _wash := 0.0
 var _fade: ColorRect
 var _hinted := false
+var sup: BeachSupRide
+var boat: BeachBoatRide
 
 
 func setup(walk: BeachWalk, doors: BeachDoors, shapes: Dictionary) -> void:
@@ -87,10 +91,17 @@ func setup(walk: BeachWalk, doors: BeachDoors, shapes: Dictionary) -> void:
 	_shapes = shapes
 	_poser = BeachGuest.new()
 	add_child(_poser)
-	for root: Node in [walk.game.beach, walk]:
+	for root: Node in [walk.game.beach, walk] + FloatDock.docks:
 		for c in root.get_children():
 			if c is Wakeboard:
 				_home[c] = (c as Wakeboard).transform
+				_home_in[c] = root
+	sup = BeachSupRide.new()
+	add_child(sup)
+	sup.setup(walk)
+	boat = BeachBoatRide.new()
+	add_child(boat)
+	boat.setup(walk)
 	_collect_seats()
 	for it: Dictionary in BeachProps.items("dusche"):
 		var xf := BeachProps.place(it)
@@ -103,9 +114,11 @@ func setup(walk: BeachWalk, doors: BeachDoors, shapes: Dictionary) -> void:
 
 ## Strand verlassen: alle Bretter wieder an ihren Platz.
 func restore() -> void:
+	sup.reset()
+	boat.reset()
 	for b: Variant in _home:
 		if is_instance_valid(b):
-			(b as Wakeboard).transform = _home[b]
+			_set_board(b, _home[b])
 			(b as Wakeboard).visible = true
 	board = null
 	for k: String in _worn:
@@ -118,11 +131,13 @@ func restore() -> void:
 
 ## Sitzt man oder ist auf dem Weg dahin bzw. davon weg? Dann steht die normale Bewegung still.
 func busy() -> bool:
-	return state != FREE
+	return state != FREE or sup.active() or boat.active()
 
 
 ## Sofort wieder normal stehen (R).
 func cancel() -> void:
+	sup.reset()
+	boat.reset()
 	if state != FREE:
 		_walk._dist = _dist0
 		_leave_seat()
@@ -134,6 +149,8 @@ func cancel() -> void:
 
 ## Blickpunkt der Kamera über den Füßen.
 func eye() -> float:
+	if boat.active():
+		return boat.eye()
 	return lerpf(BeachWalk.EYE, float(_seat.get("eye", float(_seat.get("seat", 0.44)) + EYE)), smoothstep(0.0, 1.0, _w)) if _w > 0.0 else BeachWalk.EYE
 
 
@@ -249,6 +266,10 @@ func _find() -> Dictionary:
 		if not _order.is_empty() and not _waiting and _snack.is_empty() and _ava() and _ava().offen():
 			return {"kind": "bestellen", "text": tr("Bei Ava bestellen")}
 		return {"kind": "auf", "text": tr("Aufstehen")}
+	if sup.active():
+		return {"kind": "absteigen", "text": tr("Absteigen")} if sup.can_land() else {}
+	if boat.active():
+		return {"kind": "aussteigen", "text": tr("Aussteigen")} if boat.can_land() else {}
 	if state != FREE or _walk._air > 0.0 or _walk._prep >= 0.0:
 		return {}
 	var me := _walk._body.global_position
@@ -328,6 +349,12 @@ func _find() -> Dictionary:
 		if r < rank and _open_way(p.lerp(me, 0.3)):
 			rank = r
 			best = {"kind": "brett", "brett": b, "text": tr("Brett nehmen")}
+	if best.is_empty():
+		var s := sup.near(me)
+		if not s.is_empty():
+			best = {"kind": "sup", "sup": s, "text": tr("SUP fahren")}
+	if best.is_empty() and boat.near(me):
+		best = {"kind": "boot", "text": tr("Boot fahren")}
 	if best.is_empty():
 		var s := _edge(me)
 		if not s.is_empty() and not _taken(s):
@@ -448,6 +475,8 @@ func _input(event: InputEvent) -> void:
 
 ## Einmal je Bild, vor der Haltung. Ausgelöst wird beim Loslassen, damit Alt+Tab nichts tut.
 func step(delta: float) -> void:
+	sup.step(delta)
+	boat.step(delta)
 	_look_t -= delta
 	if _look_t <= 0.0:
 		_look_t = 0.1
@@ -510,6 +539,14 @@ func _do(a: Dictionary) -> void:
 		"helm", "weste":
 			if not _walk.game.costume_locked():
 				_put_on(a["kind"], a["teil"])
+		"sup":
+			sup.mount(a["sup"])
+		"absteigen":
+			sup.dismount()
+		"boot":
+			boat.mount()
+		"aussteigen":
+			boat.dismount()
 		"umziehen":
 			if not _walk.game.costume_locked():
 				_change()
@@ -663,6 +700,9 @@ func _fits(p: Vector3) -> bool:
 ## Statt der normalen Bewegung (Physik-Schritt), solange busy().
 func move(delta: float, stick: Vector2) -> void:
 	var body := _walk._body
+	if sup.active() or boat.active():                # Brett und Boot bewegen sich in step(), je Bild
+		body.velocity = Vector3.ZERO
+		return
 	var fig := _walk._fig
 	var pos: Vector3 = _seat["pos"]
 	_t += delta
@@ -1000,7 +1040,7 @@ func _pose_wash(rig: HumanRig) -> void:
 func _solid(b: Wakeboard, on: bool) -> void:
 	if _shapes.has(b):
 		var col: CollisionShape3D = _shapes[b][0]
-		col.global_transform = b.global_transform * (_shapes[b][1] as Transform3D)
+		col.global_transform = b.transform * (_shapes[b][1] as Transform3D)
 		col.set_deferred("disabled", not on)
 
 
@@ -1016,10 +1056,20 @@ func _take(b: Wakeboard) -> void:
 		_walk._say(tr("Mit dem Brett zum Startsteg gehen und losfahren."), 6.0)
 
 
+## Brett an diese Stelle (Ruhelage): auf einem Startdock hängt es am Dock und schaukelt mit.
+func _set_board(b: Wakeboard, xf: Transform3D) -> void:
+	var to: Node = FloatDock.of(xf.origin)
+	if to == null:
+		to = _home_in[b] if not _home_in[b] is FloatDock else _walk.game.beach
+	if b.get_parent() != to:
+		b.reparent(to, false)
+	b.transform = xf
+
+
 func _put(xf: Transform3D) -> void:
 	var b := board
 	board = null
-	b.transform = xf
+	_set_board(b, xf)
 	b.visible = true
 	_solid(b, true)
 	if _poser._props.has("brett") and is_instance_valid(_poser._props["brett"]):
@@ -1058,8 +1108,7 @@ func _lay_down() -> void:
 		if not space.intersect_shape(bq, 1).is_empty() or not _open_way(hits[0]):
 			continue
 		var up := maxf(0.0, (hits[1].y + hits[2].y) * 0.5 - hits[0].y)
-		var parent := board.get_parent() as Node3D
-		_put(parent.global_transform.affine_inverse() * Transform3D(basis, hits[0] + Vector3.UP * (up + 0.012)))
+		_put(Transform3D(basis, hits[0] + Vector3.UP * (up + 0.012)))
 		return
 	_walk._say(tr("Hier ist kein Platz für das Brett."), 2.0)
 
@@ -1076,6 +1125,12 @@ func pose(delta: float) -> void:
 		_poser._u = rig.rest_global("pelvis").origin.y
 		_poser._a = rig.rest_global("upperarm_l").origin.distance_to(rig.rest_global("lowerarm_l").origin) \
 			+ rig.rest_global("lowerarm_l").origin.distance_to(rig.rest_global("hand_l").origin)
+	if sup.active():
+		sup.pose(rig, delta)
+		return
+	if boat.active():
+		boat.pose(rig, delta)
+		return
 	if _w <= 0.0 and _wb <= 0.0 and _wash <= 0.0:
 		return
 	var relax := rig.relax

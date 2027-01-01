@@ -8,6 +8,7 @@
 # (unten schwarz, oben oliv, Camo-Feld an der Seite), drei schwarze Riemen, schwarzer Kragen,
 # orange Fersenschlaufe. Das Material "camo" bekommt im Spiel einen Shader.
 import math
+import os
 import sys
 
 import bmesh
@@ -245,6 +246,9 @@ def build(out_path):
     bpy.ops.object.join()
     upper.name = "boot"
     bpy.ops.object.shade_smooth()
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+    import flaechen_pruefen                                    # Flächen direkt übereinander trennen (flimmern sonst)
+    print("FLIMMERN %.4f -> %.4f m²" % flaechen_pruefen.loesen([upper], lokal=True)[:2])
     tris = sum(len(p.vertices) - 2 for p in upper.data.polygons)
     print("BOOT tris:", tris)
     bpy.ops.export_scene.gltf(filepath=out_path, export_format="GLB", export_yup=True, export_apply=True)

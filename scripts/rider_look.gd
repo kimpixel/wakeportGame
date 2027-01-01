@@ -522,6 +522,12 @@ static func _phone() -> bool:
 	return OS.has_feature("web_android") or OS.has_feature("web_ios") or OS.has_feature("mobile") or DisplayServer.is_touchscreen_available()
 
 
+## Figur wurde umgesetzt (Neustart): Stoff fängt glatt am Körper an, statt aus der alten Bewegung auszuschwingen.
+func settle() -> void:
+	for s in _sims:
+		s.settle()
+
+
 func has_cloth() -> bool:
 	return not _cloth.is_empty()
 

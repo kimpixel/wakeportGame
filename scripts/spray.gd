@@ -111,6 +111,22 @@ static func debug_changed() -> void:
 	set_quality(quality)
 
 
+## Alles, was noch in der Luft ist, sofort weg (Neustart) – auch Tropfen und Schleier, die eigene Emitter sind.
+static func clear(p: CPUParticles3D) -> void:
+	p.restart()
+	p.emitting = false
+	var m := p.get_node_or_null(MIST_NAME) as Mist
+	if m:
+		m.restart()
+		m.emitting = false
+		m._was = false
+	var d := p.get_node_or_null(DROPS_NAME) as Drops
+	if d:
+		d.restart()
+		d.emitting = false
+		d._was = false
+
+
 ## Tropfen auf der Grafikkarte? Nicht im Browser-Renderer.
 static func on_gpu() -> bool:
 	return RenderingServer.get_current_rendering_method() != "gl_compatibility"
@@ -277,12 +293,17 @@ static func _apply_look() -> void:
 		_drop_mat.set_shader_parameter("light", _light)
 		_drop_mat.set_shader_parameter("sun_tint", _sun)
 	if _mist_mat:
-		_mist_mat.albedo_color = Color(0.86 * _light, 0.91 * _light, 0.96 * _light, clampf(MIST, 0.0, 1.0))
+		var c := Color(0.86 * _light, 0.91 * _light, 0.96 * _light).lerp(Color(0.5, 0.12, 0.03), _lava)      # Lava: glühender Qualm
+		_mist_mat.albedo_color = Color(c, clampf(MIST, 0.0, 1.0))
 
 
 ## Helligkeit mit dem Tageslicht (sonst leuchten die Tropfen nachts) und Farbe der Sonne, aus Weather.apply.
-static func set_light(l: float, sun := Color(1.0, 0.95, 0.85)) -> void:
+static var _lava := 0.0
+
+
+static func set_light(l: float, sun := Color(1.0, 0.95, 0.85), lava := 0.0) -> void:
 	_light = l
+	_lava = lava
 	_sun = sun
 	_apply_look()
 

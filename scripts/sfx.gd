@@ -156,11 +156,17 @@ func stop_all() -> void:
 		v.stop()
 	if _timeout_player:
 		_timeout_player.stop()             # Signal „Zeit um“ der letzten Runde
+	if _count_player:
+		_count_player.stop()               # Countdown eines abgebrochenen Starts
 	for p in get_tree().get_nodes_in_group("sfx_oneshot"):
 		p.queue_free()                     # Platscher (splash_at) der letzten Runde
 	Music.duck_until = 0.0
 	_water.volume_db = -80.0
 	_grind.volume_db = -80.0
+	for p: AudioStreamPlayer in [_water, _grind]:
+		p.stop()
+		p.set_meta("loop_on", false)
+	_last_cheer = -100.0                   # der Ruf davor ist abgebrochen: im neuen Versuch darf wieder gejubelt werden
 	_prev_mode = Rider.Mode.WATER
 	_prev_vy = 0.0
 	_prev_sliding = false
@@ -280,6 +286,83 @@ func thunder(dist: float, db := 0.0) -> void:
 		Music.duck(1.2)                                   # nur beim Knall: es kracht andauernd, sonst bliebe die Musik leise
 
 
+# ---------------------------------------------------------------- Szenario „Lava“ (LavaFx)
+
+var _lava := false                  # keine Vögel, dafür Feuer
+var _fire: AudioStreamPlayer
+var _sizzle: AudioStreamWAV
+
+
+## Feuer rundherum: tiefes Grollen und Knistern als Schleife.
+func set_lava(on: bool) -> void:
+	_lava = on
+	if on and _fire == null:
+		_fire = _player(-15.0)
+		_fire.stream = _make_fire()
+		_sizzle = _make_sizzle()
+	if _fire:
+		if on and not _fire.get_meta("loop_on", false):
+			_fire.play(loop_start(_fire.stream.get_length()))
+		elif not on:
+			_fire.stop()
+		_fire.set_meta("loop_on", on)
+
+
+## Der Fahrer klatscht in die Lava: es zischt, je nach Wucht.
+func sizzle(k: float) -> void:
+	if _sizzle == null:
+		return
+	var p := _player(lerpf(-14.0, -3.0, clampf(k, 0.0, 1.0)))
+	p.stream = _sizzle
+	p.pitch_scale = randf_range(0.85, 1.1)
+	p.finished.connect(p.queue_free)
+	p.play()
+
+
+## Der Vulkan bricht wieder aus: fernes, dumpfes Grollen.
+func eruption() -> void:
+	var p := _player(-9.0)
+	p.stream = load(THUNDER_DIR + THUNDER_FAR.pick_random()) as AudioStream
+	p.pitch_scale = randf_range(0.5, 0.65)
+	p.finished.connect(p.queue_free)
+	p.play()
+
+
+func _make_fire() -> AudioStreamWAV:
+	var n := int(7.0 * RATE)
+	var fade := int(0.5 * RATE)
+	var s := _noise(n + fade, 61)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 67
+	var low := 0.0
+	var tief := 0.0
+	var pop := 0.0
+	for i in s.size():
+		var x := s[i]
+		low += (x - low) * 0.05
+		tief += (low - tief) * 0.02
+		if rng.randf() < 0.0006:
+			pop = rng.randf_range(0.2, 1.0)
+		pop *= 0.985
+		s[i] = tief * 9.0 * (1.0 + 0.4 * sin(TAU * 3.0 * i / float(n))) + low * 0.5 + x * pop * 0.35
+	for i in fade:                   # Ende in den Anfang überblenden, sonst knackt die Schleife
+		s[i] = lerpf(s[n + i], s[i], float(i) / fade)
+	s.resize(n)
+	return _to_wav(_normalize(s, 0.6), true)
+
+
+func _make_sizzle() -> AudioStreamWAV:
+	var n := int(1.9 * RATE)
+	var s := _noise(n, 71)
+	var low := 0.0
+	var flut := _lowpass(_noise(n, 73), 0.01)
+	for i in n:
+		var x := float(i) / n
+		low += (s[i] - low) * 0.35
+		s[i] = (s[i] - low) * smoothstep(0.0, 0.03, x) * exp(-x * 3.2) * (1.0 - x) * (0.8 + 6.0 * absf(flut[i]))
+	return _to_wav(_normalize(s, 0.55))
+
+
 ## Hochgeschleuderter Sand prasselt nach dem Donner wieder herunter (Blitz am Strand).
 func sand_rain(dist: float) -> void:
 	if dist > 40.0:
@@ -302,6 +385,7 @@ func near_miss() -> void:
 	var p := _player(3.0)
 	p.bus = BUS_CHEER
 	p.stream = load(NEG_DIR + "/sturz_2.wav") as AudioStream
+	p.add_to_group("sfx_oneshot")          # beim Neustart weg (stop_all)
 	p.pitch_scale = randf_range(0.97, 1.04)
 	p.finished.connect(p.queue_free)
 	get_tree().create_timer(0.45, false).timeout.connect(p.play)
@@ -309,8 +393,9 @@ func near_miss() -> void:
 
 
 ## Kurzes Platschen an einer Stelle im See (z. B. Hecht taucht auf/ab).
-func splash_at(pos: Vector3, pitch := 1.4) -> void:
+func splash_at(pos: Vector3, pitch := 1.4, db := 0.0) -> void:
 	var p := AudioStreamPlayer3D.new()
+	p.volume_db = db
 	p.bus = BUS_FX
 	p.stream = _splash
 	p.pitch_scale = pitch * randf_range(0.9, 1.1)
@@ -450,7 +535,7 @@ func _process(delta: float) -> void:
 
 	# Vögel im Wald rundherum
 	_bird_t -= delta
-	if _bird_t <= 0.0:
+	if _bird_t <= 0.0 and not _lava:
 		_bird_t = randf_range(2.5, 8.0)
 		var cam := get_viewport().get_camera_3d()
 		if cam:
@@ -669,6 +754,11 @@ func make_outboard_loop() -> AudioStreamWAV:
 		var res := sin(TAU * 165.0 * ts) * exp(-ts / 0.009)
 		s[i] = amp[k] * (burst[i] * env * 1.2 + res * 0.7) + (mech[i] - mech_low[i]) * 0.05 + bubble[i] * 4.0
 	return _to_wav(_normalize(s, 0.8), true)
+
+
+## Schleifen auf einem Feature, auch für das Boot vom Strand.
+func grind_loop() -> AudioStream:
+	return _grind.stream
 
 
 func _make_grind_loop() -> AudioStreamWAV:

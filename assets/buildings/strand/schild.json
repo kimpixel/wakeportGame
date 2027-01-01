@@ -1,5 +1,7 @@
 {"items": [
   {"model": "schild_badenverboten", "x": -3.08, "z": 4.61, "rot": 60.6, "scale": 1.0, "note": "aus dem Blender-Master"},
   {"model": "schild_wegweiser", "x": 19.4, "z": 21.1, "rot": -90.0, "scale": 1.0, "note": "aus dem Blender-Master"},
-  {"model": "schild_badenverboten", "x": -1.891, "z": 16.53, "rot": 140.4, "scale": 1.0, "note": "aus dem Blender-Master"}
+  {"model": "schild_badenverboten", "x": -1.891, "z": 16.53, "rot": 140.4, "scale": 1.0, "note": "aus dem Blender-Master"},
+  {"model": "wegweiser_wc", "x": 11.7, "z": 43.3, "rot": 101.7, "scale": 1.0, "note": "aus dem Blender-Master"},
+  {"model": "wegweiser_terrasse", "x": 27.377, "z": 13.894, "rot": 166.0, "scale": 1.0, "note": "aus dem Blender-Master"}
 ]}

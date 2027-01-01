@@ -8,6 +8,10 @@ extends CanvasLayer
 ## Gruppen: [Name, [[Skript, Parameter, min, max], …]]. min/max weglassen = automatisch (0 … 3 × Standard).
 ## bool-Werte werden Ein/Aus-Schalter: [Skript, Parameter, Beschriftung].
 const GROUPS := [
+	["Bäume", [["boden", "OLD_TREES", "Frühere Bäume zeigen (aus = neue)"]]],
+	["Lava", [["lava", "DEPTH", 0.0, 3.0], ["lava", "CRACKS", 0.0, 3.0], ["lava", "TRAIL", 0.0, 2.0], ["lava", "BUBBLES", 0.0, 2.0], ["lava", "BRIGHT", 0.0, 3.0], ["lava", "GLOW", 0.0, 3.0], ["lava", "LIGHT", 0.0, 4.0],
+		["lava", "FLAMES", 0.0, 3.0], ["lava", "FLAME_SIZE", 0.0, 3.0], ["lava", "SMOKE", 0.0, 4.0], ["lava", "FIRELIGHT", 0.0, 4.0]]],
+	["Features schwimmen", [["floss", "ON", "Features schwimmen (Fahrphysik)"], ["floss", "AMOUNT", 0.0, 3.0], ["floss", "RATE", 1.0, 15.0], ["floss", "POOL", 0.0, 1.0]]],
 	["Haut (Test)", [["look", "SKIN_NEW", 0.0, 1.0], ["rig", "SHOULDERS", 0.0, 0.5], ["walk", "GAIT_NEW", 0.0, 1.0], ["walk", "PEOPLE_ON", 0.0, 1.0], ["wetter", "WIND_SCALE", 0.0, 4.0], ["strandwetter", "DEBRIS", 0.0, 3.0], ["strandwetter", "CRATER_SIZE", 0.4, 2.0], ["stoff", "WIND", 0.0, 3.0], ["stoff", "ON", 0.0, 1.0]]],
 	["Drift-Press", [
 		["rider", "DPRESS_SPEED", 0.0, 30.0], ["rider", "DPRESS_SPEED_BAND", 0.0, 5.0], ["rider", "DPRESS_DRAG", 0.0, 8.0], ["rider", "DPRESS_SWEET", 0.0, 0.8], ["rider", "DPRESS_NOSE_REF", -3.15, 3.15], ["rider", "DPRESS_DIR_RATE", 1.0, 40.0], ["rider", "DPRESS_CRASH_MIN", 0.0, 8.0], ["rider", "DPRESS_FALL_ANG", 0.2, 1.57], ["rider", "DPRESS_TURN", 0.05, 2.0],
@@ -65,11 +69,15 @@ const GROUPS := [
 		["wetter", "VOL_SWIRL", 0.0, 800.0], ["wetter", "VOL_SUN", 0.0, 4.0], ["wetter", "VOL_AMBIENT", 0.0, 3.0], ["wetter", "VOL_RIM", 0.0, 4.0], ["wetter", "VOL_FAR", 1500.0, 30000.0], ["wetter", "VOL_WIND", 0.0, 30.0],
 		["wetter", "SHAFTS", 0.0, 4.0], ["wetter", "SHAFT_HAZE", 0.2, 4.0], ["wetter", "SHAFT_STEPS", 16.0, 300.0], ["wetter", "VOL_STEPS", 16.0, 400.0], ["wetter", "VOL_LIGHT_STEPS", 1.0, 24.0]]],
 	["Gäste", [["gaeste", "REAGIEREN", "Gäste reagieren aufs Wetter (gehen, packen, Räder)"], ["gaeste", "SCHNELL", 0.5, 3.0], ["gaeste", "ZOEGERN", 0.0, 3.0], ["gaeste", "KOMMEN", 0.0, 40.0], ["gaeste", "LAUT", -20.0, 12.0], ["gaeste", "SCHUETTELN", 0.0, 1.0]]],
+	["SUP", [["sup", "SPEED", 0.5, 4.0], ["sup", "SPEED_FAST", 0.5, 9.0], ["sup", "SPEED_BACK", 0.2, 3.0], ["sup", "PUSH", 1.0, 6.0], ["sup", "DRAG", 0.0, 0.5], ["sup", "DRAG_QUAD", 0.0, 0.4],
+		["sup", "TURN", 0.2, 2.5], ["sup", "STROKE", 0.7, 3.0], ["sup", "FAST_BEAT", 1.0, 3.0]]],
+	["Boot", [["boot", "SPEED", 1.0, 12.0], ["boot", "SPEED_FAST", 2.0, 18.0], ["boot", "SPEED_BACK", 0.5, 4.0], ["boot", "ACC", 0.5, 8.0], ["boot", "BRAKE", 0.5, 8.0], ["boot", "TURN", 0.2, 2.5], ["boot", "SLIP", 0.3, 6.0],
+		["boot", "BOW_UP", 0.0, 0.25], ["boot", "LEAN", 0.0, 0.4], ["boot", "CLIMB", 0.1, 2.0]]],
 	["Wasser", [["wasser", "WAVES", 0.0, 3.0], ["wasser", "MIRROR", 0.0, 1.0], ["wetter", "WIND_SCALE", 0.0, 4.0]]],
 	["Features", [["feature", "WET_DARK", 0.0, 1.0], ["feature", "WET_FRESNEL", 0.0, 1.0], ["feature", "WET_ROUGH", 0.0, 0.5],
 		["feature", "WET_COAT", 0.0, 1.0], ["feature", "REFLECT", 0.0, 2.0]]],
 ]
-const SCRIPTS := {"gaeste": "res://scripts/npcs/guest_flow.gd", "gewebe": "res://scripts/fabric.gd", "boden": "res://scripts/terrain.gd", "lampen": "res://scripts/beach_lamps.gd", "props": "res://scripts/beach_props.gd", "shop": "res://scripts/shop_inside.gd", "wetter": "res://scripts/weather.gd", "wasser": "res://scripts/water.gd", "rig": "res://scripts/human_rig.gd", "walk": "res://scripts/beach_walk.gd", "strandwetter": "res://scripts/beach_weather.gd", "stoff": "res://scripts/npcs/cloth_sim.gd", "look": "res://scripts/rider_look.gd", "rider": "res://scripts/rider.gd", "challenge": "res://scripts/challenge.gd", "sheet": "res://scripts/spray_sheet.gd", "spur": "res://scripts/wake_trail.gd", "tropfen": "res://scripts/spray.gd",
+const SCRIPTS := {"lava": "res://scripts/lava_fx.gd", "floss": "res://scripts/features/feature_raft.gd", "sup": "res://scripts/beach_sup_ride.gd", "boot": "res://scripts/beach_boat_ride.gd", "gaeste": "res://scripts/npcs/guest_flow.gd", "gewebe": "res://scripts/fabric.gd", "boden": "res://scripts/terrain.gd", "lampen": "res://scripts/beach_lamps.gd", "props": "res://scripts/beach_props.gd", "shop": "res://scripts/shop_inside.gd", "wetter": "res://scripts/weather.gd", "wasser": "res://scripts/water.gd", "rig": "res://scripts/human_rig.gd", "walk": "res://scripts/beach_walk.gd", "strandwetter": "res://scripts/beach_weather.gd", "stoff": "res://scripts/npcs/cloth_sim.gd", "look": "res://scripts/rider_look.gd", "rider": "res://scripts/rider.gd", "challenge": "res://scripts/challenge.gd", "sheet": "res://scripts/spray_sheet.gd", "spur": "res://scripts/wake_trail.gd", "tropfen": "res://scripts/spray.gd",
 	"feature": "res://scripts/features/feature_part.gd"}
 
 var rider: Rider                 # Live-Werte oben im Fenster
