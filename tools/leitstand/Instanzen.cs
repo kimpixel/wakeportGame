@@ -21,13 +21,54 @@ public class Instanz(int pid, DateTime start) : INotifyPropertyChanged
     public string Von { get; set; } = "";
     public bool Wartet { get; set; }
     public bool Beendbar { get; set; }
-    public Brush Farbe => (Brush)Application.Current.Resources[Wartet ? "Gelb" : "Gruen"];
+    public (string[] worte, string ordner) Aufruf { get; set; } = ([], "");
+    /// Prozess-Nummern der Eltern: daran hängt eine Mitschrift, die die eigene Nummer nicht kennt
+    public List<int> Ahnen { get; set; } = [];
+    public string Id { get; set; } = "";                  // Mitschrift, leer = keine
+    public string Log { get; set; } = "";
+    public bool Fertig { get; set; }
+    public bool Gut { get; set; } = true;
+    public DateTime Ende { get; set; }
+    public string Ergebnis { get; set; } = "";
+    public string Letzte { get; set; } = "";
+    List<Angabe> angaben = [];
+    public List<Medium> Medien { get; private set; } = [];
+    public void SetzeMedien(List<Angabe>? neu)
+    {
+        if (neu == null || neu.SequenceEqual(angaben)) return;
+        (angaben, Medien) = (neu, [.. neu.Select(a => new Medium(a))]);
+        PropertyChanged?.Invoke(this, new(nameof(Medien)));
+    }
+    public bool Offen { get; set; }
+    public string Ausgabe { get; private set; } = "";
+    public Brush Farbe => (Brush)Application.Current.Resources[Fertig ? Gut ? "Grau" : "Rot" : Wartet ? "Gelb" : "Gruen"];
+    public Visibility LetzteDa => Letzte == "" || Offen ? Visibility.Collapsed : Visibility.Visible;
+    public Visibility AusgabeDa => Offen && Log != "" ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility HinweisDa => Offen && Log == "" ? Visibility.Visible : Visibility.Collapsed;
+    public string KnopfName => "Ausgabe zeigen: " + Titel;
+    public string Pfeil => Offen ? "\uE70D" : "\uE76C";
+
+    string gezeigt = "";
+    public void Auffrischen() { if (gezeigt != Zeile) { gezeigt = Zeile; PropertyChanged?.Invoke(this, new("")); } }
+
+    public void Klappe() { Offen = !Offen; LiesAusgabe(); PropertyChanged?.Invoke(this, new("")); }
+
+    public void LiesAusgabe()
+    {
+        if (!Offen || Log == "") return;
+        var t = Mitschrift.Text(Log, 300_000);
+        if (t == "") t = Fertig ? "Keine Ausgabe." : "Noch keine Ausgabe …";
+        if (t == Ausgabe) return;
+        Ausgabe = t;
+        PropertyChanged?.Invoke(this, new(nameof(Ausgabe)));
+    }
     public Visibility DetailDa => Detail == "" ? Visibility.Collapsed : Visibility.Visible;
 
     public void Uebernimm(Instanz n)
     {
-        if ((n.Titel, n.Detail, n.Zeile, n.Wartet) == (Titel, Detail, Zeile, Wartet)) return;
-        (Titel, Detail, Zeile, Wartet) = (n.Titel, n.Detail, n.Zeile, n.Wartet);
+        SetzeMedien(n.angaben);
+        if ((n.Titel, n.Detail, n.Zeile, n.Wartet, n.Id, n.Log, n.Letzte) == (Titel, Detail, Zeile, Wartet, Id, Log, Letzte)) return;
+        (Titel, Detail, Zeile, Wartet, Id, Log, Letzte) = (n.Titel, n.Detail, n.Zeile, n.Wartet, n.Id, n.Log, n.Letzte);
         PropertyChanged?.Invoke(this, new(""));
     }
 }
@@ -41,7 +82,8 @@ static partial class Instanzen
 
     static readonly Dictionary<int, (TimeSpan cpu, long zeit)> letzte = [];
 
-    public static List<Instanz> Lies()
+    /// Was läuft, und was davon mitgeschrieben und schon fertig ist (neueste zuerst)
+    public static (List<Instanz> laufend, List<Instanz> fertig) Lies()
     {
         var alle = new Dictionary<int, P>();
         foreach (var p in Process.GetProcesses())
@@ -65,6 +107,8 @@ static partial class Instanzen
                 Titel = art.titel, Detail = art.detail, Wartet = art.wartet, Beendbar = art.beendbar, StoppPid = oben.Pid, Befehl = p.Befehl,
                 Wo = Checkout(p, a), Von = Starter(p, Eltern),
             };
+            if (!art.wartet) i.Aufruf = (a, p.Ordner);
+            for (var v = Eltern(p); v != null && i.Ahnen.Count < 15; v = Eltern(v)) i.Ahnen.Add(v.Pid);
             var jetzt = Stopwatch.GetTimestamp();
             var cpu = letzte.TryGetValue(p.Pid, out var l) && p.Cpu >= l.cpu ? (p.Cpu - l.cpu) / Stopwatch.GetElapsedTime(l.zeit, jetzt) / Environment.ProcessorCount : 0;
             letzte[p.Pid] = (p.Cpu, jetzt);
@@ -72,8 +116,47 @@ static partial class Instanzen
             r.Add(i);
         }
         foreach (var weg in letzte.Keys.Where(k => !alle.ContainsKey(k)).ToList()) letzte.Remove(weg);
-        return [.. r.OrderBy(i => i.Start)];
+
+        var fertig = new List<Instanz>();
+        foreach (var m in Mitschrift.Lies())
+        {
+            bool Lebt(int pid) => pid > 0 && alle.TryGetValue(pid, out var p) && p.Start <= Mitschrift.Zeit(Math.Max(m.Start, m.Beginn)).AddSeconds(2);
+            if (m.Ende == 0 && (Lebt(m.Node) || Lebt(m.Pid)))
+            {
+                var i = m.Wartet ? r.FirstOrDefault(i => i.Wartet && i.Pid == m.Node)
+                    : r.FirstOrDefault(i => m.Pid > 0 ? i.StoppPid == m.Pid || i.Pid == m.Pid : !i.Wartet && i.Ahnen.Contains(m.Node));
+                // Programme ohne eigene Erkennung (DLSS 5) kennt nur die Mitschrift
+                if (i == null && !m.Wartet && Lebt(m.Pid)) r.Add(i = new(m.Pid, alle[m.Pid].Start)
+                    { Titel = m.Programm, StoppPid = m.Pid, Beendbar = true, Befehl = m.Befehl, Wo = Ort(m.Ordner), Zeile = $"{Ort(m.Ordner)}  ·  {Dauer(alle[m.Pid].Start)}" });
+                if (i != null && i.Id == "") { (i.Id, i.Log, i.Letzte) = (m.Id, m.Log, Mitschrift.LetzteZeile(m.Log)); i.SetzeMedien(m.Medien); }
+            }
+            else fertig.Add(Beendet(m));
+        }
+        return ([.. r.OrderBy(i => i.Start)], fertig);
     }
+
+    static readonly Dictionary<string, Instanz> beendet = [];
+
+    static Instanz Beendet(Mitschrift m)
+    {
+        if (!beendet.TryGetValue(m.Id, out var i))
+        {
+            var von = Mitschrift.Zeit(m.Start > 0 ? m.Start : m.Beginn);
+            var p = new P(m.Pid, m.Programm.StartsWith("blender") ? "blender" : m.Programm, von, 0, m.Ordner, m.Programm + " " + m.Befehl, default, 0);
+            var a = Zerlege(p.Befehl);
+            var art = Art(p, a, false);
+            var (text, gut) = m.Ergebnis(m.SkriptFehler());
+            beendet[m.Id] = i = new(m.Pid, von) { Titel = art?.titel ?? m.Programm, Detail = art?.detail ?? "", Befehl = m.Befehl, Wo = Checkout(p, a), Von = m.Von, Id = m.Id, Log = m.Log, Fertig = true, Gut = gut,
+                // ohne Ende: die Session wurde mittendrin beendet, die letzte Ausgabe zählt
+                Ende = m.Ende > 0 ? Mitschrift.Zeit(m.Ende) : File.Exists(m.Log) ? File.GetLastWriteTime(m.Log) : von, Ergebnis = m.Start == 0 ? "abgebrochen, bevor ein Platz frei war" : text };
+        }
+        i.SetzeMedien(m.Medien);
+        i.Zeile = ZeileFertig(i);
+        return i;
+    }
+
+    public static string ZeileFertig(Instanz i) =>
+        string.Join("  ·  ", new[] { i.Ergebnis, Projekt.Vor(i.Ende), "lief " + Dauer(i.Start, i.Ende), i.Wo, i.Von }.Where(x => x != ""));
 
     /// Arbeitsordner aller Programme: daran erkennt man, ob in einem Worktree gerade jemand arbeitet
     public static List<string> Ordner()
@@ -127,12 +210,14 @@ static partial class Instanzen
         return null;
     }
 
+    static string Ort(string ordner) => (ordner + "\\").StartsWith(Projekt.Haupt + "\\", StringComparison.OrdinalIgnoreCase) ? Projekt.Kurz(ordner) : "";
+
     static string Checkout(P p, string[] a)
     {
         var i = Array.IndexOf(a, "--path");
         var ordner = i >= 0 && i + 1 < a.Length ? a[i + 1] : p.Ordner;
         try { ordner = Path.GetFullPath(ordner, p.Ordner == "" ? Projekt.Haupt : p.Ordner).TrimEnd('\\'); } catch (ArgumentException) { return ""; }
-        return (ordner + "\\").StartsWith(Projekt.Haupt + "\\", StringComparison.OrdinalIgnoreCase) ? Projekt.Kurz(ordner) : "";
+        return Ort(ordner);
     }
 
     static string Starter(P p, Func<P, P?> eltern)
@@ -147,9 +232,10 @@ static partial class Instanzen
         return "";
     }
 
-    static string Dauer(DateTime z)
+    static string Dauer(DateTime z, DateTime? bis = null)
     {
-        var d = DateTime.Now - z;
+        var d = (bis ?? DateTime.Now) - z;
+        if (d < TimeSpan.Zero) d = default;
         return d.TotalMinutes < 1 ? $"{d.Seconds} s" : d.TotalHours < 1 ? $"{(int)d.TotalMinutes} min {d.Seconds:00} s" : $"{(int)d.TotalHours} h {d.Minutes:00} min";
     }
 }

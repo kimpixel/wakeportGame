@@ -3,6 +3,7 @@
 //   --auf   Browser öffnen; läuft der Editor für diesen Checkout schon, nur dorthin. Beendet sich, wenn 10 min keine Seite offen ist.
 // Quellen: video/clips/*.json (Aufnahmen), tools/website/film.json (Filme). Erzeugt: video/vorschau/ (nur lokal). Nur dieser Rechner.
 import {execFile, spawn} from 'node:child_process';
+import mitschrift from '../mitschrift.js';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -15,6 +16,7 @@ import * as dlss5 from '../website/dlss5/dlss5.mjs';
 const HIER = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HIER, '../..');
 const CLIPS = path.join(ROOT, 'video/clips'), VOR = path.join(ROOT, 'video/vorschau'), AUF = process.argv.includes('--auf');
 const EXE = v => [process.env.GODOT, path.join(ROOT, v), path.resolve(ROOT, '../../..', v)].find(f => f && fs.existsSync(f));
+const {beginne} = mitschrift;
 const GODOT = EXE('Godot_v4.8-stable_win64_console.exe'), GODOT_FENSTER = EXE('Godot_v4.8-stable_win64.exe') ?? GODOT;
 const FPS = 240, VIDEO = {web: path.join(ROOT, 'website/parks', JSON.parse(liste.lies(ROOT)).park, 'video'), insta: path.join(ROOT, 'video/film/out')};
 // Mehr als 60 Bilder in der Sekunde schafft das Spielfenster nicht: je schneller gefahren wird, desto weniger Bilder je Spielsekunde.
@@ -159,16 +161,19 @@ function lauf(a, cmd, args, env, zeile) {
   return new Promise((ok, nein) => {
     const p = a.proc = spawn(cmd, args, {cwd: ROOT, env: {...process.env, ...env}});
     let text = '', rest = '', zuletzt = 0;
+    const m = cmd === GODOT ? beginne({programm: cmd, args, ordner: ROOT}) : null;      // film.mjs schreibt selbst mit
+    m?.laeuft(p.pid);
     p.stdout.on('data', d => {
       text += d;
+      m?.schreib(d);
       const z = (rest + d).split(/\r?\n/);
       rest = z.pop();
       z.forEach(zeile);
       if (Date.now() - zuletzt > 400) { zuletzt = Date.now(); melde(); }
     });
-    p.stderr.on('data', d => text += d);
+    p.stderr.on('data', d => { text += d; m?.schreib(d); });
     p.on('error', nein);
-    p.on('close', code => a.ab ? nein(Error('abgebrochen')) : ok({code, text}));
+    p.on('close', code => { m?.ende(code); a.ab ? nein(Error('abgebrochen')) : ok({code, text}); });
   });
 }
 async function importiert(a) {
@@ -260,6 +265,9 @@ async function starte(args, name, fps = FPS) {
   if (!fs.existsSync(path.join(ROOT, '.godot/imported'))) await importiert({});
   const log = path.join(VOR, 'aufnahme.log'), f = fs.openSync(log, 'w');
   const p = spawn(GODOT_FENSTER, ['--path', ROOT, '--fixed-fps', String(fps), '--', ...args], {cwd: ROOT, stdio: ['ignore', f, f]});
+  const m = beginne({programm: GODOT_FENSTER, args: ['--path', ROOT, ...args], ordner: ROOT, datei: log});
+  m.laeuft(p.pid);
+  p.on('close', code => m.ende(code));
   if (!name) { fs.closeSync(f); return p.on('error', () => {}); }
   aufnahme = {name};
   geaendert();

@@ -5,6 +5,7 @@
 // Darin entsteht „video“ mit Verweisen auf diese Dateien und einer eigenen ReShade.ini, der Ordner zum Spielen bleibt unberührt.
 // Die Programmdatei heißt dort immer gleich: ReShade merkt sich übersetzte Shader je Programmname und Bildgröße, das Übersetzen dauert Minuten.
 import {spawn} from 'node:child_process';
+import mitschrift from '../../mitschrift.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -46,11 +47,14 @@ export async function filtere(ein, aus, {halten = 3, melde = () => {}, gestartet
   richteEin(fotos);
   melde(0, 'DLSS 5 startet');
   const p = spawn(EXE, ['--path', SPIELER, '--rendering-driver', 'd3d12', '--position', '-4000,0', '--', path.resolve(ein), path.resolve(aus), fotos, String(halten)], {cwd: ORT});
+  const mit = mitschrift.beginne({programm: 'DLSS 5', args: [path.resolve(ein)], ordner: process.cwd()});      // für den Leitstand
+  mit.laeuft(p.pid);
+  p.on('close', code => mit.ende(code));
   gestartet(p);
   let text = '', rest = '';
   const zeile = z => { const m = /^BILD (\d+) (\d+)/.exec(z); if (m) melde(m[1] / m[2], 'DLSS 5'); };
-  p.stdout.on('data', d => { text += d; const z = (rest + d).split(/\r?\n/); rest = z.pop(); z.forEach(zeile); });
-  p.stderr.on('data', d => text += d);
+  p.stdout.on('data', d => { text += d; mit.schreib(d); const z = (rest + d).split(/\r?\n/); rest = z.pop(); z.forEach(zeile); });
+  p.stderr.on('data', d => { text += d; mit.schreib(d); });
   const ab = Date.now(), uhr = setInterval(() => {
     let l = '';
     try { l = fs.readFileSync(log, 'utf8'); } catch { return; }

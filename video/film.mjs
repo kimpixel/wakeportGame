@@ -11,6 +11,7 @@ import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import mitschrift from '../tools/mitschrift.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const project = path.resolve(here, '..')
@@ -38,10 +39,13 @@ function endTime(sc) {
 }
 
 function run(args, log) {
-  const r = spawnSync(godot, args, { cwd: project, encoding: 'utf8', maxBuffer: 64 << 20, timeout: 30 * 60 * 1000 })
-  const text = (r.stdout ?? '') + (r.stderr ?? '')
-  if (log) fs.writeFileSync(log, text)
-  return text
+  // direkt in die Datei, damit der Leitstand mitlesen kann
+  const f = fs.openSync(log, 'w'), m = mitschrift.beginne({ programm: godot, args, ordner: project, datei: log })
+  m.laeuft()
+  const r = spawnSync(godot, args, { cwd: project, stdio: ['ignore', f, f], timeout: 30 * 60 * 1000 })
+  fs.closeSync(f)
+  m.ende(r.status)
+  return fs.readFileSync(log, 'utf8')
 }
 
 function render(sc) {

@@ -9,10 +9,12 @@
 # Stand    origin/main in main oder einen Worktree mergen. Konflikte werden vorher berechnet (git merge-tree), dann passiert im Ordner nichts.
 # Live     Zeile oben = letzter Web-Build; fertig oder fehlgeschlagen kommt als Windows-Meldung.
 # Läuft    alle Godot-, Blender- und Film-Prozesse, egal wer sie gestartet hat; die Art steht in ihrer Befehlszeile (Instanzen.cs, Art()).
+#          Anklicken zeigt die Ausgabe live; fertige Läufe stehen 24 h unter „Beendet“ (mitgeschrieben von tools/mitschrift.js),
+#          dazu Bilder und Videos des Laufs (Medien.cs).
 # Aufräumen  löscht Worktrees samt lokalem Branch, nur wenn sie ganz in origin/main stecken, nichts Offenes haben und niemand dort arbeitet (Aufraeumen.xaml.cs).
 # Spiel    über tools/godot.js (importiert bei Bedarf), Rauchtest, Editor.
 # Sessions node tools/leitstand/server.js NAME startet einen Server über den Leitstand (Named Pipe „wakeport-leitstand“, Anfragen.cs).
-# Dateien  build\leitstand\daten: einstellungen.json, logs\*.log (voriger Lauf in logs\vorher), fehler.log (Fehler der App selbst).
+# Dateien  build\leitstand\daten: einstellungen.json, logs\*.log (voriger Lauf in logs\vorher), laeufe (Ausgabe von Tests und Videos), fehler.log (Fehler der App selbst).
 $ErrorActionPreference = "Stop"
 $haupt = Split-Path -Parent (git -C $PSScriptRoot rev-parse --path-format=absolute --git-common-dir)
 $ziel = Join-Path $haupt "build\leitstand"

@@ -1,5 +1,63 @@
-<Window x:Class="Leitstand.Fenster" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+<Window x:Class="Leitstand.Fenster" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:l="clr-namespace:Leitstand"
         Title="Wakeport Leitstand" Icon="leitstand.ico" MinWidth="400" MinHeight="420" Background="#12171D">
+    <Window.Resources>
+        <!-- Ein Lauf im Reiter „Läuft“: anklicken klappt die Ausgabe auf -->
+        <DataTemplate x:Key="LaufKarte">
+            <Border Style="{StaticResource Karte}">
+                <StackPanel>
+                    <DockPanel Background="Transparent" Cursor="Hand" MouseLeftButtonUp="LaufKlappen" ToolTip="{Binding Befehl}">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource Symbol}" Content="{Binding Pfeil}" Click="LaufKlappen" ToolTip="Ausgabe zeigen" AutomationProperties.Name="{Binding KnopfName}" />
+                        <Button DockPanel.Dock="Right" Content="Beenden" Click="InstanzBeenden" Margin="8,0,0,0">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                    <Style.Triggers><DataTrigger Binding="{Binding Beendbar}" Value="False"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                        <Ellipse Width="10" Height="10" Fill="{Binding Farbe}" Margin="0,0,8,0" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Titel}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding Detail}" Style="{StaticResource Klein}" Foreground="#D5DBE1" Visibility="{Binding DetailDa}" />
+                            <TextBlock Text="{Binding Zeile}" Style="{StaticResource Klein}" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding Letzte}" Style="{StaticResource Klein}" FontFamily="Cascadia Mono, Consolas" FontSize="11" Visibility="{Binding LetzteDa}" Margin="0,3,0,0" />
+                        </StackPanel>
+                    </DockPanel>
+                    <!-- Bilder und Videos des Laufs, auch zugeklappt zu sehen -->
+                    <ItemsControl ItemsSource="{Binding Medien}" Focusable="False">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Click="MediumOeffnen" Padding="3" Margin="0,8,8,0" AutomationProperties.Name="{Binding Name}">
+                                    <Button.ToolTip>
+                                        <StackPanel>
+                                            <Image Source="{Binding Bild}" MaxWidth="480" MaxHeight="480" Stretch="Uniform" />
+                                            <TextBlock Text="{Binding Hilfe}" MaxWidth="480" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                        </StackPanel>
+                                    </Button.ToolTip>
+                                    <StackPanel Width="118">
+                                        <Grid Height="68">
+                                            <Image Source="{Binding Bild}" Stretch="Uniform" />
+                                            <Border Background="#B0000000" CornerRadius="4" Padding="5,3" HorizontalAlignment="Left" VerticalAlignment="Bottom" Visibility="{Binding MarkeDa}">
+                                                <TextBlock Text="{Binding Marke}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="11" Foreground="White" />
+                                            </Border>
+                                        </Grid>
+                                        <TextBlock Text="{Binding Name}" Style="{StaticResource Klein}" FontSize="11" HorizontalAlignment="Center" Margin="0,3,0,0" />
+                                    </StackPanel>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Style="{StaticResource Klein}" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="{Binding HinweisDa}"
+                               Text="Keine Ausgabe mitgeschrieben: direkt gestartet (nicht über tools/godot.js), oder der Checkout hat die Mitschrift noch nicht, dann erst main holen." />
+                    <StackPanel Visibility="{Binding AusgabeDa}" Margin="0,8,0,0">
+                        <l:Mitlesen Inhalt="{Binding Ausgabe}" Height="240" IsReadOnly="True" AcceptsReturn="True" FontFamily="Cascadia Mono, Consolas" FontSize="11" VerticalContentAlignment="Top"
+                                    VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" AutomationProperties.Name="Ausgabe" />
+                        <Button Content="Ganze Ausgabe öffnen" Click="LaufDatei" HorizontalAlignment="Right" Margin="0,6,0,0" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </Window.Resources>
     <Window.TaskbarItemInfo><TaskbarItemInfo x:Name="Leiste" /></Window.TaskbarItemInfo>
     <Grid Margin="12,8,12,8">
         <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
@@ -49,31 +107,16 @@
             <TabItem x:Name="LaeuftReiter" Header="Läuft">
                 <DockPanel Margin="0,8,0,0">
                     <TextBlock x:Name="Tests" DockPanel.Dock="Top" Style="{StaticResource Klein}" Text="Testplätze: …" Margin="2,0,0,8" ToolTip="Belegte Plätze der gemeinsamen Test-Warteschlange (tools/godot.js)" />
-                    <TextBlock x:Name="NichtsLaeuft" DockPanel.Dock="Top" Style="{StaticResource Klein}" Text="Gerade läuft nichts." Margin="2,8,0,0" Visibility="Collapsed" />
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
-                        <ItemsControl x:Name="InstanzListe" Focusable="False">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Style="{StaticResource Karte}" ToolTip="{Binding Befehl}">
-                                        <DockPanel>
-                                            <Button DockPanel.Dock="Right" Content="Beenden" Click="InstanzBeenden" Margin="8,0,0,0">
-                                                <Button.Style>
-                                                    <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                                        <Style.Triggers><DataTrigger Binding="{Binding Beendbar}" Value="False"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers>
-                                                    </Style>
-                                                </Button.Style>
-                                            </Button>
-                                            <Ellipse Width="10" Height="10" Fill="{Binding Farbe}" Margin="0,0,8,0" />
-                                            <StackPanel VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding Titel}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                                <TextBlock Text="{Binding Detail}" Style="{StaticResource Klein}" Foreground="#D5DBE1" Visibility="{Binding DetailDa}" />
-                                                <TextBlock Text="{Binding Zeile}" Style="{StaticResource Klein}" TextWrapping="Wrap" />
-                                            </StackPanel>
-                                        </DockPanel>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+                        <StackPanel Margin="0,0,2,0">
+                            <ItemsControl x:Name="InstanzListe" Focusable="False" ItemTemplate="{StaticResource LaufKarte}" />
+                            <TextBlock x:Name="NichtsLaeuft" Style="{StaticResource Klein}" Text="Gerade läuft nichts." Margin="2,0,0,8" Visibility="Collapsed" />
+                            <DockPanel x:Name="BeendetKopf" Margin="2,4,0,6" Visibility="Collapsed">
+                                <Button DockPanel.Dock="Right" Content="Leeren" Click="BeendetLeeren" ToolTip="Beendete Läufe und ihre Ausgabe entfernen (nach 24 Stunden von selbst)" />
+                                <TextBlock Text="Beendet" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            </DockPanel>
+                            <ItemsControl x:Name="BeendetListe" Focusable="False" ItemTemplate="{StaticResource LaufKarte}" />
+                        </StackPanel>
                     </ScrollViewer>
                 </DockPanel>
             </TabItem>

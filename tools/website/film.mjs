@@ -18,6 +18,7 @@
 // Bearbeiten im Browser: Playback Editor, node tools/playback/server.mjs (video/README.md)
 // Godot/Blender: Umgebungsvariablen GODOT und BLENDER, sonst die üblichen Orte. Rohdaten: Ordner WEBSITE_ROH bzw. Temp.
 import {spawn} from 'node:child_process';
+import mitschrift from '../mitschrift.js';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -107,18 +108,21 @@ const run = async (cmd, args, log, id, bis) => {
   }
   return new Promise(ok => {
   const p = spawn(cmd, args, {cwd: root});
+  const m = mitschrift.beginne({programm: cmd, args, ordner: root});      // für den Leitstand
+  m.laeuft(p.pid);
   let text = '', gemeldet = 0;
   p.stdout.on('data', d => {
     text += d;
+    m.schreib(d);
     if (/recording movie in/.test(text)) gestartet();       // Einstellungen sind gelesen
     // Fortschritt für den Playback Editor aus der Kameraspur
     if (!process.env.PLAYBACK || !id) return;
     const t = +(text.slice(-400).match(/FAHRT \[([\d.]+)/g)?.at(-1).slice(7) ?? 0) / bis;
     if (t > gemeldet + .01) console.log('FORTSCHRITT', id, (gemeldet = Math.min(t, 1)).toFixed(3));
   });
-  p.stderr.on('data', d => text += d);
+  p.stderr.on('data', d => { text += d; m.schreib(d); });
   p.on('error', () => gestartet());
-  p.on('close', code => { gestartet(); if (log) fs.writeFileSync(log, text); ok({code, text}); });
+  p.on('close', code => { gestartet(); m.ende(code); if (log) fs.writeFileSync(log, text); ok({code, text}); });
   });
 };
 
