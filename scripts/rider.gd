@@ -539,6 +539,7 @@ var _glide_step := Vector3.ZERO    # … sein Weg je Bild …
 var _glide_off := Vector3.ZERO     # … und der Abstand, der noch ausgeglichen wird
 var _twist_vis := 0.0             # Rumpfdrehung zum Seil, auf dem Wasser zeitlich begrenzt
 var _one_wrist := Quaternion.IDENTITY   # Handgelenk der freien Hand im letzten Bild
+var _one_wrist_of := 0             # welche Hand das war
 var _one_turn := 0.0              # s, in denen es noch begrenzt dreht
 var _press_arm: Array[Quaternion] = []      # Arme im letzten Bild, Übergang vom Umgreifen in den FS-Press
 var _board_w := 0.0             # 0..1: Haltung im Boardslide-Press (BoardPressPose)
@@ -5532,6 +5533,7 @@ func _pose_arms(handle_pos: Vector3, bar_axis: Vector3) -> Vector3:
 	if apart <= 0.0 or one > 0.999:
 		_reach_at = Vector3.INF
 	var hang_pose: Array = []
+	var hang_wrist := Quaternion.IDENTITY      # … und ihr Handgelenk gegenüber dem Unterarm
 	var hang: Array = []               # hängende Hand: [Handgelenk, Ausrichtung, Ellbogen-Richtung] im Skelettraum
 	var first := _air_hold if _air_vis > 0.0 and _air_hold >= 0 and one <= 0.001 else _one_hand
 	for j: int in [first, 1 - first]:
@@ -5551,6 +5553,7 @@ func _pose_arms(handle_pos: Vector3, bar_axis: Vector3) -> Vector3:
 				break
 			hang_pose = _rig.snapshot()
 			hang = [skel_inv * low, _rig.global_pose("hand_" + fs).basis.orthonormalized(), elbow]
+			hang_wrist = _rig.skeleton.get_bone_pose_rotation(_rig.skeleton.find_bone("hand_" + fs))
 			_rig.blend_from(held, 1.0)
 		var pole := sh + Vector3.DOWN * lerpf(0.6, 0.25, _hpass_back) + out * lerpf(0.25, 0.5, _hpass_back) \
 			- chest * 0.3 * _hpass_back
@@ -5620,6 +5623,10 @@ func _pose_arms(handle_pos: Vector3, bar_axis: Vector3) -> Vector3:
 			ends[1 - j] += held - (handle_pos + bar_axis * clampf((held - handle_pos).dot(bar_axis), -0.12, 0.12))
 		if j == one_free and not hang.is_empty() and _air_on:      # beim Drehen bleibt sie frei: nur die Haltung überblenden
 			_rig.blend_arms_from(hang_pose, one * _hpass_free[j], "l" if j == 0 else "r")
+			if is_sliding():               # das Handgelenk gleich: über den Griff in der Luft drehte sich die Hand einmal um den Unterarm
+				var wrist := _rig.skeleton.find_bone("hand_l" if j == 0 else "hand_r")
+				var now := _rig.skeleton.get_bone_pose_rotation(wrist)
+				_rig.skeleton.set_bone_pose_rotation(wrist, now.slerp(hang_wrist, smoothstep(0.0, 0.1, _hpass_free[j])))
 		elif j == one_free and not hang.is_empty() and _roll_arm.size() == 3:
 			# Frontroll: der Arm löst sich aus seiner Haltung beim Loslassen, der Körper dreht ihn mit weg (nicht der Stange nach)
 			var part := "l" if j == 0 else "r"
@@ -5634,6 +5641,10 @@ func _pose_arms(handle_pos: Vector3, bar_axis: Vector3) -> Vector3:
 	# freie Hand dreht sich beim Zugreifen/Loslassen zügig, aber nie in einem Bild um (Ristgriff und hängende Hand liegen weit auseinander)
 	var hand := _rig.skeleton.find_bone("hand_l" if one_free == 0 else "hand_r")
 	var goal := _rig.skeleton.get_bone_pose_rotation(hand)
+	if _one_wrist_of != one_free:          # die Hände haben gewechselt: weiter mit der eigenen Lage aus dem letzten Bild, nicht mit der der anderen Hand
+		_one_wrist_of = one_free
+		if _pass_arm.size() == 6:
+			_one_wrist = _pass_arm[one_free * 3 + 2]
 	_one_turn = 0.25 if _one > 0.0 else maxf(_one_turn - dt, 0.0)
 	if _one_turn > 0.0 and _one < 1.0 and _roll_arm.is_empty():
 		# Verdrehung um den Unterarm im natürlichen Bereich halten (Handrücken oben/außen), sonst schwingt die Hand einmal herum
