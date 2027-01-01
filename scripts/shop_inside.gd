@@ -361,12 +361,34 @@ func _probe(room: Vector3, mid: Vector3) -> void:
 	Util.probe_dim(baked, REFLECT)
 
 
+## Leuchtende Birne in der Haube einer Deckenleuchte (build_lampen.py): die Birnen am Strand sind am Tag aus (BeachLamps), diese nie.
+func _bulb(p: Vector3) -> MeshInstance3D:
+	var ball := SphereMesh.new()
+	ball.radius = 0.026
+	ball.height = 0.052
+	ball.radial_segments = 16
+	ball.rings = 8
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color.BLACK
+	m.emission_enabled = true
+	m.emission = _warm(0.45)
+	m.emission_energy_multiplier = 3.0
+	var mi := MeshInstance3D.new()
+	mi.mesh = ball
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = p + Vector3(0.012, -0.060, 0.0)
+	mi.scale = Vector3(1.5, 1.0, 1.0)
+	return mi
+
+
 ## Lager: das Netz gehört zum Gebäude und bekäme sonst drinnen das volle Himmelslicht von draußen.
 func _store_light(shadow: bool) -> void:
 	for it: Dictionary in BeachProps.items("lampe"):
 		var p := BeachProps.place(it).origin
 		if not STORE.has_point(local(p)):
 			continue
+		add_child(_bulb(p))
 		var l: Light3D
 		if shadow:
 			l = _tube(p + Vector3.DOWN * 0.16, STORE_LAMP, 0.45)

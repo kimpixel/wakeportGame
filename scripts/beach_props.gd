@@ -63,6 +63,7 @@ const ROPE_MAT := "Absperrung_Seil"
 const TRUNK_R := 0.16
 const BANNER := preload("res://shaders/banner.gdshader")
 const PARASOL := preload("res://shaders/parasol.gdshader")
+const BULB := preload("res://shaders/birne.gdshader")
 const ROPE := preload("res://shaders/seil.gdshader")
 const LOUNGER := preload("res://shaders/liege.gdshader")
 const SUP_ROPE := preload("res://shaders/sup_leine.gdshader")
@@ -483,6 +484,10 @@ static func _build_garlands(parent: Node3D, mesh: Mesh, xf: Transform3D) -> Mesh
 		var arr := mesh.surface_get_arrays(s)
 		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+		if (mesh.surface_get_material(s) as StandardMaterial3D).emission_enabled:
+			var ball := _round(v, n, l[1])
+			n = ball[0]
+			l[1] = ball[1]
 		var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
 		if not tools.has(s):
 			var st := SurfaceTool.new()
@@ -509,23 +514,50 @@ static func _build_garlands(parent: Node3D, mesh: Mesh, xf: Transform3D) -> Mesh
 	for s: int in tools:
 		var src := mesh.surface_get_material(s) as StandardMaterial3D
 		var m := ShaderMaterial.new()
-		m.shader = preload("res://shaders/garland.gdshader")
-		m.set_shader_parameter("mit_bild", src.albedo_texture != null)
-		if src.albedo_texture:
-			m.set_shader_parameter("bild", src.albedo_texture)
-		m.set_shader_parameter("farbe", src.albedo_color)
-		m.set_shader_parameter("rau", src.roughness)
 		if src.emission_enabled:
+			m.shader = BULB
 			m.set_shader_parameter("leuchten", src.emission * src.emission_energy_multiplier)
 			Weather.lamp(m)
+		else:
+			m.shader = preload("res://shaders/garland.gdshader")
+			m.set_shader_parameter("mit_bild", src.albedo_texture != null)
+			if src.albedo_texture:
+				m.set_shader_parameter("bild", src.albedo_texture)
+			m.set_shader_parameter("farbe", src.albedo_color)
+			m.set_shader_parameter("rau", src.roughness)
 		var mi := MeshInstance3D.new()
 		mi.name = "Strand_ketten"
 		mi.mesh = (tools[s] as SurfaceTool).commit()
 		mi.material_override = m
+		if src.emission_enabled:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.extra_cull_margin = 0.5
 		mi.set_meta(NO_COLLIDE, true)
 		parent.add_child(mi)
 	return rest
+
+
+## Birnen rund machen: Normalen von der Mitte jeder Birne nach außen (birne.gdshader rechnet Rand und Glühfaden daraus), Dreiecke mit der
+## Vorderseite nach außen (die der Feier zeigen nach innen). Ändert n, zurück kommen die Eckpunkt-Nummern.
+static func _round(v: PackedVector3Array, n: PackedVector3Array, idx: PackedInt32Array) -> Array:
+	var out := PackedInt32Array()
+	for part: PackedInt32Array in _parts(v, idx):
+		var box := AABB(v[part[0]], Vector3.ZERO)
+		for i in part:
+			box = box.expand(v[i])
+		var mid := box.get_center()
+		for i in part:
+			n[i] = (v[i] - mid).normalized()
+		for t in range(0, part.size(), 3):
+			var a := v[part[t]]
+			var b := v[part[t + 1]]
+			var c := v[part[t + 2]]
+			if (c - a).cross(b - a).dot((a + b + c) / 3.0 - mid) < 0.0:      # Godot: Vorderseite im Uhrzeigersinn
+				var k := part[t + 1]
+				part[t + 1] = part[t + 2]
+				part[t + 2] = k
+		out.append_array(part)
+	return [n, out]
 
 
 ## Zusammenhängende Teile eines Netzes (über gleiche Lage der Eckpunkte), je Teil die Eckpunkt-Nummern seiner Dreiecke.
@@ -613,6 +645,10 @@ static func _build_bar(parent: Node3D, mesh: Mesh, xf: Transform3D, model: Strin
 		var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
 		var pos: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV2]
 		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+		if key == "licht":
+			var ball := _round(v, n, idx)
+			n = ball[0]
+			idx = ball[1]
 		var pennant := mat.resource_name == "Kette_Wimpel"
 		for j in idx.size():
 			var i := idx[j]
@@ -634,12 +670,10 @@ static func _build_bar(parent: Node3D, mesh: Mesh, xf: Transform3D, model: Strin
 			tool.add_vertex(xf * v[i])
 	for key: String in tools:
 		var m := ShaderMaterial.new()
-		m.shader = preload("res://shaders/bar_plant.gdshader") if key == "halme" else preload("res://shaders/garland.gdshader")
+		m.shader = preload("res://shaders/bar_plant.gdshader") if key == "halme" else (BULB if key == "licht" else preload("res://shaders/garland.gdshader"))
 		if key == "licht":
-			m.set_shader_parameter("farbe", Color(1.0, 0.86, 0.62))
 			m.set_shader_parameter("leuchten", glow)
 			Weather.lamp(m)
-			m.set_shader_parameter("rau", 0.3)
 		else:
 			m.set_shader_parameter("mit_bild", true)
 			m.set_shader_parameter("bild", tex)
@@ -650,6 +684,8 @@ static func _build_bar(parent: Node3D, mesh: Mesh, xf: Transform3D, model: Strin
 		mi.mesh = tool.commit()
 		mi.material_override = m
 		mi.extra_cull_margin = 0.5
+		if key == "licht":
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.visibility_range_end = BAR_RANGE if model in ["aussenbar", "pipiboxen", "gelaendetor"] else WAY_RANGE
 		mi.set_meta(NO_COLLIDE, true)
 		parent.add_child(mi)
@@ -987,7 +1023,7 @@ static func _add(groups: Dictionary, mesh: Mesh, xf: Transform3D, masts_only := 
 		var src := mesh
 		var idx := s
 		var key := mat
-		if mat.albedo_texture == null and not mat.emission_enabled:
+		if mat.albedo_texture == null and not mat.emission_enabled and mat.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:
 			# einfarbig: Farbe in die Eckpunkte, ein gemeinsames Material
 			var arr := mesh.surface_get_arrays(s)
 			var col := PackedColorArray()
@@ -1024,7 +1060,7 @@ static func _commit(parent: Node3D, groups: Dictionary, label: String, lamp_shad
 		mi.material_override = mat
 		if lamp_shadow and not label.begins_with("lampe") and mat.resource_name != ROPE_MAT:
 			mi.layers |= BeachLamps.CASTER       # Schatten im Lampenlicht, auch für später Gebautes (vor dem Einhängen: siehe ShopInside.set_layers)
-		parent.add_child(mi)
+		parent.add_child(mi, label.begins_with("lampe"))      # lesbare Namen: BeachLamps sucht Strand_lampe*, sonst heißt nur das erste Netz so
 		out.append(mi)
 	return out
 
