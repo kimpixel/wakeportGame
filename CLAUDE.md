@@ -73,7 +73,10 @@ Ledge, „cheesewedge“ = Cheese Wedge, „Transitionrail“ = Transition Rail.
   `tools/strand/BLENDER.md`, Abschnitt „Wind“.
 - **Animationen immer über den Animations-Katalog** (Standard-Workflow, Nutzervorgabe; `tools/animation/ANLEITUNG.md` zuerst lesen): vorher
   aufnehmen (`node tools/animation/aufnehmen.js --stand=vorher ID`), ändern, neu aufnehmen, im Browser neben „vorher“ zeigen
-  (`preview_start` `animations-katalog`), auf Freigabe warten. Neuer Trick = neuer Eintrag in `tools/animation/katalog.json`; immer heelside angefahren (außer Tricks, die „Toeside …“ heißen), Regular und Goofy.
+  (Server über den Leitstand, siehe unten), auf Freigabe warten. Neuer Trick = neuer Eintrag in `tools/animation/katalog.json`; immer heelside angefahren (außer Tricks, die „Toeside …“ heißen), Regular und Goofy.
+- **Lokale Server (Webseite, Katalog, Playback Editor, Rangliste) laufen im Leitstand, nie in der eigenen Session** (Windows-App des Nutzers, `tools/leitstand/bauen.ps1`):
+  `node tools/leitstand/server.js NAME` startet ihn bei Bedarf und nennt die Adresse, die dann mit `preview_start` `{url}` öffnen (nicht `{name}`). Läuft er aus einem
+  anderen Checkout (Exit-Code 2), vor `--wechseln` den Nutzer fragen. Neuer Server = Eintrag in `.claude/launch.json`.
 - **Hände/Finger nie einzeln posieren** (Nutzervorgabe): alle Wakeboard-Animationen nehmen die Hand-Vorlagen `assets/poses/haende.json` (offene Hand, Hand am
   Griff, greifen, loslassen; `scripts/hand_pose.gd`, gesetzt von `Rider._step_hands` am Ende jeder Haltung). Einstellen in der Hand-Werkstatt des Katalogs
   (`/haende`), Regeln in `tools/animation/ANLEITUNG.md`, Abschnitt „Hände“.

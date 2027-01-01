@@ -34,7 +34,7 @@ td{padding:3px 0;border-bottom:1px solid var(--lin);vertical-align:top}td:last-c
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head><body>
-<nav><h1>Animations-Katalog</h1><p style="margin:0 0 8px"><a href="/haende" style="color:inherit">Hand-Vorlagen</a></p><input type="search" id="such" placeholder="Trick suchen" aria-label="Trick suchen"><div id="liste"></div></nav>
+<nav><h1>Animations-Katalog</h1><p style="margin:0 0 8px"><a href="/haende" style="color:inherit">Hand-Vorlagen</a></p><select id="von" aria-label="Checkout" title="Aus welchem Checkout" style="width:100%;margin:0 0 8px" hidden></select><input type="search" id="such" placeholder="Trick suchen" aria-label="Trick suchen"><div id="liste"></div></nav>
 <main><canvas id="c"></canvas><div class="lab" id="la"></div><div class="lab" id="lb"></div><div id="zeit" title="Zeit ab dem Auslöser"></div><div id="msg">Lädt …</div></main>
 <aside id="info"></aside>
 <footer>
@@ -156,7 +156,7 @@ function info(){const e=cur,w=werte(A),I=$('info');I.replaceChildren(el('h1',{te
  I.append(el('h2',{textContent:'Einstellwerte im Spiel'}),tabelle(Object.entries(A.werte).map(([k,v])=>[k,typeof v==='number'?String(+v.toFixed(3)).replace('.',','):String(v)])));
  if(e.set)I.append(el('p',{className:'warn',textContent:'Nur für die Aufnahme geändert: '+Object.entries(e.set).map(([k,v])=>k+' = '+v).join(', ')}));
  const neu=el('button',{textContent:'Neu aus dem Spiel aufnehmen'});neu.onclick=async()=>{neu.disabled=true;neu.textContent='Nimmt auf, ca. 20 s …';const r=await(await fetch('/neu?id='+e.id,{method:'POST',headers:{'x-katalog':'1'}})).json();if(r.ok){await stand();waehle(e.id,vs)}else{neu.disabled=false;neu.textContent='Nicht geklappt, nochmal versuchen';console.error(r)}};
- I.append(el('h2',{textContent:'Stand'}),el('p',{textContent:new Date(da(e.id)).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'})}),neu)}
+ I.append(el('h2',{textContent:'Stand'}),el('p',{textContent:new Date(da(e.id)).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'})+(VON&&VON!=='main'&&!DA[datei(e.id)+'@main']?', aus main (hier noch nicht neu aufgenommen)':'')}),neu)}
 const titel=x=>{const[a,s]=x.split('@'),n=K.animationen.find(e=>e.id===a)?.name||a;return s?`${n} – Stand „${s}“`:n};
 
 /* ---------- Zeitleiste ---------- */
@@ -180,6 +180,10 @@ function streifen(){const S=$('strip');S.replaceChildren();const n=PH.length,w=M
   const k=el('button',{title:p.n},el('span',{textContent:p.n}));k.style.backgroundImage=`url(${TB.domElement.toDataURL('image/jpeg',.8)})`;k.onclick=()=>{t=p.t;setPlay(false)};S.append(k)});FA.spur.visible=sp}
 
 /* ---------- Bedienung ---------- */
+// Checkout-Auswahl: jeder hat seine Adresse /w/NAME/ (server.js), Trick und Vergleich bleiben beim Wechsel stehen
+let VON='';
+async function checkouts(){const l=await(await fetch('/checkouts')).json().catch(()=>null);if(!Array.isArray(l))return;VON=l.find(c=>c.hier)?.name||'';const s=$('von');s.hidden=l.length<2;
+ s.replaceChildren(...l.map(c=>el('option',{value:c.name,textContent:c.branch||c.name,selected:!!c.hier})));s.onchange=()=>location.href='/w/'+encodeURIComponent(s.value)+'/'+location.hash}
 let vs='',goofy=false;try{goofy=localStorage.goofy==='1'}catch{}
 // Datei einer Aufnahme: ID[-goofy][@STAND]; Auswahl und Adresse kennen nur ID[@STAND]
 const datei=x=>goofy?x.replace(/(@|$)/,'-goofy$1'):x,da=x=>DA[datei(x)];
@@ -217,7 +221,7 @@ window.dbg={nah:v=>{nah=v;$('nah').classList.toggle('on',v)},go:async(id,x,c,v)=
  folge:async(id,c,zeiten,sp=5,z=1.7,v)=>{document.getElementById('bogen')?.remove();if(!id)return;await dbg.go(id,zeiten[0],c,v);const W=innerWidth,H=innerHeight,o=el('canvas',{id:'bogen',width:W,height:H});o.style.cssText='position:fixed;inset:0;z-index:99;background:#000';
   const g=o.getContext('2d'),q=$('c'),zl=Math.ceil(zeiten.length/sp),w=W/sp,h=H/zl;g.fillStyle='#ff0';g.font='bold 20px sans-serif';
   zeiten.forEach((x,i)=>{t=x;bild();const qh=q.height/z,qw=qh*w/h,X=i%sp*w,Y=Math.floor(i/sp)*h;g.drawImage(q,(q.width-qw)/2,(q.height-qh)/2,qw,qh,X,Y,w-3,h-3);g.fillText(x.toFixed(2),X+8,Y+22)});document.body.append(o)}};
-try{[K]=await Promise.all([fetch('/katalog.json').then(r=>r.json()),stand(),modelle()]);const[id,v]=decodeURIComponent(location.hash.slice(1)).split('~');setGoofy(goofy);setCam('hinten');
+try{[K]=await Promise.all([fetch('/katalog.json').then(r=>r.json()),stand(),modelle(),checkouts()]);const[id,v]=decodeURIComponent(location.hash.slice(1)).split('~');setGoofy(goofy);setCam('hinten');
  let m=null;try{m=JSON.parse(sessionStorage.ansicht||'null');sessionStorage.removeItem('ansicht')}catch{}
  if(m){[az,elv,dist,spur]=m.k;nah=!!m.nah;$('nah').classList.toggle('on',nah);$('spd').value=m.spd;$('spur').classList.toggle('on',spur);document.querySelectorAll('[data-cam]').forEach(b=>b.classList.toggle('on',b.dataset.cam===m.cam))}
  await waehle(K.animationen.some(e=>e.id===id)?id:'sbend',v,m?m.t:null);if(m)setPlay(m.play);live()}

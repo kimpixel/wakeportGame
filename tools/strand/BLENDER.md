@@ -205,6 +205,26 @@ blender -b --factory-startup --python tools/strand/build_relief.py -- assets/bui
 
 Danach `--import`. Zu sehen nur im Strand-Modus am Desktop (`BeachProps.set_relief`), Vergleich mit `--ohne-relief`.
 
+## Flimmernde Flächen (Z-Fighting)
+
+Zwei Flächen genau übereinander (Brett bündig im Balken, Aufkleber ohne Abstand, doppelte Platte) flimmern im Spiel. Der Nutzer will das **nicht
+einzeln melden**: nach jedem Bau selbst prüfen und beheben (`tools/flaechen_pruefen.py`, Optionen im Kopf).
+
+- **Beim Modellieren**: sichtbare Flächen mindestens 2 mm auseinander. Im Bauskript vor dem Export `flaechen_pruefen.loesen([ob], lokal=True)`
+  (Vorlage `tools/board/build_boot.py`): hebt von zwei Flächen die kleinere um 2 mm an.
+- **Modell-Datei prüfen**: `blender -b --factory-startup --python tools/flaechen_pruefen.py -- DATEI.glb je`
+- **Strand-Master** (gespeicherter Stand, ca. 1 min im Hintergrund, speichert nichts):
+
+  ```bash
+  blender -b C:/projecte/wakeportGame/blender/master/strand_master.blend --python tools/flaechen_pruefen.py -- loesen=C:/PFAD/satz.pkl
+  ```
+
+  Danach im offenen Master die Datei mit `exec` laden (`__file__` mitgeben), `satz_anwenden("C:/PFAD/satz.pkl")`, `undo_push`, speichern. Netze, die
+  seither jemand geändert hat, lässt es aus.
+- Der Export meldet, was übrig ist (`MASTER WARNUNG flimmert: …`, ab 50 cm²): vor der Übernahme beheben.
+- Meldet das Werkzeug „lässt sich nicht von selbst beheben“, stimmt die Form nicht (Flächen über Kreuz): im Bauskript ändern.
+- **Features**: `--export-glb=PFAD --export-setups=all`, dann je Setup `nur=Features_ID/`. Formen in `parts.json` sind Physik und Rangliste, nie nebenbei ändern.
+
 ## Größe im Browser
 
 `index.pck` darf höchstens 100 MB haben (GitHub), `web.yml` warnt ab 85 MB; Stand Dezember 2026: ca. 68 MB. Godot packt neue Bilder
