@@ -93,6 +93,9 @@ msgstr "Stand up"
 msgid "Absteigen"
 msgstr "Get off"
 
+msgid "Aussteigen"
+msgstr "Get out"
+
 msgid "Tür schließen"
 msgstr "Close door"
 
@@ -144,6 +147,9 @@ msgstr "Take board"
 msgid "SUP fahren"
 msgstr "Ride the SUP"
 
+msgid "Boot fahren"
+msgstr "Drive the boat"
+
 msgid "An die Kante setzen"
 msgstr "Sit on the edge"
 
@@ -177,6 +183,12 @@ msgstr "Spritz"
 msgid "Hugo"
 msgstr "Hugo"
 
+msgid "Pfeile: Gas geben, bremsen, lenken     RENNEN: Vollgas     am Steg oder Ufer AKTION: aussteigen"
+msgstr "Arrows: throttle, brake, steer     RUN: full throttle     at a dock or the shore ACTION: get out"
+
+msgid "↑: Gas     ↓: bremsen, rückwärts     ← / →: lenken     Umschalt: Vollgas     am Steg oder Ufer Alt: aussteigen"
+msgstr "↑: throttle     ↓: brake, reverse     ← / →: steer     Shift: full throttle     at a dock or the shore Alt: get out"
+
 msgid "Nochmal versuchen"
 msgstr "Try again"
 
@@ -201,14 +213,29 @@ msgstr "Arrows: paddle and turn     RUN: harder     at a dock or the shore ACTIO
 msgid "↑ / ↓: paddeln     ← / →: drehen     Umschalt: kräftiger     am Steg oder Ufer Alt: absteigen"
 msgstr "↑ / ↓: paddle     ← / →: turn     Shift: harder     at a dock or the shore Alt: get off"
 
-msgid "Pfeile: laufen     Finger ziehen: umsehen     AKTION: setzen, Tür, Brett, SUP     Menü oben links: zurück zur Startseite"
-msgstr "Arrows: walk     Drag a finger: look around     ACTION: sit, door, board, SUP     Menu top left: back to the home screen"
+msgid "Pfeile: laufen     Finger ziehen: umsehen     AKTION: setzen, Tür, Brett, SUP, Boot     Menü oben links: zurück zur Startseite"
+msgstr "Arrows: walk     Drag a finger: look around     ACTION: sit, door, board, SUP, boat     Menu top left: back to the home screen"
 
-msgid "Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Alt: Aktion (setzen, bestellen, Brett, SUP …)     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite     K: Outfit würfeln     Z / 1 – 9: Szenario"
-msgstr "Arrows / WASD: walk     Shift: run     Space: jump     Alt: action (sit, order, board, SUP …)     Mouse (click): look around     R: back to the start     Tab: home screen     K: shuffle outfit     Z / 1 – 9: scenario"
+msgid "Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Alt: Aktion (setzen, bestellen, Brett, SUP, Boot …)     Maus (Klick): umsehen     R: zurück zum Startpunkt     Bild auf / ab: Startpunkt wechseln     Tab: Startseite     K: Outfit würfeln     Z / 1 – 9: Szenario"
+msgstr "Arrows / WASD: walk     Shift: run     Space: jump     Alt: action (sit, order, board, SUP, boat …)     Mouse (click): look around     R: back to the start point     Page Up / Down: change start point     Tab: home screen     K: shuffle outfit     Z / 1 – 9: scenario"
 
 msgid "Weiter geht es hier noch nicht."
 msgstr "You can't go any further here yet."
+
+msgid "Blaues Tor"
+msgstr "Blue Gate"
+
+msgid "Terminal 1"
+msgstr "Terminal 1"
+
+msgid "Terminal 2"
+msgstr "Terminal 2"
+
+msgid "SUP-Steg"
+msgstr "SUP Dock"
+
+msgid "Strand"
+msgstr "Beach"
 
 msgid "Zeitung"
 msgstr "Newspaper"
@@ -717,12 +744,6 @@ msgstr "Rode into the boat!"
 
 msgid "Boot crash!"
 msgstr "Boat crash!"
-
-msgid "Terminal 1"
-msgstr "Terminal 1"
-
-msgid "Terminal 2"
-msgstr "Terminal 2"
 
 msgid "MODUS"
 msgstr "MODE"

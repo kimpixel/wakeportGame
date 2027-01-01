@@ -93,6 +93,9 @@ msgstr "Levantar"
 msgid "Absteigen"
 msgstr "Descer"
 
+msgid "Aussteigen"
+msgstr "Desembarcar"
+
 msgid "Tür schließen"
 msgstr "Fechar a porta"
 
@@ -144,6 +147,9 @@ msgstr "Pegar a prancha"
 msgid "SUP fahren"
 msgstr "Andar de SUP"
 
+msgid "Boot fahren"
+msgstr "Pilotar o barco"
+
 msgid "An die Kante setzen"
 msgstr "Sentar na beirada"
 
@@ -177,6 +183,12 @@ msgstr "Spritz"
 msgid "Hugo"
 msgstr "Hugo"
 
+msgid "Pfeile: Gas geben, bremsen, lenken     RENNEN: Vollgas     am Steg oder Ufer AKTION: aussteigen"
+msgstr "Setas: acelerar, frear, virar     CORRER: aceleração total     no píer ou na margem AÇÃO: desembarcar"
+
+msgid "↑: Gas     ↓: bremsen, rückwärts     ← / →: lenken     Umschalt: Vollgas     am Steg oder Ufer Alt: aussteigen"
+msgstr "↑: acelerar     ↓: frear, ré     ← / →: virar     Shift: aceleração total     no píer ou na margem Alt: desembarcar"
+
 msgid "Nochmal versuchen"
 msgstr "Tentar novamente"
 
@@ -201,14 +213,29 @@ msgstr "Setas: remar e virar     CORRER: mais forte     no píer ou na margem A�
 msgid "↑ / ↓: paddeln     ← / →: drehen     Umschalt: kräftiger     am Steg oder Ufer Alt: absteigen"
 msgstr "↑ / ↓: remar     ← / →: virar     Shift: mais forte     no píer ou na margem Alt: descer"
 
-msgid "Pfeile: laufen     Finger ziehen: umsehen     AKTION: setzen, Tür, Brett, SUP     Menü oben links: zurück zur Startseite"
-msgstr "Setas: andar     Arrastar o dedo: olhar em volta     AÇÃO: sentar, porta, prancha, SUP     Menu no canto superior esquerdo: voltar à tela inicial"
+msgid "Pfeile: laufen     Finger ziehen: umsehen     AKTION: setzen, Tür, Brett, SUP, Boot     Menü oben links: zurück zur Startseite"
+msgstr "Setas: andar     Arrastar o dedo: olhar em volta     AÇÃO: sentar, porta, prancha, SUP, barco     Menu no canto superior esquerdo: voltar à tela inicial"
 
-msgid "Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Alt: Aktion (setzen, bestellen, Brett, SUP …)     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite     K: Outfit würfeln     Z / 1 – 9: Szenario"
-msgstr "Setas / WASD: andar     Shift: correr     Espaço: pular     Alt: ação (sentar, pedir, prancha, SUP …)     Mouse (clique): olhar em volta     R: voltar ao começo     Tab: tela inicial     K: sortear roupa     Z / 1 – 9: cenário"
+msgid "Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Alt: Aktion (setzen, bestellen, Brett, SUP, Boot …)     Maus (Klick): umsehen     R: zurück zum Startpunkt     Bild auf / ab: Startpunkt wechseln     Tab: Startseite     K: Outfit würfeln     Z / 1 – 9: Szenario"
+msgstr "Setas / WASD: andar     Shift: correr     Espaço: pular     Alt: ação (sentar, pedir, prancha, SUP, barco …)     Mouse (clique): olhar em volta     R: voltar ao ponto de partida     Page Up / Down: trocar o ponto de partida     Tab: tela inicial     K: sortear roupa     Z / 1 – 9: cenário"
 
 msgid "Weiter geht es hier noch nicht."
 msgstr "Ainda não dá para ir mais longe por aqui."
+
+msgid "Blaues Tor"
+msgstr "Portão azul"
+
+msgid "Terminal 1"
+msgstr "Terminal 1"
+
+msgid "Terminal 2"
+msgstr "Terminal 2"
+
+msgid "SUP-Steg"
+msgstr "Píer de SUP"
+
+msgid "Strand"
+msgstr "Praia"
 
 msgid "Zeitung"
 msgstr "Jornal"
@@ -717,12 +744,6 @@ msgstr "Bateu no barco!"
 
 msgid "Boot crash!"
 msgstr "Batida no barco!"
-
-msgid "Terminal 1"
-msgstr "Terminal 1"
-
-msgid "Terminal 2"
-msgstr "Terminal 2"
 
 msgid "MODUS"
 msgstr "MODO"

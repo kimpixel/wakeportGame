@@ -1,5 +1,5 @@
 class_name BeachSupRide
-extends Node3D
+extends LakeRide
 ## SUP fahren (nur Strand-Modus, gebaut von BeachActions): vom Steg auf eines der Leih-SUPs steigen und im Stehen über den See paddeln.
 ## ↑/↓ vorwärts und rückwärts, ←/→ drehen, Umschalt (RENNEN) kräftiger; absteigen geht überall, wo ein Steg oder flaches Ufer neben dem
 ## Brett liegt – dort bleibt es dann liegen und man kann wieder aufsteigen. R oder Strand verlassen: das Brett liegt wieder am Platz.
@@ -10,10 +10,8 @@ extends Node3D
 
 const REACH := 1.15                  # m bis zur Mittellinie des Bretts
 const DECK := SupStroke.DECK
-const HALF := Vector2(0.40, 1.50)    # m: halbe Breite und Länge (Kollision)
 const AXIS := 1.25                   # m: so weit vor und hinter der Mitte steigt man auf und ab
 const STEP_SPEED := 1.15             # m/s zu Fuß aufs Brett und herunter
-const SHALLOW := -0.14               # m: flacher als das kommt das Brett nicht
 const CAM := 5.6                     # m Kamera-Abstand auf dem See
 const TILT := Vector2(0.030, 0.10)   # rad je m Gewicht vor bzw. neben der Mitte
 
@@ -32,17 +30,7 @@ const CARRY := [Vector3(-0.34, 1.00, 0.24), Vector3(0.10, 0.50, 0.86)]          
 
 enum {OFF, ON_BOARD, RIDE, OFF_BOARD}
 
-var state := OFF
-var _walk: BeachWalk
-var _sups: BeachSups
 var _s := {}                         # das Brett (Eintrag in BeachSups), auf dem man steht; bleibt nach dem Absteigen stehen (Paddel liegt darauf)
-var _pos := Vector2.ZERO             # Mitte des Bretts (x, z)
-var _yaw := 0.0                      # Richtung der Nase
-var _vel := Vector2.ZERO
-var _spin := 0.0                     # rad/s
-var _xf := Transform3D.IDENTITY      # Lage des Bretts auf dem Wasser
-var _tip := Vector2.ZERO             # Neigung durch das Gewicht: nicken, rollen
-var _tip_v := Vector2.ZERO
 var _path: Array[Vector3] = []       # zu Fuß aufs Brett bzw. herunter; beim Aufsteigen im Raum des Bretts
 var _on := 0.0                       # 0 zu Fuß .. 1 Haltung auf dem Brett
 var _dist0 := 0.0                    # Kamera-Abstand vorher
@@ -61,15 +49,6 @@ var _glide: AudioStreamPlayer3D
 var _landing := {}                   # hier kann man gerade absteigen
 
 
-func setup(walk: BeachWalk) -> void:
-	_walk = walk
-	_sups = walk.game.beach.get_node_or_null("Strand_sups") as BeachSups
-
-
-func active() -> bool:
-	return state != OFF
-
-
 ## Schritt 2 (später): Weste an und Paddel dabei.
 func allowed() -> bool:
 	return true
@@ -78,10 +57,6 @@ func allowed() -> bool:
 ## Wo man gerade auf dem See ist (x, z), für das rote Boot in Schritt 2; INF = nicht auf dem Wasser.
 func position_on_lake() -> Vector2:
 	return _pos if state == RIDE else Vector2.INF
-
-
-func _ahead() -> Vector2:
-	return Vector2(sin(_yaw), cos(_yaw))
 
 
 # ---------------------------------------------------------------- Auf- und Absteigen
@@ -109,6 +84,7 @@ func mount(s: Dictionary) -> void:
 	if _paddle == null:
 		_build()
 	_s = s
+	_own = s
 	_sups.take(s)
 	var rest: Transform3D = s["rest"]
 	_pos = Vector2(rest.origin.x, rest.origin.z)
@@ -183,7 +159,7 @@ func _find_landing() -> Dictionary:
 	if _vel.length() > 1.3 or not BeachWalk.AREA.grow(2.0).has_point(_pos) and not BeachWalk.WAY.grow(2.0).has_point(_pos):
 		return {}
 	var space := _walk.get_world_3d().direct_space_state
-	var boat: Node3D = _walk.game.beach.boat
+	var boat := BeachBoatRide.lying(_walk)
 	for r: float in [0.65, 0.85, 1.05, 1.3, 1.55]:       # nächster Punkt zuerst
 		for z: float in [0.0, AXIS, -AXIS]:
 			var from := _xf * Vector3(0.0, DECK, z)
@@ -191,22 +167,15 @@ func _find_landing() -> Dictionary:
 				var a := _yaw + TAU * i / 12.0
 				var out := Vector3(sin(a), 0.0, cos(a))
 				var p := from + out * r
-				if not _walk._allowed(p.x, p.z) or boat and boat.is_visible_in_tree() and FilmCrew.in_boat(boat, p, 0.2):
+				if boat and FilmCrew.in_boat(boat, p, 0.2):
 					continue
-				var y := _solid(space, p)
-				if is_nan(y) or absf(_solid(space, p + out * 0.22) - y) > 0.15 or absf(_solid(space, p - out * 0.12) - y) > 0.15:
-					continue                                 # auch dahinter Boden, nicht nur eine schmale Kante (NAN = keiner: Vergleich falsch)
-				if is_nan(_solid(space, p + out * 0.22)) or is_nan(_solid(space, p - out * 0.12)):
+				var y := _firm(space, p, out)
+				if is_nan(y):
 					continue
 				p.y = y + 0.02
 				if _walk.acts._fits(p) and _walk.acts._open_way(p):
 					return {"at": p, "z": z}
 	return {}
-
-
-func _solid(space: PhysicsDirectSpaceState3D, p: Vector3) -> float:
-	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(p.x, 0.85, p.z), Vector3(p.x, BeachWalk.SHORE, p.z), BeachWalk.LAYER))
-	return NAN if hit.is_empty() or (hit["normal"] as Vector3).y < 0.7 else (hit["position"] as Vector3).y
 
 
 # ---------------------------------------------------------------- Bewegung (einmal je Bild, vor Kamera und Haltung)
@@ -275,18 +244,13 @@ func _step_off() -> void:
 	_walk._body.global_position = (_landing["at"] as Vector3) + Vector3.UP * 0.02
 	_walk._speed = 0.0
 	_walk._dist = _dist0
-	_sups.park(_s, Transform3D(Basis(Vector3.UP, _yaw + PI), Vector3(_pos.x, 0.0, _pos.y)))
+	_sups.park(_s, _rest())
 	_leave_water()
 	_print("abgestiegen bei %s, Brett bei %.2f, %.2f" % [_walk._body.global_position.snappedf(0.01), _pos.x, _pos.y])
 
 
 func _place(on: Vector3) -> void:
 	_walk._body.global_position = _xf * on
-
-
-func _face(yaw: float, delta: float, rate: float) -> void:
-	var y := lerp_angle(_walk._fig.rotation.y, yaw, 1.0 - exp(-rate * delta))
-	_walk._fig.basis = Basis(Vector3.UP, y).scaled(Vector3.ONE * BeachWalk.BODY)
 
 
 ## Zu Fuß auf _path (Raum des Bretts) weiter; true = angekommen.
@@ -370,107 +334,17 @@ func _crossed(a: float, b: float, at: float) -> bool:
 	return absf(a - b) < 0.5 and minf(a, b) < at and maxf(a, b) >= at
 
 
-## Ein Stück weiter; an Stegen, Ufer, Hindernissen und anderen Brettern stößt man an und gleitet daran entlang.
 func _drift(delta: float) -> void:
-	if state == OFF_BOARD or state == ON_BOARD:
+	if state != RIDE:
 		_vel *= exp(-3.0 * delta)
 		_spin *= exp(-3.0 * delta)
-	if _vel.length() < 0.002 and absf(_spin) < 0.002:
-		return
-	_pos += _vel * delta
-	_yaw = wrapf(_yaw + _spin * delta, -PI, PI)
-	for i in 3:
-		var hit := _contact()
-		if hit.is_empty():
-			break
-		var n: Vector2 = hit["push"]
-		var at: Vector2 = hit["at"]
-		if n.length() < 0.0005:
-			break
-		_pos += n
-		var out := n.normalized()
-		var arm := (at - _pos).cross(out)                    # > 0: gegen den Uhrzeigersinn in (x, z)
-		_yaw -= clampf(arm * n.length() * 0.6, -0.04, 0.04)
-		var into := _vel.dot(out)
-		if into < 0.0:
-			if into < -0.35:                                 # nur der erste Stoß
-				_walk.tap(0.55, lerpf(-22.0, -12.0, clampf(-into / 2.0, 0.0, 1.0)), 15, 0.2)
-				_tip_v += Vector2(0.25, 0.1) * -into
-				_print("stoesst an mit %.1f m/s bei %.1f, %.1f" % [-into, at.x, at.y])
-			_vel -= out * into * 1.15
-			_spin *= 0.7
+	super(delta)
 
 
-## Tiefste Berührung: {push = so weit muss das Brett weg, at = Stelle}, {} = frei.
-func _contact() -> Dictionary:
-	var f := _ahead()
-	var best := {}
-	var deep := 0.0
-	# Ufer und Flachwasser, Endmasten, Boot am Liegeplatz
-	for s: float in [1.45, 0.75, 0.0, -0.75, -1.45]:
-		var p := _pos + f * s
-		var push := Vector2.ZERO
-		var h := Geo.height(p.x, p.y)
-		if h > SHALLOW:
-			var g := Vector2(Geo.height(p.x + 0.5, p.y) - Geo.height(p.x - 0.5, p.y), Geo.height(p.x, p.y + 0.5) - Geo.height(p.x, p.y - 0.5))
-			push = -g / maxf(g.length_squared(), 0.0025) * (h - SHALLOW)
-			push = push.limit_length(0.25)
-		for t: String in _walk.game._start:
-			var m: Vector3 = _walk.game._start[t]["mast_b"]
-			var d := p - Vector2(m.x, m.z)
-			if d.length() < Lake.MAST_B_RADIUS + 0.3:
-				push = d.normalized() * (Lake.MAST_B_RADIUS + 0.3 - d.length())
-		if push.length() > deep:
-			deep = push.length()
-			best = {"push": push, "at": p}
-	# andere Bretter und die Leute auf dem Wasser
-	var a := _pos - f * 1.12
-	var b := _pos + f * 1.12
-	for o in _others():
-		var q: Vector2 = o[0]
-		var of: Vector2 = o[1]
-		if q.distance_to(_pos) > 3.5:
-			continue
-		var pts := Geometry2D.get_closest_points_between_segments(a, b, q - of * 1.12, q + of * 1.12)
-		var d := pts[0] - pts[1]
-		var gap := 0.80 - d.length()
-		if gap > deep:
-			deep = gap
-			best = {"push": (d if d.length() > 0.01 else _pos - q).normalized() * gap, "at": pts[0]}
-	# alles Feste: Stege, Pfosten, Steine, Boot, Features
-	var box := BoxShape3D.new()
-	box.size = Vector3(HALF.x * 2.0, 0.30, HALF.y * 2.0)
-	var query := PhysicsShapeQueryParameters3D.new()
-	query.shape = box
-	query.transform = Transform3D(Basis(Vector3.UP, _yaw), Vector3(_pos.x, 0.17, _pos.y))
-	query.collision_mask = BeachWalk.LAYER | FeaturePart.LAYER_COLLIDE
-	query.exclude = [_walk._body.get_rid()]
-	var pairs := _walk.get_world_3d().direct_space_state.collide_shape(query, 8)
-	for i in range(0, pairs.size() - 1, 2):
-		var d := pairs[i + 1] - pairs[i]
-		var push := Vector2(d.x, d.z)
-		if push.length() > deep:
-			deep = push.length()
-			best = {"push": push.limit_length(0.25), "at": Vector2(pairs[i].x, pairs[i].z)}
-	return best
-
-
-func _others() -> Array:
-	var out := []
-	for s in _sups.all():
-		if s != _s:
-			var x: Transform3D = s["rest"]
-			out.append([Vector2(x.origin.x, x.origin.z), Vector2(-x.basis.z.x, -x.basis.z.z)])
-	var people: Array = (_walk.game.ambient as Ambient).sup_nodes()
-	if _walk.guests:
-		for n in _walk.guests.get_children():
-			if n is SupPaddler:
-				people.append(n)
-	for n: Node3D in people:
-		if n.is_visible_in_tree():
-			var z := n.global_basis.z
-			out.append([Vector2(n.global_position.x, n.global_position.z), Vector2(z.x, z.z).normalized()])
-	return out
+func _bumped(speed: float, at: Vector2) -> void:
+	_walk.tap(0.55, lerpf(-22.0, -12.0, clampf(speed / 2.0, 0.0, 1.0)), 15, 0.2)
+	_tip_v += Vector2(0.25, 0.1) * speed
+	_print("stoesst an mit %.1f m/s bei %.1f, %.1f" % [speed, at.x, at.y])
 
 
 ## Das Brett gibt unter dem Gewicht nach, wippt beim Schieben und schwingt aus.
@@ -480,14 +354,14 @@ func _balance(delta: float) -> void:
 		var pull := sin(PI * clampf((_cycle - 0.05) / 0.45, 0.0, 1.0)) * _work
 		goal = Vector2(0.012 * pull * _dir + 0.010 * _vel.dot(_ahead()), -0.020 * _sw * pull + 0.05 * _spin * _vel.dot(_ahead()) * 0.5)
 	else:
-		goal = Vector2(-_path[0].z * TILT.x, -_path[0].x * TILT.y).limit_length(0.05) if absf(_path[0].x) < HALF.x + 0.1 and absf(_path[0].z) < HALF.y + 0.2 else Vector2.ZERO
+		goal = Vector2(-_path[0].z * TILT.x, -_path[0].x * TILT.y).limit_length(0.05) if absf(_path[0].x) < _half.x + 0.1 and absf(_path[0].z) < _half.y + 0.2 else Vector2.ZERO
 	_tip_v += ((goal - _tip) * 38.0 - _tip_v * 5.0) * delta
 	_tip += _tip_v * delta
 	_tip = _tip.limit_length(0.14)
 
 
 func _float() -> void:
-	var rest := Transform3D(Basis(Vector3.UP, _yaw + PI), Vector3(_pos.x, 0.0, _pos.y))
+	var rest := _rest()
 	_xf = BeachSups.float_on(rest) if BeachSups.water else rest
 	_xf.basis = _xf.basis * Basis(Vector3.RIGHT, _tip.x) * Basis(Vector3.BACK, _tip.y)
 	(_s["node"] as Node3D).global_transform = _xf

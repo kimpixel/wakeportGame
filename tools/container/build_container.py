@@ -12,6 +12,7 @@
 # Im Spiel (glTF, Y oben): Vorne zeigt nach −X, Links nach −Z.
 # Alles wird zu EINEM Objekt verbunden, je Material eine Fläche (wenige Draw Calls).
 import math
+import os
 import sys
 
 import bmesh
@@ -296,6 +297,10 @@ def build(out_path, preview=None):
     obj.data.name = "Wohncontainer"
     for p in obj.data.polygons:
         p.use_smooth = False
+
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+    import flaechen_pruefen                                    # Flächen direkt übereinander trennen (flimmern sonst)
+    print("FLIMMERN %.4f -> %.4f m²" % flaechen_pruefen.loesen([obj], lokal=True)[:2])
 
     mark = bpy.data.objects.new("Hausnummer", None)
     mark.location = NUMBER_POS

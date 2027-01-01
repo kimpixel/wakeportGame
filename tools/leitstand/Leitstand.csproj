@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Leitstand: kleine Windows-App für Server, Git und Spielstart. Bauen und einrichten: bauen.ps1 -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationIcon>leitstand.ico</ApplicationIcon>
+    <AssemblyTitle>Wakeport Leitstand</AssemblyTitle>
+    <SatelliteResourceLanguages>de</SatelliteResourceLanguages>
+    <DebugType>none</DebugType>
+    <NoWarn>WPF0001</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- WinForms nur für das Symbol im Infobereich -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+    <Using Include="System.IO" />
+    <Resource Include="leitstand.ico" />
+  </ItemGroup>
+</Project>

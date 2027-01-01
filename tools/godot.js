@@ -6,9 +6,12 @@
 // Eigene Optionen (vor dem „--“):
 //   --status      zeigt, was gerade läuft, und startet nichts
 //   --messen      wartet, bis kein anderer Test läuft, und startet allein mit normaler Priorität (bei --zeit von selbst)
+//   --ohne-import kein Import von selbst (siehe unten)
 //   --max=SEK     Abbruch nach so vielen Sekunden Laufzeit ohne Wartezeit, Exit-Code 124 (Standard: 120 + 4 × --quit bzw.
 //                 --shot-time, sonst 900)
-// Lädt main.gd nicht (Import veraltet, Parse-Fehler), bricht der Lauf sofort ab statt ewig zu hängen: Exit-Code 3.
+// Vor jedem Lauf wird geprüft, ob der Import noch stimmt (neuer Worktree, Merge, neue class_name, neue oder geänderte Bilder/Modelle/Töne);
+// wenn nicht, läuft er zuerst von selbst (Zeile „IMPORT …“). Von Hand braucht man --import nur noch, wenn man den Import selbst sehen will.
+// Lädt main.gd nicht (Parse-Fehler), bricht der Lauf sofort ab statt ewig zu hängen: Exit-Code 3.
 // Plätze: headless HEADLESS gleichzeitig, mit Fenster FENSTER, Import IMPORT (nutzt kurz alle Kerne); wer keinen bekommt, wartet (Zeile „WARTET …“).
 // Ein Platz ist eine Named Pipe: Windows gibt sie frei, sobald der Prozess endet, auch nach einem Absturz oder Abbruch.
 const fs = require('fs'), net = require('net'), os = require('os'), path = require('path'), { spawn } = require('child_process');
@@ -59,6 +62,35 @@ async function laufende(art) {
 
 const zeile = l => `${l.wo}, seit ${Math.round((Date.now() - l.seit) / 1000)} s: ${l.was}`;
 
+// Stimmt der Import noch? Liefert den Grund, warum importiert werden muss, oder ''. Kostet ca. 50 ms.
+const STAND = path.join(ROOT, '.godot', 'wakeport_import');   // geschrieben nach jedem gelungenen Import über dieses Skript
+const IMPORTIERT = /\.(png|jpe?g|svg|webp|exr|hdr|glb|gltf|ogg|wav|mp3|ttf|otf|woff2?)$/i;
+
+function importNoetig() {
+  if (!fs.existsSync(path.join(ROOT, '.godot', 'imported'))) return 'noch nie importiert';
+  let stand;
+  try { stand = fs.statSync(STAND).mtimeMs; } catch { return 'Stand unbekannt'; }
+  let klassen = '';
+  try { klassen = fs.readFileSync(path.join(ROOT, '.godot', 'global_script_class_cache.cfg'), 'utf8'); } catch { return 'Klassenliste fehlt'; }
+  const schau = dir => {
+    const da = fs.readdirSync(dir, { withFileTypes: true });
+    if (da.some(e => e.name === '.gdignore')) return '';
+    for (const e of da) {
+      const p = path.join(dir, e.name), res = path.relative(ROOT, p).replace(/\\/g, '/');
+      if (e.isDirectory()) {
+        if (e.name.startsWith('.') || e.name === 'node_modules') continue;
+        const g = schau(p);
+        if (g) return g;
+      } else if (e.name.endsWith('.gd')) {
+        const k = (fs.readFileSync(p, 'utf8').match(/^class_name\s+(\w+)/m) || [])[1];
+        if (k && !(klassen.includes(`&"${k}"`) && klassen.includes(`"res://${res}"`))) return `neue class_name ${k}`;
+      } else if ((IMPORTIERT.test(e.name) || e.name.endsWith('.import')) && fs.statSync(p).mtimeMs > stand) return `neu oder geändert: ${res}`;
+    }
+    return '';
+  };
+  return schau(ROOT);
+}
+
 async function warteAufPlatz(art, info, melde) {
   for (let n = 0; ; n++) {
     for (let i = 0; i < anzahl[art]; i++) {
@@ -73,12 +105,16 @@ async function warteAufPlatz(art, info, melde) {
   }
 }
 
-// Startet Godot, sobald ein Platz frei ist. opt: aus (Funktion für die Ausgabe, sonst stdout/stderr), melde, max (s), messen.
+// Startet Godot, sobald ein Platz frei ist. opt: aus (Funktion für die Ausgabe, sonst stdout/stderr), melde, max (s), messen, ohneImport.
 async function starte(args, opt = {}) {
   const trenner = args.indexOf('--'), motor = trenner < 0 ? args : args.slice(0, trenner), spiel = trenner < 0 ? [] : args.slice(trenner);
   const melde = opt.melde || (t => console.error(t));
   const skript = motor.some(a => ['-s', '--script', '--import', '--write-movie'].includes(a) || a.startsWith('--export-'));
   const art = motor.includes('--import') ? 'import' : motor.includes('--headless') ? 'headless' : 'fenster';
+  if (art !== 'import' && !opt.ohneImport && importNoetig()) {
+    const c = await starte(['--headless', '--import'], { melde, aus: () => {}, nurWennNoetig: true });
+    if (c) melde(`IMPORT mit Exit-Code ${c} beendet; Meldungen ansehen: node tools/godot.js --headless --import`);
+  }
   const vonHand = art === 'fenster' && !skript && !spiel.some(a => TEST.test(a));
   const messen = !vonHand && (opt.messen || spiel.includes('--zeit'));
   const info = { pid: process.pid, wo: path.basename(ROOT), seit: Date.now(), was: args.join(' ').slice(0, 160) };
@@ -88,6 +124,11 @@ async function starte(args, opt = {}) {
     if (messen) {            // erst der Fenster-Platz: davon gibt es nur einen, darum blockieren sich zwei Messungen nie gegenseitig
       for (const a of ['fenster', 'import', 'headless']) for (let i = 0; i < anzahl[a]; i++) plaetze.push(await warteAufPlatz(a, info, melde));
     } else if (!vonHand) plaetze.push(await warteAufPlatz(art, info, melde));
+    if (opt.nurWennNoetig) {      // während des Wartens hat ihn vielleicht schon ein anderer Lauf aus diesem Ordner erledigt
+      const grund = importNoetig();
+      if (!grund) return 0;
+      melde(`IMPORT läuft (${grund}) …`);
+    }
     const gewartet = (Date.now() - info.seit) / 1000;
     if (gewartet > 1) melde(`PLATZ frei nach ${Math.round(gewartet)} s`);
     info.seit = Date.now();
@@ -109,12 +150,15 @@ async function starte(args, opt = {}) {
         if (!rest.includes('Failed to load script "res://scripts/main.gd"')) return;
         kaputt = true;
         // kurz warten, damit die ganze Fehlermeldung noch im Log steht
-        setTimeout(() => { melde('ABBRUCH: main.gd lädt nicht. Bei „not declared“ oder „Could not find type“ erst: node tools/godot.js --headless --import'); p.kill(); }, 500);
+        setTimeout(() => { melde('ABBRUCH: main.gd lädt nicht. Den ersten „Parse Error“ im Log beheben, die anderen folgen meist daraus'); p.kill(); }, 500);
       };
       p.stdout.on('data', lies(process.stdout)); p.stderr.on('data', lies(process.stderr));
       const uhr = vonHand ? null : setTimeout(() => { zuLang = true; melde(`ABBRUCH nach ${max} s (--max=SEK)`); p.kill(); }, max * 1000);
       p.on('error', fehler);
-      p.on('close', code => { clearTimeout(uhr); ok(kaputt ? 3 : zuLang ? 124 : code ?? 1); });
+      p.on('close', code => {
+        clearTimeout(uhr);
+        if (art === 'import' && code === 0) try { fs.writeFileSync(STAND, ''); fs.utimesSync(STAND, new Date(), new Date()); } catch { /* .godot fehlt */ }
+        ok(kaputt ? 3 : zuLang ? 124 : code ?? 1); });
     });
   } finally {
     for (const s of plaetze) s.close();
@@ -133,6 +177,6 @@ if (require.main === module) (async () => {
     return;
   }
   const max = Number((motor.find(a => a.startsWith('--max=')) || '').slice(6)) || undefined;
-  const args = [...motor.filter(a => a !== '--messen' && !a.startsWith('--max=')), ...rest];
-  process.exitCode = await starte(args, { messen: motor.includes('--messen'), max });
+  const args = [...motor.filter(a => a !== '--messen' && a !== '--ohne-import' && !a.startsWith('--max=')), ...rest];
+  process.exitCode = await starte(args, { messen: motor.includes('--messen'), ohneImport: motor.includes('--ohne-import'), max });
 })().catch(e => { console.error(e.message); process.exitCode = 1; });

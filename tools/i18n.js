@@ -4,8 +4,12 @@
 //   node tools/i18n.js extract            Texte aus scripts/**/*.gd sammeln -> locale/messages.pot,
 //                                         alle locale/*.po abgleichen (neue leer, entfallene gelöscht)
 //   node tools/i18n.js stats              je Sprache: übersetzt / fehlt
-//   node tools/i18n.js missing LANG [N]   fehlende Texte einer Sprache als JSON {msgid: ""} ausgeben
-//   node tools/i18n.js apply LANG FILE    Übersetzungen aus JSON {msgid: msgstr} in locale/LANG.po übernehmen
+//   node tools/i18n.js missing            fehlende Texte aller Sprachen als ein JSON {msgid: {en: "", fr: "", …}} ausgeben
+//   node tools/i18n.js apply FILE         dieses JSON ausgefüllt in alle Sprachen übernehmen
+//   node tools/i18n.js missing LANG [N]   nur eine Sprache: JSON {msgid: ""}
+//   node tools/i18n.js apply LANG FILE    nur eine Sprache: JSON {msgid: msgstr}
+//   node tools/i18n.js merge-driver %O %A %B   ruft Git beim Mergen auf (.gitattributes): führt Eintrag für Eintrag zusammen, keine Konflikte;
+//                                         danach einmal extract (entfernt Texte, die es nicht mehr gibt)
 //   node tools/i18n.js check              Platzhalter (%s, %d …) der Übersetzungen mit dem Original vergleichen
 //
 // Gesammelt wird (Ausgangstext ist Deutsch, msgid = deutscher Text):
@@ -59,12 +63,6 @@ function readString(src, i) {
 		j++;
 	}
 	return null;
-}
-
-function lineOf(src, i) {
-	let n = 1;
-	for (let k = 0; k < i; k++) if (src.charCodeAt(k) === 10) n++;
-	return n;
 }
 
 // alle Textliterale eines Bereichs: [{value, start, end, key}] – key = Schlüssel, falls der Text Wert von "key": ist,
@@ -152,7 +150,7 @@ function extract() {
 				const s2 = readString(src, k);
 				if (s2) { if (name.endsWith('_n') || name === 'Loc.tn') plural = s2.value; else ctx = s2.value; }
 			}
-			addMsg(msgs, s.value, rel + ':' + lineOf(src, m.index), plural, ctx);
+			addMsg(msgs, s.value, rel, plural, ctx);   // ohne Zeilennummer: die änderte sich bei jedem Einfügen (Konflikte, große Diffs)
 		}
 		// Markierungen
 		const lines = src.split('\n');
@@ -169,7 +167,7 @@ function extract() {
 					if (keys && !keys.has(l.key)) continue;
 					if (!/[A-Za-zÄÖÜäöüß]/.test(l.value)) continue;
 					if (/^[a-z0-9_]+$/.test(l.value)) continue;   // ids ("close", "reset" …)
-					addMsg(msgs, l.value, rel + ':' + lineOf(src, l.start));
+					addMsg(msgs, l.value, rel);
 				}
 			};
 			if (b) {
@@ -228,6 +226,7 @@ function readPo(file) {
 		for (const raw of chunk.split('\n')) {
 			const line = raw.trim();
 			if (line.startsWith('#,') && line.includes('fuzzy')) e.fuzzy = true;
+			if (line.startsWith('#: ')) e.refs.push(line.slice(3));
 			if (line.startsWith('#')) continue;
 			let mm;
 			if ((mm = line.match(/^msgctxt\s+"(.*)"$/))) { e.ctx = poUnesc(mm[1]); cur = ['ctx']; }
@@ -274,7 +273,7 @@ function writePo(file, lang, msgs, trans) {
 	out += 'msgid ""\n' + poStr('msgstr', header(lang)) + '\n';
 	const nplur = lang ? +LANGS[lang].plural.match(/nplurals=(\d)/)[1] : 2;
 	for (const [key, m] of msgs) {
-		for (const r of m.refs) out += `#: ${r}\n`;
+		if (!lang) for (const r of m.refs) out += `#: ${r}\n`;
 		const t = trans ? trans.get(key) : null;
 		if (t && t.fuzzy) out += '#, fuzzy\n';
 		if (m.ctx) out += poStr('msgctxt', m.ctx);
@@ -288,6 +287,35 @@ function writePo(file, lang, msgs, trans) {
 		out += '\n';
 	}
 	fs.writeFileSync(file, out);
+}
+
+// Git-Merge-Treiber: base/ours/theirs Eintrag für Eintrag; geänderte Übersetzung gewinnt gegen unveränderte, beide geändert = unsere
+function cmdMergeDriver(base, ours, theirs) {
+	const [o, a, b] = [base, ours, theirs].map((f) => readPo(f).msgs);
+	const kopf = fs.readFileSync(ours, 'utf8');
+	const lang = (kopf.match(/^"Language: (\w+)\\n"/m) || [])[1] || null;
+	const txt = (e) => (e ? JSON.stringify(e.str) : '');
+	const leer = (e) => !e.str.some(Boolean);
+	const keys = [...a.keys()];
+	let vor = -1;
+	for (const k of b.keys()) {            // nur dort Vorhandenes hinter seinen dortigen Vorgänger
+		const i = keys.indexOf(k);
+		if (i >= 0) vor = i;
+		else keys.splice(++vor, 0, k);
+	}
+	const out = new Map();
+	for (const k of keys) {
+		const [eo, ea, eb] = [o.get(k), a.get(k), b.get(k)];
+		if (eo && (!ea || !eb)) continue;     // auf einer Seite gelöscht; wird er doch noch gebraucht, meldet ihn extract als fehlend
+		let e = ea || eb;
+		if (ea && eb && txt(ea) !== txt(eb)) {
+			if (leer(ea) || (txt(ea) === txt(eo) && !leer(eb))) e = eb;
+			else if (txt(eb) !== txt(eo) && !leer(eb)) console.error(`${lang}: auf beiden Seiten übersetzt, unsere bleibt: ${JSON.stringify(k)}`);
+		}
+		if (!lang && ea && eb) e.refs = [...new Set([...ea.refs, ...eb.refs])].slice(0, 4);
+		out.set(k, e);
+	}
+	writePo(ours, lang, out, out);
 }
 
 function langFiles() {
@@ -316,6 +344,27 @@ function cmdStats() {
 	}
 }
 
+function cmdMissingAll() {
+	const { msgs } = readPo(POT);
+	const out = {};
+	for (const lang of langFiles()) {
+		const { msgs: t } = readPo(path.join(LOCALE, lang + '.po'));
+		for (const [k, m] of msgs) {
+			const e = t.get(k);
+			if (!e || !e.str[0]) (out[k] ??= {})[lang] = m.plural ? ['', ''] : '';
+		}
+	}
+	process.stdout.write(JSON.stringify(out, null, '\t') + '\n');
+}
+
+function cmdApplyAll(file) {
+	const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+	for (const lang of langFiles()) {
+		const teil = Object.fromEntries(Object.entries(data).filter(([, v]) => v[lang] !== undefined).map(([k, v]) => [k, v[lang]]));
+		if (Object.keys(teil).length) applyData(lang, teil);
+	}
+}
+
 function cmdMissing(lang, max) {
 	const { msgs } = readPo(POT);
 	const { msgs: t } = readPo(path.join(LOCALE, lang + '.po'));
@@ -331,7 +380,10 @@ function cmdMissing(lang, max) {
 }
 
 function cmdApply(lang, file) {
-	const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+	applyData(lang, JSON.parse(fs.readFileSync(file, 'utf8')));
+}
+
+function applyData(lang, data) {
 	const f = path.join(LOCALE, lang + '.po');
 	const { msgs: t } = readPo(f);
 	const { msgs } = readPo(POT);
@@ -372,10 +424,13 @@ function cmdCheck() {
 	process.exitCode = bad ? 1 : 0;
 }
 
-const [cmd, a, b] = process.argv.slice(2);
+const [cmd, a, b, c] = process.argv.slice(2);
 if (cmd === 'extract') cmdExtract();
 else if (cmd === 'stats') cmdStats();
+else if (cmd === 'missing' && !a) cmdMissingAll();
 else if (cmd === 'missing') cmdMissing(a, b ? +b : Infinity);
+else if (cmd === 'apply' && !b) cmdApplyAll(a);
 else if (cmd === 'apply') cmdApply(a, b);
 else if (cmd === 'check') cmdCheck();
-else console.log('node tools/i18n.js extract | stats | missing LANG [N] | apply LANG FILE | check');
+else if (cmd === 'merge-driver') cmdMergeDriver(a, b, c);
+else console.log('node tools/i18n.js extract | stats | missing [LANG [N]] | apply [LANG] FILE | check | merge-driver O A B');
