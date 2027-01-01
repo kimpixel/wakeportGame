@@ -18,6 +18,8 @@ blender/modelle/nikolaus/
 blender/modelle/fahrer_haut_probe*
 # Aufnahmen des Animations-Katalogs (erzeugt mit tools/animation/aufnehmen.js)
 tools/animation/aufnahmen/
+# Korrekturen aus dem Katalog (Gelenke, Handle), gemeinsam für alle Branches
+tools/animation/korrekturen/
 # Playback Editor: Vorschau-Bilder und Videos (erzeugt)
 video/vorschau/
 video/film/out/

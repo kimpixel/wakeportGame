@@ -3,7 +3,7 @@
 // die Aufnahmen liegen für alle an einem Ort (orte.js). Ohne /w/… geht es zum Checkout, aus dem der Server läuft.
 // Liefert nur die Ansicht, die Aufnahmen und die paar Spiel-Modelle, die sie braucht (nur dieser Rechner).
 const http = require('http'), fs = require('fs'), path = require('path'), { spawn } = require('child_process');
-const orte = require('./orte.js'), PORT = 8791;
+const orte = require('./orte.js'), PORT = +process.env.KATALOG_PORT || 8791;      // anderer Port nur zum Testen neben dem laufenden
 const SEITEN = { '/': 'katalog.html', '/haende': 'haende.html' };
 // Ältere Checkouts haben noch eine Seite ohne Checkout-Auswahl: dann die aus diesem hier
 const hatAuswahl = f => { try { return fs.readFileSync(f, 'utf8').includes('id="von"'); } catch { return false; } };
@@ -98,6 +98,21 @@ http.createServer((q, r) => {
         json({ ok: true });
       } catch (e) { json({ fehler: e.message }, 400); }
     });
+  }
+  const ko = pfad.match(/^\/korrekturen\/([\w-]+)\.json$/);      // im Katalog verstellte Haltungen: für alle Branches an einem Ort, wie die Aufnahmen
+  if (ko && q.method === 'POST' && q.headers['x-katalog']) {
+    const teile = [];
+    let n = 0;
+    q.on('data', d => { n += d.length; if (n > 5e7) q.destroy(); else teile.push(d); });
+    return q.on('end', () => {
+      try { orte.korrekturAblegen(ko[1], JSON.parse(Buffer.concat(teile).toString('utf8'))); json({ ok: true }); } catch (e) { json({ fehler: e.message }, 400); }
+    });
+  }
+  if (ko) {
+    const f = orte.korrektur(ko[1]);
+    if (!fs.existsSync(f)) return json({ liste: [] });
+    r.writeHead(200, { 'content-type': 'application/json' });
+    return fs.createReadStream(f).pipe(r);
   }
   const m = pfad.match(/^\/aufnahmen\/([\w-]+(?:@[\w-]+)?)\.json$/);
   const d = m ? [orte.dateien(c)[m[1]], 'application/json'] : DATEIEN[pfad];

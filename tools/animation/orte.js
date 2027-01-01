@@ -49,6 +49,18 @@ function uebernehmen(von, ids) {
   return n;
 }
 
+// Korrekturen aus dem Katalog („Korrigieren“): korrekturen/ID.json, dazu die verstellte Aufnahme als Stand „korrektur“. Leere Liste = beides weg.
+const korrektur = id => path.join(alle[0].ordner, 'tools/animation/korrekturen', id + '.json');
+function korrekturAblegen(id, d) {
+  if (!/^[\w-]+$/.test(id) || !Array.isArray(d.liste)) throw Error('unvollständig');
+  const f = korrektur(id), namen = [id, id + '-goofy'];
+  for (const n of namen) fs.rmSync(path.join(BASIS, n + '@korrektur.json'), { force: true });
+  if (!d.liste.length) return fs.rmSync(f, { force: true });
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  fs.writeFileSync(f, JSON.stringify({ id, liste: d.liste }, null, 1) + '\n');
+  for (const n of namen) if (Array.isArray(d.aufnahmen?.[n]?.bilder)) fs.writeFileSync(path.join(BASIS, n + '@korrektur.json'), JSON.stringify(d.aufnahmen[n]));
+}
+
 // Was ein Checkout zeigt: {ID[-goofy][@STAND]: Datei}, für alle dasselbe.
 function dateien(c) {
   const lies = dir => { try { return Object.fromEntries(fs.readdirSync(dir).filter(f => f.endsWith('.json')).map(f => [f.slice(0, -5), path.join(dir, f)])); } catch { return {}; } };
@@ -61,4 +73,4 @@ function dateien(c) {
   return r;
 }
 
-module.exports = { ROOT, BASIS, UNTER, HIER, checkouts, standVon, ablegen, uebernehmen, dateien };
+module.exports = { ROOT, BASIS, UNTER, HIER, checkouts, standVon, ablegen, uebernehmen, dateien, korrektur, korrekturAblegen };

@@ -41,6 +41,21 @@ zwischen zwei minimal verschiedenen Flügen (Landung 2,07 / 2,10 s) – das ist 
 Löschen eines Worktrees geht keine verloren. Jede merkt sich ihren Branch (rechts unter „Stand“). Nimmt ein anderer Branch denselben Trick auf, bleibt die bisherige als Stand mit dem Namen
 ihres Branches zum Vergleichen stehen. Aufnehmen nur, was man ändert.
 
+## Korrigieren: Gelenke und Handle selbst verstellen
+
+Knopf „Korrigieren“ oben rechts im Bild. Der Nutzer stellt die Haltung zu einer Zeit so hin, wie sie sein soll; das ist eine **Vorlage**, das Spiel ändert sich dadurch nicht.
+- **Ziehen**: Körperteil, Handle oder Brett anfassen. Freie Hand: Ellbogen geht mit. Hand an der Handle oder die Handle selbst: beides wandert zusammen, Arm folgt. Unterschenkel: Knie schwenkt,
+  Fuß bleibt in der Bindung. Becken: beide Beine gehen mit. Fuß: schiebt das Brett, Nose/Tail kippt es. **Drehen** (Ringe) und **Verschieben** (Pfeile) für genaue Achsen. Strg+Z = zurück, Mausrad = näher heran.
+- **Zeitraum**: gilt zuerst 0,35 s vor bis nach der aktuellen Zeit, mit weichem Übergang; Regler oder „Beginnt hier“ / „Endet hier“. An anderer Zeit weitergezogen beginnt eine neue Korrektur.
+- Regular oder Goofy korrigieren, die andere Seite wird gespiegelt. Ungespeichertes bleibt als Entwurf im Browser.
+- **Speichern** legt im Haupt-Checkout für alle Branches ab (nicht im Git): `tools/animation/korrekturen/ID.json` und die verstellte Aufnahme als Stand `ID@korrektur`, auch Goofy. Dazu wird der Satz
+  „Korrekturen übernehmen: …“ für den Chat kopiert.
+
+**„Korrekturen übernehmen“ (Claude)**: `korrekturen/ID.json` lesen (`von`, `bis`, `blende` in s wie im Katalog, `notiz`; je Teil `r` = Drehvektor in Grad, `p` = Verschiebung in cm, Achsen vom Körper aus:
+x zur linken Seite, y nach oben, z nach vorne; `griff` vom Brustkorb aus, `brett` vom Brett aus) und `ID` mit `ID@korrektur` vergleichen. Dann **die Berechnung der Haltung im Spiel ändern** (`rider.gd`, Haltungstabellen), nie eine
+zweite Schicht aus Korrekturen darüberlegen, und keine Physik. Neu aufnehmen, `#ID~ID@korrektur` zeigen; nach der Freigabe die Korrektur im Katalog löschen und speichern (entfernt beide Dateien).
+Ist die Aufnahme neuer als die Korrektur, wirkt diese im Katalog nicht mehr und wird als veraltet angezeigt.
+
 ## Hände: immer die Vorlagen
 
 **Keine Animation bekommt eigene Fingerwinkel** (Nutzervorgabe). Es gibt feste Vorlagen in `assets/poses/haende.json`: Posen `offen` (freie Hand,
