@@ -29,6 +29,7 @@ render_mode cull_disabled, diffuse_lambert_wrap, specular_disabled;
 uniform sampler2D texture_albedo : source_color, filter_linear_mipmap, repeat_disable;
 uniform float brightness = 1.0;
 global uniform float snow;          // Schneedecke 0..1 (Weather, project.godot [shader_globals])
+global uniform float lava;         // Szenario „Lava“: verbrannt
 global uniform vec4 wind_now;      // Wetter-Wind (Weather._step_wind), w = mittlere Stärke in m/s
 uniform float wind_strength = 0.12;
 uniform vec2 wind_direction = vec2(0.8, 0.6);
@@ -64,6 +65,8 @@ void vertex() {
 void fragment() {
 	vec4 t = texture(texture_albedo, UV);
 	ALBEDO = mix(t.rgb * to_linear(COLOR.rgb), vec3(0.85, 0.87, 0.9), snow * 0.8) * mix(0.55, 1.0, 1.0 - UV.y) * brightness;
+	ALBEDO = mix(ALBEDO, vec3(0.045, 0.034, 0.028) * (0.4 + t.g), lava * 0.92);
+	EMISSION = vec3(0.9, 0.12, 0.01) * lava * smoothstep(0.3, 0.0, UV.y) * 0.25;       // Spitzen glimmen
 	ALPHA = t.a;
 	if (alpha_boost > 0.0) {
 		vec2 px = UV * vec2(textureSize(texture_albedo, 0));

@@ -10,6 +10,7 @@ uniform float stretch = 2.0;      // so viel länger als breit (Bewegungsunschä
 uniform float light = 1.0;        // Tageslicht 0..1
 uniform vec3 sun_tint : source_color = vec3(1.0, 0.95, 0.85);
 uniform float glint = 1.0;        // Aufblitzen in der Sonne
+global uniform float lava;        // Szenario „Lava“: Funken statt Wassertropfen
 
 varying float v_rnd;
 varying float v_fade;
@@ -36,6 +37,8 @@ void vertex() {
 	v_rnd = rnd;
 }
 
+#include "res://shaders/glut.gdshaderinc"
+
 void fragment() {
 	vec2 q = (UV - 0.5) * 2.0;                     // q.y < 0 = vorne (Flugrichtung)
 	// vorne rund, nach hinten läuft der Tropfen spitz aus
@@ -44,6 +47,7 @@ void fragment() {
 	vec3 col = mix(vec3(0.7, 0.8, 0.9), vec3(1.0), core) * light;
 	float flash = step(0.9, fract(v_rnd * 17.3 + TIME * (2.0 + 3.0 * v_rnd)));
 	col += sun_tint * flash * core * glint * light;
-	ALBEDO = col;
+	// Funken: heiß los, im Flug kühler (COLOR.a sinkt zum Ende hin), jeder anders
+	ALBEDO = mix(col, glut(0.45 + 0.35 * v_rnd + 0.3 * core * COLOR.a), lava);
 	ALPHA = a * COLOR.a * v_fade * (0.5 + 0.5 * core);
 }

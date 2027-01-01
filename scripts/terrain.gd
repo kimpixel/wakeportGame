@@ -750,10 +750,10 @@ func _build_trees() -> void:
 				continue
 			var tree_h := Geo.canopy(tx, tz)
 			var col := _dop_color(tx, tz)
-			var shore := _near_water(tx, tz, 14.0) and not _at_beach(tx, tz)
+			var shore := near_water(tx, tz, 14.0) and not at_beach(tx, tz)
 			if tree_h < 3.5:
 				# Das Oberflächenmodell ist am Ufer zu grob: der Waldrand reicht bis ans Wasser (Büsche, junge Bäume)
-				if shore and _is_green(col) and _forest_near(tx, tz):
+				if shore and _is_green(col) and forest_near(tx, tz):
 					_add_tree(chunks, rng, tx, tz, ground, rng.randf_range(4.0, 8.0), col, 1, true)
 				continue
 			# Gebäude haben auch Höhe – Bäume nur dort, wo das Luftbild grün ist
@@ -796,9 +796,9 @@ func _build_trees() -> void:
 			"busch":
 				_add_bush(chunks, rng, e[1], e[2], ground, e[3], e[4])
 			"kiefer":
-				_add_tree(chunks, rng, e[1], e[2], ground, e[3], col, 0, _near_water(e[1], e[2], 14.0))
+				_add_tree(chunks, rng, e[1], e[2], ground, e[3], col, 0, near_water(e[1], e[2], 14.0))
 			_:
-				_add_tree(chunks, rng, e[1], e[2], ground, e[3], col, 1, _near_water(e[1], e[2], 14.0))
+				_add_tree(chunks, rng, e[1], e[2], ground, e[3], col, 1, near_water(e[1], e[2], 14.0))
 
 	# Kronen: nah mit Blattkarten, ab FAR_RANGE nur die Hülle (Kachel-Mitte zählt, daher Rand)
 	for key: Vector3i in chunks:
@@ -921,7 +921,7 @@ func _is_green(col: Color) -> bool:
 var _water_cache := {}   # 3-m-Rasterpunkt -> Wasser? (Nachbarbäume fragen dieselben Punkte ab)
 
 ## Liegt Wasser höchstens d Meter entfernt (8 Richtungen, zwei Abstände)?
-func _near_water(x: float, z: float, d: float) -> bool:
+func near_water(x: float, z: float, d: float) -> bool:
 	for f: float in [1.0, 0.5]:
 		for i in 8:
 			var p := Vector2(x, z) + Vector2.from_angle(i * TAU / 8.0) * d * f
@@ -937,7 +937,7 @@ func _near_water(x: float, z: float, d: float) -> bool:
 
 
 ## Steht landeinwärts (bis 8 m) hoher Wald?
-func _forest_near(x: float, z: float) -> bool:
+func forest_near(x: float, z: float) -> bool:
 	for i in 8:
 		var p := Vector2(x, z) + Vector2.from_angle(i * TAU / 8.0) * 8.0
 		if Geo.in_area(p.x, p.y) and Geo.canopy(p.x, p.y) > 6.0:
@@ -946,7 +946,7 @@ func _forest_near(x: float, z: float) -> bool:
 
 
 ## Nachgebauter Strand an den Startmasten (Sand, Hütten, Stege): kein Waldmantel, kein Gras.
-func _at_beach(x: float, z: float) -> bool:
+func at_beach(x: float, z: float) -> bool:
 	var p := Vector3(x, 0.0, z)
 	return p.distance_to(Geo.masts["t1_start"]) < 18.0 or p.distance_to(Geo.masts["t2_start"]) < 18.0
 
@@ -1124,7 +1124,7 @@ func _build_grass() -> void:
 				if not Geo.in_area(gx, gz) or Plants.is_managed("boden", gx, gz):
 					continue
 				# auf gemaltem Gras wächst das Wiesengras auch am Strand
-				if (_at_beach(gx, gz) and _painted(Geo.game_to_rel(gx, gz)).g < 0.5) or _on_shop(gx, gz, 0.4) or _on_way(gx, gz, 0.1):
+				if (at_beach(gx, gz) and _painted(Geo.game_to_rel(gx, gz)).g < 0.5) or _on_shop(gx, gz, 0.4) or _on_way(gx, gz, 0.1):
 					continue
 				var ground := Geo.height(gx, gz)
 				if ground < 0.25 or ground > 9.0:

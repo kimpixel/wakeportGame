@@ -134,18 +134,18 @@ func _ready() -> void:
 	_pool_material = _make_material(compat)
 	_pool_material.set_shader_parameter("boat_points", _no_boat)
 	_pool_material.set_shader_parameter("strike_waves", false)
+	var cells := _cell_tex()
 	for m: ShaderMaterial in [_material, _coarse_material, _pool_material]:
 		m.set_shader_parameter("storm_wind", Vector2(cos(wa), sin(wa)))
+		m.set_shader_parameter("foam_cells", cells)          # Schaumnetz der Spur und Schollen der Lava
 	if WakeTrail.supported():
 		# Spurkarte (Schaum, Rinne, Glätte hinter den Brettern): nur Optik, gelesen vom feinen Gitter und den Pool-Becken
 		trail = WakeTrail.new()
 		trail.water = self
 		add_child(trail)
-		var cells := _cell_tex()
 		for m: ShaderMaterial in [_material, _pool_material]:
 			m.set_shader_parameter("trail_foam", trail.foam_texture())
 			m.set_shader_parameter("trail_shape", trail.shape_texture())
-			m.set_shader_parameter("foam_cells", cells)
 
 	var cut := Cut.new()
 	cut.water = self
@@ -323,6 +323,25 @@ func set_pool_clear(on: bool) -> void:
 	_pool_clear = on
 	_pool_material.set_shader_parameter("klar", 1.0 if on else 0.0)
 	set_fx("clear", fx["clear"])
+
+
+## Szenario „Lava“ (LavaFx): Risse, glühende Spur, Blasen, Helligkeit.
+## Die Karten der Kruste kommen erst dazu, wenn das Szenario zum ersten Mal läuft.
+func set_lava_look(v: Vector4, tiefe: float) -> void:
+	for m: ShaderMaterial in [_material, _coarse_material, _pool_material]:
+		m.set_shader_parameter("lava_look", v)
+		m.set_shader_parameter("lava_tiefe", tiefe)
+		m.set_shader_parameter("kruste_hoehe", load("res://assets/water/kruste_hoehe.jpg"))
+		m.set_shader_parameter("kruste_relief", load("res://assets/water/kruste_relief.jpg"))
+
+
+## Nikolaus-Session (EisFx): Bedeckung, Schnee, Rinne, Splitter. Im Browser teilen sich Eis und Lava einen Platz für ihre Karte (dort sind nur
+## 16 Bilder je Shader erlaubt), darum setzt jedes Szenario seine beim Start neu.
+func set_eis_look(v: Vector4) -> void:
+	var compat := RenderingServer.get_current_rendering_method() == "gl_compatibility"
+	for m: ShaderMaterial in [_material, _coarse_material, _pool_material]:
+		m.set_shader_parameter("eis_look", v)
+		m.set_shader_parameter("kruste_hoehe" if compat else "eis_karte", load("res://assets/water/eis.png"))
 
 
 ## Einen Wasser-Effekt an/aus. Durchsicht und Spiegelbilder (nur Desktop) brauchen die Szenentiefe und gehen zusammen: dann
@@ -591,7 +610,10 @@ func _process(_delta: float) -> void:
 	if follow:
 		var c := follow.global_position
 		var step := _cell * 2.0
-		_patch.position = Vector3(roundf(c.x / step) * step, 0.0, roundf(c.z / step) * step)
+		var at := Vector3(roundf(c.x / step) * step, 0.0, roundf(c.z / step) * step)
+		if at != _patch.position:
+			_patch.position = at
+			RenderingServer.instance_teleport(_patch.get_instance())      # nur das Gitter rückt nach, das Wasser nicht (Bewegungsunschärfe)
 	var hole := Vector2(_patch.position.x, _patch.position.z)
 	for m: ShaderMaterial in [_material, _coarse_material, _pool_material]:
 		m.set_shader_parameter("sim_time", sim_time)

@@ -2,6 +2,8 @@
 paths:
   - "scripts/{training,challenge,achievements}.gd"
   - "scripts/ui/{task_panel,film_cam,trophy}.gd"
+  - "scripts/{camera_lens,motion_blur}.gd"
+  - "shaders/bewegung.glsl"
   - "scripts/npcs/film_crew.gd"
   - "setups/training_*.json"
 ---
@@ -36,7 +38,12 @@ Spielmodi (`scripts/training.gd` Daten, `scripts/challenge.gd` Ablauf, `scripts/
   x = −15 (Seeseite) 12 m vor dem Fahrer mit, bremst vor dem Spurende (15 m vor den Wendepunkten) und wartet, wendet immer
   über die Seeseite; Fahrer an der Pinne (`Person` "boat_driver"), Kamerafrau stehend ("filmer"). Motorgeräusch `Sfx.make_outboard_loop`
   (synthetisch, Zündstöße), Tonhöhe/Lautstärke nach Bootstempo. Oder **FPV-Drohne** vorne-seitlich
-  über dem Fahrer, Pilot mit FPV-Brille und Funke an der vorderen Ecke des T2-Startstegs ("pilot"). Jeder Versuch setzt beides neu (`snap`). **Fotos** (`scripts/ui/film_cam.gd`, eigener SubViewport in derselben Welt, rendert nur mit Filmteam: Camcorder der Kamerafrau mit Auto-Zoom bzw. Action-Kamera der Drohne, kippt mit). **Kein Livebild während der Fahrt** (Nutzervorgabe vom 30.12.2026, war links oben). Fotos im Versuch: Absprung, höchster Punkt, Landung (nach > 0,45 s Flug), Slider (0,35 s drauf), kein Sturzfoto; gewerteter Versuch: letzte 3 im Ergebnisfenster (`TaskPanel.show_result`, ohne Foto eins beim Ende). Headless keine Fotos; Log `FOTO n`.
+  über dem Fahrer, Pilot mit FPV-Brille und Funke an der vorderen Ecke des T2-Startstegs ("pilot"). Jeder Versuch setzt beides neu (`snap`). **Fotos** (`scripts/ui/film_cam.gd`, eigener SubViewport in derselben Welt, rendert nur mit Filmteam: Camcorder der Kamerafrau mit Auto-Zoom bzw. Action-Kamera der Drohne, kippt mit). **Kein Livebild während der Fahrt** (Nutzervorgabe vom 30.12.2026, war links oben). Fotos im Versuch: Absprung, höchster Punkt, Landung (nach > 0,45 s Flug), Slider (0,35 s drauf), kein Sturzfoto; gewerteter Versuch: letzte 3 im Ergebnisfenster (`TaskPanel.show_result`, ohne Foto eins beim Ende). Headless keine Fotos; Log `FOTO n`; Test `--fotos=ORDNER` speichert sie als PNG (sicher klappt `--set=film=1 --mode=slider:1 --mode-auto --go=0.5 --lane=6.9`).
+- **Tiefen- und Bewegungsunschärfe** (`scripts/camera_lens.gd` `CameraLens`, `scripts/motion_blur.gd`, `shaders/bewegung.glsl`; nur Desktop-Renderer): **nur für die Fotos des
+  Filmteams und für Filmaufnahmen der Webseite, nie beim Spielen** (Nutzervorgabe vom 1.1.2027: bringt dort nichts). Fotos: Hintergrund weich und mitgezogen, Fahrer scharf,
+  Regler F4 „Fotos“ (`PHOTO_*`). Film: Startargument `--unschaerfe=TIEFE,BEWEGUNG[,AB]`, folgt der gerade sichtbaren Kamera; scharf ist die Figur, sonst die Bildmitte
+  (`main.gd _film_focus`); für Videos mit 30 Bildern/s `1,2`, für Strandszenen früher weich, z. B. `3,2,1.5`. `motion_blur.gd` **ohne `class_name` und nur per `load()`** (die Klassen
+  fehlen im Browser). Netze, die nachrücken, ohne dass sich etwas bewegt (Wassergitter), brauchen `RenderingServer.instance_teleport`.
 - **Driften** (`kind` drift_spin / drift_turn / drift_after, `Rider.drifting`): 360er im Drift zwischen den roten Bojen (Brett-Yaw im Drift
   aufsummiert, je volle Umdrehung eine, links/rechts getrennt, höchstens `SPIN_EACH` 5 je Richtung; Drift lösen setzt zurück), Wende im Drift (Anteil vom Bremsen des Carriers bis das Seil wieder zieht,
   nur gleitend: Sinkpegel < `DRIFT_SINK` 0,15; ohne Schwung Silber, mit Rauskanten Gold), Drift nach Feature (T2 Juli & August, längster Drift,
@@ -104,7 +111,7 @@ Spiel (Competition):
   Wetter/Datum/Uhrzeit von Hand (Einstellungen → Welt) bleiben bis zum Neustart. Vom Nutzer festgelegt: **After Hour Raley Session** (18. Aug.
   19:45 sonnig), **Early Bird Session** (8. Sep. 8:45 Dunst + Bodennebel), **Hochsommer. Was für eine Hitze** (6. Juli 12:00);
   dazu Regen, Nacht, Sonne hinter den Bäumen (Baumschatten halb über der Bahn), Nach dem Schauer (Regenbogen), Blaue Stunde,
-  Goldener Oktober, Kondensstreifen, Gewitter, Nikolaus, Wenn der Himmel aufreißt (Lichtstrahlen). Tests nehmen fest `afterhour` (`--scenario=ID`).
+  Goldener Oktober, Kondensstreifen, Gewitter, Nikolaus, Wenn der Himmel aufreißt (Lichtstrahlen). **Verrückte Szenarien** (`special` in `SCENARIOS`, ganz hinten, neue dort anhängen; Taste = Umschalt + Ziffer, auf dem Ziffernblock je eine eigene (`Weather.SCENARIO_KEYS_PAD`, auch Enter, +, −, *, frei noch / und Komma), Nutzervorgabe: für Entwicklung und Demos jedes Szenario direkt erreichbar; „Zufällig“ zieht sie nur mit `Weather.SPECIAL_CHANCE` 6 %): „Der Boden ist Lava“ (`lava`). Tests nehmen fest `afterhour` (`--scenario=ID`).
   Wetter/Uhrzeit werden nicht gespeichert, „Jetzt“ nur auf Knopfdruck.
 - Jubel (und beim Sturz ein enttäuschter Ruf aus `assets/sounds/negativ`, 0,4 s danach): nur vom **eigenen Operator**, immer nur **ein** Ruf (kein neuer, solange einer läuft + 3 s).
 - Flugzeuge: Anflug Frankfurt (Betriebsrichtung 07) tief über dem See. Geräusch **ohne reine Töne**

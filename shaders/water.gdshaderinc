@@ -29,6 +29,12 @@ uniform float mirror = 0.0;      // Stärke der Spiegelbilder (nur mit Szenentie
 uniform float whitecaps = 0.0;   // Schaum auf den Kämmen
 uniform float rain_amt = 0.0;    // Regenringe
 global uniform float storm;      // Gewitter: dunkles Petrol, rauere Fläche, Regenringe (nur Optik)
+global uniform float lava;       // Szenario „Lava“: 1 = See aus Lava (nur Optik, siehe lava_see)
+global uniform float eis;        // Nikolaus-Session: 1 = Treibeis (nur Optik, siehe eis.gdshaderinc)
+uniform vec4 lava_look = vec4(1.0, 1.0, 1.0, 1.0);   // Risse, glühende Spur, Blasen, Helligkeit (F4 „Lava“)
+uniform float lava_tiefe = 0.5;                       // Tiefe der Spalten (Parallaxe und Schatten)
+uniform sampler2D kruste_hoehe : filter_linear_mipmap, repeat_enable, hint_default_black;     // tools/lava/build_kruste.js
+uniform sampler2D kruste_relief : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;   // Neigung x, z, Umgebungsschatten
 uniform bool use_wake = true;
 uniform vec2 hole_center;       // grobes Gitter: unter dem feinen Gitter absenken
 uniform float hole_half = 0.0;
@@ -411,6 +417,134 @@ vec4 mirror_image(vec3 vp, vec3 dir, mat4 proj, mat4 inv_p, float blur) {
 }
 #endif
 
+#include "res://shaders/glut.gdshaderinc"
+
+float lava_hash(vec2 p) {
+	vec3 q = fract(vec3(p.xyx) * 0.1031);
+	q += dot(q, q.yzx + 33.33);
+	return fract((q.x + q.y) * q.z);
+}
+
+const float KRUSTE_M = 14.0;       // m je Kachel, gleich in tools/lava/build_kruste.js
+const float KRUSTE_H = 0.45;       // m von der tiefsten Spalte bis zur höchsten Scholle
+
+// Kruste der Lava mit echter Tiefe: geborstene Schollen aus einer Höhenkarte, die Schmelze steht als Pegel in den Spalten. Wo der Pegel
+// steigt (Ströme, dünne Stellen, Spur hinter dem Brett), verschluckt er die Schollen, beim Abkühlen tauchen sie wieder auf.
+// v = Richtung zur Kamera, s = zur Sonne (Welt), offen/duenn = Glut der Spur, heiss = Ufer
+// Ergebnis: Hitze 0..1, Neigung (x, z), Höhe, Umgebungsschatten, Sonne 0..1, Schein der Glut auf den Bruchkanten, fl = 1 flüssig
+void lava_see(vec2 p, vec3 v, vec3 s, float t, float dist, float offen, float duenn, float heiss,
+		out float hitze, out vec2 neigung, out float h, out float ao, out float sonnig, out float schein, out float fl) {
+	// zähes Fließen: die Schollen treiben langsam
+	vec2 w = vec2(texture(foam_noise, p * 0.006 + vec2(t * 0.0006, 0.0)).r, texture(foam_noise, p.yx * 0.006 + vec2(0.37, t * 0.0007)).r) - 0.5;
+	vec2 q = p + w * 3.5 + vec2(t * 0.045, t * 0.025);
+	vec2 uv = q / KRUSTE_M;
+	vec2 dx = dFdx(uv);
+	vec2 dy = dFdy(uv);
+	float feld = smoothstep(0.48, 0.74, texture(foam_noise, p * 0.0052 + vec2(t * 0.0006, 0.2)).r);      // wo die Kruste dünn ist
+	float gross = texture(foam_cells, (p + w * 14.0 + vec2(t * 0.045, t * 0.025)) * 0.0155).r;             // große Ströme zwischen den Feldern
+	float strom = smoothstep(0.9 - 0.1 * feld, 1.03, gross);
+	float puls = texture(foam_noise, p * 0.019 + vec2(-t * 0.012, t * 0.009)).r;
+	float pegel = 0.05 + 0.08 * puls + 0.2 * feld + 0.75 * strom;
+	pegel = (pegel - 0.12) * lava_look.x + 0.12 + 0.35 * heiss;
+	float auf = clamp(offen * 1.5, 0.0, 1.0) * lava_look.y;
+	pegel = max(pegel + 0.3 * duenn * lava_look.y, auf * 1.25);
+	pegel = min(pegel, 1.2);
+
+	// Parallaxe: den Blickstrahl von der höchsten Scholle hinunter bis auf Stein oder Schmelze verfolgen
+	float groesse = float(textureSize(kruste_hoehe, 0).x);
+	float lod = max(0.5 * log2(max(dot(dx, dx), dot(dy, dy)) * groesse * groesse) - 1.0, 0.0);
+	float tief = lava_tiefe * (1.0 - smoothstep(30.0, 70.0, dist));
+	vec2 schub = -v.xz / max(v.y, 0.2) * (KRUSTE_H / KRUSTE_M) * tief;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	int schritte = int(mix(10.0, 4.0, smoothstep(5.0, 40.0, dist)));
+#else
+	int schritte = int(mix(30.0, 8.0, smoothstep(5.0, 50.0, dist)));
+#endif
+	float d = 1.0 / float(schritte);
+	float lage = 1.0;
+	vec2 o = uv;
+	h = max(textureLod(kruste_hoehe, uv, lod).r, pegel);
+	if (tief > 0.0) {
+		for (int i = 0; i < schritte; i++) {
+			if (h >= lage) {
+				break;
+			}
+			lage -= d;
+			o += schub * d;
+			h = max(textureLod(kruste_hoehe, o, lod).r, pegel);
+		}
+		// Kante zwischen den letzten zwei Schritten einkreisen, sonst sieht man Stufen
+		float a = 0.0;
+		float b = 1.0;
+		for (int i = 0; i < 4; i++) {
+			float m = (a + b) * 0.5;
+			if (max(textureLod(kruste_hoehe, o - schub * d * m, lod).r, pegel) >= lage + d * m) {
+				a = m;
+			} else {
+				b = m;
+			}
+		}
+		o -= schub * d * a;
+	}
+	float stein = textureLod(kruste_hoehe, o, lod).r;
+	vec3 rel = textureGrad(kruste_relief, o, dx, dy).rgb;
+	fl = smoothstep(pegel + 0.015, pegel - 0.045, stein);
+	h = max(stein, pegel);
+	vec2 nn = (rel.rg - 0.5) * 2.0;
+	neigung = nn / sqrt(max(1.0 - dot(nn, nn), 0.12)) * (1.0 - fl) * mix(1.0, 0.45, smoothstep(20.0, 90.0, dist));
+	float relief = min(0.3 + 0.7 * lava_tiefe, 1.4);        // Neigung und Schatten gehen mit der Tiefe mit
+	neigung *= relief;
+	ao = mix(1.0, rel.b, (1.0 - fl) * min(relief, 1.0));
+
+	// Schlagschatten der Schollen: die Sonne steht tief
+	sonnig = 1.0;
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+	if (dist < 45.0) {
+		vec2 weg = s.xz / max(s.y, 0.16) * (KRUSTE_H / KRUSTE_M) * lava_tiefe;
+		float zu = 0.0;
+		for (int i = 1; i <= 8; i++) {
+			float hh = mix(h, 1.0, float(i) * 0.11);
+			zu = max(zu, (textureLod(kruste_hoehe, o + weg * (hh - h), lod).r - hh) * 7.0);
+		}
+		sonnig = 1.0 - clamp(zu, 0.0, 1.0) * (1.0 - smoothstep(30.0, 45.0, dist));
+	}
+#endif
+
+	// Schmelze: gelbe Adern in einer rot abkühlenden Haut, in der frischen Spur überall gelbweiß
+	vec2 fq = o * KRUSTE_M;
+	float haut = texture(foam_noise, fq * 0.11 + vec2(t * 0.013, -t * 0.009)).r;
+	float adern = texture(foam_cells, fq * 0.09 + (haut - 0.5) * 0.25 + vec2(t * 0.006, 0.0)).r;
+	float glueh = 0.33 + 0.2 * haut + 0.34 * smoothstep(0.55, 0.98, adern) + 0.1 * puls;
+	glueh *= mix(0.72, 1.0, smoothstep(0.0, 0.2, pegel - stein));       // am Rand kühlt der Stein sie ab
+	glueh = max(glueh, auf * (0.62 + 0.4 * haut) + 0.25 * auf * auf);
+	// je dichter über der Schmelze, desto heißer der Stein: rot glühender Saum und Widerschein auf den Bruchkanten
+	float ueber = stein - pegel;
+	float saum = 0.5 * exp(-max(ueber, 0.0) * 26.0);
+	schein = exp(-max(ueber, 0.0) * 5.0) * (1.0 - fl);
+	hitze = mix(saum, glueh, fl);
+	hitze = max(hitze, 0.16 * smoothstep(0.55, 1.0, textureLod(foam_cells, (p + w * 14.0) * 0.0155, 3.5).r) * smoothstep(20.0, 80.0, dist));
+	// Blasen: steigen in der Schmelze auf, platzen, die Stelle glüht als Ring nach
+	if (dist < 70.0 && lava_look.z > 0.0 && fl > 0.0) {
+		vec2 c = floor(fq / 1.7);
+		float z = lava_hash(c + 7.0);
+		float takt = t * (0.12 + 0.1 * z) + z * 17.0;
+		float runde = floor(takt);
+		float a = fract(takt);
+		if (lava_hash(c + runde * 1.7) > 0.4) {
+			vec2 m = (c + 0.25 + 0.5 * vec2(lava_hash(c + runde), lava_hash(c.yx + runde + 3.0))) * 1.7;
+			float r = distance(fq, m);
+			float gr = 0.1 + 0.2 * z;
+			float wuchs = smoothstep(0.0, 0.5, a) * (1.0 - step(0.5, a));
+			float ring = exp(-pow((r - gr * (1.0 + (a - 0.5) * 2.4)) / 0.06, 2.0)) * step(0.5, a) * exp(-(a - 0.5) * 9.0);
+			float kuppe = smoothstep(gr * wuchs + 0.02, gr * wuchs * 0.4, r) * wuchs;
+			hitze = max(hitze, max(kuppe * 0.8, ring) * lava_look.z * fl);
+			neigung += (fq - m) / max(gr, 0.05) * kuppe * fl * 0.8;
+		}
+	}
+}
+
+#include "res://shaders/eis.gdshaderinc"
+
 void fragment() {
 	if (boat_on && in_boat(v_world_pos)) {
 		discard;
@@ -481,6 +615,7 @@ void fragment() {
 	vec3 shallow_c = mix(shallow_color, vec3(0.015, 0.12, 0.135), storm);
 #endif
 	float drop = 0.0;
+	float seicht = 0.0;           // 1 = am Ufer (nur mit Szenentiefe)
 	float rings = max(storm, rain_amt);
 	if (rings > 0.0 && fx_detail && dist < 26.0) {
 		vec3 rr = rain_rings(p, t) * (1.0 - smoothstep(9.0, 26.0, dist)) * rings;
@@ -625,12 +760,29 @@ void fragment() {
 		emit += sun_color * g * sun_energy * 6.0 * (1.0 - foam);
 	}
 
+	// Treibeis: schon hier, damit die Spiegelung auf den Schollen entfällt
+	float eis_decke = 0.0;
+	vec3 eis_farbe = vec3(0.0);
+	vec2 eis_neigung = vec2(0.0);
+	float eis_rau = 0.5;
+	float eis_haut = 0.0;
+	if (eis > 0.0) {
+		// Spurkarte (Desktop), sonst die einfache Schaumspur der Kreiswellen
+		float rinne = max(clamp(tr_calm * 1.15 + tr_foam.y * 0.5 + tr_foam.x * 0.35, 0.0, 1.0), smoothstep(0.02, 0.45, v_foam));
+		eis_see(p, to_cam, t, dist, rinne, 0.0, eis_decke, eis_farbe, eis_neigung, eis_rau, eis_haut);
+		eis_decke *= eis * (1.0 - 0.6 * foam);              // Gischt läuft über die Ränder
+		eis_haut *= eis;
+		n = normalize(mix(n, normalize(v_world_normal + vec3(0.0, 1.5, 0.0)), eis_haut * 0.75));
+		col = mix(col * mix(1.0, 0.55, eis), vec3(0.13, 0.19, 0.22), eis_haut * 0.45);
+		emit *= 1.0 - eis_haut * 0.6;
+	}
+
 	float still = glass;
 	if (patchy > 0.0) {
 		still *= 1.0 - smoothstep(0.15, 0.8, rip) * 0.8;
 	}
 #ifdef MIRROR
-	if (fx_ssr && mirror > 0.0 && foam < 0.8) {
+	if (fx_ssr && mirror > 0.0 && foam < 0.8 && eis_decke < 0.85) {
 		// Wellen verzerren das Bild; weit weg und bei Wind mitteln sich ihre Neigungen, sonst zerfällt es in Punkte
 		vec3 nr = normalize(vec3(n.x, n.y / mix(0.3 / (1.0 + dist * 0.02), 1.0, still), n.z));
 		vec3 vn = normalize((VIEW_MATRIX * vec4(nr, 0.0)).xyz);
@@ -669,6 +821,8 @@ void fragment() {
 		alpha = mix(alpha, mix(0.22 + 0.16 * smoothstep(0.3, 2.5, thick), 0.95, schraeg), klar);
 	}
 	ALPHA = max(alpha, foam);
+	ALPHA = mix(ALPHA, 1.0, max(lava, eis_decke));
+	seicht = 1.0 - smoothstep(0.0, 1.6, thick);
 #endif
 
 	// Flach geschaut spiegelt die (nie ganz glatte) Oberfläche weniger Himmel: Godot skaliert die
@@ -682,5 +836,39 @@ void fragment() {
 	METALLIC = 0.0;
 	// im fast lichtlosen Gewitter bekommt der Schaum etwas Streulicht dazu, sonst wird er stumpf grau
 	EMISSION = emit * (1.0 - foam) + strike_glow + foam_color * foam * storm * 0.09;
+	if (eis > 0.0) {
+		ALBEDO = mix(ALBEDO, eis_farbe, eis_decke);
+		ROUGHNESS = mix(ROUGHNESS, eis_rau, eis_decke);
+		SPECULAR = mix(SPECULAR, mix(0.5, 0.25, eis_rau), eis_decke);
+		EMISSION *= 1.0 - eis_decke;
+		vec3 en = normalize(v_world_normal / max(v_world_normal.y, 0.2) + vec3(eis_neigung.x, 0.0, eis_neigung.y));
+		n = normalize(mix(n, en, eis_decke));
+	}
+	if (lava > 0.0) {
+		float hitze;
+		vec2 neigung;
+		float hoch;
+		float schatten;
+		float sonnig;
+		float schein;
+		float fl;
+		// Spurkarte (Desktop), sonst die einfache Schaumspur der Kreiswellen
+		float offen = max(tr_foam.x * 0.9, smoothstep(0.03, 0.6, v_foam));
+		lava_see(p, normalize(CAMERA_POSITION_WORLD - v_world_pos), sun_dir, t, dist, offen, clamp(tr_foam.y * 0.8 + tr_calm * 0.35, 0.0, 1.0), seicht,
+			hitze, neigung, hoch, schatten, sonnig, schein, fl);
+		vec3 ln = normalize(v_world_normal / max(v_world_normal.y, 0.2) + vec3(neigung.x - tr_grad.x * fl, 0.0, neigung.y - tr_grad.y * fl));
+		// Basalt: in den Spalten fast schwarz, oben grau von der Asche, je Stelle anders
+		float fleck = texture(foam_noise, p * 0.07).r;
+		vec3 stein = mix(vec3(0.02, 0.017, 0.017), mix(vec3(0.085, 0.074, 0.07), vec3(0.2, 0.18, 0.172), fleck), smoothstep(0.15, 0.95, hoch));
+		stein *= mix(0.4, 1.0, schatten) * mix(0.35, 1.0, sonnig);
+		ALBEDO = mix(ALBEDO, mix(stein, vec3(0.01), fl), lava);
+		ROUGHNESS = mix(ROUGHNESS, mix(0.8, 0.5, fl), lava);
+		SPECULAR = mix(SPECULAR, 0.3 * schatten, lava);
+		AO = mix(1.0, schatten, lava);
+		AO_LIGHT_AFFECT = 0.35;
+		vec3 glanz = vec3(1.0, 0.24, 0.035) * schein * (0.25 + 0.75 * clamp(length(neigung), 0.0, 1.0)) * mix(0.5, 1.0, schatten) * 0.42;
+		EMISSION = mix(EMISSION, (glut(hitze) + glanz) * lava_look.w, lava);
+		n = normalize(mix(n, ln, lava));
+	}
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 }

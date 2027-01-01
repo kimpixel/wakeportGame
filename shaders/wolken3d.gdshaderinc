@@ -88,6 +88,8 @@ float vol_schatten(vec3 p, vec3 sd, vec3 cam, vec2 schief) {
 	return tau * vol_dichte;
 }
 
+uniform vec3 vol_blitz_farbe = vec3(0.62, 0.7, 1.0);     // Licht in den Wolken: Blitz bläulich, Vulkan orange (Lava)
+
 // Farbe (schon mit Deckung malgenommen) und Durchsicht a. wuerfel = Versatz 0..1 gegen Stufen
 vec4 vol_wolken(vec3 cam, vec3 dir, vec3 sd, vec3 sonne_farbe, vec3 oben, vec3 unten, vec3 ferne, vec4 blitz, float wuerfel) {
 	if (dir.y <= 0.0) {
@@ -146,7 +148,7 @@ vec4 vol_wolken(vec3 cam, vec3 dir, vec3 sd, vec3 sonne_farbe, vec3 oben, vec3 u
 			if (blitz.w > 0.0) {
 				// Blitz in der Wolke: leuchtet von innen, dichte Stellen davor bleiben dunkler
 				vec3 bv = p - blitz.xyz;
-				l += vec3(0.62, 0.7, 1.0) * blitz.w * (4.5 / (1.0 + dot(bv, bv) / 90000.0) + 0.12) * mix(1.0, 0.45, d);
+				l += vol_blitz_farbe * blitz.w * (4.5 / (1.0 + dot(bv, bv) / 90000.0) + 0.12) * mix(1.0, 0.45, d);
 			}
 			float tr = exp(-d * vol_dichte * ds);
 			farbe += durch * (1.0 - tr) * l;

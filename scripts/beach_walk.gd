@@ -136,6 +136,11 @@ static func house_dir(u: float, w: float) -> Vector3:
 	return Vector3(d.x, 0.0, d.y).normalized()
 
 
+## Brusthöhe der Figur (Scharfstellen bei Filmaufnahmen).
+func focus_point() -> Vector3:
+	return _body.global_position + Vector3.UP * 1.3
+
+
 func enter(at := AT_SPAWN) -> void:
 	leave()
 	active = true

@@ -148,17 +148,19 @@ static func apply(w: Weather, v: Dictionary, up: float) -> void:
 		return
 	_was = active
 	var env := w.env
-	env.tonemap_mode = [Environment.TONE_MAPPER_FILMIC, Environment.TONE_MAPPER_ACES, Environment.TONE_MAPPER_AGX][clampi(TONE, 0, 2)] if active else Environment.TONE_MAPPER_FILMIC
+	var glut := w.lava_look()                               # Szenario „Lava“: eigene Farben, Kontrast und Sättigung machten Basalt und Glut knallrot
+	env.tonemap_mode = [Environment.TONE_MAPPER_FILMIC, Environment.TONE_MAPPER_ACES, Environment.TONE_MAPPER_AGX][clampi(TONE, 0, 2)] if active and glut < 0.5 else Environment.TONE_MAPPER_FILMIC
 	env.adjustment_enabled = active
 	if active:
 		var tag := w.daylight                               # nachts mehr Licht und weniger Kontrast, sonst säuft das Schwarz ab
-		env.tonemap_exposure *= EXPOSURE * _night_gain(tag)
-		env.glow_hdr_threshold *= EXPOSURE * _night_gain(tag)   # Glow misst nach der Belichtung: sonst strahlt jede helle Fläche aus
-		env.glow_hdr_scale *= EXPOSURE * _night_gain(tag)
+		var hell := lerpf(EXPOSURE * _night_gain(tag), 1.0, glut)
+		env.tonemap_exposure *= hell
+		env.glow_hdr_threshold *= hell   # Glow misst nach der Belichtung: sonst strahlt jede helle Fläche aus
+		env.glow_hdr_scale *= hell
 		env.adjustment_brightness = 1.0
-		env.adjustment_contrast = lerpf(1.0, CONTRAST, tag)
-		env.adjustment_saturation = lerpf(1.0, SATURATION, tag)
-		env.adjustment_color_correction = _table()
+		env.adjustment_contrast = lerpf(1.0, CONTRAST, tag * (1.0 - glut))
+		env.adjustment_saturation = lerpf(1.0, SATURATION, tag * (1.0 - glut))
+		env.adjustment_color_correction = _table() if glut < 0.5 else null
 	w.sky_polar(POLAR if active else 0.0)
 	_apply_gi(w, active)
 	_apply_huts(w, active and GI and GI_POWER > 0.0 and HUTS > 0.0)
@@ -407,6 +409,8 @@ static func _apply_pools(w: Weather, on_now: bool) -> void:
 
 ## Becken (Boden und Wände) mit Kaustik statt der einfachen Farbe; das alte Material merkt sich der Knoten.
 static func dress_pool(mi: MeshInstance3D, on_now := on() and POOL) -> void:
+	if FeaturePart.hot:
+		return                                  # Szenario „Lava“: dort ist das Becken aus Fels (FeaturePart.set_hot)
 	if not mi.has_meta("anstrich"):
 		mi.set_meta("anstrich", mi.material_override)
 	if not on_now:

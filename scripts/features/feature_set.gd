@@ -34,6 +34,24 @@ static func dim_probe(p: ReflectionProbe, v: float) -> void:
 	RenderingServer.global_shader_parameter_set("feature_reflect", v)
 
 
+var _look := -1                  # 0 normal, 1 Lava, 2 Eis
+
+
+## Lava und Eis färben die ganze Umgebung um: danach neu aufnehmen, sonst spiegeln die Features weiter den Himmel von vorher.
+func apply_season(w: Weather) -> void:
+	var look := 1 if w.lava > 0.0 else (2 if w.eis > 0.0 else 0)
+	var old := _look
+	_look = look
+	if old < 0 or old == look or not reflections:
+		return
+	var gen := _probe_gen
+	for p in _probes:
+		p.create_tween().tween_method(func(v: float) -> void: dim_probe(p, v), FeaturePart.REFLECT * Weather.reflect, 0.0, 0.5)
+	await get_tree().create_timer(Weather.BLEND_TIME * 0.5 + 0.3).timeout
+	if gen == _probe_gen and is_inside_tree():
+		update_reflections()
+
+
 ## Nasse Features spiegeln die Umgebung wie ein nasser Boden: je Feature eine Reflection Probe, die beim Laden
 ## einmal Himmel, Wald, Ufer und Nachbar-Features aufnimmt (UPDATE_ONCE, kein Schatten). Wirkt nur auf die
 ## Features (reflection_mask), sonst bekäme der See eckige Spiegel-Flecken. Aus = nur Himmelsspiegelung.
@@ -106,7 +124,7 @@ func update_reflections() -> void:
 			return                                       # inzwischen neu geladen
 	for p in _probes:
 		p.reflection_mask = REFLECT_LAYER
-		create_tween().tween_method(func(v: float) -> void: dim_probe(p, v), 0.0, FeaturePart.REFLECT * Weather.reflect, 0.8)   # nachts gedämpft
+		p.create_tween().tween_method(func(v: float) -> void: dim_probe(p, v), 0.0, FeaturePart.REFLECT * Weather.reflect, 0.8)   # nachts gedämpft
 	print("SPIEGELUNG ein: %d Probes nach %.1f s" % [_probes.size(), Time.get_ticks_msec() / 1000.0])
 
 
