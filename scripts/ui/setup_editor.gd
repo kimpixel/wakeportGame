@@ -179,6 +179,7 @@ func _build_world() -> void:
 	we.environment = env
 	_vp.add_child(we)
 	var sun := DirectionalLight3D.new()
+	sun.shadow_contact_shadows_allow = false
 	sun.rotation = Vector3(deg_to_rad(-48.0), deg_to_rad(-60.0), 0.0)
 	sun.light_energy = 0.75
 	sun.shadow_enabled = true

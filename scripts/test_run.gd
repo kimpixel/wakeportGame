@@ -7,6 +7,7 @@ extends RefCounted
 const SIGNS: Array[String] = ["--autotest", "--quit=", "--shot=", "--bg", "--mode-auto", "--strand-weg=", "--hold=", "--export-glb="]
 
 static var _auto := -1
+static var _movie_fps := -1.0
 
 
 static func active() -> bool:
@@ -47,6 +48,15 @@ static func no_input() -> bool:
 ## Echtes Gerät (nicht --hold/--touch-at, die schicken Aktionen und Finger)?
 static func is_device(e: InputEvent) -> bool:
 	return e is InputEventKey or e is InputEventMouse or e is InputEventJoypadButton or e is InputEventJoypadMotion
+
+
+## Uhr für Töne in s (Pausen zwischen Rufen, Musik leiser). Beim Filmen zählt die Filmzeit, der Rechner ist dann schneller oder langsamer.
+static func clock() -> float:
+	if _movie_fps < 0.0:
+		var a := OS.get_cmdline_args()
+		var i := a.find("--fixed-fps")
+		_movie_fps = a[i + 1].to_float() if "--write-movie" in a and i >= 0 and i + 1 < a.size() else 0.0
+	return Engine.get_process_frames() / _movie_fps if _movie_fps > 0.0 else Time.get_ticks_msec() / 1000.0
 
 
 ## Gamepads zum Vibrieren und Abfragen: im Test keine.

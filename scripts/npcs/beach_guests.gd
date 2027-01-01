@@ -314,26 +314,26 @@ const WANN := {"immer": 1.0, "offen": 1.5, "mild": 2.0, "warm": 3.0}
 ## x = da, - = geht nach Hause, d = stellt sich unter (nur wer einen Unterstand hat: DAECHER). Gruppe eines Gasts: gruppe().
 ## Wetter von Hand (Weather.scenario == "") und unbekannte Szenarien: wie früher nach der Stufe (level, WANN).
 ## Neues Szenario: hier und in jeder Zeile eine Spalte anhängen.
-const SZENEN := ["earlybird", "hochsommer", "kondens", "gewitter", "regen", "strahlen", "regenbogen", "afterhour", "baumschatten", "blauestunde", "nacht", "oktober", "nikolaus"]
+const SZENEN := ["earlybird", "hochsommer", "kondens", "gewitter", "regen", "strahlen", "regenbogen", "afterhour", "baumschatten", "blauestunde", "nacht", "oktober", "nikolaus", "lava", "schoko"]
 const DA := {
-	#             Early Bird | Hochsommer | Kondensstreifen | Gewitter | Regen | Himmel reißt auf | Nach dem Schauer | After Hour | Hinter den Bäumen | Blaue Stunde | Nacht | Oktober | Nikolaus
-	"familie":     "-xx--x-------",      # Familie im Sand (Lager familie)
-	"freundinnen": "-xx--x-------",
-	"kumpels":     "-xx--x--x--x-",      # mit Hund
-	"handtuch":    "-xx--x-------",      # freie Handtücher
-	"wagen":       "-xx--x-------",      # Familie mit Kinderwagen, Junge mit Ball
-	"tisch":       "-xx--xx-xx-x-",      # Picknicktische
-	"holzstuhl":   "-xx--x---x-x-",
-	"terrasse":    "-xx--xxxxx-x-",
-	"ufer":        "-xx--xxxxx-x-",      # zwei Zuschauer am Ufer
-	"rad":         "-xx--xxxx--x-",      # E-Bike-Paar an T1 (und Räder ohne Besitzer, beim Fahren alle)
-	"sup":         "-xx-xxxxx--x-",      # SUP-Paddler am Steg
-	"feier":       "xxxxxxxxxxxxx",      # Feier an der Außenbar (BeachParty): immer (Nutzervorgabe)
+	#             Early Bird | Hochsommer | Kondensstreifen | Gewitter | Regen | Himmel reißt auf | Nach dem Schauer | After Hour | Hinter den Bäumen | Blaue Stunde | Nacht | Oktober | Nikolaus | Lava | Schoko-See
+	"familie":     "-xx--x--------x",      # Familie im Sand (Lager familie)
+	"freundinnen": "-xx--x--------x",
+	"kumpels":     "-xx--x--x--x--x",      # mit Hund
+	"handtuch":    "-xx--x--------x",      # freie Handtücher
+	"wagen":       "-xx--x--------x",      # Familie mit Kinderwagen, Junge mit Ball
+	"tisch":       "-xx--xx-xx-x--x",      # Picknicktische
+	"holzstuhl":   "-xx--x---x-x--x",
+	"terrasse":    "-xx--xxxxx-x--x",
+	"ufer":        "-xx--xxxxx-x--x",      # zwei Zuschauer am Ufer
+	"rad":         "-xx--xxxx--x--x",      # E-Bike-Paar an T1 (und Räder ohne Besitzer, beim Fahren alle)
+	"sup":         "-xx-xxxxx--x--x",      # SUP-Paddler am Steg
+	"feier":       "xxxxxxxxxxxxxxx",      # Feier an der Außenbar (BeachParty): immer (Nutzervorgabe)
 	# ohne eigene Zeile: nach "wann"
-	"warm":        "-xx--xxxx----",
-	"mild":        "-xx--xxxxx-x-",
-	"offen":       "-xxxxxxxxx-x-",      # Kundin im Shop
-	"immer":       "xxxdxxxxxx-x-",      # Boarder
+	"warm":        "-xx--xxxx-----x",
+	"mild":        "-xx--xxxxx-x--x",
+	"offen":       "-xxxxxxxxx-x-xx",      # Kundin im Shop
+	"immer":       "xxxdxxxxxx-x-xx",      # Boarder
 }
 
 
@@ -896,7 +896,8 @@ func _step_dog(s: Dictionary, delta: float, me: Vector3) -> void:
 	var n: Node3D = s["n"]
 	if not n.visible:
 		return
-	var t := Time.get_ticks_msec() * 0.001
+	var t := float(s.get("t", 0.0)) + delta      # Spielzeit: in Videos läuft die echte Uhr anders
+	s["t"] = t
 	var to := n.to_local(me + Vector3(0.0, 1.4, 0.0)) - (s["head"] as Node3D).position
 	var near := to.length() < 5.0
 	var part := floorf(t / 4.0)

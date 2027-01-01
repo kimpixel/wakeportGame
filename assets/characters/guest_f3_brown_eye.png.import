@@ -2,13 +2,10 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bl6anofmy71rc"
+uid="uid://x73l6h6gt3g8"
 path="res://.godot/imported/guest_f3_brown_eye.png-f3d958059e33f67ae2f30f215f93083a.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "f0f811285edf85fb01daa74bdffad2f9"
 }
 
 [deps]
@@ -27,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

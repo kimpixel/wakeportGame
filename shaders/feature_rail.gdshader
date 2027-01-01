@@ -18,6 +18,10 @@ varying float axis_len;              // Streckung der Rohrachse
 uniform vec3 schwimm = vec3(0.0);     // schwimmendes Feature (FeatureRaft): Hebung bei x = z = 0 und Neigung, der Schmutzrand geht mit
 global uniform float feature_light;  // Dämmerung/Nacht: helles Weiß abdunkeln (Weather, project.godot [shader_globals])
 global uniform float feature_reflect; // Helligkeit der Spiegelung, nur im Web gebraucht (FeatureSet.dim_probe)
+global uniform float eis;             // Nikolaus-Session: bereift
+global uniform float lava;            // Der Boden ist Lava: das Rail glüht
+global uniform float schoko;          // Schoko-See: Zuckerstange
+#include "res://shaders/glut.gdshaderinc"
 #include "res://shaders/feature_common.gdshaderinc"
 
 void vertex() {
@@ -64,9 +68,42 @@ void fragment() {
 	float wear = smoothstep(0.85, 1.0, normalize(wn).y) * smoothstep(0.35, 0.7, noise(vec3(c.x * 30.0, c.y * 0.3, sd + 2.0)));
 	rough = mix(rough, 0.6, wear * 0.5);
 	col = water_dirt(col, wp.y - schwimm.x - dot(schwimm.yz, wp.xz), vec3(c.x, mp.y, c.y), sd, 1.0, rough);
+	if (eis > 0.0) {
+		// Reif: an den Seiten dicht, die Gleitfläche oben ist blank gefahren und bleibt schwarz
+		float kalt = fbm(vec3(c.x * 7.0, c.y * 1.9, sd + 1.0));
+		float korn = noise(vec3(c.x * 120.0, c.y * 120.0, sd));
+		float reif = smoothstep(0.34, 0.72, kalt + (korn - 0.5) * 0.12) * mix(0.75, 0.16, smoothstep(0.35, 0.9, normalize(wn).y)) * eis;
+		col = mix(col, vec3(0.5, 0.6, 0.69), reif);
+		rough = mix(rough, 0.95, reif);
+	}
 	ALBEDO = col * feature_light;
 	ROUGHNESS = clamp(rough, 0.0, 1.0);
 	SPECULAR = 0.3 * feature_light;
+	if (lava > 0.0) {
+		// hell glühendes Stahlrohr (Nutzervorgabe): oben gelb, zu den Seiten hin orange, so bleibt es rund; wenig dunkler Zunder
+		float zone = noise(vec3(c.y * 0.55, sd, 1.0)) * 0.6 + noise(vec3(c.y * 1.9, c.x * 2.0, sd + 7.0)) * 0.4;
+		float h = mix(0.76, 0.92, smoothstep(0.3, 0.75, zone)) * (0.97 + 0.03 * sin(TIME * 0.6 + sd + c.y * 0.8));
+		h *= mix(0.68, 1.0, smoothstep(0.1, 0.9, dot(NORMAL, VIEW))) * mix(0.84, 1.0, top);
+		h += scratch * 0.05;
+		h -= 0.2 * smoothstep(0.66, 0.82, noise(vec3(c.x * 34.0, c.y * 9.0, sd + 3.0))) * aa3;
+		ALBEDO = mix(ALBEDO, vec3(0.045, 0.036, 0.034), lava);
+		EMISSION = glut(h) * lava;
+	}
+	if (schoko > 0.0) {
+		// Zuckerstange: breite rote und dünne rote Streifen laufen schräg um das weiße Rohr
+		float um = tube ? atan(mp.z, mp.x) / TAU : c.x * 1.1;
+		float s = c.y / 0.6 + um;
+		float w = (fwidth(c.y) + (tube ? fwidth(mp.x) + fwidth(mp.z) : fwidth(c.x))) / 0.6 + 0.004;
+		float q = abs(fract(s) - 0.5);
+		float rot = smoothstep(0.27 - w, 0.27 + w, q);
+		rot = max(rot, 1.0 - smoothstep(0.03, 0.03 + w, abs(q - 0.12)));
+		rot = mix(rot, 0.5, smoothstep(0.15, 0.4, w));
+		vec3 zucker = mix(vec3(0.93, 0.9, 0.87), vec3(0.78, 0.02, 0.045), rot);
+		zucker = mix(zucker, zucker * 0.8, scratch * 0.5);
+		ALBEDO = mix(ALBEDO, zucker * feature_light, schoko);
+		ROUGHNESS = mix(ROUGHNESS, 0.16, schoko);
+		SPECULAR = mix(SPECULAR, 0.5 * feature_light, schoko);
+	}
 	if (CURRENT_RENDERER == RENDERER_COMPATIBILITY) {
 		RADIANCE = vec4(0.0, 0.0, 0.0, 1.0 - min(feature_reflect, 1.0));      // Web: Spiegelung dämpfen (Desktop: Util.probe_dim)
 	}

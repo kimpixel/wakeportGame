@@ -200,6 +200,10 @@ func _place_and_freeze() -> bool:
 	game.hud.clear_run()
 	game.rider.input_locked = true
 	var tree := get_tree()
+	if game.replay.active():
+		await game.replay.align()
+		if not active or id != _run_id:
+			return false
 	tree.paused = false
 	game.pause_menu.set_paused(false)
 	game.water.clear_wake()              # vor dem Absetzen: sonst steht er noch auf der alten Heckwelle
@@ -272,8 +276,15 @@ func _place() -> void:
 	else:
 		out = float(st["dir"]) > 0.0
 		s_r = float(st["s"]) + _off
-	var x: float = st.get("x", 0.0)
-	var speed := Training.SPEED / 3.6
+	r.autopilot = game.mode_auto
+	place_at(c, r, s_r, out, st.get("x", 0.0), Training.SPEED / 3.6)
+	game.film.snap()
+	_laps0 = c.laps
+
+
+## Fahrer und Carrier in voller Fahrt absetzen: Fahrer bei s_r (Abstand vom Startmast) seitlich x,
+## Richtung Endmast (out) bzw. zum Steg, Carrier um die Seillänge voraus. Auch für den Einstieg --entry.
+static func place_at(c: CableSystem, r: Rider, s_r: float, out: bool, x: float, speed: float) -> void:
 	var z_r := c.mast_a_z - s_r
 	var dy := c.cable_y(z_r) - CableSystem.CARRIER_HANG - Rider.HANDLE_HEIGHT
 	var horiz := sqrt(maxf(r.rope_length * r.rope_length - dy * dy, 4.0)) - 0.3
@@ -282,10 +293,7 @@ func _place() -> void:
 	c.place_running(z_r - dz if out else z_r + dz, -1.0 if out else 1.0, speed)
 	var travel := c.transform.basis * Vector3(0.0, 0.0, -1.0 if out else 1.0)
 	var p := c.transform * Vector3(x, 0.0, z_r)
-	r.autopilot = game.mode_auto
 	r.place(Vector3(p.x, 0.0, p.z), atan2(-travel.x, -travel.z), travel * speed)
-	game.film.snap()
-	_laps0 = c.laps
 
 
 func _reset_measure() -> void:
@@ -922,7 +930,7 @@ func _finish(ok: bool) -> void:
 		_value = Training.shown(task, _value)   # gewertet wird, was angezeigt wird (z. B. cm-genau)
 		medal = Training.medal_for(task, _value)
 		text = Training.format_value(task, _value)
-		new_best = Training.record(mode_id, task, _value) if not game._test_log else false   # Tests speichern nichts
+		new_best = Training.record(mode_id, task, _value) if not game._test_log and not game.replay.active() else false   # Tests und Video-Clips speichern nichts
 		Analytics.count("challenge/%s/%s/%s" % [mode_id, task["id"], Training.MEDALS[medal] if medal > 0 else "ohne"])
 		_submit_rank()
 		if medal == 0:

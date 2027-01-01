@@ -144,6 +144,7 @@ static func _skin(m: Material, tint: Color) -> Material:
 		var c := m.duplicate() as BaseMaterial3D
 		c.albedo_color = (m as BaseMaterial3D).albedo_color * tint
 		_skins[key] = c
+		DemoLook.skin(c)
 	return _skins[key]
 
 

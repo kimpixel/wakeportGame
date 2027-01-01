@@ -9,7 +9,8 @@ extends Node
 ##  * Whoosh beim Absprung, großer Platscher beim Sturz (synthetisch)
 ##  * Landung auf dem Wasser und Brett trifft Feature: Aufnahmen aus assets/sounds/landing
 ##    und assets/sounds/feature_hit (lauter je nach Wucht)
-##  * Wasserrauschen abhängig vom Tempo, Grind-Geräusch auf Rails/Boxen
+##  * Wasserrauschen abhängig vom Tempo
+##  * Rutschen auf Features: Schleifen je Oberfläche aus assets/sounds/slide (_slide_sound)
 ##  * Vögel im Wald
 ## Taste M schaltet den Ton stumm.
 
@@ -22,6 +23,7 @@ const NEG_DIR := "res://assets/sounds/negativ"          # Ruf des Steuermanns be
 const NEG_DELAY := 0.4      # s nach dem Sturz, dann ruft der Steuermann
 const HIT_DIR := "res://assets/sounds/feature_hit"      # Brett trifft ein Feature (Aufnahmen)
 const LANDING_DIR := "res://assets/sounds/landing"      # Brett landet auf dem Wasser (Aufnahmen)
+const SLIDE_DIR := "res://assets/sounds/slide"         # Rutschen auf Features (tools/sounds/build_slide.js)
 const COUNT_DIR := "res://assets/sounds/countdown"     # Countdown-Ansage (englisch): three, two, one, go
 const TIMEOUT_SOUND := "res://assets/sounds/timeout/timeout.wav"   # Competition: Zeit um (Aufnahme)
 
@@ -30,6 +32,8 @@ var people: Array[Dictionary] = []   # aus Beach: Leute im Startblock
 var _last_cheer := -100.0
 var _last_miss := -100.0
 const MISS_PAUSE := 8.0
+static var _loop_rng := RandomNumberGenerator.new()
+var _rng := RandomNumberGenerator.new()   # eigener Zufall: Töne verschieben den Zufall des Spiels nicht (Replay)
 var operator: Node3D                 # Steuermann der eigenen Anlage (ruft den Jubel)
 var haptics := false                 # Handy: bei Aufprall/Sturz kurz vibrieren (nur Touch-Geräte)
 
@@ -52,7 +56,10 @@ var _chirps: Array[AudioStreamWAV] = []
 var _voices: Array[AudioStreamPlayer3D] = []
 var _fx: AudioStreamPlayer
 var _water: AudioStreamPlayer
-var _grind: AudioStreamPlayer
+var _slides: Dictionary[String, AudioStreamPlayer] = {}   # box, rail, pipe (Oberfläche) und quer (Kante schabt im Boardslide)
+var _slide_kick := 0.0               # Aufsetzen: kurz lauter, klingt ab
+var _slide_t := 0.0                  # Zeit auf dem Feature (für die Schwankung)
+var _since_hit := 1.0                # s seit dem letzten Aufschlag auf einem Feature
 var _bird: AudioStreamPlayer3D
 
 var _prev_mode := Rider.Mode.WATER
@@ -113,8 +120,11 @@ func _ready() -> void:
 	_body = _player(-4.0)
 	_water = _player(-80.0)
 	_water.stream = _make_water_loop()
-	_grind = _player(-80.0)
-	_grind.stream = _make_grind_loop()     # Schleifen startet _keep_loop, sobald sie zu hören sind
+	for n: String in ["box", "rail", "pipe", "quer"]:
+		var loop := load(SLIDE_DIR.path_join(n + ".ogg")) as AudioStreamOggVorbis
+		loop.loop = true
+		_slides[n] = _player(-80.0)
+		_slides[n].stream = loop           # Schleifen startet _keep_loop, sobald sie zu hören sind
 	_bird = AudioStreamPlayer3D.new()
 	_bird.bus = BUS_FX
 	_bird.unit_size = 30.0
@@ -127,7 +137,7 @@ func _ready() -> void:
 	# am Feature ein dumpfer Schlag
 	rider.body_splashed.connect(func(k: float) -> void:
 		_body.volume_db = lerpf(-18.0, -1.0, k)
-		_play(_body, _crash if k > 0.3 else _splash, randf_range(0.92, 1.08) * lerpf(1.25, 0.95, k))
+		_play(_body, _crash if k > 0.3 else _splash, _rng.randf_range(0.92, 1.08) * lerpf(1.25, 0.95, k))
 		_buzz(int(lerpf(40.0, 250.0, k))))
 	rider.body_hit.connect(func(k: float) -> void:
 		_hit(_hits, _thud, k))
@@ -141,12 +151,12 @@ func _ready() -> void:
 				_on_crash_call()))
 	# "Ups" über Boje/Steg: kurzes, helles Plopp
 	rider.bumped.connect(func() -> void:
-		_play(_fx, _thud, randf_range(1.6, 1.9))
+		_play(_fx, _thud, _rng.randf_range(1.6, 1.9))
 		_buzz(20))
 
 
 ## Neustart (zurück zum Steg, neuer Versuch, Spielstart): laufende Effekte und Rufe sofort stoppen,
-## Wasser- und Grind-Rauschen stumm – sonst läuft der letzte Sound (z. B. in der Pause bis GO) weiter.
+## Wasser- und Rutschgeräusch stumm – sonst läuft der letzte Sound (z. B. in der Pause bis GO) weiter.
 func stop_all() -> void:
 	_gen += 1
 	_fx.stop()
@@ -161,9 +171,11 @@ func stop_all() -> void:
 	for p in get_tree().get_nodes_in_group("sfx_oneshot"):
 		p.queue_free()                     # Platscher (splash_at) der letzten Runde
 	Music.duck_until = 0.0
-	_water.volume_db = -80.0
-	_grind.volume_db = -80.0
-	for p: AudioStreamPlayer in [_water, _grind]:
+	_slide_kick = 0.0
+	var loops: Array[AudioStreamPlayer] = _slides.values()
+	loops.append(_water)
+	for p in loops:
+		p.volume_db = -80.0
 		p.stop()
 		p.set_meta("loop_on", false)
 	_last_cheer = -100.0                   # der Ruf davor ist abgebrochen: im neuen Versuch darf wieder gejubelt werden
@@ -203,8 +215,8 @@ func _load_dir(dir: String) -> Array[AudioStream]:
 
 ## Aufprall: Aufnahme mit leicht variierter Tonhöhe, Lautstärke nach Wucht (0..1).
 func _hit(pool: Array[AudioStream], fallback: AudioStream, strength: float) -> void:
-	_impact.stream = pool.pick_random() if not pool.is_empty() else fallback
-	_impact.pitch_scale = randf_range(0.9, 1.1)
+	_impact.stream = _pick(pool) if not pool.is_empty() else fallback
+	_impact.pitch_scale = _rng.randf_range(0.9, 1.1)
 	_impact.volume_db = lerpf(-14.0, -1.0, clampf(strength, 0.0, 1.0))
 	_impact.play()
 	_buzz(int(lerpf(15.0, 70.0, clampf(strength, 0.0, 1.0))))
@@ -273,17 +285,243 @@ func _player(db: float) -> AudioStreamPlayer:
 func thunder(dist: float, db := 0.0) -> void:
 	var p := _player(lerpf(5.0, -12.0, clampf(dist / 600.0, 0.0, 1.0)) + db)
 	if dist < 80.0:
-		_last_near = (_last_near + randi_range(1, 3)) % 4      # nie zweimal derselbe hintereinander
+		_last_near = (_last_near + _rng.randi_range(1, 3)) % 4      # nie zweimal derselbe hintereinander
 		p.stream = load(THUNDER_DIR + "nah_%d.ogg" % (_last_near + 1)) as AudioStream
 	elif dist < 250.0:
 		p.stream = load(THUNDER_DIR + "fern_1.ogg") as AudioStream
 	else:
-		p.stream = load(THUNDER_DIR + THUNDER_FAR.pick_random()) as AudioStream
-	p.pitch_scale = randf_range(0.92, 1.06)
+		p.stream = load(THUNDER_DIR + _pick(THUNDER_FAR)) as AudioStream
+	p.pitch_scale = _rng.randf_range(0.92, 1.06)
 	p.finished.connect(p.queue_free)
 	get_tree().create_timer(maxf(dist / 343.0, 0.01), false).timeout.connect(p.play)
 	if dist < 80.0:
 		Music.duck(1.2)                                   # nur beim Knall: es kracht andauernd, sonst bliebe die Musik leise
+
+
+# ---------------------------------------------------------------- Szenario „Lava“ (LavaFx)
+
+var _lava := false                  # keine Vögel, dafür Feuer
+var _fire: AudioStreamPlayer
+var _sizzle: AudioStreamWAV
+
+
+## Feuer rundherum: tiefes Grollen und Knistern als Schleife.
+func set_lava(on: bool) -> void:
+	_lava = on
+	if on and _fire == null:
+		_fire = _player(-15.0)
+		_fire.stream = _make_fire()
+		_sizzle = _make_sizzle()
+	if _fire:
+		if on and not _fire.get_meta("loop_on", false):
+			_fire.play(loop_start(_fire.stream.get_length()))
+		elif not on:
+			_fire.stop()
+		_fire.set_meta("loop_on", on)
+
+
+## Der Fahrer klatscht in die Lava: es zischt, je nach Wucht.
+func sizzle(k: float) -> void:
+	if _sizzle == null:
+		return
+	var p := _player(lerpf(-14.0, -3.0, clampf(k, 0.0, 1.0)))
+	p.stream = _sizzle
+	p.pitch_scale = _rng.randf_range(0.85, 1.1)
+	p.finished.connect(p.queue_free)
+	p.play()
+
+
+## Der Vulkan bricht wieder aus: fernes, dumpfes Grollen.
+func eruption() -> void:
+	var p := _player(-9.0)
+	p.stream = load(THUNDER_DIR + THUNDER_FAR.pick_random()) as AudioStream
+	p.pitch_scale = _rng.randf_range(0.5, 0.65)
+	p.finished.connect(p.queue_free)
+	p.play()
+
+
+# ---------------------------------------------------------------- Nikolaus-Session: Treibeis (EisFx)
+
+var _eis := false
+var _crunch: AudioStreamPlayer
+var _cracks: Array[AudioStreamWAV] = []
+var _sings: Array[AudioStreamWAV] = []
+
+
+func set_eis(on: bool) -> void:
+	_eis = on
+	if on and _crunch == null:
+		_crunch = _player(-80.0)
+		_crunch.stream = _make_crunch()
+		for i in 5:
+			_cracks.append(_make_crack(80 + i))
+		for i in 2:
+			_sings.append(_make_ice_sing(90 + i))
+	if _crunch and not on:
+		_crunch.volume_db = -80.0
+		_keep_loop(_crunch, 0.0)
+
+
+## Eine Scholle bricht (k = Wucht 0..1).
+func ice_crack(k: float) -> void:
+	if _cracks.is_empty():
+		return
+	var p := _player(lerpf(-17.0, -4.0, clampf(k, 0.0, 1.0)) + linear_to_db(maxf(EisFx.SOUND, 0.001)))
+	p.stream = _cracks.pick_random()
+	p.pitch_scale = _rng.randf_range(0.8, 1.25) * lerpf(1.1, 0.8, k)
+	p.finished.connect(p.queue_free)
+	p.play()
+
+
+## Das Eis singt: fernes, fallendes Zirpen, wenn sich die Decke irgendwo auf dem See spannt.
+func ice_sing() -> void:
+	if _sings.is_empty():
+		return
+	var p := _player(-21.0 + linear_to_db(maxf(EisFx.SOUND, 0.001)))
+	p.stream = _sings.pick_random()
+	p.pitch_scale = _rng.randf_range(0.7, 1.15)
+	p.finished.connect(p.queue_free)
+	p.play()
+
+
+## Brett bricht durchs Eis: dichte Folge kurzer Knackser über leisem Mahlen, nahtlose Schleife.
+func _make_crunch() -> AudioStreamWAV:
+	var n := RATE * 5
+	var s := _lowpass(_noise(n, 77), 0.25)
+	for i in n:
+		s[i] *= 0.12
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 78
+	for k in 420:
+		var at := rng.randi() % n
+		var amp := 0.12 + 0.9 * pow(rng.randf(), 4.0)
+		var len := int(rng.randf_range(0.006, 0.035) * RATE)
+		var f := rng.randf_range(700.0, 3800.0) / RATE
+		for i in len:
+			var x := float(i) / len
+			s[(at + i) % n] += amp * exp(-x * 6.0) * (sin(TAU * f * i) * 0.55 + rng.randf_range(-1.0, 1.0) * 0.45)
+	return _to_wav(_normalize(s, 0.7), true)
+
+
+## Ein Knacken: harter Anriss, danach zwei, drei Nachbrüche und ein dumpfer Schlag der Platte.
+func _make_crack(seed_value: int) -> AudioStreamWAV:
+	var n := int(0.55 * RATE)
+	var s := PackedFloat32Array()
+	s.resize(n)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var at := 0.0
+	var amp := 1.0
+	for k in rng.randi_range(3, 6):
+		var i0 := int(at * RATE)
+		var f := rng.randf_range(900.0, 2600.0) / RATE
+		var low := rng.randf_range(110.0, 210.0) / RATE
+		for i in range(i0, n):
+			var x := float(i - i0) / RATE
+			s[i] += amp * (exp(-x * 190.0) * rng.randf_range(-1.0, 1.0) + 0.5 * exp(-x * 75.0) * sin(TAU * f * (i - i0)) + 0.45 * exp(-x * 24.0) * sin(TAU * low * (i - i0)))
+		at += rng.randf_range(0.018, 0.09)
+		amp *= rng.randf_range(0.4, 0.8)
+	for i in range(n - 400, n):
+		s[i] *= float(n - i) / 400.0
+	return _to_wav(_normalize(s, 0.85))
+
+
+func _make_ice_sing(seed_value: int) -> AudioStreamWAV:
+	var n := int(1.3 * RATE)
+	var s := PackedFloat32Array()
+	s.resize(n)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var hoch := rng.randf_range(1500.0, 2300.0)
+	for echo in 3:
+		var i0 := int(echo * 0.16 * RATE)
+		var ph := 0.0
+		for i in range(i0, n):
+			var x := float(i - i0) / RATE
+			ph += TAU * (140.0 + hoch * exp(-x * 13.0)) / RATE      # hohe Töne laufen im Eis schneller: der Knall kommt als fallendes Zirpen an
+			s[i] += sin(ph) * exp(-x * 5.0) * smoothstep(0.0, 0.01, x) * pow(0.45, echo)
+	for i in range(n - 800, n):
+		s[i] *= float(n - i) / 800.0
+	return _to_wav(_normalize(s, 0.6))
+
+
+# ---------------------------------------------------------------- Schoko-See (SchokoFx)
+
+var _blubbs: Array[AudioStreamWAV] = []
+var _blubb_zufall := RandomNumberGenerator.new()      # eigener: der gemeinsame steuert auch den NPC-Fahrer
+
+
+func set_schoko(on: bool) -> void:
+	if on and _blubbs.is_empty():
+		for i in 5:
+			_blubbs.append(_make_blubb(120 + i))
+
+
+## Dicke Schokolade blubbert (k = Wucht 0..1).
+func blubb(k: float) -> void:
+	if _blubbs.is_empty():
+		return
+	var p := _player(lerpf(-19.0, -5.0, clampf(k, 0.0, 1.0)) + linear_to_db(maxf(SchokoFx.SOUND, 0.001)))
+	p.stream = _blubbs[_blubb_zufall.randi() % _blubbs.size()]
+	p.pitch_scale = _blubb_zufall.randf_range(0.85, 1.25) * lerpf(1.15, 0.7, k)
+	p.finished.connect(p.queue_free)
+	p.play()
+
+
+## Zwei bis vier Blasen: jeder Ton steigt schnell an (die Blase wird kleiner) und reißt weich ab.
+func _make_blubb(seed_value: int) -> AudioStreamWAV:
+	var n := int(0.7 * RATE)
+	var s := PackedFloat32Array()
+	s.resize(n)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var at := 0.0
+	for k in rng.randi_range(2, 4):
+		var i0 := int(at * RATE)
+		var f := rng.randf_range(95.0, 210.0)
+		var dauer := rng.randf_range(0.09, 0.2)
+		var ph := 0.0
+		for i in range(i0, mini(n, i0 + int(dauer * RATE))):
+			var x := float(i - i0) / RATE / dauer
+			ph += TAU * f * (1.0 + 1.6 * x * x) / RATE
+			s[i] += (sin(ph) + 0.25 * sin(2.0 * ph)) * smoothstep(0.0, 0.12, x) * smoothstep(1.0, 0.7, x) * (1.0 - 0.18 * k)
+		at += dauer * rng.randf_range(0.7, 1.4)
+	return _to_wav(_normalize(s, 0.8))
+
+
+func _make_fire() -> AudioStreamWAV:
+	var n := int(7.0 * RATE)
+	var fade := int(0.5 * RATE)
+	var s := _noise(n + fade, 61)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 67
+	var low := 0.0
+	var tief := 0.0
+	var pop := 0.0
+	for i in s.size():
+		var x := s[i]
+		low += (x - low) * 0.05
+		tief += (low - tief) * 0.02
+		if rng.randf() < 0.0006:
+			pop = rng.randf_range(0.2, 1.0)
+		pop *= 0.985
+		s[i] = tief * 9.0 * (1.0 + 0.4 * sin(TAU * 3.0 * i / float(n))) + low * 0.5 + x * pop * 0.35
+	for i in fade:                   # Ende in den Anfang überblenden, sonst knackt die Schleife
+		s[i] = lerpf(s[n + i], s[i], float(i) / fade)
+	s.resize(n)
+	return _to_wav(_normalize(s, 0.6), true)
+
+
+func _make_sizzle() -> AudioStreamWAV:
+	var n := int(1.9 * RATE)
+	var s := _noise(n, 71)
+	var low := 0.0
+	var flut := _lowpass(_noise(n, 73), 0.01)
+	for i in n:
+		var x := float(i) / n
+		low += (s[i] - low) * 0.35
+		s[i] = (s[i] - low) * smoothstep(0.0, 0.03, x) * exp(-x * 3.2) * (1.0 - x) * (0.8 + 6.0 * absf(flut[i]))
+	return _to_wav(_normalize(s, 0.55))
 
 
 ## Hochgeschleuderter Sand prasselt nach dem Donner wieder herunter (Blitz am Strand).
@@ -294,14 +532,14 @@ func sand_rain(dist: float) -> void:
 		_sand = _make_sand_rain()
 	var p := _player(lerpf(-5.0, -24.0, dist / 40.0))
 	p.stream = _sand
-	p.pitch_scale = randf_range(0.9, 1.1)
+	p.pitch_scale = _rng.randf_range(0.9, 1.1)
 	p.finished.connect(p.queue_free)
 	get_tree().create_timer(0.55, false).timeout.connect(p.play)
 
 
 ## Blitz knapp daneben: die eigene Figur schreit auf (kurz nach dem Knall), höchstens alle MISS_PAUSE s.
 func near_miss() -> void:
-	var now := Time.get_ticks_msec() / 1000.0
+	var now := TestRun.clock()
 	if now - _last_miss < MISS_PAUSE:
 		return
 	_last_miss = now
@@ -309,7 +547,7 @@ func near_miss() -> void:
 	p.bus = BUS_CHEER
 	p.stream = load(NEG_DIR + "/sturz_2.wav") as AudioStream
 	p.add_to_group("sfx_oneshot")          # beim Neustart weg (stop_all)
-	p.pitch_scale = randf_range(0.97, 1.04)
+	p.pitch_scale = _rng.randf_range(0.97, 1.04)
 	p.finished.connect(p.queue_free)
 	get_tree().create_timer(0.45, false).timeout.connect(p.play)
 	print("FAST GETROFFEN")
@@ -321,7 +559,7 @@ func splash_at(pos: Vector3, pitch := 1.4, db := 0.0) -> void:
 	p.volume_db = db
 	p.bus = BUS_FX
 	p.stream = _splash
-	p.pitch_scale = pitch * randf_range(0.9, 1.1)
+	p.pitch_scale = pitch * _rng.randf_range(0.9, 1.1)
 	p.unit_size = 8.0
 	p.add_to_group("sfx_oneshot")
 	add_child(p)
@@ -334,7 +572,7 @@ func splash_at(pos: Vector3, pitch := 1.4, db := 0.0) -> void:
 func tap(pitch: float, db: float, ms := 0) -> void:
 	var p := _player(db)
 	p.stream = _thud
-	p.pitch_scale = pitch * randf_range(0.95, 1.05)
+	p.pitch_scale = pitch * _rng.randf_range(0.95, 1.05)
 	p.finished.connect(p.queue_free)
 	p.play()
 	if ms > 0:
@@ -347,7 +585,7 @@ func _play(p: AudioStreamPlayer, stream: AudioStream, pitch: float) -> void:
 	p.play()
 
 
-## Dauerschleife (Wasser, Grind) nur laufen lassen, solange sie zu hören ist: bei Stille stoppen,
+## Dauerschleife (Wasser, Rutschen) nur laufen lassen, solange sie zu hören ist: bei Stille stoppen,
 ## beim Lauterwerden neu starten. Im Browser (Web-Audio, Sample-Wiedergabe) stirbt eine einmal
 ## gestartete Schleife sonst bei einer Unterbrechung (Sperrbildschirm, Benachrichtigung,
 ## App-Wechsel) und kam nie wieder – am Handy war mit der Zeit das Wasserrauschen weg.
@@ -367,7 +605,7 @@ func _keep_loop(p: AudioStreamPlayer, lin: float) -> void:
 ## im Browser immer 0. Dort schleift Godot nicht selbst, sondern startet den Puffer bei jedem Ende
 ## neu ab diesem Startpunkt – mit Versatz wiederholte sich nur ein Bruchstück (Wasser stotterte).
 static func loop_start(length: float) -> float:
-	return 0.0 if OS.has_feature("web") else randf() * length
+	return 0.0 if OS.has_feature("web") else _loop_rng.randf() * length
 
 
 const LOOP_OFF := 0.002   # linear: darunter wird eine Schleife gestoppt
@@ -388,7 +626,7 @@ func _on_trick(trick: String, points: int) -> void:
 	if _voices.is_empty() or points < CHEER_MIN:
 		return
 	# immer nur ein Ruf: nicht, solange einer läuft, und eine Weile danach auch nicht
-	var now := Time.get_ticks_msec() / 1000.0
+	var now := TestRun.clock()
 	if _voices[0].playing or now - _last_cheer < CHEER_PAUSE:
 		return
 	_last_cheer = now
@@ -397,11 +635,11 @@ func _on_trick(trick: String, points: int) -> void:
 	if operator:
 		v.global_position = operator.global_position + Vector3.UP * 1.6
 	if not _cheers.is_empty():
-		v.stream = _cheers.pick_random()         # Aufnahme, Tonhöhe nur leicht variiert
-		v.pitch_scale = randf_range(0.96, 1.04)
+		v.stream = _pick(_cheers)         # Aufnahme, Tonhöhe nur leicht variiert
+		v.pitch_scale = _rng.randf_range(0.96, 1.04)
 	else:
-		v.stream = _woo if big else _yeah.pick_random()
-		v.pitch_scale = float(people[0]["pitch"]) * randf_range(0.96, 1.04)
+		v.stream = _woo if big else _pick(_yeah)
+		v.pitch_scale = float(people[0]["pitch"]) * _rng.randf_range(0.96, 1.04)
 	v.play()
 	Music.duck(v.stream.get_length() / v.pitch_scale)
 
@@ -410,15 +648,15 @@ func _on_trick(trick: String, points: int) -> void:
 func _on_crash_call() -> void:
 	if _voices.is_empty() or _negs.is_empty() or get_tree().paused:
 		return
-	var now := Time.get_ticks_msec() / 1000.0
+	var now := TestRun.clock()
 	if _voices[0].playing or now - _last_cheer < CHEER_PAUSE:
 		return
 	_last_cheer = now
 	var v := _voices[0]
 	if operator:
 		v.global_position = operator.global_position + Vector3.UP * 1.6
-	v.stream = _negs.pick_random()
-	v.pitch_scale = randf_range(0.96, 1.04)
+	v.stream = _pick(_negs)
+	v.pitch_scale = _rng.randf_range(0.96, 1.04)
 	v.play()
 	Music.duck(v.stream.get_length() / v.pitch_scale)
 
@@ -427,13 +665,17 @@ func _process(delta: float) -> void:
 	var mode := rider.mode
 	var speed := rider.horizontal_speed()
 	if mode == Rider.Mode.AIR and _prev_mode == Rider.Mode.WATER and rider.vel.y > 2.0:
-		_play(_fx, _whoosh, randf_range(0.9, 1.15))
+		_play(_fx, _whoosh, _rng.randf_range(0.9, 1.15))
 	if mode == Rider.Mode.WATER and _prev_mode == Rider.Mode.AIR and _prev_vy < -1.5:
 		var wucht := clampf((-_prev_vy - 1.5) / 7.0, 0.0, 1.0)
 		if rider.pos.y > 0.15:
 			_hit(_hits, _thud, 0.5 + 0.5 * wucht)            # Landung auf einem Feature
+			_since_hit = 0.0
+			_slide_kick = 0.3 + 0.7 * wucht
 		else:
 			_hit(_landings, _splash, 0.35 + 0.65 * wucht)    # Landung auf dem Wasser
+			if _eis:
+				ice_crack(0.4 + 0.6 * wucht)
 	_prev_mode = mode
 	_prev_vy = rider.vel.y
 
@@ -444,29 +686,76 @@ func _process(delta: float) -> void:
 	_water.volume_db = linear_to_db(maxf(lin, 0.0001))
 	_water.pitch_scale = 0.8 + clampf(speed / 9.0, 0.0, 1.0) * 0.5
 	_keep_loop(_water, lin)
+	if _eis:
+		var im_eis := 0.75 * clampf(speed / 8.0, 0.0, 1.0) * EisFx.SOUND if on_water else 0.0
+		var laut := lerpf(db_to_linear(_crunch.volume_db), im_eis, 1.0 - exp(-delta * 8.0))
+		_crunch.volume_db = linear_to_db(maxf(laut, 0.0001))
+		_crunch.pitch_scale = 0.8 + clampf(speed / 9.0, 0.0, 1.0) * 0.35
+		_keep_loop(_crunch, laut)
 
-	# Grinden auf Rail / Box
+	# Aufrutschen auf Box/Rail/Pipe ohne Sprung: das Brett schlägt aufs Feature (nicht gleich nach der Landung noch einmal)
 	var sliding := rider.is_sliding()
-	# Aufrutschen auf Box/Rail/Pipe ohne Sprung: das Brett schlägt aufs Feature
-	if sliding and not _prev_sliding and _prev_mode == Rider.Mode.WATER and mode == Rider.Mode.WATER:
+	_since_hit += delta
+	if sliding and not _prev_sliding and _since_hit > 0.25:
 		_hit(_hits, _thud, 0.35 + 0.4 * clampf(speed / 9.0, 0.0, 1.0))
+		_since_hit = 0.0
+		_slide_kick = maxf(_slide_kick, 0.4)
 	_prev_sliding = sliding
-	var g := lerpf(db_to_linear(_grind.volume_db), 0.5 if sliding and speed > 1.0 else 0.0, 1.0 - exp(-delta * 15.0))
-	_grind.volume_db = linear_to_db(maxf(g, 0.0001))
-	_grind.pitch_scale = 0.75 + clampf(speed / 9.0, 0.0, 1.0) * 0.5
-	_keep_loop(_grind, g)
+	_slide_sound(delta, speed, sliding)
 
 	# Vögel im Wald rundherum
 	_bird_t -= delta
-	if _bird_t <= 0.0:
-		_bird_t = randf_range(2.5, 8.0)
+	if _bird_t <= 0.0 and not _lava:
+		_bird_t = _rng.randf_range(2.5, 8.0)
 		var cam := get_viewport().get_camera_3d()
 		if cam:
-			var ang := randf() * TAU
-			_bird.global_position = cam.global_position + Vector3(cos(ang), 0.3, sin(ang)) * randf_range(25.0, 60.0)
-			_bird.stream = _chirps.pick_random()
-			_bird.pitch_scale = randf_range(0.9, 1.2)
+			var ang := _rng.randf() * TAU
+			_bird.global_position = cam.global_position + Vector3(cos(ang), 0.3, sin(ang)) * _rng.randf_range(25.0, 60.0)
+			_bird.stream = _pick(_chirps)
+			_bird.pitch_scale = _rng.randf_range(0.9, 1.2)
 			_bird.play()
+
+
+const SLIDE_VOL := 0.7       # Rutschen bei vollem Tempo (linear)
+const SLIDE_FLAT := 0.55     # Auffahrt, Kicker, glatte Fläche: Brett liegt flach auf, leiser als auf dem Slider
+const SLIDE_CROSS := 0.55    # Kante schabt quer (Boardslide), zusätzlich
+
+## Rutschen auf einem Feature: je Oberfläche eine Schleife (weicher Wechsel, z. B. von der Box aufs Rail), im Boardslide schabt
+## dazu die Kante. Tempo: vor allem lauter, kaum höher (der Körper des Features klingt immer gleich). Kleine Schwankung, damit
+## man die Schleife nicht hört. Am Ende des Features sofort weg.
+func _slide_sound(delta: float, speed: float, sliding: bool) -> void:
+	var part := rider.feature_under()
+	var surface := ""
+	var vol := 0.0
+	var cross := 0.0
+	if part:
+		surface = _slide_surface(part)
+		var k := clampf(speed / 9.0, 0.0, 1.0)
+		_slide_t += delta * (0.4 + k)
+		var sway := 1.0 + 0.12 * sin(_slide_t * 5.1) * sin(_slide_t * 1.9 + 0.7) + 0.08 * sin(_slide_t * 12.7)
+		vol = pow(k, 0.7) * smoothstep(0.2, 1.0, speed) * sway * (1.0 + 0.6 * _slide_kick) * (1.0 if sliding else SLIDE_FLAT)
+		var way := Vector3(rider.vel.x, 0.0, rider.vel.z).normalized()
+		cross = smoothstep(0.35, 0.95, 1.0 - absf(rider.forward().dot(way))) * vol if sliding else 0.0
+	_slide_kick *= exp(-delta * 9.0)
+	var press := absf(rider.press_shown()) if sliding else 0.0             # nur ein Brettende liegt auf: etwas höher, mehr Kante
+	var pitch := 0.9 + 0.2 * clampf(speed / 9.0, 0.0, 1.0) + 0.07 * press + 0.02 * sin(_slide_t * 2.3)
+	for n: String in _slides:
+		var p := _slides[n]
+		var target := cross * SLIDE_CROSS * (1.0 + 0.3 * press) if n == "quer" else (vol * SLIDE_VOL * (1.0 - 0.25 * press) if n == surface else 0.0)
+		var now := db_to_linear(p.volume_db)
+		var lin := lerpf(now, target, 1.0 - exp(-delta * (25.0 if target > now or part == null else 12.0)))
+		p.volume_db = linear_to_db(maxf(lin, 0.0001))
+		p.pitch_scale = pitch
+		_keep_loop(p, lin)
+
+
+## Welche Schleife zu einem Feature passt.
+func _slide_surface(part: FeaturePart) -> String:
+	if part.type == "pipe" or part.type == "ball":
+		return "pipe"
+	if part.type == "rail" or part.top_rail > 0.0 or (part.type == "transition" and not part.is_slick_at(rider.pos)):
+		return "rail"
+	return "box"
 
 
 # ---------------------------------------------------------------- Synthese
@@ -679,18 +968,9 @@ func make_outboard_loop() -> AudioStreamWAV:
 	return _to_wav(_normalize(s, 0.8), true)
 
 
-func _make_grind_loop() -> AudioStreamWAV:
-	var n := RATE * 3            # ganze Sekunden: alle Frequenzen schließen nahtlos
-	var s := _noise(n, 33)
-	var hp := 0.0
-	var prev := 0.0
-	for i in n:
-		var t := float(i) / RATE
-		hp = 0.92 * (hp + s[i] - prev)                   # Hochpass: zischend-metallisch
-		prev = s[i]
-		var ring := sin(TAU * 1180.0 * t) * 0.25 + sin(TAU * 1873.0 * t) * 0.18 + sin(TAU * 2650.0 * t) * 0.12
-		s[i] = hp * 0.5 + ring * (0.6 + 0.4 * sin(TAU * 13.0 * t))
-	return _to_wav(_normalize(s, 0.6), true)
+## Schleifen auf einem Feature, auch für das Boot vom Strand.
+func grind_loop() -> AudioStream:
+	return _slides["box"].stream
 
 
 func _make_chirp(variant: int) -> AudioStreamWAV:
@@ -708,3 +988,7 @@ func _make_chirp(variant: int) -> AudioStreamWAV:
 		var env := sin(clampf(seg / 0.7, 0.0, 1.0) * PI) * (1.0 - x * 0.5)
 		s[i] = sin(TAU * phase) * env
 	return _to_wav(_normalize(s, 0.5))
+
+
+func _pick(a: Array) -> Variant:
+	return a[_rng.randi() % a.size()]

@@ -6,6 +6,7 @@ extends Node3D
 ##  * Details, die man nur aus der Nähe sieht, gehören in _build_details() (nicht in Beach)
 ##  * Figur: der eigene Fahrer mit seinem Aussehen, Gehen/Rennen per IK
 ## Steuerung: ←↑↓→ / linker Stick laufen (relativ zur Kamera), Leertaste springen, Umschalt/Strg (Handy: RENNEN) rennen,
+## Bild auf / ab bzw. L2 / R2 = Startpunkt wechseln (SPAWN_FILE), R = zurück dorthin,
 ## Maus / rechter Stick / Finger ziehen = umsehen, Mausrad = Abstand. Die Kamera zieht beim Laufen von selbst nach.
 ## Test: --strand[=u,w[,GRAD[,NEIGUNG[,ABSTAND]]]] (Hauskoordinaten, siehe house(); Blickrichtung 0 = +z an Land, 90 = +x, 180 = zum See)
 ## oder --strand-weg=x,z;x,z;… (Spielkoordinaten ablaufen, Ausgabe WEG), dazu --hold=pitch_front@1-3; Ausgabe STRAND.
@@ -33,7 +34,14 @@ const AREA := Rect2(-21.0, -34.0, 69.0, 102.0)   # hier (Spiel-x/z) darf man lau
 const WAY := Rect2(44.0, -50.0, 53.0, 43.1)       # … und hier: der Weg zum blauen Tor (Wald daneben: Zaun)
 const GAP := 0.35                    # m: so schmale Spalten zwischen Stegen übersteigt man einfach (Weg T2 – T1 am Wasser)
 const SHORE := 0.05                  # tiefer liegendes Gelände = Wasser, dort ist Schluss
-const START := Vector2(2.2, -9.5)    # Hauskoordinaten: auf dem Sand vor der Terrasse
+## Startpunkte (R2 / Bild ab = nächster, L2 / Bild auf = voriger; R = zurück zum zuletzt gewählten) = Marker im Blender-Master
+## (Collection Strand_Startpunkte, tools/strand/startpunkte.py): dort verschieben und drehen, der Export schreibt diese Datei.
+## SPAWN_NAMES braucht nur die Übersetzung (tools/i18n.js); die Namen selbst kommen aus den Markern.
+const SPAWN_FILE := Geo.DIR + "strand_startpunkte.json"
+const SPAWN_NAMES := ["Blaues Tor", "Terminal 1", "Terminal 2", "SUP-Steg", "Strand"]      # i18n
+const SPAWN_DROP := 1.0               # m: so hoch über dem Boden wird man abgesetzt (Nutzervorgabe), den Rest fällt man
+const SPAWN_GAP := 0.25                # s: so lange zählt kein zweites Umschalten (Zittern des Schultertasters)
+const AT_SPAWN := Vector2(-INF, -INF)  # enter()/respawn() ohne Stelle: am gewählten Startpunkt
 const EYE := 1.42
 const BODY := 0.95                   # Figur nur hier etwas kleiner: 1,76 m statt 1,85 m (wirkte neben den Möbeln zu groß)
 const FOV := 50.0                    # eng und dafür weiter weg: sonst wirkt alles hinter der Figur zu klein
@@ -42,6 +50,9 @@ const CAM_MAX := 8.0
 const CAM_BACK := 1.2                # s nach dem Umsehen, bis die Kamera wieder nachzieht
 
 var active := false
+var _spawns: Array = []              # Startpunkte aus SPAWN_FILE: name, x, z, look (Richtung), y (Steg), standard
+var _spawn := 0                      # gewählter Startpunkt
+var _spawn_t := 0.0
 var game: Node3D                     # main.gd
 var mobile: MobileInput
 
@@ -109,6 +120,31 @@ var _scare := 0.0                    # erschrockener Hüpfer: Tempo nach oben be
 var _log := 0.0
 
 
+## Startplätze für Aufnahmen (--strand=ID, Playback Editor liest die Liste): Stelle und Blickpunkt in Spielkoordinaten (x, z)
+const PLACES := [
+	{"id": "shop", "name": "Vor dem Shop", "at": Vector2(19.61, 20.0), "look": Vector2(29.0, 22.3)},
+	{"id": "t2", "name": "Terminal 2", "at": Vector2(12.5, 1.0), "look": Vector2(3.5, -4.5)},
+	{"id": "t1", "name": "Terminal 1", "at": Vector2(29.8, 3.5), "look": Vector2(31.0, -5.0)},
+	{"id": "bar", "name": "Außenbar und Feier", "at": Vector2(19.0, 36.5), "look": Vector2(26.0, 38.5)},
+	{"id": "waschplatz", "name": "Waschplatz am Geländeende", "at": Vector2(11.6, 50.0), "look": Vector2(10.5, 55.0)},
+	{"id": "tor", "name": "Blaues Tor am Zugang", "at": Vector2(90.5, -31.6), "look": Vector2(80.0, -31.0)},
+]
+
+
+## Startplatz -> Hauskoordinaten für enter(), dazu die Blickrichtung (test_yaw).
+func start_place(id: String) -> Vector2:
+	for p: Dictionary in PLACES:
+		if p["id"] == id:
+			var to: Vector2 = p["look"] - p["at"]
+			test_yaw = atan2(to.x, to.y)
+			var d: Vector2 = p["at"] - Terrain.SHOP_CORNER
+			var s := sin(Terrain.SHOP_YAW)
+			var c := cos(Terrain.SHOP_YAW)
+			return Vector2(-d.x * s + d.y * c, d.x * c + d.y * s)
+	push_warning("--strand: unbekannter Platz " + id)
+	return AT_SPAWN
+
+
 ## Hauskoordinaten des Shops -> Spiel (u = nach rechts mit Blick auf die Front, w = nach hinten); Gegenstück zu Terrain._on_shop.
 static func house(u: float, w: float) -> Vector2:
 	var s := sin(Terrain.SHOP_YAW)
@@ -122,9 +158,16 @@ static func house_dir(u: float, w: float) -> Vector3:
 	return Vector3(d.x, 0.0, d.y).normalized()
 
 
-func enter(at := START) -> void:
+## Brusthöhe der Figur (Scharfstellen bei Filmaufnahmen).
+func focus_point() -> Vector3:
+	return _body.global_position + Vector3.UP * 1.3
+
+
+func enter(at := AT_SPAWN) -> void:
 	leave()
 	active = true
+	_spawns = (JSON.parse_string(FileAccess.get_file_as_string(SPAWN_FILE)) as Dictionary)["items"]
+	_spawn = maxi(_spawns.find_custom(func(s: Dictionary) -> bool: return s.has("standard")), 0)
 	add_to_group("strand_modus")
 	BeachProps.build_near(game.beach)        # vor der Kollision: feine Pfosten, E-Bikes
 	ShopInside.hide_from_collision(game.beach)
@@ -221,19 +264,43 @@ func refresh_relief() -> void:
 		BeachProps.set_relief(game.beach, BeachProps.RELIEF_ON)
 
 
-## Zurück an den Startplatz (Blick auf den Shop).
-func respawn(at := START) -> void:
+## Nächster bzw. voriger Startpunkt, der Name steht kurz im Bild.
+func _step_spawn(delta: float) -> void:
+	_spawn_t -= delta
+	var step := int(Input.is_action_just_pressed("spawn_next")) - int(Input.is_action_just_pressed("spawn_prev"))
+	if step == 0 or _spawn_t > 0.0:
+		return
+	_spawn_t = SPAWN_GAP
+	_spawn = posmod(_spawn + step, _spawns.size())
+	respawn()
+	show_title(tr(_spawns[_spawn]["name"]))
+	if game._quit_after > 0.0:
+		print("STARTPUNKT ", _spawns[_spawn]["name"])
+
+
+## Zurück an den gewählten Startpunkt; mit Stelle (Hauskoordinaten, nur Test --strand=u,w) dorthin, Blick auf den Shop.
+func respawn(at := AT_SPAWN) -> void:
 	acts.cancel()
-	var p := house(at.x, at.y)
-	_body.position = Vector3(p.x, _floor_at(p.x, p.y) + 0.05, p.y)
+	var s: Dictionary = _spawns[_spawn]
+	var p := Vector2(s["x"], s["z"])
+	var y := maxf(_floor_at(p.x, p.y), float(s.get("y", -INF)))
+	var drop := SPAWN_DROP
+	var d := Vector3(s["look"][0], 0.0, s["look"][1])
+	if at != AT_SPAWN:
+		p = house(at.x, at.y)
+		y = _floor_at(p.x, p.y)
+		drop = 0.05                          # im Shop wäre sonst die Decke im Weg
+		d = house_dir(0.0, 1.0)
+	_body.position = Vector3(p.x, y + drop, p.y)
 	_body.velocity = Vector3.ZERO
-	var d := house_dir(0.0, 1.0)
+	_shove = Vector3.ZERO
 	_yaw = atan2(d.x, d.z)
 	_fig.rotation.y = _yaw
 	_pitch = -0.16
 	_prep = -1.0
 	_jumped = false
 	_air = 0.0
+	_leap = 0.0
 	_jw = 0.0
 	_land_t = 9.0
 	_eye_y = NAN
@@ -244,6 +311,7 @@ func respawn(at := START) -> void:
 
 func _build_collision() -> void:
 	FloatDock.still()
+	BoatFloat.still()
 	var solid := StaticBody3D.new()
 	solid.collision_layer = LAYER
 	solid.collision_mask = 0
@@ -419,12 +487,21 @@ func _build_tracks() -> void:
 	# eigene Fußabdrücke
 	var quad := SurfaceTool.new()
 	quad.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for c: Array in [[-0.1, -0.2], [0.1, -0.2], [0.1, 0.2], [-0.1, -0.2], [0.1, 0.2], [-0.1, 0.2]]:
-		quad.set_normal(Vector3.UP)
-		quad.set_tangent(Plane(1, 0, 0, 1))
-		quad.set_uv(Vector2(0.875 + c[0] * 1.24, 0.5 - c[1] * 2.48))
-		quad.set_color(Color.WHITE)
-		quad.add_vertex(Vector3(c[0], 0.0, c[1]))
+	for j in 4:
+		for i in 4:
+			var inner := (i == 1 or i == 2) and (j == 1 or j == 2)
+			var c := Vector2(-0.1 if i < 2 else 0.1, -0.2 if j < 2 else 0.2)
+			var out := Vector2(RIM if i == 3 else (-RIM if i == 0 else 0.0), RIM if j == 3 else (-RIM if j == 0 else 0.0))
+			quad.set_normal(Vector3.UP)
+			quad.set_tangent(Plane(1, 0, 0, 1))
+			quad.set_uv(Vector2(0.875 + c.x * 1.24, 0.5 - c.y * 2.48))
+			quad.set_color(Color(1, 1, 1, 1) if inner else Color(1, 0, 1, 0))
+			quad.add_vertex(Vector3(c.x + out.x, 0.0 if inner else -0.014, c.y + out.y))
+	for j in 3:
+		for i in 3:
+			var a := j * 4 + i
+			for k: int in ([0, 1, 5, 0, 5, 4] if (i + j) % 2 == 0 else [0, 1, 4, 1, 5, 4]):
+				quad.add_index(a + k)
 	_prints = MultiMesh.new()
 	_prints.transform_format = MultiMesh.TRANSFORM_3D
 	_prints.use_colors = true
@@ -445,6 +522,9 @@ func _build_tracks() -> void:
 	add_child(mm)
 
 
+const RIM := 0.1                     # m: Rand um Abdrücke und Reifenspuren, der in den Boden ausläuft (siehe SPUR in terrain.gdshaderinc)
+
+
 ## Ein Rad: schmales Netz auf dem Gelände, side = Versatz quer, half = halbe Breite, u = Streifen in spuren.png, length = m je Kachel.
 func _add_track(st: SurfaceTool, pts: PackedVector2Array, side: float, half: float, u: Vector2, length: float, power: float, first: int) -> int:
 	var n := pts.size()
@@ -456,19 +536,21 @@ func _add_track(st: SurfaceTool, pts: PackedVector2Array, side: float, half: flo
 			way += pts[i].distance_to(pts[i - 1])
 		var a := power * minf(1.0, minf(i, n - 1 - i) * TRACK_STEP / 2.0)       # läuft an den Enden aus
 		a *= 0.72 + 0.28 * sin(way * 0.9 + side * 5.0) * sin(way * 0.37 + 1.0)    # mal deutlicher, mal verweht
-		for k: int in 2:
-			var p := pts[i] + across * (side + (half if k == 1 else -half))
+		for k: int in 4:                       # Rand, links, rechts, Rand
+			var rim := k == 0 or k == 3
+			var p := pts[i] + across * (side + (half + (RIM if rim else 0.0)) * (-1.0 if k < 2 else 1.0))
 			var e := 0.5
 			st.set_normal(Vector3(Geo.height(p.x - e, p.y) - Geo.height(p.x + e, p.y), 2.0 * e, Geo.height(p.x, p.y - e) - Geo.height(p.x, p.y + e)).normalized())
 			st.set_tangent(Plane(across.x, 0.0, across.y, 1.0))
-			st.set_uv(Vector2(lerpf(u.x, u.y, 0.01 + 0.98 * k), way / length))
-			st.set_color(Color(1, 1, 1, a))
-			st.add_vertex(Vector3(p.x, Geo.height(p.x, p.y) + 0.008, p.y))
+			st.set_uv(Vector2(lerpf(u.x, u.y, 0.01 if k < 2 else 0.99), way / length))
+			st.set_color(Color(1, 0, 1, 0) if rim else Color(1, 1, 1, a))
+			st.add_vertex(Vector3(p.x, Geo.height(p.x, p.y) + (-0.004 if rim else 0.008), p.y))
 	for i in n - 1:
-		var q := first + i * 2
-		for k: int in [q, q + 2, q + 1, q + 1, q + 2, q + 3]:
-			st.add_index(k)
-	return first + n * 2
+		for j in 3:
+			var q := first + i * 4 + j
+			for k: int in [q, q + 4, q + 1, q + 1, q + 4, q + 5]:
+				st.add_index(k)
+	return first + n * 4
 
 
 ## Fuß setzt auf: Abdruck, wenn man auf dem Gelände steht (nicht auf Terrasse oder Steg). Neben dem Sand zeigt der Shader nichts.
@@ -655,7 +737,7 @@ func show_help() -> void:
 	if mobile and mobile.active:
 		_say(tr("Pfeile: laufen     Finger ziehen: umsehen     AKTION: setzen, Tür, Brett, SUP, Boot     Menü oben links: zurück zur Startseite"), 8.0)
 	else:
-		_say(tr("Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Alt: Aktion (setzen, bestellen, Brett, SUP, Boot …)     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite     K: Outfit würfeln     Z / 1 – 9: Szenario"), 10.0)
+		_say(tr("Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Alt: Aktion (setzen, bestellen, Brett, SUP, Boot …)     Maus (Klick): umsehen     R: zurück zum Startpunkt     Bild auf / ab: Startpunkt wechseln     Tab: Startseite     K: Outfit würfeln     Z / 1 – 9: Szenario"), 10.0)
 
 
 func toggle_help() -> void:
@@ -697,7 +779,7 @@ func _physics_process(delta: float) -> void:
 		_shove = Vector3.ZERO
 		_scare = 0.0
 		return
-	var run := (Input.is_action_pressed("release") and not Input.is_physical_key_pressed(KEY_ALT)) or Input.is_physical_key_pressed(KEY_SHIFT)
+	var run := wants_run()
 	var want := _bounded(dir * (RUN if run else WALK) + _shove, delta)
 	_shove *= exp(-5.0 * delta)
 	var v := _body.velocity
@@ -761,6 +843,57 @@ func _physics_process(delta: float) -> void:
 			d.dot(Vector2(cos(Terrain.SHOP_YAW), sin(Terrain.SHOP_YAW))), _body.position.y, _speed, ground, _lift])
 		for r: Rider in [game.npc, game.beach_npc]:
 			print("  FAHRER %s x=%.1f z=%.1f %s %.1f km/h" % ["Terminal 2" if r.cable == game.cable else "Terminal 1", r.pos.x, r.pos.z, Rider.Mode.keys()[r.mode], r.horizontal_speed() * 3.6])
+
+
+var run_held := false                # Wiedergabe einer Aufnahme (Replay): rennt gerade
+
+
+func wants_run() -> bool:
+	if game.replay._playing:
+		return run_held
+	# L2 liegt auch auf „release“ (Driften), wechselt am Strand aber den Startpunkt
+	return (Input.is_action_pressed("release") and not Input.is_physical_key_pressed(KEY_ALT) and not Input.is_action_pressed("spawn_prev")) or Input.is_physical_key_pressed(KEY_SHIFT)
+
+
+## Für Replay: wo die Figur steht.
+func place() -> Vector3:
+	return _body.position
+
+
+## Womit man gerade über den See fährt (SUP oder Boot), sonst null.
+func _ride() -> LakeRide:
+	if acts.sup.state == BeachSupRide.RIDE:
+		return acts.sup
+	return acts.boat if acts.boat.state == BeachBoatRide.RIDE else null
+
+
+## Für Replay: Figur und Kamera in diesem Tick (x, y, z, Drehung, Kamera: Richtung, Neigung, Abstand, beschäftigt mit einer Aktion).
+func track() -> Array:
+	var p := _body.position.snappedf(0.001)
+	var ride := _ride()
+	if ride:                             # Mitte des Bretts bzw. Boots: dort sitzt man am Heck, nicht in der Mitte
+		p = Vector3(ride._pos.x, p.y, ride._pos.y).snappedf(0.001)
+	return [p.x, p.y, p.z, snappedf(ride._yaw if ride else _fig.rotation.y, 0.001), snappedf(_yaw, 0.0001), snappedf(_pitch, 0.0001), snappedf(_dist, 0.001), 2 if ride else int(acts.busy())]
+
+
+## Wiedergabe: Kamera genau wie aufgenommen, die Figur läuft selbst und wird nur sanft auf dem aufgenommenen Weg gehalten.
+## a, b = zwei Punkte aus track() mit dem Tick davor, k dazwischen.
+func follow(a: Array, b: Array, k: float) -> void:
+	_yaw = lerp_angle(a[5], b[5], k)
+	_pitch = lerpf(a[6], b[6], k)
+	_dist = lerpf(a[7], b[7], k)
+	_idle = 0.0
+	var ride := _ride()
+	if int(a[8]) == 2 and int(b[8]) == 2 and ride:
+		ride.follow(Vector2(a[1], a[3]).lerp(Vector2(b[1], b[3]), k), lerp_angle(a[4], b[4], k))
+	if acts.busy() or int(a[8]) != 0:
+		return
+	var off := Vector3(a[1], a[2], a[3]).lerp(Vector3(b[1], b[2], b[3]), k) - _body.position
+	if off.length() > 1.0:
+		_body.position += off
+	elif off.length() > 0.002:
+		_body.position += off * 0.25
+	_fig.rotation.y = lerp_angle(_fig.rotation.y, lerp_angle(a[4], b[4], k), 0.25)
 
 
 ## Wieder am Boden (fall = Tempo nach unten): abfedern, Ton, Abdrücke; nach einem Satz geht der Schritt mit dem vorderen Bein weiter.
@@ -915,6 +1048,7 @@ func _process(delta: float) -> void:
 	if not active:
 		return
 	_t += delta
+	_step_spawn(delta)
 	var look := Input.get_vector("cam_left", "cam_right", "cam_up", "cam_down")
 	if look.length() > 0.1:
 		_turn_view(look.x * 2.5 * delta, look.y * 1.5 * delta)

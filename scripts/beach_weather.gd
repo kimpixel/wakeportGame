@@ -64,9 +64,9 @@ var _next_blast := 0
 func setup(w: BeachWalk, quality: int) -> void:
 	walk = w
 	weather = w.game.weather
-	_q = quality
+	_q = clampi(quality, 0, 2)                 # Ultra und Max wie Hoch
 	_compat = RenderingServer.get_current_rendering_method() == "gl_compatibility"
-	_rng.randomize()
+	_rng.seed = randi()                      # aus dem Spiel-Zufall (beim Replay fest)
 	_build_drift()
 	for k in 3:
 		_whirls.append({"age": 99.0, "life": 1.0, "at": Vector3.ZERO, "r": 2.0, "turn": 1.0, "dust": _build_whirl_dust()})

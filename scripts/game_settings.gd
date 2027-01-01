@@ -30,11 +30,11 @@ const GRIP_TENSION := [7200.0, 5400.0, 4300.0, INF]   # INF = Seil reißt nie ab
 const TILT_DEG := [35.0, 25.0, 16.0]
 ## Profi-Bonus auf alle Tricks je ausgeschalteter Hilfe
 const ASSIST_BONUS := 0.15
-## Grafikstufen Niedrig, Mittel, Hoch; "Custom" = Wasser-Effekte weichen von der Stufe ab (nur Anzeige,
+## Grafikstufen für Fahren und Strand; Ultra und Max = Demo-Bild (DemoLook.LEVELS), nur am Desktop (max_quality); "Custom" = Wasser-Effekte weichen von der Stufe ab (nur Anzeige,
 ## gespeichert bleibt die Stufe für Auflösung, Schatten, Bäume, Gischt)
-const QUALITY_NAMES := ["Niedrig", "Mittel", "Hoch", "Custom"]  # i18n
-const QUALITY_CUSTOM := 3
-## Wasser-Effekte je Grafikstufe (Wasserfarbe gehört nicht dazu)
+const QUALITY_NAMES := ["Niedrig", "Mittel", "Hoch", "Ultra", "Max", "Custom"]  # i18n
+const QUALITY_CUSTOM := 5
+## Wasser-Effekte je Grafikstufe, ab Hoch gleich (Wasserfarbe gehört nicht dazu)
 const WATER_PRESETS := [
 	{"w_detail": false, "w_fresnel": true, "w_glitter": false, "w_crest": false, "w_foam": false,
 		"w_sharp": false, "w_clear": false, "w_ssr": false},
@@ -73,7 +73,7 @@ const DEFAULTS := {
 	"music": true,          # Hintergrundmusik an/aus (siehe Music)
 	"music_src": 2,         # Music.Source: 0 Spiel-Musik, 1 eigene Titel, 2 beides
 	"vol_music": 0.6,       # Lautstärke Musik
-	"quality": 2,           # Grafik 0 niedrig, 1 mittel, 2 hoch
+	"quality": 2,           # Grafik 0 niedrig, 1 mittel, 2 hoch, 3 ultra, 4 max
 	"steer": 1,             # Handy: Lenkung 0 Neigung (Gyro), 1 Tasten (Steuerkreuz rechts)
 	"tilt": 1,              # Handy: Neigungs-Empfindlichkeit 0 niedrig, 1 mittel, 2 hoch
 	"tilt_invert": false,   # Handy: Neigung umkehren
@@ -226,10 +226,15 @@ func set_v(key: String, v: Variant) -> void:
 	changed.emit(key)
 
 
+## Höchste Grafikstufe: im Browser und am Handy Hoch.
+static func max_quality() -> int:
+	return 4 if DemoLook.supported() else 2
+
+
 ## Grafikstufe wählen: setzt auch alle Wasser-Effekte auf die Voreinstellung der Stufe.
 func set_quality(q: int) -> void:
-	q = clampi(q, 0, 2)
-	var news: Dictionary = WATER_PRESETS[q].duplicate()
+	q = clampi(q, 0, max_quality())
+	var news: Dictionary = WATER_PRESETS[mini(q, 2)].duplicate()
 	news["quality"] = q
 	set_many(news)
 
@@ -268,8 +273,8 @@ func set_many(news: Dictionary) -> void:
 
 ## Angezeigte Grafikstufe: die gespeicherte, oder QUALITY_CUSTOM, wenn ein Wasser-Effekt abweicht.
 func quality_shown() -> int:
-	var q := clampi(int(values["quality"]), 0, 2)
-	var p: Dictionary = WATER_PRESETS[q]
+	var q := clampi(int(values["quality"]), 0, max_quality())
+	var p: Dictionary = WATER_PRESETS[mini(q, 2)]
 	for k: String in p:
 		if bool(values[k]) != bool(p[k]):
 			return QUALITY_CUSTOM

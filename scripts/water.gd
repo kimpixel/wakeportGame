@@ -82,6 +82,10 @@ const PATCH_SIZE := 160.0          # feines Gitter rund um den Fahrer
 const LAKE_RECT := Rect2(-490.0, -635.0, 595.0, 720.0)   # ganzer See in Spielkoordinaten
 const COARSE_CELL := 4.0            # m Rasterweite des groben Gitters
 
+## Boote (FilmCrew.finish): in ihrem Rumpf wird kein Wasser gezeichnet (Cut). Zu sehen ist immer höchstens eins.
+static var hulls: Array = []
+const CUT_RANGE := 120.0
+
 ## Dem folgt das feine Wassergitter (normalerweise der Fahrer).
 var follow: Node3D
 ## Features (für das Wasser in den Pool-Becken, FeatureSet.pool_level)
@@ -97,6 +101,7 @@ var trail: WakeTrail
 
 
 func _ready() -> void:
+	add_to_group("wasser")
 	var wd := Weather.STORM_WIND
 	var wa := atan2(wd.z, wd.x)
 	for s: Array in SEA:
@@ -129,18 +134,22 @@ func _ready() -> void:
 	_pool_material = _make_material(compat)
 	_pool_material.set_shader_parameter("boat_points", _no_boat)
 	_pool_material.set_shader_parameter("strike_waves", false)
+	var cells := _cell_tex()
 	for m: ShaderMaterial in [_material, _coarse_material, _pool_material]:
 		m.set_shader_parameter("storm_wind", Vector2(cos(wa), sin(wa)))
+		m.set_shader_parameter("foam_cells", cells)          # Schaumnetz der Spur und Schollen der Lava
 	if WakeTrail.supported():
 		# Spurkarte (Schaum, Rinne, Glätte hinter den Brettern): nur Optik, gelesen vom feinen Gitter und den Pool-Becken
 		trail = WakeTrail.new()
 		trail.water = self
 		add_child(trail)
-		var cells := _cell_tex()
 		for m: ShaderMaterial in [_material, _pool_material]:
 			m.set_shader_parameter("trail_foam", trail.foam_texture())
 			m.set_shader_parameter("trail_shape", trail.shape_texture())
-			m.set_shader_parameter("foam_cells", cells)
+
+	var cut := Cut.new()
+	cut.water = self
+	add_child(cut)
 
 	# Feines Gitter (Wellen + Heckwelle), folgt dem Fahrer in ganzen Gitterschritten.
 	# Im Browser gröber, damit es auch auf schwächeren Rechnern flüssig läuft.
@@ -219,6 +228,32 @@ func _cell_tex() -> NoiseTexture2D:
 	return tex
 
 
+## Meldet dem Shader, wo das Boot gerade liegt: innen im Rumpf (Form wie FilmCrew._section) lässt er das Wasser weg, sonst schwappt es
+## sichtbar durch den Boden. Läuft als Letztes im Bild, wenn das Boot schon an seinem neuen Platz ist (sonst hinkt das Loch hinterher).
+class Cut extends Node:
+	var water: Water
+	var _on := false
+
+	func _ready() -> void:
+		process_priority = 1000
+
+	func _process(_delta: float) -> void:
+		var cam := get_viewport().get_camera_3d()
+		var boat: Node3D = null
+		for b: Variant in Water.hulls:
+			if is_instance_valid(b) and (b as Node3D).is_visible_in_tree():
+				boat = b
+		var on := boat != null and cam != null and cam.global_position.distance_to(boat.global_position) < CUT_RANGE
+		if on != _on:
+			_on = on
+			for m: ShaderMaterial in [water._material, water._coarse_material, water._pool_material]:
+				m.set_shader_parameter("boat_on", on)
+		if on:
+			var inv := Projection(boat.global_transform.affine_inverse())
+			for m: ShaderMaterial in [water._material, water._coarse_material, water._pool_material]:
+				m.set_shader_parameter("boat_inv", inv)
+
+
 ## Aus WakeTrail, je Bild: Spurkarte an/aus und ihr Fenster (x, z der Ecke, 1 / Kantenlänge, m je Bildpunkt).
 func set_trail(on: bool, rect: Vector4) -> void:
 	for m: ShaderMaterial in [_material, _pool_material]:
@@ -279,6 +314,47 @@ func _step_look() -> void:
 			m.set_shader_parameter("shallow_color", Weather.water_shallow * hell)
 
 
+var _pool_clear := false
+
+## Rauschbild für Schaum und Böen (Weather._step_gusts: Gischt genau über den Schaumstreifen).
+func foam_picture() -> Texture2D:
+	return _tex_foam
+
+
+## Klares Poolwasser (DemoLook): braucht den Shader mit Szenentiefe, auch wenn die Durchsicht im See aus ist.
+func set_pool_clear(on: bool) -> void:
+	if on == _pool_clear:
+		return
+	_pool_clear = on
+	_pool_material.set_shader_parameter("klar", 1.0 if on else 0.0)
+	set_fx("clear", fx["clear"])
+
+
+## Szenario „Lava“ (LavaFx): Risse, glühende Spur, Blasen, Helligkeit.
+## Die Karten der Kruste kommen erst dazu, wenn das Szenario zum ersten Mal läuft.
+func set_lava_look(v: Vector4, tiefe: float) -> void:
+	for m: ShaderMaterial in [_material, _coarse_material, _pool_material]:
+		m.set_shader_parameter("lava_look", v)
+		m.set_shader_parameter("lava_tiefe", tiefe)
+		m.set_shader_parameter("kruste_hoehe", load("res://assets/water/kruste_hoehe.jpg"))
+		m.set_shader_parameter("kruste_relief", load("res://assets/water/kruste_relief.jpg"))
+
+
+## Schoko-See (SchokoFx): Marmor, Sahne in der Spur, Streusel, Falten.
+func set_schoko_look(v: Vector4) -> void:
+	for m: ShaderMaterial in [_material, _coarse_material, _pool_material]:
+		m.set_shader_parameter("schoko_look", v)
+
+
+## Nikolaus-Session (EisFx): Bedeckung, Schnee, Rinne, Splitter. Im Browser teilen sich Eis und Lava einen Platz für ihre Karte (dort sind nur
+## 16 Bilder je Shader erlaubt), darum setzt jedes Szenario seine beim Start neu.
+func set_eis_look(v: Vector4) -> void:
+	var compat := RenderingServer.get_current_rendering_method() == "gl_compatibility"
+	for m: ShaderMaterial in [_material, _coarse_material, _pool_material]:
+		m.set_shader_parameter("eis_look", v)
+		m.set_shader_parameter("kruste_hoehe" if compat else "eis_karte", load("res://assets/water/eis.png"))
+
+
 ## Einen Wasser-Effekt an/aus. Durchsicht und Spiegelbilder (nur Desktop) brauchen die Szenentiefe und gehen zusammen: dann
 ## läuft das feine Gitter mit dem (transparenten) Tiefen-Shader, sonst mit dem schnellen.
 func set_fx(key: String, on: bool) -> void:
@@ -286,8 +362,8 @@ func set_fx(key: String, on: bool) -> void:
 	if key == "sharp":
 		sharp = on
 	var depth: bool = fx["clear"] or (fx["ssr"] and RenderingServer.get_current_rendering_method() != "gl_compatibility")
-	var sh: Shader = DEPTH_SHADER if depth else FLAT_SHADER
 	for m: ShaderMaterial in [_material, _coarse_material, _pool_material]:
+		var sh: Shader = DEPTH_SHADER if depth or (_pool_clear and m == _pool_material) else FLAT_SHADER
 		if m.shader != sh:
 			m.shader = sh
 		for k: String in FX_KEYS:
@@ -357,6 +433,14 @@ func emit_boat_wake(pos: Vector3, speed: float, delta: float) -> void:
 	var s := 1.4 * smoothstep(1.5, 9.0, speed)
 	_boat_points[_boat_next] = Vector4(pos.x, pos.z, sim_time, s)
 	_boat_next = (_boat_next + 1) % BOAT_COUNT
+
+
+## Das Boot platscht nach einem Sprung ins Wasser: eine Bootswelle und ein Schaumkranz.
+func boat_splash(pos: Vector3, strength: float) -> void:
+	_boat_points[_boat_next] = Vector4(pos.x, pos.z, sim_time, strength)
+	_boat_next = (_boat_next + 1) % BOAT_COUNT
+	if trail:
+		trail.stamp(pos, strength * 2.0)
 
 
 ## Nur die Bootswellen weg (das Boot vom Strand fährt nicht mehr, gleich beginnt vielleicht eine Runde).
@@ -537,7 +621,10 @@ func _process(_delta: float) -> void:
 	if follow:
 		var c := follow.global_position
 		var step := _cell * 2.0
-		_patch.position = Vector3(roundf(c.x / step) * step, 0.0, roundf(c.z / step) * step)
+		var at := Vector3(roundf(c.x / step) * step, 0.0, roundf(c.z / step) * step)
+		if at != _patch.position:
+			_patch.position = at
+			RenderingServer.instance_teleport(_patch.get_instance())      # nur das Gitter rückt nach, das Wasser nicht (Bewegungsunschärfe)
 	var hole := Vector2(_patch.position.x, _patch.position.z)
 	for m: ShaderMaterial in [_material, _coarse_material, _pool_material]:
 		m.set_shader_parameter("sim_time", sim_time)

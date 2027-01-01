@@ -3,8 +3,11 @@
 //   node tools/animation/aufnehmen.js sbend raley     nur diese
 //   … --regular / --goofy                           nur eine Seite (sonst beide)
 //   node tools/animation/aufnehmen.js --stand=vorher sbend   als benannter Stand daneben ablegen (Vergleich vorher/nachher)
+//   node tools/animation/aufnehmen.js --uebernehmen [ID …]   nach dem Merge in main: eigene Aufnahmen werden der Grundstand für alle
+// Ablage: für alle Checkouts an einem Ort, siehe orte.js
 const fs = require('fs'), path = require('path'), { starte, HEADLESS, TAKT, ROOT } = require('../godot.js');
-const HERE = __dirname, OUT = path.join(HERE, 'aufnahmen');
+const orte = require('./orte.js');
+const HERE = __dirname, OUT = orte.eigener(orte.HIER);
 const args = process.argv.slice(2);
 const stand = (args.find(a => a.startsWith('--stand=')) || '').slice(8);
 if (stand && !/^[\w-]+$/.test(stand)) throw new Error('--stand nur mit Buchstaben, Ziffern, - und _');
@@ -13,6 +16,13 @@ const ids = args.filter(a => !a.startsWith('--'));
 const katalog = path.join(HERE, 'katalog.json');
 const alle = JSON.parse(fs.readFileSync(katalog, 'utf8')).animationen;
 for (const i of ids) if (!alle.some(e => e.id === i)) throw new Error('Nicht im Katalog: ' + i);
+if (args.includes('--uebernehmen')) {
+  if (OUT === orte.BASIS) throw new Error('Das ist schon der Haupt-Checkout');
+  const da = (fs.existsSync(OUT) ? fs.readdirSync(OUT) : []).filter(f => /^[\w-]+\.json$/.test(f) && (!ids.length || ids.includes(f.replace(/(-goofy)?\.json$/, ''))));
+  for (const f of da) fs.renameSync(path.join(OUT, f), path.join(orte.BASIS, f));
+  console.log(`${da.length} Aufnahmen sind jetzt der Grundstand`);
+  process.exit(0);
+}
 const todo = alle.filter(e => !ids.length || ids.includes(e.id));
 fs.mkdirSync(OUT, { recursive: true });
 const fehler = [];

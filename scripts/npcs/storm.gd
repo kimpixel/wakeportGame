@@ -185,6 +185,16 @@ func strike_mast(i: int) -> void:
 	print("MASTBLITZ %d dist %.1f" % [i, dist])
 
 
+## Test --bolt-at (Video): Blitz d m neben dem Fahrer (rechts mit Blick in Fahrtrichtung, negativ links),
+## nie ein Treffer. Der nächste Zufallsblitz kommt frühestens 2 s danach (sonst stört er die Szene).
+func strike_beside(d: float) -> void:
+	if player == null:
+		return
+	var p := player.pos + player.right() * d
+	strike(Vector3(p.x, 0.0, p.z), false)
+	_next = maxf(_next, 2.0)
+
+
 ## Ein Blitz an der Stelle (Boden/Wasser bzw. Fahrer): Optik StrikeFx, Himmel, Wasser, Donner, Kamera-Wackler.
 func strike(at: Vector3, hit: bool) -> void:
 	_quiet = 0.0

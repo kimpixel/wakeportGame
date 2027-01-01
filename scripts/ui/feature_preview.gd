@@ -38,6 +38,7 @@ func _ready() -> void:
 	_vp.add_child(we)
 
 	var sun := DirectionalLight3D.new()
+	sun.shadow_contact_shadows_allow = false
 	sun.rotation = Vector3(deg_to_rad(-50.0), deg_to_rad(35.0), 0.0)
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 80.0

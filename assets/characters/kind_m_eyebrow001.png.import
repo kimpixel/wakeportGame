@@ -2,13 +2,10 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bw82chgipdxro"
+uid="uid://c0mpbselfpqjr"
 path="res://.godot/imported/kind_m_eyebrow001.png-d93acf03df6f38e6abb57fd0fdc8a531.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "213a7591bd2588c0e108b12a5858e28c"
 }
 
 [deps]
@@ -27,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

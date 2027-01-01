@@ -5,7 +5,7 @@
 > aus einer eigenen Session; die Steuer-Session setzt sie danach in den Master ein.
 
 Jede Session baut **ein** Objekt (NAME steht in ihrem Auftrag) und legt seine Positionen fest. Die Steuer-Session baut die
-Ergebnisse ins Spiel ein. Projektregeln: `CLAUDE.md`. Sprache: Deutsch.
+Ergebnisse ins Spiel ein. Projektregeln: `CLAUDE.md` und `.claude/rules/strand.md`. Sprache: Deutsch.
 
 ## Arbeiten im gemeinsamen Ordner der Haupt-Session (gilt vor allem Folgenden)
 
@@ -20,7 +20,7 @@ Teilt sich die Session den Ordner mit der Haupt-Session und anderen Objekt-Sessi
    gleichzeitig“: kurz, nur eigene Objekte, nichts zurücksetzen. Freie Stelle und Laufwege (Ava, Schnelli) frisch prüfen.
 4. **Abnahme:** dem Nutzer sagen, wo es steht, und warten. Seine Wünsche einarbeiten, bis er „passt so“ sagt.
 5. **Übergabe:** danach `C:/projecte/wakeportGame/blender/modelle/strand_neu/NAME.md` schreiben: Objekte und Collection im Master, geänderte
-   Dateien, was die Haupt-Session noch eintragen muss (`KINDS`, Relief, Wind, Kollision, `CLAUDE.md`), Unsicheres.
+   Dateien, was die Haupt-Session noch eintragen muss (`KINDS`, Relief, Wind, Kollision, `.claude/rules/strand.md`), Unsicheres.
 6. **Nicht:** `export_strand.ps1`, Godot `--import` oder Tests, commit, push, Branch wechseln, `git stash`/`checkout`/`restore`. Das macht die
    Haupt-Session einmal für alle, wenn alle Objekte abgenommen sind.
 

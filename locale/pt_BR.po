@@ -216,11 +216,26 @@ msgstr "↑ / ↓: remar     ← / →: virar     Shift: mais forte     no píer
 msgid "Pfeile: laufen     Finger ziehen: umsehen     AKTION: setzen, Tür, Brett, SUP, Boot     Menü oben links: zurück zur Startseite"
 msgstr "Setas: andar     Arrastar o dedo: olhar em volta     AÇÃO: sentar, porta, prancha, SUP, barco     Menu no canto superior esquerdo: voltar à tela inicial"
 
-msgid "Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Alt: Aktion (setzen, bestellen, Brett, SUP, Boot …)     Maus (Klick): umsehen     R: zurück zum Anfang     Tab: Startseite     K: Outfit würfeln     Z / 1 – 9: Szenario"
-msgstr "Setas / WASD: andar     Shift: correr     Espaço: pular     Alt: ação (sentar, pedir, prancha, SUP, barco …)     Mouse (clique): olhar em volta     R: voltar ao começo     Tab: tela inicial     K: sortear roupa     Z / 1 – 9: cenário"
+msgid "Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Alt: Aktion (setzen, bestellen, Brett, SUP, Boot …)     Maus (Klick): umsehen     R: zurück zum Startpunkt     Bild auf / ab: Startpunkt wechseln     Tab: Startseite     K: Outfit würfeln     Z / 1 – 9: Szenario"
+msgstr "Setas / WASD: andar     Shift: correr     Espaço: pular     Alt: ação (sentar, pedir, prancha, SUP, barco …)     Mouse (clique): olhar em volta     R: voltar ao ponto de partida     Page Up / Down: trocar o ponto de partida     Tab: tela inicial     K: sortear roupa     Z / 1 – 9: cenário"
 
 msgid "Weiter geht es hier noch nicht."
 msgstr "Ainda não dá para ir mais longe por aqui."
+
+msgid "Blaues Tor"
+msgstr "Portão azul"
+
+msgid "Terminal 1"
+msgstr "Terminal 1"
+
+msgid "Terminal 2"
+msgstr "Terminal 2"
+
+msgid "SUP-Steg"
+msgstr "Píer de SUP"
+
+msgid "Strand"
+msgstr "Praia"
 
 msgid "Zeitung"
 msgstr "Jornal"
@@ -461,6 +476,12 @@ msgstr "Médio"
 msgid "Hoch"
 msgstr "Alto"
 
+msgid "Ultra"
+msgstr "Ultra"
+
+msgid "Max"
+msgstr "Máx."
+
 msgid "Custom"
 msgstr "Custom"
 
@@ -490,7 +511,7 @@ msgid ""
 "Start mit Countdown 3 – 2 – 1 – GO (Runde 7:30)     R  zurück zum Steg (−2:00, dann Countdown), in den Spielmodi: neuer Versuch     + / -  Anlagentempo\n"
 "Nach Sturz:  Leertaste halten = zur Handle schwimmen     Strg = sofort weiter (−1:00)     R = Steg (−2:00)\n"
 "C  Kamera     Maus: umsehen (Klick fängt Maus), Rad: Zoom     Esc  Pause     P  Pause ohne Menü     O  Einstellungen\n"
-"Z  Nächstes Szenario     1 – 9, 0, die Taste links neben der 1 und ß  Szenario direkt (Reihenfolge wie auf der Startseite)     K  Outfit würfeln     I  Autopilot     M  Ton aus/an     G  Seil-Abreißen an/aus (aus: keine Rangliste)     H  Hilfe ein/aus     F11  Vollbild     F3  Hitboxen + Drift-Winkel (Debug)     F4  Parameter (Debug, nur lokal)\n"
+"Z  Nächstes Szenario     1 – 9, 0, die Taste links neben der 1 und ß  Szenario direkt (Reihenfolge wie auf der Startseite), mit Umschalt die weiteren     Ziffernblock  Szenario direkt, auch Enter, +, −, *, /     K  Outfit würfeln     I  Autopilot     M  Ton aus/an     G  Seil-Abreißen an/aus (aus: keine Rangliste)     H  Hilfe ein/aus     F11  Vollbild     F3  Hitboxen + Drift-Winkel (Debug)     F4  Parameter (Debug, nur lokal)\n"
 "Tab  Startseite (Terminal, Feature-Setup, Einstellungen)     Menüs: Tab / Pfeile wählen, Leertaste drücken, Enter Start, Esc zurück\n"
 "Gamepad: Stick/Steuerkreuz lenken, Kreuz oder R2 (analog) Sprung, Kreis Drift, L1/R1 in der Luft: schnelle 180, rechter Stick umsehen (R3 halten + ↕: Zoom = Kamera-Abstand, R3 tippen: Zoom zurück), Touchpad Nächstes Szenario, Share Outfit würfeln, PS Pause, Options Einstellungen"
 msgstr ""
@@ -501,7 +522,7 @@ msgstr ""
 "Largada com contagem 3 – 2 – 1 – GO (rodada 7:30)     R  voltar ao deck (−2:00, depois contagem), nos modos de jogo: nova tentativa     + / -  velocidade do cabo\n"
 "Depois de uma queda:  segurar Espaço = nadar até o manete     Ctrl = seguir na hora (−1:00)     R = deck (−2:00)\n"
 "C  Câmera     Mouse: olhar em volta (clique captura o mouse), roda: zoom     Esc  Pausa     P  Pausa sem menu     O  Configurações\n"
-"Z  Próximo cenário     1 – 9, 0, a tecla à esquerda do 1 e a tecla à direita do 0 (exceto se for −)  Cenário direto (ordem como na tela inicial)     K  Sortear roupa     I  Piloto automático     M  Som liga/desliga     G  Arrancar o cabo liga/desliga (desligado: sem ranking)     H  Ajuda liga/desliga     F11  Tela cheia     F3  Hitboxes + ângulo de drift (debug)     F4  Parâmetros (debug, só local)\n"
+"Z  Próximo cenário     1 – 9, 0, a tecla à esquerda do 1 e a tecla à direita do 0 (exceto se for −)  Cenário direto (ordem como na tela inicial), os demais com Shift     Teclado numérico  Cenário direto, também Enter, +, −, *, /     K  Sortear roupa     I  Piloto automático     M  Som liga/desliga     G  Arrancar o cabo liga/desliga (desligado: sem ranking)     H  Ajuda liga/desliga     F11  Tela cheia     F3  Hitboxes + ângulo de drift (debug)     F4  Parâmetros (debug, só local)\n"
 "Tab  Tela inicial (terminal, setup, configurações)     Menus: Tab / setas escolher, Espaço apertar, Enter iniciar, Esc voltar\n"
 "Controle: analógico/direcional direção, X ou R2 (analógico) pulo, Bola drift, L1/R1 no ar: 180 rápido, analógico direito olhar (segurar R3 + ↕: zoom = distância da câmera, tocar R3: zoom padrão), touchpad próximo cenário, Share sortear roupa, PS pausa, Options configurações"
 
@@ -729,12 +750,6 @@ msgstr "Bateu no barco!"
 
 msgid "Boot crash!"
 msgstr "Batida no barco!"
-
-msgid "Terminal 1"
-msgstr "Terminal 1"
-
-msgid "Terminal 2"
-msgstr "Terminal 2"
 
 msgid "MODUS"
 msgstr "MODO"
@@ -2885,6 +2900,12 @@ msgstr "Outubro dourado"
 
 msgid "Nikolaus-Session"
 msgstr "Sessão de São Nicolau"
+
+msgid "Der Boden ist Lava"
+msgstr "O chão é lava"
+
+msgid "Schoko-See, bitte mit Sahne"
+msgstr "Lago de chocolate, com chantilly, por favor"
 
 msgid "2026 September"
 msgstr "Setembro 2026"

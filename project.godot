@@ -22,6 +22,7 @@ common/physics_ticks_per_second=120
 
 renderer/rendering_method.web="gl_compatibility"
 anti_aliasing/quality/msaa_3d=2
+lights_and_shadows/contact_shadow/enabled=true
 environment/defaults/default_clear_color=Color(0, 0, 0, 1)
 
 [shader_globals]
@@ -52,6 +53,22 @@ autumn={
 "value": 0.0
 }
 bare={
+"type": "float",
+"value": 0.0
+}
+eis={
+"type": "float",
+"value": 0.0
+}
+schoko={
+"type": "float",
+"value": 0.0
+}
+gi_an={
+"type": "float",
+"value": 0.0
+}
+lava={
 "type": "float",
 "value": 0.0
 }

@@ -15,6 +15,8 @@ const MAX_PHOTOS := 3            # so viele Fotos zeigt das Ergebnis
 const SLIDE_SHOT := 0.35         # s auf dem Slider, dann abdrücken
 const FRAME := 2.6               # Bildhöhe (m) am Fahrer – Zoom passt sich der Entfernung an (Fahrer bildfüllend)
 
+static var save_dir := ""        # Test: Fotos dort als PNG speichern (--fotos)
+
 var crew: FilmCrew
 var recording := false
 var photos: Array[Texture2D] = []
@@ -46,6 +48,7 @@ func _ready() -> void:
 	_cam.far = 1500.0
 	_cam.current = true
 	_vp.add_child(_cam)
+	CameraLens.for_photos(_cam, func(_c: Camera3D) -> Vector3: return crew.game.rider.visual_position() + Vector3.UP * 0.9)
 
 
 func _set_live(on: bool) -> void:
@@ -135,6 +138,8 @@ func _shoot() -> Texture2D:
 	_last_shot = _t
 	var tex := ImageTexture.create_from_image(img)
 	photos.append(tex)
+	if save_dir != "":
+		img.save_png(save_dir.path_join("foto_%d.png" % photos.size()))
 	if crew.game._test_log:
 		print("FOTO %d (%.1f s)" % [photos.size(), _t])
 	return tex
