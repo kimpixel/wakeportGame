@@ -222,21 +222,6 @@ msgstr "Pijlen / WASD: lopen     Shift: rennen     Spatie: springen     Alt: act
 msgid "Weiter geht es hier noch nicht."
 msgstr "Verder kun je hier nog niet."
 
-msgid "Blaues Tor"
-msgstr "Blauwe poort"
-
-msgid "Terminal 1"
-msgstr "Terminal 1"
-
-msgid "Terminal 2"
-msgstr "Terminal 2"
-
-msgid "SUP-Steg"
-msgstr "SUP-steiger"
-
-msgid "Strand"
-msgstr "Strand"
-
 msgid "Zeitung"
 msgstr "Krant"
 
@@ -750,6 +735,12 @@ msgstr "In de boot gereden!"
 
 msgid "Boot crash!"
 msgstr "Bootcrash!"
+
+msgid "Terminal 1"
+msgstr "Terminal 1"
+
+msgid "Terminal 2"
+msgstr "Terminal 2"
 
 msgid "MODUS"
 msgstr "MODUS"

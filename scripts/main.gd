@@ -2159,7 +2159,7 @@ func _setup_input() -> void:
 	_bind("reset", [KEY_R], [], [])         # nur Tastatur (Handy: ☰)
 	_bind("speed_up", [KEY_PAGEUP], [], [], [KEY_PLUS])        # Anlagen-Tempo nur Tastatur (Ziffernblock: Szenarien)
 	_bind("speed_down", [KEY_PAGEDOWN], [], [], [KEY_MINUS])
-	_bind("spawn_prev", [KEY_PAGEUP], [], [[JOY_AXIS_TRIGGER_LEFT, 1.0]])      # nur am Strand: Startpunkt wechseln (BeachWalk.SPAWNS)
+	_bind("spawn_prev", [KEY_PAGEUP], [], [[JOY_AXIS_TRIGGER_LEFT, 1.0]])      # nur am Strand: Startpunkt wechseln (BeachWalk.SPAWN_FILE)
 	_bind("spawn_next", [KEY_PAGEDOWN], [], [[JOY_AXIS_TRIGGER_RIGHT, 1.0]])
 	_bind("jump_analog", [], [], [[JOY_AXIS_TRIGGER_RIGHT, 1.0]])   # R2: Sprung analog aufladen
 	# L1/R1 in der Luft: schnelle halbe Drehung, im Menü Reiter wechseln

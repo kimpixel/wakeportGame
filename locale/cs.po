@@ -222,21 +222,6 @@ msgstr "Šipky / WASD: chůze     Shift: běh     Mezerník: skok     Alt: akce 
 msgid "Weiter geht es hier noch nicht."
 msgstr "Dál to tady zatím nejde."
 
-msgid "Blaues Tor"
-msgstr "Modrá brána"
-
-msgid "Terminal 1"
-msgstr "Terminál 1"
-
-msgid "Terminal 2"
-msgstr "Terminál 2"
-
-msgid "SUP-Steg"
-msgstr "Molo pro SUP"
-
-msgid "Strand"
-msgstr "Pláž"
-
 msgid "Zeitung"
 msgstr "Noviny"
 
@@ -751,6 +736,12 @@ msgstr "Vjel jsi do lodi!"
 
 msgid "Boot crash!"
 msgstr "Srážka s lodí!"
+
+msgid "Terminal 1"
+msgstr "Terminál 1"
+
+msgid "Terminal 2"
+msgstr "Terminál 2"
 
 msgid "MODUS"
 msgstr "REŽIM"

@@ -222,21 +222,6 @@ msgstr "Flechas / WASD: andar     Mayús: correr     Espacio: saltar     Alt: ac
 msgid "Weiter geht es hier noch nicht."
 msgstr "Por aquí todavía no se puede seguir."
 
-msgid "Blaues Tor"
-msgstr "Puerta azul"
-
-msgid "Terminal 1"
-msgstr "Terminal 1"
-
-msgid "Terminal 2"
-msgstr "Terminal 2"
-
-msgid "SUP-Steg"
-msgstr "Muelle de SUP"
-
-msgid "Strand"
-msgstr "Playa"
-
 msgid "Zeitung"
 msgstr "Periódico"
 
@@ -750,6 +735,12 @@ msgstr "¡Te estrellaste contra el barco!"
 
 msgid "Boot crash!"
 msgstr "¡Choque con el barco!"
+
+msgid "Terminal 1"
+msgstr "Terminal 1"
+
+msgid "Terminal 2"
+msgstr "Terminal 2"
 
 msgid "MODUS"
 msgstr "MODO"
