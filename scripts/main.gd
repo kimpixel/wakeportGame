@@ -266,7 +266,14 @@ var _elapsed := 0.0
 var _log_t := 0.0
 
 
+## Im Browser in Häppchen mit Ladeseite (SoftStart), sonst in einem Zug.
 func _ready() -> void:
+	SoftStart.beginne(self)
+	await _build_game()
+	await SoftStart.fertig(self, weather, settings, features)
+
+
+func _build_game() -> void:
 	add_child(preload("res://scripts/key_once.gd").new(), false, Node.INTERNAL_MODE_BACK)
 	_setup_input()
 	_parse_args()
@@ -277,13 +284,18 @@ func _ready() -> void:
 	_background_window()
 	TestRun.start()
 	Analytics.init()                        # Nutzungsstatistik (nur Web-Hauptversion)
+	await SoftStart.schritt(0.02, tr("Gelände und Wald"))
 	_build_environment()
 	Geo.ensure_loaded()
 	terrain = Terrain.new()
 	add_child(terrain)
+	await terrain.build()
+	await SoftStart.schritt(0.35, tr("Strand"))
 	beach = Beach.new()
 	add_child(beach)
+	await beach.build()
 
+	await SoftStart.schritt(0.58, tr("Fahrer und Features"))
 	water = Water.new()
 	add_child(water)
 	BeachSups.water = water
@@ -303,6 +315,7 @@ func _ready() -> void:
 	cable_t1.start_z = npc_local_z - 9.0
 	cable_t1.turn_a_z = npc_local_z - 16.0
 	add_child(cable_t1)
+	await SoftStart.schritt(0.6)
 	rider = Rider.new()
 	rider.test_pitch = _test_pitch
 	rider.test_dpress = _test_dpress
@@ -325,8 +338,9 @@ func _ready() -> void:
 	buoys.add_cable(cable)
 	buoys.add_cable(cable_t1)
 
+	await SoftStart.schritt(0.64)
 	features = FeatureSet.new()
-	features.reflections = int(settings.values["quality"]) >= 1
+	features.reflections = int(settings.values["quality"]) >= 1 and not SoftStart.an   # im Browser erst mit dem ersten Bild (SoftStart.fertig)
 	features.floating = _export_path == ""
 	add_child(features)
 	_setups = FeatureSet.list_setups()
@@ -335,6 +349,7 @@ func _ready() -> void:
 	rider.features = features
 	water.features = features
 
+	await SoftStart.schritt(0.66)
 	npc = Rider.new()
 	npc.water = water
 	npc.features = features
@@ -412,6 +427,7 @@ func _ready() -> void:
 	elif _cam_arg == "orbit":
 		cam.cycle_mode()
 
+	await SoftStart.schritt(0.67)
 	hud = Hud.new()
 	add_child(hud)
 	_terminal_menu = hud.add_menu_choice("Terminal", TERMINAL_NAMES, 0, _on_terminal_menu)
@@ -436,12 +452,14 @@ func _ready() -> void:
 		mobile.pad = touch_pad
 		touch_pad.menu_action.connect(_on_pad_menu)
 		touch_pad.menu_toggled.connect(func(open: bool) -> void: get_tree().paused = open or challenge.counting)   # ☰ im Countdown zu: steht weiter bis GO
+	await SoftStart.schritt(0.68, tr("Tiere und Gäste"))
 	sfx = Sfx.new()
 	sfx.rider = rider
 	sfx.people = beach.people
 	sfx.haptics = mobile.active
 	add_child(sfx)
 	# Leben am See: laufende Steuermänner, wartende Fahrer, SUPs, Hecht
+	await SoftStart.schritt(0.72)
 	ambient = Ambient.new()
 	ambient.beach = beach
 	ambient.water = water
@@ -451,6 +469,7 @@ func _ready() -> void:
 	add_child(ambient)
 	ambient.build()
 	# Tiere je nach Jahreszeit und Badegäste an heißen Tagen (folgen dem Wetter/Szenario)
+	await SoftStart.schritt(0.75)
 	wildlife = Wildlife.new()
 	wildlife.water = water
 	wildlife.features = features
@@ -499,6 +518,7 @@ func _ready() -> void:
 	weltraum_fx.sfx = sfx
 	weltraum_fx.riders = [rider, npc]
 	add_child(weltraum_fx)
+	await SoftStart.schritt(0.76)
 	var season := func() -> void:
 		ambient.apply_season(weather)
 		wildlife.apply_season(weather)
@@ -532,6 +552,7 @@ func _ready() -> void:
 		if info.get("raley", false) and wildlife.cranes_overhead():
 			hud.show_trick(tr("Zugvogel!"))
 			_unlock_achievement("zugvogel"))
+	await SoftStart.schritt(0.78)
 	film = FilmCrew.new()
 	film.game = self
 	add_child(film)
@@ -592,6 +613,7 @@ func _ready() -> void:
 	walk.game = self
 	walk.mobile = mobile
 	add_child(walk)
+	await SoftStart.schritt(0.79)
 	_build_start_screen()
 	# Pause (Esc): Spiel anhalten, Fenster mit Weiter / Hilfe / Startseite
 	beach_pack = BeachPack.new()
@@ -621,6 +643,7 @@ func _ready() -> void:
 	if branch_label.available():
 		add_child(branch_label.new())
 		hud._debug.offset_bottom -= branch_label.HEIGHT
+	await SoftStart.schritt(0.8)
 	# Spielmodi: Aufgaben-Fenster und Ablauf
 	task_panel = TaskPanel.new()
 	task_panel.mobile = mobile.active
@@ -665,6 +688,7 @@ func _ready() -> void:
 		get_tree().create_timer(_go_at, true).timeout.connect(func() -> void:
 			if task_panel.is_open():
 				task_panel.go_pressed.emit())
+	await SoftStart.schritt(0.8)
 	_msaa_default = get_viewport().msaa_3d
 	settings.changed.connect(_apply_setting)
 	if _hitbox_arg:
@@ -1440,7 +1464,7 @@ func _apply_quality(q: int) -> void:
 	weather.apply()
 	if terrain:
 		terrain.set_quality(q)
-	if features and features.reflections != (q >= 1):
+	if features and features.reflections != (q >= 1) and not SoftStart.an:
 		features.reflections = q >= 1       # nasse Features spiegeln die Umgebung (Reflection Probes) ab Mittel
 		features.update_reflections()
 

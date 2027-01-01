@@ -47,7 +47,8 @@ var _tree_vfar: Array[MultiMeshInstance3D] = []  # Kronen sehr fern (ab VFAR_RAN
 var _quality := 2
 
 
-func _ready() -> void:
+## Nach add_child aufrufen und abwarten (im Browser in Häppchen, SoftStart).
+func build() -> void:
 	add_to_group("gelaende")          # Umschalten der Bäume (debug_changed)
 	Geo.ensure_loaded()
 	var compat := RenderingServer.get_current_rendering_method() == "gl_compatibility"
@@ -84,9 +85,10 @@ func _ready() -> void:
 		_dop_image.decompress()
 
 	var t0 := Time.get_ticks_msec()
-	_build_terrain()
+	await SoftStart.atem()
+	await _build_terrain()
 	_build_far_ground(compat)
-	_build_vegetation()
+	await _build_vegetation()
 	if "--autotest" in OS.get_cmdline_user_args():
 		var n := 0
 		for c in _veg:
@@ -152,9 +154,10 @@ func _build_vegetation() -> void:
 	for it: Dictionary in BeachProps.items("zugang"):
 		if (it["model"] as String).begins_with("wildzaun_feld"):
 			_way_sides.append(BeachProps.place(it).affine_inverse())
-	_build_trees()
-	_build_grass()
-	_build_shore()
+	await SoftStart.atem()
+	await _build_trees()
+	await _build_grass()
+	await _build_shore()
 	_dop_core = null
 	_sand = null
 	_water_cache.clear()
@@ -191,7 +194,7 @@ func rebuild_vegetation() -> void:
 	_crowns_shown = false
 	_tree_far.clear()
 	_tree_vfar.clear()
-	_build_vegetation()
+	await _build_vegetation()
 	set_quality(_quality)
 	apply_trees()
 
@@ -221,6 +224,7 @@ func _build_terrain() -> void:
 			if _is_shaped(x0, z0):
 				step = 0.5
 			_build_chunk(x0, z0, step)
+			await SoftStart.atem()
 
 
 ## Liegt hier von Hand geformter Strandboden (Geo.fix_rect)? Dort feineres Netz, sonst wird die Steilkante rund.
@@ -719,7 +723,9 @@ func _build_trees() -> void:
 			(pair[3] as ArrayMesh).surface_set_material(0, solid_mat)
 			(pair[3] as ArrayMesh).surface_set_material(1, leaf_mats[1] if art == 1 else leaf_mats[0])
 			meshes.append(pair)
+			await SoftStart.atem()
 	_crowns_new = meshes
+	await SoftStart.atem()
 	var trunk := CylinderMesh.new()
 	trunk.top_radius = 0.7
 	trunk.bottom_radius = 1.0
@@ -775,6 +781,7 @@ func _build_trees() -> void:
 						_add_tree(chunks, rng, bx, bz, bg, rng.randf_range(3.0, 7.0), col, 1, true)
 		x += TREE_SPACING
 		ix += 1
+		await SoftStart.atem()
 
 	# Sträucher am Ufer (Automatik) und von Hand gemalte Gehölze: in denselben Kacheln wie der Wald
 	# (keine zusätzlichen Draw Calls)
@@ -802,6 +809,7 @@ func _build_trees() -> void:
 
 	# Kronen: nah mit Blattkarten, ab FAR_RANGE nur die Hülle (Kachel-Mitte zählt, daher Rand)
 	for key: Vector3i in chunks:
+		await SoftStart.atem()
 		var entry: Array = chunks[key]
 		# gleiche Mischung für Krone und Stamm (gleiche Anzahl, gleicher Zufall): beim Ausdünnen
 		# (Grafikstufe) fehlen gleichmäßig verteilte Bäume statt eines Streifens der Kachel
@@ -1150,6 +1158,7 @@ func _build_grass() -> void:
 				chunks[key][0].append(Transform3D(basis, Vector3(gx, ground - 0.05, gz)))
 				chunks[key][1].append(tint)
 			s += GRASS_SPACING
+			await SoftStart.atem()
 	# von Hand gemaltes Wiesengras
 	for e: Array in Plants.placed():
 		if e[0] != "gras":
@@ -1169,6 +1178,7 @@ func _build_grass() -> void:
 		chunks[key][0].append(Transform3D(basis, Vector3(gx, Geo.height(gx, gz) - 0.05, gz)))
 		chunks[key][1].append(tint)
 	for key: Vector3i in chunks:
+		await SoftStart.atem()
 		_shuffle(chunks[key], Plants.mix(key.x, key.y, 1000 + key.z))
 		var mmi := _add_multimesh(mesh, chunks[key][0], chunks[key][1], 0.0, GRASS_RANGE)
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1234,6 +1244,7 @@ func _build_shore() -> void:
 		chunks[key][0].append(Transform3D(basis, Vector3(x, ground - 0.05, z)))
 		chunks[key][1].append(tint)
 	for key: Vector3i in chunks:
+		await SoftStart.atem()
 		var id: String = kinds[key.z]
 		_shuffle(chunks[key], Plants.mix(key.x, key.y, 1000 + key.z))
 		var mmi := _add_multimesh(meshes[id], chunks[key][0], chunks[key][1], 0.0, SHORE_RANGE[id])

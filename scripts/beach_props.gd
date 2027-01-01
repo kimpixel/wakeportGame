@@ -77,7 +77,8 @@ static func build(parent: Node3D) -> void:
 	for kind in _kinds():
 		if not kind in WALK_ONLY:
 			_build_kind(parent, kind, flags)
-	if not flags:                          # Blender-Referenz: alles auf einmal
+			await SoftStart.atem()
+	if not flags:                         # Blender-Referenz: alles auf einmal
 		build_near(parent)
 
 

@@ -15,10 +15,13 @@ float all_n(vec3 p) {
 			mix(mix(all_h(i + vec3(0, 0, 1)), all_h(i + vec3(1, 0, 1)), f.x), mix(all_h(i + vec3(0, 1, 1)), all_h(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }
 
+#ifndef ALL_STUFEN
+#define ALL_STUFEN 5              // sky.gdshader setzt im Browser einen Uniform ein (Grund dort)
+#endif
 float all_fbm(vec3 p) {
 	float v = 0.0;
 	float a = 0.5;
-	for (int k = 0; k < 5; k++) {
+	for (int k = 0; k < ALL_STUFEN; k++) {
 		v += a * all_n(p);
 		p = vec3(0.8 * p.x + 0.6 * p.z, p.y, -0.6 * p.x + 0.8 * p.z).zxy * 2.03 + vec3(1.7, 9.2, 4.3);
 		a *= 0.5;

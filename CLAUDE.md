@@ -3,7 +3,7 @@
 **WakeTheHack** (Titel im Spiel „WAKE THE HACK“, darunter „Wakeport Raunheim“): Wakeboard-Spiel in **Godot 4.8** (GDScript), das den **Wakeport Raunheim** nachbaut: Waldsee bei
 Frankfurt mit zwei 2-Mast-Seilanlagen (T1, T2). Web-Version auf GitHub Pages:
 https://kimpixel.github.io/wakeportGame/ (Repo `kimpixel/wakeportGame`, Build per
-`.github/workflows/web.yml` bei jedem Push auf `main`, dauert ca. 1 min).
+`.github/workflows/web.yml` bei jedem Push auf `main`, dauert ca. 3 min).
 
 Spielerdoku: `README.md`. Feature-Setups und Bauteile: `setups/README.md`.
 
@@ -213,6 +213,7 @@ bei Suche oder Änderung per Shell und nicht nach dem Kürzen des Gesprächs**. 
 | `.claude/rules/spielmodi.md` | Challenges, Competition, Szenario-Auswahl, Filmteam, Neustart, Punkte, Kombination, Erfolge |
 | `.claude/rules/features.md` | Kicker, Slider, Pipe, Pool, Hacks, Setups, schwimmende Features, Optik der Features |
 | `.claude/rules/oberflaeche.md` | Startseite, HUD, Menüs, Tastatur/Gamepad/Handy, Einstellungen, F3/F4, Setup-Editor, Sprachen, Musik, Statistik |
+| `.claude/rules/web.md` | Web-Version: Ladeanzeige, Aufbau in Häppchen, Shader im Hintergrund, lokal bauen und messen |
 | `.claude/rules/rangliste.md` | Online-Rangliste, Wertungs-Version, Mini-Rangliste, Name |
 | `.claude/rules/figuren.md` | Kleidung, Weste, Helm, Nikolaus-Kostüm |
 

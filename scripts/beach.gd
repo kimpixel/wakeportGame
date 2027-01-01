@@ -27,7 +27,8 @@ var waiting_spots: Array[Dictionary] = []
 var obstacles: Array[Dictionary] = []
 
 
-func _ready() -> void:
+## Nach add_child aufrufen und abwarten (im Browser in Häppchen, SoftStart).
+func build() -> void:
 	Geo.ensure_loaded()
 	_north_yaw = Geo.north_yaw()
 	_wood = Util.mat(Color(0.66, 0.56, 0.44))
@@ -37,12 +38,17 @@ func _ready() -> void:
 
 	FloatDock.build(self, _north_yaw)
 	# Bereich für Bereich bauen und gleich zusammenfassen (was nicht im Bild ist, fällt so weiter als Ganzes weg)
+	await SoftStart.atem()
 	_stage(_build_t2_start)
+	await SoftStart.atem()
 	_stage(_build_t1_start)
+	await SoftStart.atem()
 	for d in FloatDock.docks:
 		MeshMerge.merge(d, d.get_children().filter(func(c: Node) -> bool: return not c.has_meta(FloatDock.OWN)))
+	await SoftStart.atem()
 	_build_models()                    # Blender-Modell: schon ein Netz je Material
-	BeachProps.build(self)             # aus dem Blender-Master: Starthaus T2, weiße Stege, Stühle, Palmen, Ufermasten, Grillhütte, Fahnen, Zelt …
+	await SoftStart.atem()
+	await BeachProps.build(self)             # aus dem Blender-Master: Starthaus T2, weiße Stege, Stühle, Palmen, Ufermasten, Grillhütte, Fahnen, Zelt …
 	_stage(_build_water_items)
 	_build_buoy_line()
 
