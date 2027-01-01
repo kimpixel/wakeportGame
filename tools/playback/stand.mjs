@@ -1,12 +1,13 @@
 // Mit welchem Stand des Spiels wurde ein Video erzeugt, und was hat sich seitdem sichtbar geändert?
-// video/stand.json: {ID: {web|insta: {commit, offen, schnitt, zeit}}}, geschrieben von tools/website/film.mjs nach jedem fertigen Video.
+// stand.json in der gemeinsamen Ablage (ablage.mjs): {ID: {web|insta: {commit, offen, schnitt, zeit}}}, geschrieben von tools/website/film.mjs nach jedem fertigen Video.
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import {ablage, anlegen} from './ablage.mjs';
 import {clipsVon} from './filmliste.mjs';
 
-export const DATEI = 'video/stand.json';
+const datei = root => path.join(ablage(root), 'stand.json');
 // Alles, was man im Bild sehen kann. Lieber einmal zu viel melden als eine sichtbare Änderung übersehen
 const WO = ['scripts', 'shaders', 'assets', 'setups', 'main.tscn', 'project.godot',
   ...['*.import', '*.uid', 'assets/sounds', 'assets/music', 'scripts/replay.gd', 'scripts/leaderboard.gd', 'scripts/analytics.gd', 'scripts/sfx.gd',
@@ -77,12 +78,12 @@ export function schnitt(root, s) {
   return kurz(JSON.stringify(rest) + clipsVon(s).map(c => dateisumme(path.join(root, 'video/clips', c + '.json'))).join());
 }
 
-export const lies = root => { try { return JSON.parse(fs.readFileSync(path.join(root, DATEI), 'utf8')); } catch { return {}; } };
+export const lies = root => { try { return JSON.parse(fs.readFileSync(datei(root), 'utf8')); } catch { return {}; } };
 export function merke(root, id, ziel, eintrag) {
   const d = lies(root);
   if (eintrag) (d[id] ??= {})[ziel] = {...d[id][ziel], ...eintrag};
   else delete d[id];
   const zeilen = Object.keys(d).sort().map(k => `  ${JSON.stringify(k)}: ${JSON.stringify(d[k])}`);
-  fs.mkdirSync(path.join(root, 'video'), {recursive: true});
-  fs.writeFileSync(path.join(root, DATEI), `{\n${zeilen.join(',\n')}\n}\n`);
+  anlegen(root);
+  fs.writeFileSync(datei(root), `{\n${zeilen.join(',\n')}\n}\n`);
 }

@@ -7,8 +7,8 @@ aufgenommen (Knochen, Brett, Handle, Seil, Features), nichts ist nachgebaut.
 ## Ansehen
 
 `node tools/leitstand/server.js animations-katalog` startet den Server im Leitstand und nennt die Adresse für diesen Checkout
-(http://localhost:8791/w/WORKTREE/, main: `/w/main/`). **Ein Server zeigt alle Checkouts**, umschalten oben links; die Auswahl nennt main und alle mit eigenen
-Aufnahmen. Ohne Leitstand: `node tools/animation/server.js`.
+(http://localhost:8791/w/WORKTREE/, main: `/w/main/`). **Ein Server zeigt alle Checkouts**, umschalten oben links; die Auswahl bestimmt, aus welchem
+Branch Katalog-Einträge, Hand-Vorlagen und neue Aufnahmen kommen. Die Aufnahmen selbst sind für alle dieselben. Ohne Leitstand: `node tools/animation/server.js`.
 Die offene Seite aktualisiert sich selbst (auch in Chrome): neue Aufnahmen, `katalog.json` und `katalog.html` erscheinen ohne Neuladen, Trick, Zeit und
 Kamera bleiben stehen. Nur nach Änderungen an `server.js` den Server neu starten.
 Direkt zu einem Trick: `#sbend`, mit Vergleich `#sbend~sbend@main` (Stand in main) oder `#sbend~sbend@vorher`. Ziehen = drehen, Mausrad = Zoom, Leertaste = Pause, ← / → = ein Bild. Unten in der Mitte
@@ -22,20 +22,21 @@ Seite des Seils (Spur, Features, Lenktasten). Rechts steht unter „Anfahrt“ d
 
 ## Standard-Ablauf für Animationen
 
-1. **Vorher**: ist die Aufnahme aus main, sie steht von selbst als Stand „main“ daneben. Nur wenn der eigene Zwischenstand verglichen werden soll (oder
+1. **Vorher**: ist die Aufnahme aus main, sie bleibt beim ersten Aufnehmen im Branch von selbst als Stand „main“ daneben. Nur wenn der eigene Zwischenstand verglichen werden soll (oder
    main inzwischen anders fährt): `node tools/animation/aufnehmen.js --stand=vorher ID`
 2. Haltung/Animation im Spiel ändern (nur Optik, Physik nie ohne Rückfrage).
 3. **Neu aufnehmen**: `node tools/animation/aufnehmen.js ID` (oder im Katalog „Neu aus dem Spiel aufnehmen“).
 4. Im Katalog neben „main“ bzw. „vorher“ zeigen. Die Kennwerte (Flugzeit, Höhe, Weite, „Drehen frei ab“) müssen gleich sein, sonst hat sich die
    Mechanik geändert.
 5. Nutzer prüft dort und im Spiel, nach „passt so“ committen.
-6. Nach dem Merge in main: `node tools/animation/aufnehmen.js --uebernehmen` macht die eigenen Aufnahmen zum neuen Stand „main“ für alle.
+6. Nach dem Merge in main: `node tools/animation/aufnehmen.js --uebernehmen` macht die Aufnahmen des Branches zum Stand „main“.
 
 Neue Bewegung aus einem Video: Phasen ablesen, gleich als Haltungstabelle bauen (Vorlage `scripts/sbend_pose.gd`), aufnehmen, zeigen.
 Ohne ID nimmt `aufnehmen.js` alle auf (beide Stances, ca. 4 min, vier gleichzeitig über die gemeinsame Warteschlange `tools/godot.js`; `--regular` / `--goofy` nur eine). Regular schwankt von Lauf zu Lauf
 zwischen zwei minimal verschiedenen Flügen (Landung 2,07 / 2,10 s) – das ist keine Änderung der Mechanik. Aufgenommen wird immer ohne Filmteam (`--set=film=3`): die Bootswelle hob und senkte die Figur sonst zufällig, der Katalog zeigt aber glattes Wasser. Aufnahmen sind nicht im Git und liegen
-**für alle Checkouts im Haupt-Checkout** unter `tools/animation/aufnahmen/`: direkt darin der Stand von main, in `WORKTREE/` die eigenen (`orte.js`). Ein neuer
-Checkout zeigt darum sofort alle Tricks; aufnehmen nur, was man ändert.
+**für alle Branches in einem Ordner** (Nutzervorgabe), im Haupt-Checkout unter `tools/animation/aufnahmen/` (`orte.js`): jeder Branch sieht und erneuert dieselben, und beim
+Löschen eines Worktrees geht keine verloren. Jede merkt sich ihren Branch (rechts unter „Stand“). Nimmt ein anderer Branch denselben Trick auf, bleibt die bisherige als Stand mit dem Namen
+ihres Branches zum Vergleichen stehen. Aufnehmen nur, was man ändert.
 
 ## Hände: immer die Vorlagen
 

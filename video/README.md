@@ -28,7 +28,7 @@ Lokale Browserseite (Port 8792) für alles, was unten als Befehl steht:
 - **Clips**: Vorschau, umbenennen (Filme ziehen mit), löschen
   (Papierkorb), ab einer Stelle selbst weiterfahren. Nach der Aufnahme entsteht die Vorschau von selbst.
 - **Filme**: der Katalog aus `tools/website/film.json`. Ausschnitt, Zeitlupe und Reihenfolge der Clips auf der Zeitleiste ziehen,
-  Ziele Webseite (1920 × 1080, `website/parks/wakeport/video`) und Instagram (1080 × 1920, `video/film/out/ID.mp4`) wählen, Probe oder fertiges Video erzeugen.
+  Ziele Webseite (1920 × 1080, `web/wakeport/ID.mp4`) und Instagram (1080 × 1920, `insta/ID.mp4`) wählen, beide in der gemeinsamen Ablage `build/videos` im Haupt-Checkout, Probe oder fertiges Video erzeugen.
   Änderungen speichert er sofort in `film.json`, Strg+Z nimmt zurück.
 - **Ton**: Geräusche des Spiels, genau zum Bild, in der Zeitlupe langsamer und tiefer. Musik (Titel aus `assets/music`, Lautstärke, oder „wie beim Aufnehmen“)
   läuft auch in Zeitlupe und über Schnitte normal weiter und blendet am Ende aus. Der Movie Maker rechnet den Ton im selben Lauf wie die Bilder
@@ -38,12 +38,15 @@ Lokale Browserseite (Port 8792) für alles, was unten als Befehl steht:
   Webseite, Instagram und Probe. Der Schalter erscheint nur, wenn der Filter auf dem Rechner liegt (Ordner `C:/projecte/dlss5-godot` oder Umgebungsvariable
   `DLSS5`, gehört nicht ins Repo). Kostet gut eine halbe Sekunde je Bild; bei einer neuen Videogröße übersetzt ReShade einmalig ca. 5 min lang Shader. Code:
   `tools/website/dlss5/` (`dlss5.mjs` Ablauf, `spieler/` zeigt die Bilder in einem Fenster neben dem Bildschirm, ReShade fotografiert sie).
-- **Was ist veraltet?** Beim Erzeugen merkt sich `video/stand.json` den Stand des Spiels und den Schnitt. Ändert sich danach etwas Sichtbares am
+- **Was ist veraltet?** Beim Erzeugen merkt sich `stand.json` (gemeinsame Ablage `build/videos`) den Stand des Spiels und den Schnitt. Ändert sich danach etwas Sichtbares am
   Spiel, steht am Film „veraltet“ bzw. am Clip „Spiel geändert“. Der Tooltip zeigt alle Änderungen aus dem Git mit Erklärung und schätzt aus den
   geänderten Dateien, ob man sie in diesem Clip sieht (`BEREICHE` in `stand.mjs`, `SICHT` in `editor.html`; neue Dateien dort zuordnen); „nicht aktuelle erzeugen“ dreht alle nach. Ein Clip mit „passt nicht mehr“
   wurde mit einer anderen Fahrphysik gefahren: neu aufnehmen.
 - Dateien: `tools/playback/` (`server.mjs` Aufträge und Schnittstelle, `editor.html` Seite, `filmliste.mjs` ändert einzelne Szenen in
-  `film.json`, `stand.mjs` was veraltet ist). Vorschaubilder in `video/vorschau/` (nicht im Git, jederzeit neu erzeugbar).
+  `film.json`, `stand.mjs` was veraltet ist). `ablage.mjs` und `clips.mjs` wo alles liegt.
+- **Eine Datenbasis für alle Branches** (Nutzervorgabe): Clips, Vorschauen und Videos liegen im Haupt-Checkout, egal aus welchem Worktree der Editor läuft:
+  `tools/playback/clips/`, `tools/playback/vorschau/`, `build/videos/` (alle nicht im Git). Neue, umbenannte und in Filmen benutzte Clips legt der Editor
+  zusätzlich nach `video/clips/` des eigenen Checkouts: das ist die Sicherung im Git, **mit committen**. Die Filmliste `film.json` gehört zum Branch.
 
 ## 1. Aufnehmen (Zeitlupe)
 

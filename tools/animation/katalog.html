@@ -156,7 +156,7 @@ function info(){const e=cur,w=werte(A),I=$('info');I.replaceChildren(el('h1',{te
  I.append(el('h2',{textContent:'Einstellwerte im Spiel'}),tabelle(Object.entries(A.werte).map(([k,v])=>[k,typeof v==='number'?String(+v.toFixed(3)).replace('.',','):String(v)])));
  if(e.set)I.append(el('p',{className:'warn',textContent:'Nur für die Aufnahme geändert: '+Object.entries(e.set).map(([k,v])=>k+' = '+v).join(', ')}));
  const neu=el('button',{textContent:'Neu aus dem Spiel aufnehmen'});neu.onclick=async()=>{neu.disabled=true;neu.textContent='Nimmt auf, ca. 20 s …';const r=await(await fetch('/neu?id='+e.id,{method:'POST',headers:{'x-katalog':'1'}})).json();if(r.ok){await stand();waehle(e.id,vs)}else{neu.disabled=false;neu.textContent='Nicht geklappt, nochmal versuchen';console.error(r)}};
- I.append(el('h2',{textContent:'Stand'}),el('p',{textContent:new Date(da(e.id)).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'})+(VON&&VON!=='main'&&!DA[datei(e.id)+'@main']?', aus main (hier noch nicht neu aufgenommen)':'')}),neu)}
+ I.append(el('h2',{textContent:'Stand'}),el('p',{textContent:new Date(da(e.id)).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'})+', aus '+(A.von||'main')}),neu)}
 const titel=x=>{const[a,s]=x.split('@'),n=K.animationen.find(e=>e.id===a)?.name||a;return s?`${n} – Stand „${s}“`:n};
 
 /* ---------- Zeitleiste ---------- */

@@ -1,4 +1,5 @@
 // Vorschau-Videos der Webseite: Szenen aus film.json im Spiel rendern (Movie Maker) und mit Blender als MP4 packen.
+// Ziel ist die gemeinsame Ablage aller Worktrees (../playback/ablage.mjs)
 //   node tools/website/film.mjs [id …]        alle bzw. nur diese Szenen; --nur-packen lässt das Rendern weg
 //   --probe   schnell und klein (1280x720), Ergebnis nur im Rohdaten-Ordner, die Webseite bleibt, wie sie ist
 //   --nur-spur   nur die Kameraspur (ID.fahrt.json) neu rechnen, ohne Bild; das Video bleibt
@@ -9,7 +10,7 @@
 //   ID:N nimmt nur den Teil N neu auf (ab 1) und setzt dann alles neu zusammen, die Einzelbilder liegen im Rohdaten-Ordner
 //   "style": N = feste Ausrüstung; ohne Angabe wird sie vor jedem Rendern neu gewürfelt (wie Taste K, die Zahl steht in der
 //   Ausgabe, --style=N nimmt sie für diesen Lauf wieder), "style": false = nicht würfeln (Nikolaus-Kostüm)
-//   --insta   Hochformat 1080x1920 nach video/film/out/ID.mp4 (nicht für die Webseite)
+//   --insta   Hochformat 1080x1920 (nicht für die Webseite)
 //   "ton": false = ohne Geräusche. "musik": "Titel.mp3" aus assets/music, false = keine; ohne Angabe nur bei Clips, die mit Musik
 //   aufgenommen wurden (dann der Titel des Spiels). "musikLaut": 0..1 (0.6). Musik läuft auch in der Zeitlupe und über Schnitte normal weiter
 //   "dlss5": true = DLSS 5 (Neural Rendering) über jedes Bild des fertigen Schnitts legen, nur auf dem Rechner mit dem Filter (dlss5/dlss5.mjs).
@@ -24,8 +25,10 @@ import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {HOERBAR, MUSIK, gemeldet, laut, titel, wav} from './ton.mjs';
+import {anlegen, instaVideos, webVideos} from '../playback/ablage.mjs';
 import {merke, schnitt, spielstand} from '../playback/stand.mjs';
 import {filtere} from './dlss5/dlss5.mjs';
+import {abgleich, mitOrt} from '../playback/clips.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const first = (...p) => p.find(f => f && fs.existsSync(f));
@@ -44,8 +47,8 @@ const want = process.argv.slice(2).filter(a => !a.startsWith('--'));
 const fest = process.argv.find(a => a.startsWith('--style='))?.slice(8);
 const nurSpur = process.argv.includes('--nur-spur');
 const onlyPack = process.argv.includes('--nur-packen');
-const out = probe ? path.join(raw, 'probe') : insta ? path.join(root, 'video/film/out') : path.join(root, 'website/parks', plan.park, 'video');
-fs.mkdirSync(out, {recursive: true});
+const out = probe ? path.join(raw, 'probe') : insta ? instaVideos(root) : webVideos(root, plan.park);
+if (probe) fs.mkdirSync(out, {recursive: true}); else anlegen(root, out);
 fs.mkdirSync(raw, {recursive: true});
 const stand = spielstand(path.resolve(root, spiel));       // vor dem Drehen: dieser Stand ist im Bild
 
@@ -192,7 +195,7 @@ async function scene(s, teilVon = null) {
   if (!fs.existsSync(mp4) || fs.statSync(mp4).size < 1e5) r = await pack();
   fertig(s, mp4, ab, r);
 }
-// Neues Video da? Dann merken, mit welchem Stand des Spiels und welchem Schnitt es entstand (video/stand.json)
+// Neues Video da? Dann merken, mit welchem Stand des Spiels und welchem Schnitt es entstand (stand.json in der Ablage)
 function fertig(s, mp4, ab, r, mehr = '') {
   const ok = fs.existsSync(mp4) && fs.statSync(mp4).mtimeMs >= ab - 2000;
   console.log(s.id, mehr, ok ? (fs.statSync(mp4).size / 1e6).toFixed(2) + ' MB' : 'FEHLER\n' + r.text.slice(-600));
@@ -253,4 +256,6 @@ const alsTeil = s => {
   const {clip, von, dauer, zeitlupe, ...rest} = s;
   return {...rest, teile: [JSON.parse(JSON.stringify({clip, von, dauer, zeitlupe}))]};
 };
-await Promise.all(todo.map(alsTeil).map(s => s.teile ? mehrteilig(s) : platz(() => scene(s))));
+// Clips liegen für alle Branches an einem Ort (clips.mjs); ein anderes Spiel (SPIEL) nimmt seine eigenen
+abgleich(root);
+await Promise.all(todo.map(s => spiel === '.' ? mitOrt(root, s) : s).map(alsTeil).map(s => s.teile ? mehrteilig(s) : platz(() => scene(s))));

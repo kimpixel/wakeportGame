@@ -63,10 +63,9 @@ http.createServer((q, r) => {
   if (!c) return json({ fehler: 'Checkout gibt es nicht: ' + von }, 404);
   if (SEITEN[pfad] && direkt === undefined) { r.writeHead(302, { location: '/w/' + encodeURIComponent(c.name) + pfad }); return r.end(); }
   const DATEIEN = dateien(c);
-  if (pfad === '/checkouts') {       // main, der gezeigte und alle mit eigenen Aufnahmen
+  if (pfad === '/checkouts') {       // alle: aus jedem Branch lässt sich aufnehmen
     liste = orte.checkouts();
-    const eigene = d => { try { return fs.readdirSync(d).some(f => f.endsWith('.json')); } catch { return false; } };
-    return json(liste.filter(x => x.name === 'main' || x.name === c.name || eigene(orte.eigener(x)) || eigene(path.join(x.ordner, orte.UNTER)))
+    return json(liste.filter(x => fs.existsSync(path.join(x.ordner, 'tools/animation/katalog.json')))
       .map(x => ({ name: x.name, branch: x.branch, hier: x.name === c.name })));
   }
   if (pfad === '/aufnahmen') return json(aufnahmen(c));
