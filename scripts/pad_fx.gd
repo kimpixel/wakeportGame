@@ -24,7 +24,8 @@ func _ready() -> void:
 		_rumble(0.25 + 0.5 * k, k * k, 0.1 + 0.15 * k))
 	rider.crashed.connect(func(_r: String) -> void:
 		_rumble(1.0, 1.0, 0.45)
-		_flash = 0.8)
+		if _driving():
+			_flash = 0.8)
 	rider.bumped.connect(func() -> void: _rumble(0.5, 0.2, 0.12))
 	rider.wall_bumped.connect(func(k: float) -> void: _rumble(0.5 + 0.4 * k, 0.3 + 0.6 * k, 0.12 + 0.12 * k))
 	rider.restarted.connect(func() -> void:          # Neustart: nichts vom Sturz davor nachbrummen/rot leuchten lassen
@@ -34,7 +35,14 @@ func _ready() -> void:
 	rider.dock_yanked.connect(func() -> void: _rumble(0.6, 0.9, 0.3))
 
 
+## Fährt man selbst? Auf der Startseite fährt der Autopilot im Hintergrund, seine Landungen und Stürze rütteln und leuchten nicht.
+func _driving() -> bool:
+	return active.call() if active.is_valid() else true
+
+
 func _rumble(weak: float, strong: float, sec: float) -> void:
+	if not _driving():
+		return
 	for d in TestRun.pads():
 		Input.start_joy_vibration(d, clampf(weak, 0.0, 1.0), clampf(strong, 0.0, 1.0), sec)
 
@@ -43,7 +51,7 @@ func _process(delta: float) -> void:
 	var pads := TestRun.pads()
 	if pads.is_empty():
 		return
-	var playing: bool = active.call() if active.is_valid() else true
+	var playing := _driving()
 	var limit := maxf(minf(rider.crash_tension, Rider.CRASH_TENSION), 1.0)
 	var ratio := rider.tension_smooth / limit if rider.attached else 0.0
 	# Dauer-Vibration in kurzen Stücken: hört von selbst auf (Pause, Startseite)

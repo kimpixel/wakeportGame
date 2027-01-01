@@ -460,6 +460,7 @@ func _build_game() -> void:
 	sfx.rider = rider
 	sfx.people = beach.people
 	sfx.haptics = mobile.active
+	sfx.haptics_off = func() -> bool: return start_screen != null and start_screen.visible
 	add_child(sfx)
 	# Leben am See: laufende Steuermänner, wartende Fahrer, SUPs, Hecht
 	await SoftStart.schritt(0.72)
