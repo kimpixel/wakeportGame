@@ -9,6 +9,7 @@
 #   iris      Augenfarbe (lineares RGB);  haar = Haarfarbe fuer die Haarkarten, None = keine Haarkarten (kurz, nur aufgemalt)
 #   bart      so weit (m) wird der Bart aufgetragen, None = kein Bart (erkannt an dunklen Stellen am Kinn der KI-Textur)
 #   shirt_rein  True = das ganze Oberteil auf einfarbig saeubern (bei einfarbigem Shirt, wenn die KI Flecken malt)
+#   glatt     True = Oberteil an Brust und Nabel glaetten (glatt.py), wenn sich dort etwas durch den Stoff abzeichnet
 #   kappe     None oder dict(schirm "vorn"/"hinten", stoff = Farbe, rand = Farbe, unten "schwarz"/"rand" = Schirm-Unterseite, logo True/False)
 #   ziele     weitere MakeHuman-Regler (Name = Datei unter data/targets ohne .target.gz), z. B. Nasenhoecker
 #   ansatz    Farbe am Haaransatz (dunkler Ansatz bei blondiertem Haar), None = einfarbig
@@ -25,7 +26,7 @@ FIGUREN = {
         ph=dict(gender=0.0, age=0.52, muscle=0.62, weight=0.46, proportions=0.7, height=0.5, race=_cau),
         skin="young_caucasian_female/young_caucasian_female.mhmat", hair="rehmanpolanski_hair_bun_brown/",
         top="tank", hem_top=-.03, leg="short",
-        iris=(.42, .28, .16), haar=(.21, .135, .09), extras={"armbaender"}),
+        iris=(.42, .28, .16), haar=(.21, .135, .09), extras={"armbaender"}, glatt=True),
     "cliff": dict(
         ph=dict(gender=1.0, age=0.64, muscle=0.68, weight=0.52, proportions=0.65, height=0.55, race=_cau),
         skin="middleage_caucasian_male/middleage_caucasian_male.mhmat", hair="short04/short04.mhclo",
@@ -49,6 +50,6 @@ FIGUREN = {
 def figur(name):
     if name not in FIGUREN:
         raise SystemExit("Figur '%s' fehlt in figuren.py (vorhanden: %s)" % (name, ", ".join(FIGUREN)))
-    d = dict(bart=None, shirt_rein=False, kappe=None, extras=set(), ziele={}, ansatz=None, kleid=None, roete=1.0)
+    d = dict(bart=None, shirt_rein=False, kappe=None, extras=set(), ziele={}, ansatz=None, kleid=None, roete=1.0, glatt=False)
     d.update(FIGUREN[name])
     return d
