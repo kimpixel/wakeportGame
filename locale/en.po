@@ -189,14 +189,11 @@ msgstr "Arrows: throttle, brake, steer     RUN: full throttle     at a dock or t
 msgid "↑: Gas     ↓: bremsen, rückwärts     ← / →: lenken     Umschalt: Vollgas     am Steg oder Ufer Alt: aussteigen"
 msgstr "↑: throttle     ↓: brake, reverse     ← / →: steer     Shift: full throttle     at a dock or the shore Alt: get out"
 
-msgid "Nochmal versuchen"
-msgstr "Try again"
+msgid "Strand wird geladen"
+msgstr "Loading the beach"
 
 msgid "Zurück"
 msgstr "Back"
-
-msgid "Strand wird geladen"
-msgstr "Loading the beach"
 
 msgid "%d von %d MB"
 msgstr "%d of %d MB"
@@ -206,6 +203,9 @@ msgstr "Beach not loaded"
 
 msgid "Bitte prüfe deine Internetverbindung."
 msgstr "Please check your internet connection."
+
+msgid "Nochmal versuchen"
+msgstr "Try again"
 
 msgid "Pfeile: paddeln und drehen     RENNEN: kräftiger     am Steg oder Ufer AKTION: absteigen"
 msgstr "Arrows: paddle and turn     RUN: harder     at a dock or the shore ACTION: get off"
@@ -1864,6 +1864,276 @@ msgstr "Keyboard"
 msgid "Gamepad"
 msgstr "Gamepad"
 
+msgid "FERTIG"
+msgstr "DONE"
+
+msgid "← → Reiter wechseln, H oder Esc schließt"
+msgstr "← → switch tabs, H or Esc closes"
+
+msgid "L1 / R1 Reiter wechseln"
+msgstr "L1 / R1 switch tabs"
+
+msgid "Fahren"
+msgstr "Riding"
+
+msgid "Auf dem Wasser"
+msgstr "On the water"
+
+msgid "Lenken"
+msgstr "Steer"
+
+msgid "In der Luft und auf dem Slider drehst du damit."
+msgstr "Also turns you in the air and on the slider."
+
+msgid "In der Luft und auf dem Slider drehst du damit. Mit „Lenkung: Gyro“ das Handy neigen."
+msgstr "Also turns you in the air and on the slider. With gyro steering, tilt the phone."
+
+msgid "Springen"
+msgstr "Jump"
+
+msgid "Halten lädt auf, loslassen springt ab."
+msgstr "Hold to charge, release to pop."
+
+msgid "Die Kante löst sich: Du rutschst weiter, das Brett dreht frei."
+msgstr "The edge lets go: you keep sliding and the board spins freely."
+
+msgid "Nach einem Sturz"
+msgstr "After a crash"
+
+msgid "Halten, bis du dort bist."
+msgstr "Hold until you get there."
+
+msgid "Sofort weiter"
+msgstr "Continue right away"
+
+msgid "Kostet 1:00 Spielzeit."
+msgstr "Costs 1:00 of playing time."
+
+msgid "Kostet 2:00 Spielzeit. In den Challenges: neuer Versuch."
+msgstr "Costs 2:00 of playing time. In challenges: new attempt."
+
+msgid "Gut zu wissen"
+msgstr "Good to know"
+
+msgid "An der roten Boje rauskanten, dann außen um eine weiße Boje herum."
+msgstr "Edge out at the red buoy, then ride around the outside of a white buoy."
+
+msgid "Seilzug"
+msgstr "Rope tension"
+
+msgid "Das Seil gespannt halten. Hängt es durch und du wirst langsam, sinkst du ein."
+msgstr "Keep the rope tight. If it goes slack and you slow down, you sink."
+
+msgid "Tricks"
+msgstr "Tricks"
+
+msgid "In der Luft"
+msgstr "In the air"
+
+msgid "Drehen und gerade landen."
+msgstr "Spin and land straight."
+
+msgid "Schnelle 180"
+msgstr "Quick 180"
+
+msgid "Mehrmals tippen: 360, 540 …"
+msgstr "Tap repeatedly: 360, 540 …"
+
+msgid "Halten dreht, loslassen dreht zu Ende."
+msgstr "Hold to rotate, release to finish the flip."
+
+msgid "Raley und Inverts"
+msgstr "Raley and inverts"
+
+msgid "Voll aufladen, Seilzug über der Marke RALEY, kein Feature voraus."
+msgstr "Charge fully, rope tension above the RALEY mark, no feature ahead."
+
+msgid "Gleich nach dem Absprung zum Raley drücken."
+msgstr "Press right after popping into the Raley."
+
+msgid "Nach der Streckung drehen: halbe oder ganze Drehung."
+msgstr "Spin after the stretch: half or full turn."
+
+msgid "Auf dem Slider"
+msgstr "On the slider"
+
+msgid "Einmal tippen dreht das Brett um 90°."
+msgstr "One tap turns the board by 90°."
+
+msgid "Geht schon im Anflug."
+msgstr "Works before you land, too."
+
+msgid "Seitlich auf den Nachbar-Slider springen."
+msgstr "Hop sideways onto the slider next to you."
+
+msgid "Quer abgehen"
+msgstr "Exit sideways"
+
+msgid "Quer ins Wasser geht nur im Drift, die Treppe am Pool auch."
+msgstr "Landing sideways in the water only works while drifting, and so do the pool stairs."
+
+msgid "Spezial"
+msgstr "Special"
+
+msgid "Tailpress auf dem Wasser. Den Winkel mit links und rechts halten."
+msgstr "Tailpress on the water. Hold the angle with left and right."
+
+msgid "Auf dem Steg nach unten halten, bis das Seil losreißt. Brett längs: Nolli, quer: Raley Start."
+msgstr "Hold down on the dock until the rope breaks loose. Board lengthwise: Nolli, sideways: Raley Start."
+
+msgid "Zu Fuß"
+msgstr "On foot"
+
+msgid "Laufen"
+msgstr "Walk"
+
+msgid "Rennen"
+msgstr "Run"
+
+msgid "Aktion"
+msgstr "Action"
+
+msgid "Setzen, Tür, bestellen, Brett, SUP, Boot."
+msgstr "Sit, door, order, board, SUP, boat."
+
+msgid "Umsehen"
+msgstr "Look around"
+
+msgid "Auf SUP und Boot"
+msgstr "On the SUP and boat"
+
+msgid "Paddeln, Gas und Bremse"
+msgstr "Paddle, throttle and brake"
+
+msgid "Mehr Tempo"
+msgstr "More speed"
+
+msgid "Am Steg oder am Ufer."
+msgstr "At a dock or the shore."
+
+msgid "Startpunkt"
+msgstr "Starting point"
+
+msgid "Zurück zum Startpunkt"
+msgstr "Back to the starting point"
+
+msgid "Startpunkt wechseln"
+msgstr "Change starting point"
+
+msgid "Zur Startseite"
+msgstr "To the start screen"
+
+msgid "Spiel"
+msgstr "Game"
+
+msgid "Pause und Fenster"
+msgstr "Pause and windows"
+
+msgid "Pause"
+msgstr "Pause"
+
+msgid "Pause ohne Menü"
+msgstr "Pause without menu"
+
+msgid "Einstellungen"
+msgstr "Settings"
+
+msgid "Vollbild"
+msgstr "Fullscreen"
+
+msgid "Welt und Fahrer"
+msgstr "World and rider"
+
+msgid "Nächstes Szenario"
+msgstr "Next scenario"
+
+msgid "Szenario direkt wählen"
+msgstr "Pick a scenario directly"
+
+msgid "Auch auf dem Ziffernblock."
+msgstr "Also on the numpad."
+
+msgid "Outfit würfeln"
+msgstr "Shuffle outfit"
+
+msgid "Tempo der Anlage"
+msgstr "Cable speed"
+
+msgid "Nicht in den Challenges."
+msgstr "Not in challenges."
+
+msgid "Seil-Abreißen an/aus"
+msgstr "Rope break on/off"
+
+msgid "Aus: keine Rangliste."
+msgstr "Off: no leaderboard."
+
+msgid "Ton aus/an"
+msgstr "Sound off/on"
+
+msgid "In Menüs"
+msgstr "In menus"
+
+msgid "Auswählen"
+msgstr "Select"
+
+msgid "Knopf drücken"
+msgstr "Press button"
+
+msgid "Spiel starten"
+msgstr "Start game"
+
+msgid "Kamera"
+msgstr "Camera"
+
+msgid "Zoom"
+msgstr "Zoom"
+
+msgid "Kamera wechseln"
+msgstr "Change camera"
+
+msgid "Verfolger, Orbit oder Ufer."
+msgstr "Chase, orbit or shore."
+
+msgid "Leertaste"
+msgstr "Space"
+
+msgid "Strg"
+msgstr "Ctrl"
+
+msgid "Umschalt"
+msgstr "Shift"
+
+msgid "Maus"
+msgstr "Mouse"
+
+msgid "Mausrad"
+msgstr "Wheel"
+
+msgid "Bild ↑"
+msgstr "PgUp"
+
+msgid "Bild ↓"
+msgstr "PgDn"
+
+msgid "SPRUNG"
+msgstr "JUMP"
+
+msgid "DRIFT"
+msgstr "DRIFT"
+
+msgid "SCHWIMMEN"
+msgstr "SWIM"
+
+msgid "RENNEN"
+msgstr "RUN"
+
+msgid "AKTION"
+msgstr "ACTION"
+
+msgid "Wischen"
+msgstr "Swipe"
+
 msgid ""
 "RANG-\n"
 "LISTE\n"
@@ -1917,15 +2187,6 @@ msgstr "PAUSE"
 
 msgid "Weiter  (Esc)"
 msgstr "Continue  (Esc)"
-
-msgid "Einstellungen"
-msgstr "Settings"
-
-msgid "Vollbild"
-msgstr "Fullscreen"
-
-msgid "Welt und Fahrer"
-msgstr "World and rider"
 
 msgid "Nächster Titel"
 msgstr "Next track"
@@ -2326,18 +2587,6 @@ msgstr "Best: %s"
 msgid "EINSTELLUNGEN"
 msgstr "SETTINGS"
 
-msgid "Spiel"
-msgstr "Game"
-
-msgid "Pause und Fenster"
-msgstr "Pause and windows"
-
-msgid "Pause"
-msgstr "Pause"
-
-msgid "Pause ohne Menü"
-msgstr "Pause without menu"
-
 msgid "Fahrer"
 msgstr "Rider"
 
@@ -2349,165 +2598,6 @@ msgstr "Tech"
 
 msgid "Wasser"
 msgstr "Water"
-
-msgid "FERTIG"
-msgstr "DONE"
-
-msgid "← → Reiter wechseln, H oder Esc schließt"
-msgstr "← → switch tabs, H or Esc closes"
-
-msgid "L1 / R1 Reiter wechseln"
-msgstr "L1 / R1 switch tabs"
-
-msgid "Fahren"
-msgstr "Riding"
-
-msgid "Auf dem Wasser"
-msgstr "On the water"
-
-msgid "Lenken"
-msgstr "Steer"
-
-msgid "In der Luft und auf dem Slider drehst du damit."
-msgstr "Also turns you in the air and on the slider."
-
-msgid "In der Luft und auf dem Slider drehst du damit. Mit „Lenkung: Gyro“ das Handy neigen."
-msgstr "Also turns you in the air and on the slider. With gyro steering, tilt the phone."
-
-msgid "Springen"
-msgstr "Jump"
-
-msgid "Halten lädt auf, loslassen springt ab."
-msgstr "Hold to charge, release to pop."
-
-msgid "Die Kante löst sich: Du rutschst weiter, das Brett dreht frei."
-msgstr "The edge lets go: you keep sliding and the board spins freely."
-
-msgid "Nach einem Sturz"
-msgstr "After a crash"
-
-msgid "Halten, bis du dort bist."
-msgstr "Hold until you get there."
-
-msgid "Sofort weiter"
-msgstr "Continue right away"
-
-msgid "Kostet 1:00 Spielzeit."
-msgstr "Costs 1:00 of playing time."
-
-msgid "Kostet 2:00 Spielzeit. In den Challenges: neuer Versuch."
-msgstr "Costs 2:00 of playing time. In challenges: new attempt."
-
-msgid "Gut zu wissen"
-msgstr "Good to know"
-
-msgid "An der roten Boje rauskanten, dann außen um eine weiße Boje herum."
-msgstr "Edge out at the red buoy, then ride around the outside of a white buoy."
-
-msgid "Seilzug"
-msgstr "Rope tension"
-
-msgid "Das Seil gespannt halten. Hängt es durch und du wirst langsam, sinkst du ein."
-msgstr "Keep the rope tight. If it goes slack and you slow down, you sink."
-
-msgid "Tricks"
-msgstr "Tricks"
-
-msgid "In der Luft"
-msgstr "In the air"
-
-msgid "Drehen und gerade landen."
-msgstr "Spin and land straight."
-
-msgid "Schnelle 180"
-msgstr "Quick 180"
-
-msgid "Mehrmals tippen: 360, 540 …"
-msgstr "Tap repeatedly: 360, 540 …"
-
-msgid "Halten dreht, loslassen dreht zu Ende."
-msgstr "Hold to rotate, release to finish the flip."
-
-msgid "Raley und Inverts"
-msgstr "Raley and inverts"
-
-msgid "Voll aufladen, Seilzug über der Marke RALEY, kein Feature voraus."
-msgstr "Charge fully, rope tension above the RALEY mark, no feature ahead."
-
-msgid "Gleich nach dem Absprung zum Raley drücken."
-msgstr "Press right after popping into the Raley."
-
-msgid "Nach der Streckung drehen: halbe oder ganze Drehung."
-msgstr "Spin after the stretch: half or full turn."
-
-msgid "Auf dem Slider"
-msgstr "On the slider"
-
-msgid "Einmal tippen dreht das Brett um 90°."
-msgstr "One tap turns the board by 90°."
-
-msgid "Geht schon im Anflug."
-msgstr "Works before you land, too."
-
-msgid "Seitlich auf den Nachbar-Slider springen."
-msgstr "Hop sideways onto the slider next to you."
-
-msgid "Quer abgehen"
-msgstr "Exit sideways"
-
-msgid "Quer ins Wasser geht nur im Drift, die Treppe am Pool auch."
-msgstr "Landing sideways in the water only works while drifting, and so do the pool stairs."
-
-msgid "Spezial"
-msgstr "Special"
-
-msgid "Tailpress auf dem Wasser. Den Winkel mit links und rechts halten."
-msgstr "Tailpress on the water. Hold the angle with left and right."
-
-msgid "Auf dem Steg nach unten halten, bis das Seil losreißt. Brett längs: Nolli, quer: Raley Start."
-msgstr "Hold down on the dock until the rope breaks loose. Board lengthwise: Nolli, sideways: Raley Start."
-
-msgid "Zu Fuß"
-msgstr "On foot"
-
-msgid "Laufen"
-msgstr "Walk"
-
-msgid "Rennen"
-msgstr "Run"
-
-msgid "Aktion"
-msgstr "Action"
-
-msgid "Setzen, Tür, bestellen, Brett, SUP, Boot."
-msgstr "Sit, door, order, board, SUP, boat."
-
-msgid "Umsehen"
-msgstr "Look around"
-
-msgid "Auf SUP und Boot"
-msgstr "On the SUP and boat"
-
-msgid "Paddeln, Gas und Bremse"
-msgstr "Paddle, throttle and brake"
-
-msgid "Mehr Tempo"
-msgstr "More speed"
-
-msgid "Am Steg oder am Ufer."
-msgstr "At a dock or the shore."
-
-msgid "Startpunkt"
-msgstr "Starting point"
-
-msgid "Zurück zum Startpunkt"
-msgstr "Back to the starting point"
-
-msgid "Startpunkt wechseln"
-msgstr "Change starting point"
-
-msgid "Zur Startseite"
-msgstr "To the start screen"
 
 msgid "Automatisch (System)"
 msgstr "Automatic (system)"
@@ -2940,27 +3030,6 @@ msgstr "Controls:"
 msgid "Tipp:"
 msgstr "Tip:"
 
-msgid "Leertaste"
-msgstr "Space"
-
-msgid "Strg"
-msgstr "Ctrl"
-
-msgid "Umschalt"
-msgstr "Shift"
-
-msgid "Maus"
-msgstr "Mouse"
-
-msgid "Mausrad"
-msgstr "Wheel"
-
-msgid "Bild ↑"
-msgstr "PgUp"
-
-msgid "Bild ↓"
-msgstr "PgDn"
-
 msgid "Neue Bestleistung!"
 msgstr "New personal best!"
 
@@ -2976,80 +3045,11 @@ msgstr "PLAY AGAIN"
 msgid "Trag deinen Namen ein – sonst stehst du als „Anonym“ in der Rangliste."
 msgstr "Enter your name – otherwise you are listed as “Anonym” on the leaderboard."
 
-msgid "DRIFT"
-msgstr "DRIFT"
-
-msgid "SPRUNG"
-msgstr "JUMP"
-
-msgid "AKTION"
-msgstr "ACTION"
-
-msgid "Wischen"
-msgstr "Swipe"
-
-msgid "RENNEN"
-msgstr "RUN"
-
-msgid "SCHWIMMEN"
-msgstr "SWIM"
-
 msgid "Weiter"
 msgstr "Continue"
 
 msgid "Zurück zum Steg  (−2:00)"
 msgstr "Back to the dock  (−2:00)"
-
-msgid "Ton aus/an"
-msgstr "Sound off/on"
-
-msgid "In Menüs"
-msgstr "In menus"
-
-msgid "Auswählen"
-msgstr "Select"
-
-msgid "Knopf drücken"
-msgstr "Press button"
-
-msgid "Spiel starten"
-msgstr "Start game"
-
-msgid "Kamera"
-msgstr "Camera"
-
-msgid "Zoom"
-msgstr "Zoom"
-
-msgid "Kamera wechseln"
-msgstr "Change camera"
-
-msgid "Verfolger, Orbit oder Ufer."
-msgstr "Chase, orbit or shore."
-
-msgid "Nächstes Szenario"
-msgstr "Next scenario"
-
-msgid "Szenario direkt wählen"
-msgstr "Pick a scenario directly"
-
-msgid "Auch auf dem Ziffernblock."
-msgstr "Also on the numpad."
-
-msgid "Outfit würfeln"
-msgstr "Shuffle outfit"
-
-msgid "Tempo der Anlage"
-msgstr "Cable speed"
-
-msgid "Nicht in den Challenges."
-msgstr "Not in challenges."
-
-msgid "Seil-Abreißen an/aus"
-msgstr "Rope break on/off"
-
-msgid "Aus: keine Rangliste."
-msgstr "Off: no leaderboard."
 
 msgid "Seil-Abreißen an/aus  (aus: keine Rangliste)"
 msgstr "Rope rip on/off  (off: no leaderboard)"
