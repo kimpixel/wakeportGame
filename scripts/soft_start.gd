@@ -143,7 +143,7 @@ static func _shader(scenario: String, settings: GameSettings) -> void:
 ## shader.js schreibt mit, was Godot dabei an Shadern verlangt.
 static func _aufnahme(game: Node, weather: Weather, settings: GameSettings, features: FeatureSet) -> void:
 	var ids := PackedStringArray()
-	for s: Dictionary in Weather.regular():
+	for s: Dictionary in Weather.SCENARIOS.filter(func(x: Dictionary) -> bool: return not x.has("special") or x["id"] == "nikolaus"):      # der kommt ohne Blende
 		ids.append(s["id"])
 	var start: Camera3D = game.get_viewport().get_camera_3d()
 	weather.set_scenario(ids[0])
