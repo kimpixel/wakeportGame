@@ -81,6 +81,24 @@ msgstr "Bomba"
 msgid "Aus der Luft ins Becken des 6-Stair Pools gestürzt. Platsch!"
 msgstr "Caiu do ar na piscina do 6-Stair Pool. Tchibum!"
 
+msgid "Süße Träume"
+msgstr "Doces sonhos"
+
+msgid "Auf dem Handtuch eingenickt und am Schoko-See aufgewacht."
+msgstr "Cochilou na toalha e acordou no lago de chocolate."
+
+msgid "Raketenklo"
+msgstr "Privada-foguete"
+
+msgid "Auf der Toilette abgehoben und im Weltraum gelandet."
+msgstr "Decolou da privada e foi parar no espaço."
+
+msgid "Höllenritt"
+msgstr "Passeio infernal"
+
+msgid "Mit dem Boot durch den Wasserpark geradewegs in die Lava gefahren."
+msgstr "Atravessou o parque aquático de barco, direto para a lava."
+
 msgid "Bestellen: %s"
 msgstr "Pedir: %s"
 
@@ -493,9 +511,6 @@ msgstr "PONTOS"
 
 msgid "ZEIT UM"
 msgstr "ACABOU O TEMPO"
-
-msgid "GEHEIMER ERFOLG FREIGESCHALTET"
-msgstr "CONQUISTA SECRETA DESBLOQUEADA"
 
 msgid "TEMPO"
 msgstr "VELOCIDADE"
@@ -1854,6 +1869,9 @@ msgstr "No pipe segurar PULO, junto → (lado), soltar PULO = hop – no pipe 2 
 
 msgid "Pipe 2 ist kurz: sofort nach der Landung wieder laden. Ein kurzer Druck reicht für den Hop – voll aufladen muss man nicht."
 msgstr "O pipe 2 é curto: carregue de novo logo depois do pouso. Um toque curto basta para o hop – não precisa carregar ao máximo."
+
+msgid "GEHEIMER ERFOLG FREIGESCHALTET"
+msgstr "CONQUISTA SECRETA DESBLOQUEADA"
 
 msgid "Hilfe"
 msgstr "Ajuda"

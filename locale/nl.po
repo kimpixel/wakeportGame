@@ -81,6 +81,24 @@ msgstr "Bommetje"
 msgid "Aus der Luft ins Becken des 6-Stair Pools gestürzt. Platsch!"
 msgstr "Vanuit de lucht in het bassin van de 6-Stair Pool gestort. Plons!"
 
+msgid "Süße Träume"
+msgstr "Zoete dromen"
+
+msgid "Auf dem Handtuch eingenickt und am Schoko-See aufgewacht."
+msgstr "Op de handdoek ingedommeld en bij het chocolademeer wakker geworden."
+
+msgid "Raketenklo"
+msgstr "Raket-wc"
+
+msgid "Auf der Toilette abgehoben und im Weltraum gelandet."
+msgstr "Op de wc opgestegen en in de ruimte beland."
+
+msgid "Höllenritt"
+msgstr "Helse rit"
+
+msgid "Mit dem Boot durch den Wasserpark geradewegs in die Lava gefahren."
+msgstr "Met de boot door het waterpark recht de lava in gevaren."
+
 msgid "Bestellen: %s"
 msgstr "Bestellen: %s"
 
@@ -493,9 +511,6 @@ msgstr "PUNTEN"
 
 msgid "ZEIT UM"
 msgstr "TIJD OM"
-
-msgid "GEHEIMER ERFOLG FREIGESCHALTET"
-msgstr "GEHEIME PRESTATIE ONTGRENDELD"
 
 msgid "TEMPO"
 msgstr "SNELHEID"
@@ -1854,6 +1869,9 @@ msgstr "Op de pipe SPRONG ingedrukt, daarbij → (kant), SPRONG loslaten = hop �
 
 msgid "Pipe 2 ist kurz: sofort nach der Landung wieder laden. Ein kurzer Druck reicht für den Hop – voll aufladen muss man nicht."
 msgstr "Pipe 2 is kort: direct na de landing weer laden. Een korte druk is genoeg voor de hop – volledig laden hoeft niet."
+
+msgid "GEHEIMER ERFOLG FREIGESCHALTET"
+msgstr "GEHEIME PRESTATIE ONTGRENDELD"
 
 msgid "Hilfe"
 msgstr "Hulp"

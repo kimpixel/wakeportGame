@@ -104,6 +104,30 @@ msgstr ""
 msgid "Aus der Luft ins Becken des 6-Stair Pools gestürzt. Platsch!"
 msgstr ""
 
+#: scripts/achievements.gd
+msgid "Süße Träume"
+msgstr ""
+
+#: scripts/achievements.gd
+msgid "Auf dem Handtuch eingenickt und am Schoko-See aufgewacht."
+msgstr ""
+
+#: scripts/achievements.gd
+msgid "Raketenklo"
+msgstr ""
+
+#: scripts/achievements.gd
+msgid "Auf der Toilette abgehoben und im Weltraum gelandet."
+msgstr ""
+
+#: scripts/achievements.gd
+msgid "Höllenritt"
+msgstr ""
+
+#: scripts/achievements.gd
+msgid "Mit dem Boot durch den Wasserpark geradewegs in die Lava gefahren."
+msgstr ""
+
 #: scripts/beach_actions.gd
 msgid "Bestellen: %s"
 msgstr ""
@@ -677,10 +701,6 @@ msgstr ""
 
 #: scripts/hud.gd
 msgid "ZEIT UM"
-msgstr ""
-
-#: scripts/hud.gd
-msgid "GEHEIMER ERFOLG FREIGESCHALTET"
 msgstr ""
 
 #: scripts/hud.gd
@@ -2505,6 +2525,10 @@ msgstr ""
 
 #: scripts/training.gd
 msgid "Pipe 2 ist kurz: sofort nach der Landung wieder laden. Ein kurzer Druck reicht für den Hop – voll aufladen muss man nicht."
+msgstr ""
+
+#: scripts/ui/achievement_toast.gd
+msgid "GEHEIMER ERFOLG FREIGESCHALTET"
 msgstr ""
 
 #: scripts/ui/help_panel.gd

@@ -13,6 +13,7 @@ const WAIT := {"tuch": 4.0, "wc": 4.0, "boot": 0.0}      # s ruhig liegen oder s
 const ABLAUF := {"tuch": [Color.BLACK, 0.0, 1.5, 1.7, 2.2], "wc": [Color(0.93, 0.96, 1.0), 2.4, 0.9, 1.7, 1.8],
 	"boot": [Color(1.0, 0.36, 0.06), 1.6, 1.7, 1.7, 2.4]}
 const QUAKE := 0.022                 # m, so weit wackelt die Kamera beim Abheben und Beben höchstens
+const ERFOLG := {"schoko": "schokotraum", "weltraum": "raketenklo", "lava": "hoellenritt"}      # Ziel: geheimer Erfolg (Achievements)
 
 var _walk: BeachWalk
 var _lid: ColorRect
@@ -92,6 +93,8 @@ func step(delta: float, art: String) -> void:
 		print("TRAUM ", _art, " ", _to)
 	if before < open and _t >= open:
 		_walk.show_title(tr(_walk.game.weather.scenario_name()))
+		if ERFOLG.has(_to):
+			_walk.game._unlock_achievement(ERFOLG[_to], true)
 		if _to == "lava":
 			_walk.game.weather.erupt()               # zur Begrüßung speit der Vulkan
 	_lid.color.a = smoothstep(a[1], shut, _t) * (1.0 - smoothstep(open, open + a[4], _t))

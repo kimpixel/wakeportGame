@@ -62,8 +62,8 @@ Spielmodi (`scripts/training.gd` Daten, `scripts/challenge.gd` Ablauf, `scripts/
 
 ## Geheime Erfolge
 
-Geheime Erfolge (`scripts/achievements.gd`, Liste auf der Startseite Taste „Erfolge“, Meldung `Hud.show_achievement`):
-- Immer **12 Plätze** (`SLOTS`), nicht erreichte ausgegraut („Geheim“, ohne Text); neue Erfolge hinten an `LIST` hängen.
+Geheime Erfolge (`scripts/achievements.gd`, Liste auf der Startseite Taste „Erfolge“, Meldung `AchievementToast` im HUD bzw. am Strand, dort ist das HUD aus; Aufruf `Hud.show_achievement`):
+- Immer **15 Plätze** (`SLOTS`), nicht erreichte ausgegraut („Geheim“, ohne Text); neue Erfolge hinten an `LIST` hängen.
   Gespeichert in user://settings.cfg [erfolge] (Datum); **Tests speichern nichts** (jedes Kommandozeilen-Argument).
   Freischalten über `main.gd _unlock_achievement(id)` (nicht hinter der Startseite). Test: `--screen=@erfolge --erfolg=fisch`.
 - **Fischkontakt** (`fisch`): mit dem springenden Hecht zusammenstoßen (`Ambient.pike_hit`). Damit er erreichbar ist,
@@ -86,8 +86,11 @@ Geheime Erfolge (`scripts/achievements.gd`, Liste auf der Startseite Taste „Er
   **Keine Tier-Ärgern-Erfolge** (Nutzerwunsch: nichts Tierquälerisches, lieber was Süßes; Schwäne weichen aus).
 - **Zugvogel** (`zugvogel`): Raley-Absprung, während der Kranichzug über dem See ist (`Wildlife.cranes_overhead`, Okt./Nov., Feb./März).
 - **Badegast** (`badegast`): Hitzetag, Luftmatratze nass spritzen wie beim SUP; ein „Schläfer“ treibt ab und zu bis x = −13,5 an die Bahn.
-- **Arschbombe** (`arschbombe`, 12. und letzter Platz): aus der Luft gestürzt und ins Becken des 6-Stair Pools geklatscht (`Rider.pool_bomb`:
+- **Arschbombe** (`arschbombe`): aus der Luft gestürzt und ins Becken des 6-Stair Pools geklatscht (`Rider.pool_bomb`:
   Sturz im Flug, erster Platscher im Becken). Test `--erfolg=arschbombe`.
+- **Süße Träume** (`schokotraum`), **Raketenklo** (`raketenklo`), **Höllenritt** (`hoellenritt`): über den versteckten Zugang am Strand ins verrückte
+  Szenario gekommen (`BeachDream.ERFOLG`, nicht per Entwickler-Taste). Einzige Erfolge im Strand-Modus (`_unlock_achievement(id, true)`). Statistik wie alle
+  als `erfolg/ID`, also einmal je Gerät. Neuer Zugang = neuer Erfolg.
 - **Blitzableiter** (`blitz`): Szenario „Gewitter – YOLO“: Blitze alle 1–5 s knapp neben dem Fahrer (rundum), Volltreffer 0,75 %
   (frühestens 90 s nach Start/letztem Treffer) = Sturz „Vom Blitz getroffen!“ (`Storm`, Licht `Weather.flash`, Donner `Sfx.thunder`).
 - **Ho ho ho!** (`nikolaus`): am 6. Dezember im Schnee eine Wende schaffen (`Weather.is_nikolaus`, in `_track_turn`). Das Szenario

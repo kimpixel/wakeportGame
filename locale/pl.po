@@ -81,6 +81,24 @@ msgstr "Bomba"
 msgid "Aus der Luft ins Becken des 6-Stair Pools gestürzt. Platsch!"
 msgstr "Spadłeś z powietrza do basenu 6-Stair Pool. Plusk!"
 
+msgid "Süße Träume"
+msgstr "Słodkie sny"
+
+msgid "Auf dem Handtuch eingenickt und am Schoko-See aufgewacht."
+msgstr "Drzemka na ręczniku i pobudka nad czekoladowym jeziorem."
+
+msgid "Raketenklo"
+msgstr "Rakietowy kibelek"
+
+msgid "Auf der Toilette abgehoben und im Weltraum gelandet."
+msgstr "Start z toalety i lądowanie w kosmosie."
+
+msgid "Höllenritt"
+msgstr "Piekielna jazda"
+
+msgid "Mit dem Boot durch den Wasserpark geradewegs in die Lava gefahren."
+msgstr "Przejazd łodzią przez park wodny prosto w lawę."
+
 msgid "Bestellen: %s"
 msgstr "Zamów: %s"
 
@@ -494,9 +512,6 @@ msgstr "PUNKTY"
 
 msgid "ZEIT UM"
 msgstr "KONIEC CZASU"
-
-msgid "GEHEIMER ERFOLG FREIGESCHALTET"
-msgstr "ODBLOKOWANO TAJNE OSIĄGNIĘCIE"
 
 msgid "TEMPO"
 msgstr "PRĘDKOŚĆ"
@@ -1858,6 +1873,9 @@ msgstr "Na pipe trzymaj SKOK, do tego → (strona), puść SKOK = hop – na pip
 
 msgid "Pipe 2 ist kurz: sofort nach der Landung wieder laden. Ein kurzer Druck reicht für den Hop – voll aufladen muss man nicht."
 msgstr "Pipe 2 jest krótka: zaraz po lądowaniu znowu ładuj. Krótkie wciśnięcie wystarczy na hop – pełne ładowanie nie jest potrzebne."
+
+msgid "GEHEIMER ERFOLG FREIGESCHALTET"
+msgstr "ODBLOKOWANO TAJNE OSIĄGNIĘCIE"
 
 msgid "Hilfe"
 msgstr "Pomoc"

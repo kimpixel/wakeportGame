@@ -2413,12 +2413,17 @@ func _bind(action: String, physical_keys: Array, buttons: Array, axes: Array, lo
 		InputMap.action_add_event(action, e)
 
 
-## Geheimen Erfolg freischalten (nur im Spiel, nicht hinter der Startseite) und melden.
-func _unlock_achievement(id: String) -> void:
-	if (start_screen and start_screen.visible) or walk.active:
+## Geheimen Erfolg freischalten (nur im Spiel, nicht hinter der Startseite) und melden. am_strand: die versteckten Zugänge
+## (BeachDream); alle anderen zählen nur beim Fahren.
+func _unlock_achievement(id: String, am_strand := false) -> void:
+	if (start_screen and start_screen.visible) or walk.active != am_strand:
 		return
 	if Achievements.unlock(id):
-		hud.show_achievement(tr(Achievements.get_def(id)["name"]))
+		var title := tr(Achievements.get_def(id)["name"])
+		if am_strand:
+			walk.show_achievement(title)
+		else:
+			hud.show_achievement(title)
 		Analytics.count("erfolg/" + id)
 		print("ERFOLG ", id)
 
