@@ -100,10 +100,10 @@ body { background: #0b5563; color: #fff; overflow: hidden; touch-action: none; }
 		if (!document.hidden && !allRunning()) listen();
 	});
 })();
-/* Alte Version aus dem Cache? Der Web-Build ersetzt 414-286ee16 und legt build.txt daneben. Weicht die
+/* Alte Version aus dem Cache? Der Web-Build ersetzt 415-31cd586 und legt build.txt daneben. Weicht die
    aktuelle Build-Nummer ab, einmal mit ?v=<neu> neu laden (neue Adresse = am Cache vorbei). */
 (function () {
-	var id = '414-286ee16';
+	var id = '415-31cd586';
 	if (id.indexOf('__') === 0 || !window.fetch) return;
 	fetch('build.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) {
 		return r.ok ? r.text() : '';
@@ -208,10 +208,10 @@ window.wthLaden = (function () {
 	return s;
 })();
 </script>
-<script src="shader.js?v=414-286ee16"></script>
-<script src="index.js?v=414-286ee16"></script>
+<script src="shader.js?v=415-31cd586"></script>
+<script src="index.js?v=415-31cd586"></script>
 <script>
-const GODOT_CONFIG = {"mainPack":"index-414-286ee16.pck","args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index-414-286ee16.pck":81866088,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"mainPack":"index-415-31cd586.pck","args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index-415-31cd586.pck":81875912,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 (function () {
 	// Vor dem Start des Spiels gibt es seine Übersetzungen noch nicht (danach liefert es die Texte selbst)
@@ -228,7 +228,7 @@ const GODOT_THREADS_ENABLED = false;
 	const args = new URLSearchParams(location.search).get('args');
 	if (args && location.hostname === 'localhost') GODOT_CONFIG.args = ['--', ...args.split(' ')];      // Test-Argumente (main.gd), nur lokal
 	if (/[?&]aufnahme\b/.test(location.search)) GODOT_CONFIG.args = ['--', '--shader-aufnahme'];
-	else fetch('shader.json?v=414-286ee16').then(r => r.ok ? r.json() : null).then(l => {
+	else fetch('shader.json?v=415-31cd586').then(r => r.ok ? r.json() : null).then(l => {
 		const handy = navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches;      // wie MobileInput.detect
 		if (l) wthShader.vorbereiten(document.getElementById('canvas'), l, handy ? 1 : 2);
 	}).catch(e => console.warn('Shader-Liste:', e));
