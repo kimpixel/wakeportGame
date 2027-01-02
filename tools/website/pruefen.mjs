@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {webVideos} from '../playback/ablage.mjs';
+import {parkVideos, webVideos} from '../playback/ablage.mjs';
 
 const parks = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../website/parks');
 const fehler = [], holen = process.argv.includes('--videos'), alt = [];
@@ -19,15 +19,15 @@ for (const id of lies(path.join(parks, 'index.json'))?.parks ?? []) {
   if (p.id !== id) melde(`id „${p.id}“ passt nicht zum Ordner`);
   Object.values(p.modell ?? {}).forEach(datei);
   for (const s of p.setups ?? []) datei(`setups/${s.id}.glb`);
-  const film = [...(p.setups ?? []).filter(s => s.video), ...(p.filme ?? []).map(id => ({id})), ...(p.tricks ?? []), ...(p.szenarien ?? []), ...(p.strand_videos ?? []), ...(p.versteckt ?? [])].map(x => x.video ?? x.id);
-  for (const v of new Set(film)) for (const e of ['mp4', 'jpg', 'fahrt.json']) {
+  const film = parkVideos(p);
+  for (const v of film) for (const e of ['mp4', 'jpg', 'fahrt.json']) {
     const von = path.join(webVideos(path.resolve(parks, '../..'), id), `${v}.${e}`), nach = path.join(ordner, `video/${v}.${e}`);
     if (!fs.existsSync(von) || fs.existsSync(nach) && fs.readFileSync(von).equals(fs.readFileSync(nach))) continue;
     if (!holen) { alt.push(`${v}.${e}`); continue; }
     fs.mkdirSync(path.dirname(nach), {recursive: true});
     fs.copyFileSync(von, nach);
   }
-  for (const v of new Set(film)) for (const e of ['mp4', 'jpg']) {
+  for (const v of film) for (const e of ['mp4', 'jpg']) {
     datei(`video/${v}.${e}`);
     const f = path.join(ordner, `video/${v}.${e}`);
     if (e === 'mp4' && fs.existsSync(f) && fs.statSync(f).size < 1e5) melde(`Video ist leer: ${v}`);

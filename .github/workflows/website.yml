@@ -24,6 +24,23 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
+      # Die Videos liegen nur auf gh-pages, nicht im Quellcode (tools/website/videos_hoch.mjs); hier dazulegen, sonst löscht
+      # das Veröffentlichen sie dort
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: gh-pages
+          path: online
+          sparse-checkout: projekt/parks
+
+      - name: Videos dazulegen
+        run: |
+          shopt -s nullglob
+          for v in online/projekt/parks/*/video; do
+            park=$(basename "$(dirname "$v")")
+            if [ -f "website/parks/$park/park.json" ]; then cp -r "$v" "website/parks/$park/"; fi
+          done
+          rm -rf online
+
       # Fehlt eine Datei, die ein Park nennt, sähe man das erst auf der Seite
       - name: Parks prüfen
         run: node tools/website/pruefen.mjs

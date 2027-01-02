@@ -49,6 +49,9 @@ Englisch, ein kurzer Satz) und `spende` (Adresse mit https).
 
 **Was als Nächstes gedreht wird, steht in [`tools/website/DREHPLAN.md`](../tools/website/DREHPLAN.md).**
 
+**Online bringen**: `node tools/website/videos_hoch.mjs`. Die Videos liegen nicht im Quellcode, nur auf `gh-pages`; neue Videos
+deshalb zuerst hochladen, danach `park.json` nach `main`.
+
 `node tools/website/film.mjs [ID …]` nimmt die Szenen aus `tools/website/film.json` im Spiel auf (Godot) und packt sie
 mit Blender als MP4. Kamerafahrten stehen als Punkte im Aufruf, siehe Kopf von `tools/website/film.gd`. Gedreht wird mit
 allem, was das Spiel beim Fahren weglässt (`--alles`). Fahnen fremder Marken bekommen den Wakeport-Aufdruck, alle Anzeigen
