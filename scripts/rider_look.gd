@@ -355,6 +355,9 @@ func _cut_skin(mi: MeshInstance3D) -> void:
 			bname = skel.get_bone_name(mi.skin.get_bind_bone(b))
 		foot[b] = hide_feet and bname in FOOT_BONES
 	var cut := ArrayMesh.new()
+	for i in full.get_blend_shape_count():       # Mimik (FaceMimik) behalten
+		cut.add_blend_shape(full.get_blend_shape_name(i))
+	cut.blend_shape_mode = full.blend_shape_mode
 	var removed := 0
 	for s in full.get_surface_count():
 		var arr := full.surface_get_arrays(s)
@@ -364,7 +367,7 @@ func _cut_skin(mi: MeshInstance3D) -> void:
 		var weights: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
 		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
 		if bones.is_empty() or idx.is_empty():
-			cut.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, fmt & ~Mesh.ARRAY_FORMAT_VERTEX)
+			cut.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, full.surface_get_blend_shape_arrays(s), {}, fmt & ~Mesh.ARRAY_FORMAT_VERTEX)
 			cut.surface_set_material(s, full.surface_get_material(s))
 			continue
 		var in_foot := PackedByteArray()
@@ -384,7 +387,7 @@ func _cut_skin(mi: MeshInstance3D) -> void:
 			keep.append(idx[t + 1])
 			keep.append(idx[t + 2])
 		arr[Mesh.ARRAY_INDEX] = keep
-		cut.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, fmt & ~Mesh.ARRAY_FORMAT_VERTEX)
+		cut.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, full.surface_get_blend_shape_arrays(s), {}, fmt & ~Mesh.ARRAY_FORMAT_VERTEX)
 		cut.surface_set_material(s, full.surface_get_material(s))
 	if removed == 0:
 		cut = full
