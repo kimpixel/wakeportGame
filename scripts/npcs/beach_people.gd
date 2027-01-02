@@ -8,10 +8,10 @@ const DIR := "res://assets/characters/npc/"
 ## Neue Figur: Modell bauen (tools/character/npc/ANLEITUNG.md) und hier eintragen. Wege und Plätze in Hauskoordinaten des Shops (BeachWalk.house).
 ## Läuft: way = Punkte im Kreis, speed in m/s (bis ca. 1,7 Gehen, ab ca. 3,4 Rennen), an jedem every-ten Punkt wait Sekunden Pause.
 ## Steht: at = Platz, face = Punkt, zu dem man schaut; hip = linke Hand in der Hüfte, talk = erklärt mit der rechten Hand, nod = nickt zu.
-## bump = s bis zum nächsten Fistbump (sonst FistBump.PAUSE); Schnelli: 0, der findet das einfach geil.
+## bump = s bis zum nächsten Fistbump (sonst FistBump.PAUSE); Schnelli: 0, der findet das einfach geil. zwinkert = zwinkert nach jedem 2. bis N-ten (FistBump).
 ## service = arbeitet im Shop, Wege und Arme macht eine eigene Klasse: "ava" AvaService (Bedienung), "romy" RomyService (Beratung). scale = Größe, lift = Höhe über dem Boden (Schlappen), schuhe = Art, Farbe, Akzent (Shoes); Schnelli rennt barfuß.
 const PEOPLE := [
-	{"id": "schnelli", "scale": 1.05, "bump": 0.0, "speed": 3.6, "way": [Vector2(-5, -8.3), Vector2(1, -8.5), Vector2(6, -8.6), Vector2(6.3, -10.4), Vector2(1, -10.7), Vector2(-5, -10.4)], "wait": Vector2(1.5, 4.0), "every": 5},
+	{"id": "schnelli", "scale": 1.05, "bump": 0.0, "zwinkert": 4, "speed": 3.6, "way": [Vector2(-5, -8.3), Vector2(1, -8.5), Vector2(6, -8.6), Vector2(6.3, -10.4), Vector2(1, -10.7), Vector2(-5, -10.4)], "wait": Vector2(1.5, 4.0), "every": 5},
 	{"id": "ava", "scale": 1.04, "at": Vector2(3.7, 0.0), "face": Vector2(3.7, -1.0), "service": "ava", "schuhe": ["sneaker", Color(0.94, 0.93, 0.91), Color(0.94, 0.93, 0.91)]},
 	{"id": "cliff", "scale": 1.0, "at": Vector2(4.0, -5.0), "face": Vector2(5.3, -5.5), "lift": 0.016, "hip": true, "talk": true},
 	{"id": "flippy", "scale": 1.0, "at": Vector2(5.3, -5.5), "face": Vector2(4.0, -5.0), "hip": true, "nod": true, "schuhe": ["sneaker", Color(0.13, 0.14, 0.16), Color(0.80, 0.80, 0.78)]},
@@ -29,11 +29,24 @@ const LOOK_DIST := 5.0               # m, ab hier schauen sie den Spieler an
 var walk: BeachWalk
 var ref_hip := 1.0                   # Beckenhöhe des Fahrers, zu der der Geh-Clip gehört
 var _all: Array[Dictionary] = []
+var _mimik: Array = FaceMimik.plan()      # Test und Film: --mimik
+var _since := 0.0
+static var now: BeachPeople
+
+
+## Lächeln und Zwinkern einer Figur, null, wenn sie nicht da ist (nur im Strand-Modus)
+static func mimik(id: String) -> FaceMimik:
+	if is_instance_valid(now):
+		for s: Dictionary in now._all:
+			if s["d"]["id"] == id:
+				return s["mimik"]
+	return null
 
 
 func setup(w: BeachWalk, hip: float) -> void:
 	walk = w
 	ref_hip = hip
+	now = self
 	for d: Dictionary in PEOPLE:
 		var path: String = DIR + d["id"] + ".glb"
 		if not ResourceLoader.exists(path):
@@ -75,7 +88,7 @@ func setup(w: BeachWalk, hip: float) -> void:
 					m.vertex_color_use_as_albedo = true
 					mi.set_surface_override_material(i, m)
 		var cloth := ClothSim.new(rig, model)
-		_all.append({"cloth": cloth, "d": d, "fig": fig, "rig": rig, "next": 1, "v": 0.0, "cycle": randf(), "wait": 0.0, "t": randf() * 20.0,
+		_all.append({"cloth": cloth, "mimik": FaceMimik.new(model), "d": d, "fig": fig, "rig": rig, "next": 1, "v": 0.0, "cycle": randf(), "wait": 0.0, "t": randf() * 20.0,
 			"look": 0.0, "side": 0.0, "seed": randf() * 40.0, "k": rig.rest_global("pelvis").origin.y / ref_hip,
 			"service": null, "yaw": fig.rotation.y, "turn": 0.0,
 			"arm": rig.rest_global("upperarm_l").origin.distance_to(rig.rest_global("lowerarm_l").origin) + rig.rest_global("lowerarm_l").origin.distance_to(rig.rest_global("hand_l").origin)})
@@ -138,7 +151,11 @@ func _process(delta: float) -> void:
 	if walk == null or walk._body == null:
 		return
 	var me := walk._body.position
+	_since += delta
+	while not _mimik.is_empty() and _since >= float(_mimik[0][0]):
+		_act(_mimik.pop_front())
 	for s: Dictionary in _all:
+		(s["mimik"] as FaceMimik).step(delta)
 		s["t"] += delta
 		var yaw: float = (s["fig"] as Node3D).rotation.y
 		(s["fig"] as Node3D).position.y -= s.get("hub", 0.0)      # gerechnet wird mit der Ruhelage
@@ -162,6 +179,17 @@ func _process(delta: float) -> void:
 		var dist := fig.position.distance_to(me)
 		_pose(s, delta, me, dist)
 		(s["cloth"] as ClothSim).step(delta, dist)
+
+
+func _act(e: Array) -> void:
+	var m := mimik(e[1])
+	print("MIMIK %.1f %s %s%s" % [_since, e[1], e[2], "" if m and m._mesh else " FEHLT"])
+	if m == null:
+		return
+	if e[2] == FaceMimik.LACHEN:
+		m.lachen(e[3], e[4])
+	else:
+		m.zwinkern((e[2] as String).right(1), e[4])
 
 
 ## Hält dem Spieler die Faust hin: stehen bleiben (wer gerade rennt, läuft nur noch aus) und sich zu ihm drehen. Nie hinterhergehen:

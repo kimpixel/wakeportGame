@@ -95,6 +95,17 @@ Schlüsselbein statt dem Oberarm (sonst Zacken), schmale Randflächen nach auße
 Neues Zubehör in `fertig.py` als eigenen Block mit neuem Namen in `extras` ergänzen (Bausteine `add`, `tube`, `ring`, Farben mit `pal`), nicht per KI:
 Brille und Kappe von Meshy/KI waren unbrauchbar. Feine Striche von Haarkarten auf der Haut zeigt nur die Blender-Vorschau, im Spiel sind sie nicht da.
 
+### 4b. Mimik
+
+```bash
+node tools/character/npc/mimik.mjs NAME
+```
+
+Schreibt die Gesichtsformen `lachen`, `zwinkern_l`, `zwinkern_r` in die fertige GLB-Datei (gerechnet, kein Modellieren; alles andere darin bleibt gleich).
+**Nach jedem `npc.sh fertig` nötig**, sonst fehlt die Mimik. Stärke und Treffpunkt der Lider stehen oben im Skript. Im Spiel:
+`BeachPeople.mimik("ava").lachen()` bzw. `.zwinkern("l")` (`scripts/npcs/face_mimik.gd`), im Test und Film `--mimik=8@ava:lachen;9.5@ava:zwinkern_l`.
+Standbilder vom Kopf im Spiel: `tools/character/npc/nahbild.gd` (Aufruf im Kopf). Keine Zähne, der Mund bleibt beim Lächeln zu.
+
 ### 5. Ins Spiel
 
 Eintrag in `PEOPLE` in `scripts/npcs/beach_people.gd` (Wege, Plätze, Haltung; Felder stehen darüber). Danach importieren und testen:

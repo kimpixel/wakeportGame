@@ -5,7 +5,7 @@ from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
 ROOT, D, NAME = sys.argv[sys.argv.index("--")+1:]; V = Vector
 sys.path.insert(0, os.path.join(ROOT, "tools/character/npc")); from figuren import figur
-import haar as haar_, kleid as kleid_
+import haar as haar_, kleid as kleid_, glatt as glatt_
 sys.path.insert(0, os.path.join(ROOT, "tools/strand"))      # kappe.py
 CFG = figur(NAME); KAPPE = CFG["kappe"]; EXTRAS = CFG["extras"]
 def px(i, n=None):
@@ -34,6 +34,7 @@ bpy.ops.wm.open_mainfile(filepath=f"{D}/{NAME}.blend"); sc = bpy.context.scene
 arm = next(o for o in bpy.data.objects if o.type == "ARMATURE"); b = bpy.data.objects["haut"]; e = bpy.data.objects["augen"]; h = bpy.data.objects.get("haare")
 for o in [o for o in bpy.data.objects if o.type in ("CAMERA", "LIGHT")]: bpy.data.objects.remove(o)
 J = lambda n: arm.matrix_world @ arm.data.bones[n].head_local
+if CFG["glatt"]: glatt_.glaetten(b, J("neck_01"), J("pelvis").z+.05, max((b.matrix_world @ v.co).z for v in b.data.vertices)/1.75)
 K, H = farbe(f"{D}/{NAME}_rt.glb"), farbe(f"{D}/{NAME}_kopf_rt.glb"); N = 2048; M = 1024
 me = b.data; me.calc_loop_triangles(); uv = me.uv_layers.active.data; Zm = np.full((M, M), -1., np.float32)
 for t in me.loop_triangles:
@@ -93,6 +94,16 @@ if CFG["shirt_rein"]:       # Stofffarbe, die die KI am Kragen auf die Haut gema
 if CFG["roete"] < 1:         # Sonnenbrand abschwaechen (KI malt ihn zu kraeftig), dazu rote Kratzer zwischen Augen und Mund weg
     ez_ = sum((e.matrix_world @ q.co).z for q in e.data.vertices)/len(e.data.vertices); ge = blur(up(np.clip((Zm-nk-.05)/.03, 0, 1)), 2); q_ = (C[..., 0]-C[..., 1])/np.maximum(C[..., 0], .05); q0 = np.median(q_[(ge > .9)&(QS[0] > -5)])
     na = blur((up((Zm > ez_-.034)&(Zm < ez_+.004))).astype(np.float32), 3); ziel = np.minimum(q_, q_*(1-na)+(blur(q_.astype(np.float32), 14)+.012)*na); ziel = np.where(ziel > q0, q0+(ziel-q0)*CFG["roete"], ziel); d_ = np.clip(q_-ziel, 0, 1)*ge*C[..., 0]; C = C+np.stack([0*d_, d_, d_*.8], -1)
+if CFG["glatt"]:            # Stofffarbe auf der freien Haut am Saum (Hals, Armloch) durch die Haut daneben ersetzen
+    zh = up((Zm > nk-.22)&(Zm < nk+.035))&(QS[0] > -5)&(QS[1] < -5)&(QS[2] < -5); q_ = (C[..., 0]-C[..., 1])/np.maximum(C[..., 0], .05); nah = blur((QS[1] > -5).astype(np.float32), 5) > .01
+    bad = zh&((blur((zh&(q_ > np.median(q_[zh])+.12)).astype(np.float32), 3) > .05)|(nah&(DI[1] < DI[0]*1.5))); gut = (QS[0] > -5)&(QS[1] < -5)&~bad; F, off = C.copy(), bad|(up((Zm > nk-.22)&(Zm < nk+.035))&frei&(blur(((QS[0] > -5)&(QS[1] < -5)).astype(np.float32), 3) > blur((QS[1] > -5).astype(np.float32), 3)))
+    for r in (4, 10, 26, 70):
+        W0 = blur(gut.astype(np.float32), r); G = blur((C*gut[..., None]).astype(np.float32), r); m = off&(W0 > .02); F[m] = G[m]/W0[m][:, None]; off &= ~m
+    st = QS[1] > -5; q_ = (F[..., 0]-F[..., 1])/np.maximum(F[..., 0], .05); hl = F.sum(2); ms = np.median(hl[st]); fleck = blur((st&((q_ < np.median(q_[st])-.10)|(hl < ms*.6))).astype(np.float32), 3) > .05      # und Hautfarbe bzw. dunkle Flecken auf dem Stoff
+    gut = st&~fleck; off = fleck&st; C = F.copy()
+    for r in (4, 10, 26, 70):
+        W0 = blur(gut.astype(np.float32), r); G = blur((C*gut[..., None]).astype(np.float32), r); m = off&(W0 > .02); F[m] = G[m]/W0[m][:, None]; off &= ~m
+    C = F; print("HAUT Flecken im Stoff", int(fleck.sum())); print("HAUT Stofffarbe", int(bad.sum())); glatt_.haut_am_saum(b, uv, teil, QS[1], N, nk-.24); glatt_.abstand_halten(b, uv, teil, QS[1] > -5, (QS[0] > -5)&(QS[1] < -5)&(QS[2] < -5), N, nk-.24)
 CI = img(C, "farbe", "JPEG")
 for p in me.polygons:      # Saumkante 6 Bildpunkte in den Stoff hinein abgreifen (sonst faerbt die Nachbarflaeche ab)
     if teil[p.index]:
