@@ -32,7 +32,7 @@ export const EN = {
   wer_text: 'Right now that’s <b>kimpixel</b>, who has the final say. A new park, a board or something for the beach gets in easily, as long as it doesn’t slow the game down and the other parks don’t notice.',
   wer_text2: 'You’re welcome to change animations and riding physics, too. Every park and leaderboard feels that, so we work it out together first: open an issue with your idea before you start.',
   versteckt_titel: 'Hidden scenarios',
-  versteckt_text: 'These three aren’t in any menu, and you won’t end up there by chance either. We’re not telling you how to get in. But you’re welcome to watch.',
+  versteckt_text: 'These four aren’t in any menu. We’re not telling you how to get in. But you’re welcome to watch.',
   strand_titel: 'More than a cable',
   strand_text: 'That’s the slogan of Wakeport, <a href="https://www.instagram.com/explore/tags/morethanacable/" target="_blank" rel="noopener">#morethanacable</a>, and it fits this game perfectly. You should feel what it’s like at the lake: where people sit, what there is to drink, who is standing on the dock right now. That is why the beach belongs in the game as much as the rails do.',
   vision_titel: 'The Linux of wakeboarding games',
