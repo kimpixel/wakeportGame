@@ -2815,8 +2815,7 @@ func _build_environment() -> void:
 	Geo.ensure_loaded()
 	weather = Weather.new()
 	add_child(weather)
-	# Jeder Start würfelt ein Szenario (Datum, Uhrzeit, Wetter, Extras; Weather.SCENARIOS), am 6. Dezember immer
-	# Nikolaus. Tests nehmen fest "afterhour". Änderungen in den Einstellungen gelten nur für diese Sitzung;
+	# Jeder Start würfelt ein Szenario (Datum, Uhrzeit, Wetter, Extras; Weather.SCENARIOS). Tests nehmen fest "afterhour". Änderungen in den Einstellungen gelten nur für diese Sitzung;
 	# "Jetzt" holt bei Bedarf die echte Uhrzeit und das Wetter.
 	var sc := _scenario_arg
 	if sc == "":
