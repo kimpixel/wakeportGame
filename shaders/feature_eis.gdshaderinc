@@ -2,7 +2,7 @@
 // vorgetäuscht. Der Blickstrahl läuft ab der Oberfläche ein Stück in den Block hinein und sammelt dort weiße Schlieren, Bruchflächen und
 // Luftblasen ein: sie verschieben sich beim Vorbeifahren wie in echtem Eis, das Feature bleibt aber gut zu sehen und überall lesbar.
 
-uniform float eis_tief = 1.0;        // wie weit man hineinsieht (F4 „Eis“)
+uniform float eis_tief = 1.0;        // wie weit man hineinsieht (FeaturePart)
 uniform float eis_schnee = 1.0;      // Schnee auf Rändern und Seiten
 
 // gedreht, damit das Gitter des Rauschens nicht an den geraden Kanten der Features entlangläuft

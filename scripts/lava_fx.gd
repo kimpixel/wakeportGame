@@ -44,11 +44,6 @@ var _lights: Array[OmniLight3D] = []
 var _t := 0.0
 
 
-## F4-Panel: Glow, Schein und Rauch stehen in Weather.
-static func debug_changed() -> void:
-	Weather.debug_changed()
-
-
 ## Weather.changed (im Übergang in der Mitte).
 func apply_season(w: Weather) -> void:
 	active = w.lava > 0.0

@@ -288,6 +288,7 @@ var _mist: MeshInstance3D
 var _mist_mat: ShaderMaterial
 var _sky_energy := 1.0
 var _amb_energy := 1.0
+var nacht: NachtFx                # Milchstraße und ihr Licht
 var _sun_energy := 1.0
 var _flash := 0.0                 # Blitz: hellt Himmel und Szene kurz auf (flash), Verlauf wie StrikeFx.pulse
 var _flash_t := 0.0
@@ -508,6 +509,8 @@ func _ready() -> void:
 	add_child(_under)
 
 	_build_mist()
+	nacht = NachtFx.new()
+	add_child(nacht)
 
 	_http = HTTPRequest.new()
 	_http.timeout = 8.0
@@ -1046,6 +1049,10 @@ func apply() -> void:
 	if not _game_old:
 		_apply_game(ziel)                                 # vor dem Strandlicht: das braucht Tageslicht und Lampen
 	_apply_near_light()
+	nacht.apply(_sky_mat, dayf, 1.0 - cloud, near_light)
+	var stern := nacht.sternlicht(near_light)             # Milchstraße: etwas helleres, bläulich weißes Umgebungslicht
+	env.ambient_light_color = env.ambient_light_color.lerp(Color(0.2, 0.23, 0.3), minf(0.5 * stern, 1.0))
+	env.ambient_light_energy *= 1.0 + 2.4 * stern
 	_amb_energy = env.ambient_light_energy
 	env.tonemap_exposure = (0.9 if _compat else 1.0) * lerpf(0.9, 1.0, dayf) * night_exposure
 	# Dunst, Regen und Schnee: kürzere Sicht
@@ -1090,7 +1097,7 @@ func apply() -> void:
 	_fluff.emitting = day >= 125 and day <= 160 and rain == 0.0 and dayf > 0.5
 	RenderingServer.global_shader_parameter_set("snow", snow)
 	# Features (fast weiß) stechen in der Dämmerung und nachts neben dunklem Wald und Wasser grell heraus
-	feature_light = lerpf(dark[4], 1.0, dusk)
+	feature_light = lerpf(lerpf(dark[4], 1.0, dusk), 1.0, minf(0.2 * stern, 0.6))
 	buoy_glow = (1.0 - dusk) * 0.15
 	RenderingServer.global_shader_parameter_set("feature_light", feature_light)
 	_update_mats()

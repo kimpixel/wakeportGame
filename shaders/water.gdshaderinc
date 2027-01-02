@@ -33,7 +33,7 @@ global uniform float lava;       // Szenario „Lava“: 1 = See aus Lava (nur O
 global uniform float eis;        // Nikolaus-Session: 1 = Treibeis (nur Optik, siehe eis.gdshaderinc)
 global uniform float schoko;     // Schoko-See: 1 = flüssige Schokolade (nur Optik, siehe schoko.gdshaderinc)
 global uniform float weltall;    // Szenario „Weltraum“: 1 = Spiegel der Sterne (nur Optik, siehe weltraum_see.gdshaderinc)
-uniform vec4 lava_look = vec4(1.0, 1.0, 1.0, 1.0);   // Risse, glühende Spur, Blasen, Helligkeit (F4 „Lava“)
+uniform vec4 lava_look = vec4(1.0, 1.0, 1.0, 1.0);   // Risse, glühende Spur, Blasen, Helligkeit (LavaFx)
 uniform float lava_tiefe = 0.5;                       // Tiefe der Spalten (Parallaxe und Schatten)
 uniform sampler2D kruste_hoehe : filter_linear_mipmap, repeat_enable, hint_default_black;     // tools/lava/build_kruste.js
 uniform sampler2D kruste_relief : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;   // Neigung x, z, Umgebungsschatten

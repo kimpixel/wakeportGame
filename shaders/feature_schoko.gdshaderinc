@@ -2,7 +2,7 @@
 // Streuseln, der in dicken Nasen über die Kante läuft; unten in Schokolade getaucht. Hell und bunt, damit sie sich vom dunklen See abheben.
 #include "res://shaders/streusel.gdshaderinc"
 
-uniform float guss_tropf = 1.0;      // wie weit der Guss über die Kante läuft (F4 „Schoko“)
+uniform float guss_tropf = 1.0;      // wie weit der Guss über die Kante läuft (FeaturePart)
 uniform float guss_streusel = 1.0;   // Streusel auf der Fahrfläche
 
 vec3 guss_farbe(float sd) {

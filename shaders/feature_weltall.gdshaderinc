@@ -2,7 +2,7 @@
 // Platten mit Leuchtstreifen an beiden Kanten, Wände = zerknitterte goldene Isolierfolie. Hell gegen den dunklen See (Nutzervorgabe:
 // deutlicher Kontrast), die Streifen zeichnen die Form nach. Rails sind Leuchtröhren (feature_rail.gdshader).
 
-uniform float station_licht = 1.0;     // Helligkeit der Leuchtstreifen (F4 „Weltraum“)
+uniform float station_licht = 1.0;     // Helligkeit der Leuchtstreifen (FeaturePart)
 
 vec3 leuchtfarbe(float sd) {
 	float r = fract(sd * 0.618 + 0.21) * 4.0;

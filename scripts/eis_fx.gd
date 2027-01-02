@@ -28,11 +28,6 @@ var _next_sing := 8.0
 var _look := []
 
 
-## F4-Panel: die Werte holt sich _process.
-static func debug_changed() -> void:
-	pass
-
-
 ## Weather.changed (im Übergang in der Mitte).
 func apply_season(w: Weather) -> void:
 	var on := w.eis > 0.0

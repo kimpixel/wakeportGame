@@ -1,7 +1,7 @@
 class_name WaterPark
 extends Node3D
-## Aufblasbarer Wasserpark auf dem Badesee nebenan (tools/strand/build_wasserpark.py, im Blender-Master Neu_wasserpark). Kulisse: niemand
-## kommt hin, keine Kollision, keine Leute. Er liegt nur im Sommer auf dem See (SEASON, Nutzervorgabe). Wechselt die Jahreszeit, geht
+## Aufblasbarer Wasserpark auf dem Badesee nebenan (tools/strand/build_wasserpark.py, im Blender-Master Neu_wasserpark). Kulisse: keine
+## Kollision (das Boot fährt hindurch), keine Leute. Am großen Rahmen ist der versteckte Zugang zur Lava (at_gate). Er liegt nur im Sommer auf dem See (SEASON, Nutzervorgabe). Wechselt die Jahreszeit, geht
 ## langsam die Luft raus: alles fällt zusammen, wird flach und versinkt, bzw. taucht auf und bläst sich auf. Jederzeit umkehrbar: der
 ## Zustand ist nur _stand (1 prall … 0 versunken), die Verformung rechnet shaders/wasserpark.gdshader.
 ## Der ganze Park ist ein Netz mit einem Material (ein Zeichenaufruf), aus der Ferne ein gröberes aus den LOD-Stufen des Imports.
@@ -16,6 +16,9 @@ const TINT := {"Park_Rot": Color(0.80, 0.15, 0.085, 0.0), "Park_Weiss": Color(0.
 	"Park_Gelb": Color(0.88, 0.68, 0.07, 0.0), "Park_Deck": Color(1, 1, 1, 0.5), "Park_Motiv": Color(1, 1, 1, 1)}      # TON im Bauskript, a = Bild
 const RELIEF := {"plane_relief": "wasserpark_plane_relief", "plane_rau": "wasserpark_plane_rau", "matte_relief": "wasserpark_matte_relief",
 	"matte_rau": "wasserpark_matte_rau"}
+const GATE := "park_rahmen_gross"        # dort geht es mit dem Boot in den Lava-See (BeachDream; im Master wasserpark_019_rahmen_gross)
+const GATE_HALF := Vector2(2.3, 2.4)     # m, halbe Größe des Rahmens (build_wasserpark.py)
+const GATE_ROUND := 2.0                  # m drumherum zählt mit (Nutzervorgabe)
 
 var _mat := ShaderMaterial.new()
 var _near: MeshInstance3D
@@ -23,6 +26,8 @@ var _far: MeshInstance3D
 var _box := AABB()
 var _want := -1.0                        # Ziel: 1 Sommer, 0 sonst, -1 noch nicht gesetzt
 var _stand := 0.0
+var _gate := Transform3D.IDENTITY        # Lage des großen Rahmens
+var _has_gate := false
 
 
 func _ready() -> void:
@@ -45,6 +50,19 @@ func apply_season(w: Weather) -> void:
 		_build()
 	print("WASSERPARK %s (Tag %d)" % ["Sommer" if want > 0.0 else "Luft raus", w.day])
 	_show()
+
+
+## Steht der Park (Sommer) und ist noch Luft drin?
+func stands() -> bool:
+	return _stand > 0.5 and _want > 0.0
+
+
+## Ist p (x, z) am großen Rahmen? Gilt auch, wenn der Park gerade versunken ist.
+func at_gate(p: Vector2) -> bool:
+	if not _has_gate or not p.is_finite():
+		return false
+	var l := _gate.affine_inverse() * Vector3(p.x, _gate.origin.y, p.y)
+	return Vector2(maxf(absf(l.x) - GATE_HALF.x, 0.0), maxf(absf(l.z) - GATE_HALF.y, 0.0)).length() < GATE_ROUND
 
 
 ## Nahaufnahme-Bilder (Relief) nur im Strand-Modus am Desktop, wie BeachProps.set_relief.
@@ -91,6 +109,9 @@ func _build() -> void:
 	var parts := {}                      # Modell -> [Abschnitte, Höhe]
 	for it: Dictionary in items:
 		var model: String = it["model"]
+		if model == GATE:
+			_gate = BeachProps.place(it)
+			_has_gate = true
 		if not parts.has(model):
 			parts[model] = _part(meshes[model])
 	_far = _merge(items, parts, 5, "fern")

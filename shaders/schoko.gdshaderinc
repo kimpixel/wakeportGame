@@ -2,7 +2,7 @@
 // dunkle und helle Schokolade und Sahne marmoriert ineinanderlaufen, ganz langsam in Bewegung; am Rand einzelne Streusel.
 #include "res://shaders/streusel.gdshaderinc"
 
-uniform vec4 schoko_look = vec4(1.0, 1.0, 1.0, 1.0);      // Marmor, Sahne in der Spur, Streusel, Falten (F4 „Schoko“)
+uniform vec4 schoko_look = vec4(1.0, 1.0, 1.0, 1.0);      // Marmor, Sahne in der Spur, Streusel, Falten (SchokoFx)
 
 const vec3 SCHOKO_DUNKEL = vec3(0.04, 0.014, 0.006);
 const vec3 SCHOKO_MILCH = vec3(0.135, 0.05, 0.016);

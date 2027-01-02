@@ -292,6 +292,8 @@ func step(delta: float) -> void:
 		stick = Input.get_vector("steer_left", "steer_right", "pitch_front", "pitch_back")
 		if not _test.is_empty() or not _test_now.is_empty():
 			stick = _test_over(delta)
+		if _walk.acts.dream.stalls_boat():
+			stick = Vector2.ZERO
 	_engine(stick, delta)
 	if state == TO_BOAT or state >= UP:
 		_pull()

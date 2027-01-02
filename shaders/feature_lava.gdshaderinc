@@ -10,7 +10,7 @@
 #define FELS_KANTE 0.46
 #endif
 
-uniform float fels_glut = 1.0;       // Helligkeit der Glut auf den Features (F4 „Lava“)
+uniform float fels_glut = 1.0;       // Helligkeit der Glut auf den Features (FeaturePart)
 const float FELS_SAEULE = 0.34;      // m Breite einer Säule
 
 float fels_h(float i) { return fract(sin(i * 127.1) * 43758.5453); }

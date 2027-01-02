@@ -70,6 +70,7 @@ var _title: Label                    # Name des Szenarios nach dem Wechsel (wie 
 var _title_t := 0.0
 var test_path: Array[Vector2] = []   # nur Test (--strand-weg): Spiel-x/z, erster Punkt = Start, dann der Reihe nach hinlaufen
 var quake := Vector3.ZERO            # Kamera wackelt (BeachDream)
+var _park: WaterPark
 var _test_t := 0.0
 var test_yaw := NAN                  # nur Test (--strand=u,w,GRAD)
 var test_pitch := -0.16              # nur Test, vierter Wert: Blick nach unten in Grad, fünfter: Abstand
@@ -754,6 +755,13 @@ func _build_hint() -> void:
 	_title.visible = false
 	_ui.add_child(_title)
 	show_help()
+
+
+## Der aufblasbare Park auf dem See nebenan, null = gibt es nicht.
+func park() -> WaterPark:
+	if not is_instance_valid(_park):
+		_park = get_tree().get_first_node_in_group(WaterPark.KIND) as WaterPark
+	return _park
 
 
 ## Kurze Meldung oben in der Mitte (Szenario-Name), das HUD ist am Strand aus.
