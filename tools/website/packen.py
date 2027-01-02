@@ -6,6 +6,7 @@ darunter, immer in echtem Tempo, --musik-laut=0..1
 --fein=1 = höhere Qualität, wenn aus einem Ordner gepackt wird
 AUS endet auf "-": nur Einzelbilder AUS0000.jpg … (Teile eines Films); EIN ist ein Ordner: daraus den Film packen"""
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -89,7 +90,8 @@ def tonspur(d, n):
 
 sc = bpy.context.scene
 ed = sc.sequence_editor_create()
-fertig = sorted(f for f in os.listdir(src) if f.endswith(".jpg")) if os.path.isdir(src) else []
+# nach Zahlen ordnen, nicht nach Text: sonst steht 1-10000 (lange Filme) zwischen 1-1000 und 1-1001
+fertig = sorted((f for f in os.listdir(src) if f.endswith(".jpg")), key=lambda f: [int(z) for z in re.findall(r"\d+", f)]) if os.path.isdir(src) else []
 
 
 def bilderstreifen(ordner, namen):

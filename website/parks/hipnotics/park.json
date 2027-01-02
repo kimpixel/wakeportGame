@@ -1,0 +1,13 @@
+{
+  "id": "hipnotics",
+  "name": "Hip-Notics Cable Park",
+  "ort": {"de": "Manavgat bei Antalya, Türkei", "en": "Manavgat near Antalya, Türkiye"},
+  "status": "in_arbeit",
+  "modell": {"gelaende": "gelaende.glb"},
+  "seile": [
+    {"rund": true, "masten": [[-10.6, 59], [-97.5, 248.2], [-62.8, 303.5], [3.3, 287.5], [71.4, 91.8]]},
+    {"masten": [[0, 0], [-103.5, 74.6]]},
+    {"masten": [[-23.6, -29], [-117.3, 51.1]]}
+  ],
+  "quellen": "Enthält veränderte Copernicus-Sentinel-Daten 2025. Copernicus DEM: © DLR e.V. 2014–2018 und © Airbus Defence and Space GmbH 2018, bereitgestellt unter COPERNICUS durch die Europäische Union und die ESA"
+}

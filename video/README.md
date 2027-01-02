@@ -28,17 +28,19 @@ Lokale Browserseite (Port 8792) für alles, was unten als Befehl steht:
 - **Clips**: Vorschau, umbenennen (Filme ziehen mit), löschen
   (Papierkorb), ab einer Stelle selbst weiterfahren. Nach der Aufnahme entsteht die Vorschau von selbst.
 - **Filme**: der Katalog aus `tools/website/film.json`. Ausschnitt, Zeitlupe und Reihenfolge der Clips auf der Zeitleiste ziehen,
-  Ziele Webseite (1920 × 1080, `web/wakeport/ID.mp4`) und Instagram (1080 × 1920, `insta/ID.mp4`) wählen, beide in der gemeinsamen Ablage `build/videos` im Haupt-Checkout, Probe oder fertiges Video erzeugen.
+  Ziele Webseite (1920 × 1080, `web/wakeport/ID.mp4`) und Instagram (1080 × 1920, `insta/ID.mp4`) wählen, beide in der gemeinsamen Ablage `build/videos` im Haupt-Checkout (alle Worktrees sehen dieselben Videos), Probe oder fertiges Video erzeugen.
   Änderungen speichert er sofort in `film.json`, Strg+Z nimmt zurück.
 - **Ton**: Geräusche des Spiels, genau zum Bild, in der Zeitlupe langsamer und tiefer. Musik (Titel aus `assets/music`, Lautstärke, oder „wie beim Aufnehmen“)
   läuft auch in Zeitlupe und über Schnitte normal weiter und blendet am Ende aus. Der Movie Maker rechnet den Ton im selben Lauf wie die Bilder
   (`tools/website/ton.mjs`), gemischt wird in `packen.py`. Eigene Musiktitel des Spielers kommen nie in ein Video. Titel mit ¹ in `assets/music/QUELLEN.md`
   sind bei Content ID angemeldet, der Editor weist darauf hin. In `film.json`: `"ton": false`, `"musik": "Titel.mp3"` oder `false`, `"musikLaut": 0.6`.
+- **Grafik** (am Film unter „Bild“, in `film.json`: `"grafik"`): Max (Vorgabe, steht nicht in der Datei), Ultra (3) oder Hoch (2). Max und Ultra sind das
+  Demo-Bild des Spiels. Ein Video, das mit einer anderen Stufe entstand, zeigt der Editor als veraltet. Die Vorschau läuft immer mit Hoch.
 - **DLSS 5** (Schalter am Film unter „Bild“, in `film.json`: `"dlss5": true`): legt NVIDIAs Neural Rendering über jedes Bild des fertigen Schnitts, für
   Webseite, Instagram und Probe. Der Schalter erscheint nur, wenn der Filter auf dem Rechner liegt (Ordner `C:/projecte/dlss5-godot` oder Umgebungsvariable
   `DLSS5`, gehört nicht ins Repo). Kostet gut eine halbe Sekunde je Bild; bei einer neuen Videogröße übersetzt ReShade einmalig ca. 5 min lang Shader. Code:
   `tools/website/dlss5/` (`dlss5.mjs` Ablauf, `spieler/` zeigt die Bilder in einem Fenster neben dem Bildschirm, ReShade fotografiert sie).
-- **Was ist veraltet?** Beim Erzeugen merkt sich `stand.json` (gemeinsame Ablage `build/videos`) den Stand des Spiels und den Schnitt. Ändert sich danach etwas Sichtbares am
+- **Was ist veraltet?** Beim Erzeugen merkt sich `build/videos/stand.json` den Stand des Spiels und den Schnitt. Ändert sich danach etwas Sichtbares am
   Spiel, steht am Film „veraltet“ bzw. am Clip „Spiel geändert“. Der Tooltip zeigt alle Änderungen aus dem Git mit Erklärung und schätzt aus den
   geänderten Dateien, ob man sie in diesem Clip sieht (`BEREICHE` in `stand.mjs`, `SICHT` in `editor.html`; neue Dateien dort zuordnen); „nicht aktuelle erzeugen“ dreht alle nach. Ein Clip mit „passt nicht mehr“
   wurde mit einer anderen Fahrphysik gefahren: neu aufnehmen.

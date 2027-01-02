@@ -258,7 +258,7 @@ const LANGS = {
 function header(lang) {
 	const h = lang ? LANGS[lang] : null;
 	return [
-		'Project-Id-Version: WakeTheHack',
+		'Project-Id-Version: openWake',
 		'MIME-Version: 1.0',
 		'Content-Type: text/plain; charset=UTF-8',
 		'Content-Transfer-Encoding: 8bit',
@@ -269,7 +269,7 @@ function header(lang) {
 }
 
 function writePo(file, lang, msgs, trans) {
-	let out = lang ? `# ${LANGS[lang].name} – WakeTheHack\n` : '# WakeTheHack – Vorlage (Ausgangstext Deutsch)\n';
+	let out = lang ? `# ${LANGS[lang].name} – openWake\n` : '# openWake – Vorlage (Ausgangstext Deutsch)\n';
 	out += 'msgid ""\n' + poStr('msgstr', header(lang)) + '\n';
 	const nplur = lang ? +LANGS[lang].plural.match(/nplurals=(\d)/)[1] : 2;
 	for (const [key, m] of msgs) {

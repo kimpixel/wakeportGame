@@ -22,3 +22,5 @@ export function anlegen(root, ...ordner) {
   const g = path.join(ablage(root), '.gdignore');
   if (!fs.existsSync(g)) fs.writeFileSync(g, '');
 }
+// Alle Videos, die ein Park (Inhalt von park.json) auf der Webseite zeigt
+export const parkVideos = p => [...new Set([...(p.setups ?? []).filter(s => s.video), ...(p.filme ?? []).map(id => ({id})), ...(p.tricks ?? []), ...(p.szenarien ?? []), ...(p.strand_videos ?? []), ...(p.versteckt ?? [])].map(x => x.video ?? x.id))];

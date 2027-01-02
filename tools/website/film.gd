@@ -18,6 +18,8 @@ extends SceneTree
 ##   --editor=T@BEFEHL;…      Vorführung im Setup-Editor (mit --hud --screen=@editor:t2): leer | teil=ID,S,X[,in] (einsetzen) |
 ##                            schieb=DS,DX,DAUER | dreh=GRAD,DAUER | blick=S,X,BREITE,DAUER | 3d | seite=N
 ##   --voll                   beste Grafik für Vorführungen: Wolken in voller Auflösung (sehr langsam, nur für Aufnahmen)
+##   --alles                  der ganze Strand wie zu Fuß (Badegäste, Feier, Zufahrt, E-Bikes, Relief, feine Seile) auch beim Fahren, keine
+##                            Sichtweiten und groben Fern-Netze, volle Bäume, feinere Schatten. Nur Optik, die Fahrt bleibt gleich
 ##   --bild=S,PFAD            Standbild zur Kontrolle
 ##   --bilder=ORDNER,VON,BIS  lange Aufnahmen (Strand): statt Movie Maker nur die Bilder zwischen VON und BIS (Filmzeit) als JPG 00000.jpg …
 ##                            schreiben; das AVI des Movie Makers fängt immer bei 0 an und darf nur 4 GB groß werden
@@ -36,6 +38,7 @@ var _shot := -1.0
 var _outfit := Vector2(INF, 1.0)
 var _weather: Array = []
 var _full := false
+var _all := false
 var _auto := false
 var _ready_done := false
 var _style := -1
@@ -90,6 +93,8 @@ func _initialize() -> void:
 			for w in a.substr(9).split(";", false):
 				var c := w.get_slice("@", 1)
 				_editor.append([w.get_slice("@", 0).to_float(), c.get_slice("=", 0), c.get_slice("=", 1).split(",") if "=" in c else PackedStringArray()])
+		elif a == "--alles":
+			_all = true
 		elif a == "--voll":
 			_full = true
 		elif a == "--hud":
@@ -144,6 +149,8 @@ func _process(delta: float) -> bool:
 	if not _ready_done and g.is_node_ready():
 		_ready_done = true
 		_no_secrets(g)
+		if _all:
+			_everything(g)
 		AudioServer.set_bus_mute(AudioServer.get_bus_index("Musik"), true)       # legt packen.py darunter: in Zeitlupe und über Schnitte hinweg läuft sie normal weiter
 		print("FILM TON %.4f %s" % [Engine.get_process_frames() * delta - _t, g.music.current if g.settings.values["music"] else ""])
 		if _style >= 0:
@@ -174,7 +181,12 @@ func _process(delta: float) -> bool:
 	if not _editor.is_empty() or not _slides.is_empty():
 		_edit(g, delta)
 	if Engine.get_process_frames() % 30 == 5 or _t < 0.1:
-		_hide_flags(g)
+		if _all:
+			_no_limits(g)
+		_flags(g)
+	if _all and is_instance_valid(g.walk.guests):
+		for s: Dictionary in g.walk.guests._all:      # Haltungen nicht nach Entfernung drosseln
+			s["due"] = 0.0
 	if _hud:
 		g.hud._debug.modulate.a = 0.0
 		g.hud._help_hint.modulate.a = 0.0
@@ -311,6 +323,51 @@ func _edit(g: Node, delta: float) -> void:
 	_slides = _slides.filter(func(s: Array) -> bool: return s[1] > 0.0001)
 
 
+## Was das Spiel beim Fahren weglässt, damit es flüssig läuft: für Aufnahmen ist Zeit genug.
+func _everything(g: Node) -> void:
+	var weather: GDScript = load("res://scripts/weather.gd")
+	weather.set("NEAR_SHADOW_DIST", 200.0)            # feine Schatten so weit wie beim Fahren, dafür eine größere Schattenkarte (mehr sprengt 8 GB Grafikspeicher)
+	RenderingServer.directional_shadow_atlas_set_size(8192, false)
+	root.msaa_3d = Viewport.MSAA_4X
+	root.mesh_lod_threshold = 0.0
+	root.anisotropic_filtering_level = Viewport.ANISOTROPY_16X
+	if not g.walk.active:
+		# Lichtstimmung auf dem Wasser wie im Spiel, aus der Nähe-Einstellung nur Kontaktschatten, Ausstrahlen und Lampen
+		weather.set("NEAR_SUN", 1.0)
+		weather.set("NEAR_AMBIENT", 1.0)
+		weather.set("NEAR_BEAMS", 0.0)
+		var cam: Camera3D = g.get_viewport().get_camera_3d()
+		g.walk.enter()
+		g.walk.active = false                          # Eingabe, Kamera und Ablauf bleiben beim Fahrer
+		g.walk._fig.visible = false
+		g.walk._body.position = Vector3(0, -60, 300)
+		if cam:
+			cam.current = true
+	else:
+		g.weather.apply()
+	for c: CanvasLayer in g.walk.find_children("*", "CanvasLayer", true, false):
+		if not g.walk.active:
+			c.visible = false
+	_no_limits(g)
+	print("FILM ALLES, Grafikstufe %s, Demo-Bild %s" % [g.settings.values["quality"], DemoLook.ON])
+
+
+## Immer das feine Netz, egal wie weit weg. Gäste stellt das Spiel nach und nach auf, darum mehrmals.
+func _no_limits(g: Node) -> void:
+	for m: GeometryInstance3D in g.find_children("*", "GeometryInstance3D", true, false):
+		if m.visibility_range_begin > 0.0:
+			m.visible = false
+		elif m.visibility_range_end > 0.0:
+			m.visibility_range_end = 0.0
+			if m is MultiMeshInstance3D and (m as MultiMeshInstance3D).multimesh.mesh:       # Gras und Schilf schrumpfen im Shader weg
+				var mesh := (m as MultiMeshInstance3D).multimesh.mesh
+				for i in mesh.get_surface_count():
+					var mat := mesh.surface_get_material(i) as ShaderMaterial
+					if mat and mat.get_shader_parameter("fade_end") != null:
+						mat.set_shader_parameter("fade_begin", 3000.0)
+						mat.set_shader_parameter("fade_end", 4000.0)
+
+
 ## Eigener Zufall: der des Spiels bleibt unberührt, sonst liefen selbst gefahrene Clips anders ab
 func _dress(g: Node) -> void:
 	var z := RandomNumberGenerator.new()
@@ -352,22 +409,37 @@ func _hide(g: Node) -> void:
 		g.drift_debug.visible = false
 
 
-## Fahnen am Strand tragen fremde Marken: auf der Webseite nicht zeigen
-func _hide_flags(g: Node) -> void:
+## Fahnen fremder Marken tragen auf der Webseite den Wakeport-Aufdruck (wie im 3D-Modell, export_web.gd): im Bild liegen acht
+## Streifen nebeneinander, die ersten drei sind die Marken, der vierte ist Wakeport
+func _flags(g: Node) -> void:
 	for m: GeometryInstance3D in g.find_children("*", "GeometryInstance3D", true, false):
-		if _is_flag(m):
-			m.visible = false
+		var mat := _flag_mat(m)
+		if mat == null or mat.has_meta("wakeport"):
+			continue
+		mat.set_meta("wakeport", true)
+		var tex := mat.get_shader_parameter("druck") as Texture2D
+		if tex == null:
+			continue
+		var img := tex.get_image()
+		if img.is_compressed():
+			img.decompress()
+		img.clear_mipmaps()
+		var w := img.get_width() / 8
+		for k in 3:
+			img.blit_rect(img, Rect2i(w * 3, 0, w, img.get_height()), Vector2i(w * k, 0))
+		img.generate_mipmaps()
+		mat.set_shader_parameter("druck", ImageTexture.create_from_image(img))
 
 
-func _is_flag(m: GeometryInstance3D) -> bool:
+func _flag_mat(m: GeometryInstance3D) -> ShaderMaterial:
 	var mats: Array = [m.material_override]
 	if m is MeshInstance3D and (m as MeshInstance3D).mesh:
 		for i in (m as MeshInstance3D).mesh.get_surface_count():
 			mats.append((m as MeshInstance3D).get_active_material(i))
 	for x in mats:
 		if x is ShaderMaterial and x.shader and x.shader.resource_path.ends_with("/flag.gdshader"):
-			return true
-	return false
+			return x
+	return null
 
 
 ## Versatz der Kamera zur Seite, um die sie dem Fahrer hinterherhinkt (nur bei Kameras relativ zum Fahrer)

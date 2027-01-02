@@ -305,6 +305,7 @@ function filmOk(s) {
   if (s.teile) { if (!s.teile.length) throw Error('Ein Film braucht mindestens einen Teil'); s.teile.forEach(teil); } else teil(s);
   if (s.musik && !ton.titel(ROOT).includes(s.musik)) throw Error('Musiktitel gibt es nicht: ' + s.musik);
   if (s.musikLaut !== undefined) s.musikLaut = Math.min(1, zahl(s.musikLaut, 'Lautstärke'));
+  if (s.grafik !== undefined && ![2, 3, 4].includes(s.grafik)) throw Error('Grafikstufe gibt es nicht: ' + s.grafik);
   if (s.args && !s.args.every(a => typeof a === 'string' && a.startsWith('--'))) throw Error('Jedes Spiel-Argument beginnt mit --');
   return s;
 }

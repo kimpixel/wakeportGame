@@ -1,0 +1,63 @@
+{
+  "id": "wakeport",
+  "name": "Wakeport Raunheim",
+  "ort": {"de": "Raunheim bei Frankfurt", "en": "Raunheim near Frankfurt, Germany"},
+  "status": "spielbar",
+  "spielen": "https://kimpixel.github.io/wakeportGame/",
+  "modell": {"gelaende": "gelaende.glb", "wald": "wald.bin", "pflanzen": "pflanzen.bin", "anlage": "anlage.glb", "features": "setups/2026-09.glb", "strand": "strand.glb", "zufahrt": "zufahrt.glb"},
+  "filme": ["modus-competition","modus-challenge","modus-invert","modus-rail-to-rail","editor"],
+  "tricks": [
+    {"video": "inverts", "fenster": true, "licht": "afterhour", "name": "Inverts", "teile": [
+      {"ab":0,"name":"S-Bend to Blind","text":{"de":"Einmal ganz um die Handle, dann blind gelandet, mit der Handle hinter dem Rücken.","en":"A full rotation around the handle, then landed blind with the handle behind the back."}},
+      {"ab":6,"name":"Backroll 360","text":{"de":"Rückwärts über Kopf, danach noch eine ganze Drehung.","en":"Backwards over your head, then a full spin on top."}},
+      {"ab":11.85,"name":"Toeside Raley 180","text":{"de":"Der Raley von der Zehenkante, mit halber Drehung zur Landung.","en":"A raley off the toeside edge, with a half spin to land."}},
+      {"ab":17.85,"name":"BS 313","text":{"de":"Raley mit ganzer Drehung, die Handle wandert hinter dem Rücken von Hand zu Hand.","en":"A raley with a full spin, passing the handle behind the back."}},
+      {"ab":23.35,"name":"Autsch","name_en":"Ouch","text":{"de":"Hoch genug war er. Nur das Wasser kam zu früh.","en":"High enough, for sure. The water just came too soon."}}
+    ]}
+  ],
+  "setups": [
+    {"id":"2026-09","video":"setup-original","name":"2026 September","name_en":"September 2026","text":{"de":"So standen die Features im September 2026 wirklich im See.","en":"This is how the features really stood in the lake in September 2026."}},
+    {"id":"utopia","video":"setup-utopia","name":"Utopia","special":true,"text":{"de":"So viel, wie unter ein Seil passt. Kein Park der Welt baut dir das auf.","en":"As much as fits under one cable. No park in the world would build this for you."}},
+    {"id":"raildorado","video":"setup-raildorado","name":"Raildorado","special":true,"text":{"de":"Nur Slider, dicht nebeneinander. Gebaut fürs Umspringen von Rail zu Rail.","en":"Nothing but sliders, side by side. Built for jumping from rail to rail."}},
+    {"id":"pool-party","video":"setup-pool-party","name":"Pool Party","special":true,"text":{"de":"Pools mit echtem Wasser im Becken. Über die Treppe geht es nur im Drift.","en":"Pools with real water in them. The stairs only work in a drift."}}
+  ],
+  "szenarien": [
+    {"id": "hochsommer", "video": "wetter-1", "ab": 0, "name": "Hochsommer. Was für eine Hitze", "name_en": "High summer. What a heat", "wann": {"de": "6. Juli, 12 Uhr", "en": "6 July, noon"}, "text": {"de": "Türkises Wasser, Luftmatratzen und ein voller Strand.", "en": "Turquoise water, air mattresses and a packed beach."}},
+    {"id": "regen", "video": "wetter-1", "ab": 4.8, "name": "Schöne Regen-Session", "name_en": "Lovely rain session", "wann": {"de": "15. Juli, 16:30 Uhr", "en": "15 July, 4:30 pm"}, "text": {"de": "Nass bist du sowieso.", "en": "You were going to get wet anyway."}},
+    {"id": "gewitter", "video": "wetter-1", "ab": 9, "name": "Gewitter – YOLO", "name_en": "Thunderstorm – YOLO", "wann": {"de": "24. Juli, 18:15 Uhr", "en": "24 July, 6:15 pm"}, "text": {"de": "Alle paar Sekunden schlägt es neben dir ein.", "en": "Lightning strikes right next to you every few seconds."}},
+    {"id": "strahlen", "video": "wetter-1", "ab": 13.8, "name": "Wenn der Himmel aufreißt", "name_en": "When the sky breaks open", "wann": {"de": "21. Juni, 9:30 Uhr", "en": "21 June, 9:30 am"}, "text": {"de": "Lichtstrahlen fallen durch die Wolkenlücken auf den See.", "en": "Shafts of light fall through the gaps in the clouds."}},
+    {"id": "regenbogen", "video": "wetter-1", "ab": 18.4, "name": "Nach dem Schauer", "name_en": "After the shower", "wann": {"de": "19. Juli, 19:15 Uhr", "en": "19 July, 7:15 pm"}, "text": {"de": "Die Wolke zieht ab, der Regenbogen spannt sich über den ganzen See.", "en": "The cloud moves off and the rainbow spans the whole lake."}},
+    {"id": "kondens", "video": "wetter-2", "ab": 0, "name": "Chemtrails, oder Kondensstreifen? ;-)", "name_en": "Chemtrails, or just contrails? ;-)", "wann": {"de": "9. Juni, 15 Uhr", "en": "9 June, 3 pm"}, "text": {"de": "Der See liegt im Anflug auf Frankfurt. Die Jets sind tief und laut.", "en": "The lake sits below the approach to Frankfurt. The jets are low and loud."}},
+    {"id": "afterhour", "video": "wetter-2", "ab": 4.6, "name": "After Hour Raley Session", "wann": {"de": "18. August, 19:45 Uhr", "en": "18 August, 7:45 pm"}, "text": {"de": "Feierabend, tiefe Sonne, voller Seilzug.", "en": "After work, low sun, full line tension."}},
+    {"id": "blauestunde", "video": "wetter-2", "ab": 9.2, "name": "Blaue Stunde", "name_en": "Blue hour", "wann": {"de": "21. Juni, 21:54 Uhr", "en": "21 June, 9:54 pm"}, "text": {"de": "Kaum Wind, glattes Wasser, am Strand gehen die Lampen an.", "en": "Hardly any wind, flat water, the beach lights come on."}},
+    {"id": "nacht", "video": "wetter-2", "ab": 13.4, "name": "Night Session", "wann": {"de": "10. August, 22:45 Uhr", "en": "10 August, 10:45 pm"}, "text": {"de": "Mond, Milchstraße und die Lichtglocke von Frankfurt.", "en": "Moon, Milky Way and the glow of Frankfurt."}},
+    {"id": "earlybird", "video": "wetter-3", "ab": 0, "name": "Early Bird Session", "wann": {"de": "8. September, 8:45 Uhr", "en": "8 September, 8:45 am"}, "text": {"de": "Bodennebel auf dem Wasser, der See noch ganz für dich.", "en": "Mist on the water, and the lake all to yourself."}},
+    {"id": "oktober", "video": "wetter-3", "ab": 5.8, "name": "Goldener Oktober", "name_en": "Golden October", "wann": {"de": "12. Oktober, 16:15 Uhr", "en": "12 October, 4:15 pm"}, "text": {"de": "Buntes Laub, kräftiger Wind, Kraniche auf dem Weg nach Süden.", "en": "Coloured leaves, strong wind, cranes heading south."}},
+    {"id": "nikolaus", "video": "wetter-3", "ab": 11, "name": "Nikolaus-Session", "name_en": "St Nicholas session", "wann": {"de": "6. Dezember, 15 Uhr", "en": "6 December, 3 pm"}, "text": {"de": "Schnee am Ufer, Eisschollen am Rand, und du fährst im Nikolaus-Kostüm.", "en": "Snow on the shore, ice floes along the edge, and you ride in a St Nicholas costume."}}
+  ],
+  "lampen": [[21, 7, 9], [25, 7.5, 17], [28, 7.5, 24], [15, 7, 35], [25, 7, 38], [31, 7.5, 40]],
+  "versteckt": [
+    {"video": "versteckt-lava", "licht": "lava", "name": "Der Boden ist Lava", "name_en": "The floor is lava", "text": {"de": "Der Vulkan ist ausgebrochen, der Wald brennt, und statt Gischt fliegt Glut. Heute besser nicht loslassen.", "en": "The volcano has erupted, the forest is on fire, and your spray is glowing embers. Not a day to let go of the handle."}},
+    {"video": "versteckt-schoko", "licht": "schoko", "name": "Schoko-See, bitte mit Sahne", "name_en": "Chocolate lake, with cream please", "text": {"de": "Features aus Waffel, Bäume aus Zuckerwatte, und deine Spur auf dem See ist Sahne.", "en": "Waffle features, candyfloss trees, and the wake behind you is cream."}},
+    {"video": "versteckt-weltraum", "licht": "weltraum", "name": "Houston, wir haben einen Raley", "name_en": "Houston, we have a Raley", "text": {"de": "Glashelm auf. Über dem Wald hängt ein Ringplanet, und der See spiegelt die Sterne.", "en": "Glass helmet on. A ringed planet hangs above the forest, and the lake mirrors the stars."}}
+  ],
+  "strand": [
+    {"bogen": 30, "kamera": [101, 8.2, -33], "blick": [84, 6.8, -30.5], "licht": "hochsommer", "titel": {"de": "Du kommst an", "en": "You arrive"}, "text": {"de": "Der Weg beginnt am blauen Tor an der Straße. So sieht ein Gast deinen Park zum ersten Mal, noch bevor er losfährt.", "en": "The path starts at the blue gate by the road. This is how guests see your park for the first time, before they even set off."}},
+    {"kamera": [83, 7.4, -31.2], "blick": [67, 6.6, -30.5], "licht": "hochsommer"},
+    {"kamera": [68.5, 7, -28.7], "blick": [56, 6.4, -17.5], "licht": "hochsommer"},
+    {"kamera": [54, 7.3, -15.7], "blick": [41, 6, -4], "licht": "hochsommer"},
+    {"kamera": [41, 8, -4.5], "blick": [20, 4.5, 6], "licht": "hochsommer"},
+    {"kamera": [-12, 8, -26], "blick": [10, 3, 4], "licht": "hochsommer", "titel": {"de": "Vom Steg an den Strand", "en": "From the dock to the beach"}, "text": {"de": "Den Strand kannst du im Spiel zu Fuß erkunden. Gelände und Ufer kommen aus amtlichen Geodaten, Hütten und Stege sind nach Fotos gebaut.", "en": "In the game you can explore the beach on foot. Terrain and shoreline come from official survey data, huts and docks were built from photos."}},
+    {"kamera": [7.5, 6.4, 19.5], "blick": [14, 3.6, 8], "licht": "hochsommer", "titel": {"de": "Wer hier so sitzt", "en": "The people who hang out here"}, "text": {"de": "Familien, Freundinnen auf Handtüchern, Kumpels mit Hund, Boarder auf dem Weg zum Steg. Bei Regen bleiben die Boarder, und an der Bar wird weitergefeiert.", "en": "Families, friends on towels, mates with a dog, riders on their way to the dock. When it rains, the riders stay, and the party at the bar goes on."}},
+    {"kamera": [19.5, 6.4, 23.5], "blick": [31, 5.5, 18.5], "licht": "afterhour", "titel": {"de": "Der Shop", "en": "The shop"}, "text": {"de": "Ava bringt Flammkuchen und Limo an den Tisch, Romy erklärt dir die Bindungen. Der Shop ist auch von innen begehbar.", "en": "Ava brings tarte flambée and lemonade to your table, Romy talks you through the bindings. You can walk inside, too."}},
+    {"kamera": [19.6, 6.5, 31.6], "blick": [28, 4.7, 41], "licht": "blauestunde", "titel": {"de": "Abends an der Bar", "en": "Evenings at the bar"}, "text": {"de": "In der Dämmerung gehen die Lichterketten an. Der Barmann mixt, die Tische sind gedeckt, und rund 25 Leute feiern bis in die Nacht.", "en": "At dusk the string lights come on. The bartender is mixing, the tables are set, and around 25 people party into the night."}}
+  ],
+  "strand_videos": [
+    {"video": "strand-ueberblick", "text": {"de": "Mittags im Juli", "en": "Noon in July"}},
+    {"video": "strand-terrasse", "text": {"de": "Auf der Terrasse", "en": "On the terrace"}},
+    {"video": "strand-steg", "text": {"de": "Abendsonne am Steg", "en": "Evening sun at the dock"}},
+    {"video": "strand-abend", "text": {"de": "Blaue Stunde vor dem Shop", "en": "Blue hour outside the shop"}},
+    {"video": "bar-feier", "text": {"de": "Feier an der Bar", "en": "Party at the bar"}}
+  ],
+  "quellen": "Geobasisdaten: Hessische Verwaltung für Bodenmanagement und Geoinformation (DGM1, DOM1, DOP20)"
+}

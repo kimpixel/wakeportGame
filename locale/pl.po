@@ -1,7 +1,7 @@
-# Polish – WakeTheHack
+# Polish – openWake
 msgid ""
 msgstr ""
-"Project-Id-Version: WakeTheHack\n"
+"Project-Id-Version: openWake\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -189,11 +189,14 @@ msgstr "Strzałki: gaz, hamowanie, sterowanie     BIEG: pełny gaz     przy pomo
 msgid "↑: Gas     ↓: bremsen, rückwärts     ← / →: lenken     Umschalt: Vollgas     am Steg oder Ufer Alt: aussteigen"
 msgstr "↑: gaz     ↓: hamowanie, wstecz     ← / →: sterowanie     Shift: pełny gaz     przy pomoście lub brzegu Alt: wysiądź"
 
-msgid "Strand wird geladen"
-msgstr "Wczytywanie plaży"
+msgid "Nochmal versuchen"
+msgstr "Spróbuj ponownie"
 
 msgid "Zurück"
 msgstr "Wstecz"
+
+msgid "Strand wird geladen"
+msgstr "Wczytywanie plaży"
 
 msgid "%d von %d MB"
 msgstr "%d z %d MB"
@@ -203,9 +206,6 @@ msgstr "Nie wczytano plaży"
 
 msgid "Bitte prüfe deine Internetverbindung."
 msgstr "Sprawdź połączenie z internetem."
-
-msgid "Nochmal versuchen"
-msgstr "Spróbuj ponownie"
 
 msgid "Pfeile: paddeln und drehen     RENNEN: kräftiger     am Steg oder Ufer AKTION: absteigen"
 msgstr "Strzałki: wiosłowanie i skręcanie     BIEG: mocniej     przy pomoście lub brzegu AKCJA: zejdź"
@@ -1868,276 +1868,6 @@ msgstr "Klawiatura"
 msgid "Gamepad"
 msgstr "Gamepad"
 
-msgid "FERTIG"
-msgstr "GOTOWE"
-
-msgid "← → Reiter wechseln, H oder Esc schließt"
-msgstr "← → zmiana karty, H lub Esc zamyka"
-
-msgid "L1 / R1 Reiter wechseln"
-msgstr "L1 / R1 zmiana karty"
-
-msgid "Fahren"
-msgstr "Jazda"
-
-msgid "Auf dem Wasser"
-msgstr "Na wodzie"
-
-msgid "Lenken"
-msgstr "Sterowanie"
-
-msgid "In der Luft und auf dem Slider drehst du damit."
-msgstr "Tak też obracasz się w powietrzu i na sliderze."
-
-msgid "In der Luft und auf dem Slider drehst du damit. Mit „Lenkung: Gyro“ das Handy neigen."
-msgstr "Tak też obracasz się w powietrzu i na sliderze. Przy sterowaniu żyroskopem przechylaj telefon."
-
-msgid "Springen"
-msgstr "Skok"
-
-msgid "Halten lädt auf, loslassen springt ab."
-msgstr "Przytrzymaj, aby naładować, puść, aby skoczyć."
-
-msgid "Die Kante löst sich: Du rutschst weiter, das Brett dreht frei."
-msgstr "Krawędź puszcza: ślizgasz się dalej, a deska obraca się swobodnie."
-
-msgid "Nach einem Sturz"
-msgstr "Po upadku"
-
-msgid "Halten, bis du dort bist."
-msgstr "Trzymaj, aż dopłyniesz."
-
-msgid "Sofort weiter"
-msgstr "Od razu dalej"
-
-msgid "Kostet 1:00 Spielzeit."
-msgstr "Kosztuje 1:00 czasu gry."
-
-msgid "Kostet 2:00 Spielzeit. In den Challenges: neuer Versuch."
-msgstr "Kosztuje 2:00 czasu gry. W wyzwaniach: nowa próba."
-
-msgid "Gut zu wissen"
-msgstr "Warto wiedzieć"
-
-msgid "An der roten Boje rauskanten, dann außen um eine weiße Boje herum."
-msgstr "Przy czerwonej boi wyjedź na krawędzi na zewnątrz, potem opłyń białą boję od zewnątrz."
-
-msgid "Seilzug"
-msgstr "Naciąg liny"
-
-msgid "Das Seil gespannt halten. Hängt es durch und du wirst langsam, sinkst du ein."
-msgstr "Trzymaj linę napiętą. Gdy zwiśnie, a ty zwolnisz, zatoniesz."
-
-msgid "Tricks"
-msgstr "Triki"
-
-msgid "In der Luft"
-msgstr "W powietrzu"
-
-msgid "Drehen und gerade landen."
-msgstr "Obróć się i wyląduj prosto."
-
-msgid "Schnelle 180"
-msgstr "Szybkie 180"
-
-msgid "Mehrmals tippen: 360, 540 …"
-msgstr "Naciśnij kilka razy: 360, 540 …"
-
-msgid "Halten dreht, loslassen dreht zu Ende."
-msgstr "Trzymaj, aby obracać, puść, aby dokończyć obrót."
-
-msgid "Raley und Inverts"
-msgstr "Raley i inverty"
-
-msgid "Voll aufladen, Seilzug über der Marke RALEY, kein Feature voraus."
-msgstr "Naładuj do pełna, naciąg liny powyżej znaku RALEY, bez przeszkody z przodu."
-
-msgid "Gleich nach dem Absprung zum Raley drücken."
-msgstr "Naciśnij zaraz po wybiciu do Raleya."
-
-msgid "Nach der Streckung drehen: halbe oder ganze Drehung."
-msgstr "Obróć się po wyproście: pół lub pełny obrót."
-
-msgid "Auf dem Slider"
-msgstr "Na sliderze"
-
-msgid "Einmal tippen dreht das Brett um 90°."
-msgstr "Jedno naciśnięcie obraca deskę o 90°."
-
-msgid "Geht schon im Anflug."
-msgstr "Działa już przed lądowaniem."
-
-msgid "Seitlich auf den Nachbar-Slider springen."
-msgstr "Przeskocz w bok na sąsiedni slider."
-
-msgid "Quer abgehen"
-msgstr "Zjazd bokiem"
-
-msgid "Quer ins Wasser geht nur im Drift, die Treppe am Pool auch."
-msgstr "Bokiem do wody da się tylko w drifcie, tak samo schody przy poolu."
-
-msgid "Spezial"
-msgstr "Specjalne"
-
-msgid "Tailpress auf dem Wasser. Den Winkel mit links und rechts halten."
-msgstr "Tailpress na wodzie. Trzymaj kąt, naciskając lewo i prawo."
-
-msgid "Auf dem Steg nach unten halten, bis das Seil losreißt. Brett längs: Nolli, quer: Raley Start."
-msgstr "Trzymaj w dół na pomoście, aż lina cię wyrwie. Deska wzdłuż: Nolli, w poprzek: Raley Start."
-
-msgid "Zu Fuß"
-msgstr "Pieszo"
-
-msgid "Laufen"
-msgstr "Chodzenie"
-
-msgid "Rennen"
-msgstr "Bieg"
-
-msgid "Aktion"
-msgstr "Akcja"
-
-msgid "Setzen, Tür, bestellen, Brett, SUP, Boot."
-msgstr "Siadanie, drzwi, zamawianie, deska, SUP, łódź."
-
-msgid "Umsehen"
-msgstr "Rozglądanie się"
-
-msgid "Auf SUP und Boot"
-msgstr "Na SUP-ie i łodzi"
-
-msgid "Paddeln, Gas und Bremse"
-msgstr "Wiosłowanie, gaz i hamulec"
-
-msgid "Mehr Tempo"
-msgstr "Szybciej"
-
-msgid "Am Steg oder am Ufer."
-msgstr "Przy pomoście lub brzegu."
-
-msgid "Startpunkt"
-msgstr "Punkt startowy"
-
-msgid "Zurück zum Startpunkt"
-msgstr "Powrót do punktu startowego"
-
-msgid "Startpunkt wechseln"
-msgstr "Zmień punkt startowy"
-
-msgid "Zur Startseite"
-msgstr "Do ekranu startowego"
-
-msgid "Spiel"
-msgstr "Gra"
-
-msgid "Pause und Fenster"
-msgstr "Pauza i okna"
-
-msgid "Pause"
-msgstr "Pauza"
-
-msgid "Pause ohne Menü"
-msgstr "Pauza bez menu"
-
-msgid "Einstellungen"
-msgstr "Ustawienia"
-
-msgid "Vollbild"
-msgstr "Pełny ekran"
-
-msgid "Welt und Fahrer"
-msgstr "Świat i rider"
-
-msgid "Nächstes Szenario"
-msgstr "Następny scenariusz"
-
-msgid "Szenario direkt wählen"
-msgstr "Wybierz scenariusz bezpośrednio"
-
-msgid "Auch auf dem Ziffernblock."
-msgstr "Także na klawiaturze numerycznej."
-
-msgid "Outfit würfeln"
-msgstr "Losuj strój"
-
-msgid "Tempo der Anlage"
-msgstr "Prędkość wyciągu"
-
-msgid "Nicht in den Challenges."
-msgstr "Nie w wyzwaniach."
-
-msgid "Seil-Abreißen an/aus"
-msgstr "Wyrywanie liny wł./wył."
-
-msgid "Aus: keine Rangliste."
-msgstr "Wył.: bez rankingu."
-
-msgid "Ton aus/an"
-msgstr "Dźwięk wył./wł."
-
-msgid "In Menüs"
-msgstr "W menu"
-
-msgid "Auswählen"
-msgstr "Wybór"
-
-msgid "Knopf drücken"
-msgstr "Naciśnij przycisk"
-
-msgid "Spiel starten"
-msgstr "Rozpocznij grę"
-
-msgid "Kamera"
-msgstr "Kamera"
-
-msgid "Zoom"
-msgstr "Zoom"
-
-msgid "Kamera wechseln"
-msgstr "Zmień kamerę"
-
-msgid "Verfolger, Orbit oder Ufer."
-msgstr "Pościg, orbita lub brzeg."
-
-msgid "Leertaste"
-msgstr "Spacja"
-
-msgid "Strg"
-msgstr "Ctrl"
-
-msgid "Umschalt"
-msgstr "Shift"
-
-msgid "Maus"
-msgstr "Mysz"
-
-msgid "Mausrad"
-msgstr "Kółko"
-
-msgid "Bild ↑"
-msgstr "PgUp"
-
-msgid "Bild ↓"
-msgstr "PgDn"
-
-msgid "SPRUNG"
-msgstr "SKOK"
-
-msgid "DRIFT"
-msgstr "DRIFT"
-
-msgid "SCHWIMMEN"
-msgstr "PŁYŃ"
-
-msgid "RENNEN"
-msgstr "BIEG"
-
-msgid "AKTION"
-msgstr "AKCJA"
-
-msgid "Wischen"
-msgstr "Przesuń"
-
 msgid ""
 "RANG-\n"
 "LISTE\n"
@@ -2191,6 +1921,15 @@ msgstr "PAUZA"
 
 msgid "Weiter  (Esc)"
 msgstr "Dalej  (Esc)"
+
+msgid "Einstellungen"
+msgstr "Ustawienia"
+
+msgid "Vollbild"
+msgstr "Pełny ekran"
+
+msgid "Welt und Fahrer"
+msgstr "Świat i rider"
 
 msgid "Nächster Titel"
 msgstr "Następny utwór"
@@ -2535,8 +2274,8 @@ msgstr "czerwona boja"
 msgid "Endmast"
 msgstr "Maszt końcowy"
 
-msgid "WAKE THE HACK"
-msgstr "WAKE THE HACK"
+msgid "openWake"
+msgstr "openWake"
 
 msgid "Wakeport Raunheim"
 msgstr "Wakeport Raunheim"
@@ -2592,6 +2331,18 @@ msgstr "Rekord: %s"
 msgid "EINSTELLUNGEN"
 msgstr "USTAWIENIA"
 
+msgid "Spiel"
+msgstr "Gra"
+
+msgid "Pause und Fenster"
+msgstr "Pauza i okna"
+
+msgid "Pause"
+msgstr "Pauza"
+
+msgid "Pause ohne Menü"
+msgstr "Pauza bez menu"
+
 msgid "Fahrer"
 msgstr "Rider"
 
@@ -2603,6 +2354,165 @@ msgstr "Technika"
 
 msgid "Wasser"
 msgstr "Woda"
+
+msgid "FERTIG"
+msgstr "GOTOWE"
+
+msgid "← → Reiter wechseln, H oder Esc schließt"
+msgstr "← → zmiana karty, H lub Esc zamyka"
+
+msgid "L1 / R1 Reiter wechseln"
+msgstr "L1 / R1 zmiana karty"
+
+msgid "Fahren"
+msgstr "Jazda"
+
+msgid "Auf dem Wasser"
+msgstr "Na wodzie"
+
+msgid "Lenken"
+msgstr "Sterowanie"
+
+msgid "In der Luft und auf dem Slider drehst du damit."
+msgstr "Tak też obracasz się w powietrzu i na sliderze."
+
+msgid "In der Luft und auf dem Slider drehst du damit. Mit „Lenkung: Gyro“ das Handy neigen."
+msgstr "Tak też obracasz się w powietrzu i na sliderze. Przy sterowaniu żyroskopem przechylaj telefon."
+
+msgid "Springen"
+msgstr "Skok"
+
+msgid "Halten lädt auf, loslassen springt ab."
+msgstr "Przytrzymaj, aby naładować, puść, aby skoczyć."
+
+msgid "Die Kante löst sich: Du rutschst weiter, das Brett dreht frei."
+msgstr "Krawędź puszcza: ślizgasz się dalej, a deska obraca się swobodnie."
+
+msgid "Nach einem Sturz"
+msgstr "Po upadku"
+
+msgid "Halten, bis du dort bist."
+msgstr "Trzymaj, aż dopłyniesz."
+
+msgid "Sofort weiter"
+msgstr "Od razu dalej"
+
+msgid "Kostet 1:00 Spielzeit."
+msgstr "Kosztuje 1:00 czasu gry."
+
+msgid "Kostet 2:00 Spielzeit. In den Challenges: neuer Versuch."
+msgstr "Kosztuje 2:00 czasu gry. W wyzwaniach: nowa próba."
+
+msgid "Gut zu wissen"
+msgstr "Warto wiedzieć"
+
+msgid "An der roten Boje rauskanten, dann außen um eine weiße Boje herum."
+msgstr "Przy czerwonej boi wyjedź na krawędzi na zewnątrz, potem opłyń białą boję od zewnątrz."
+
+msgid "Seilzug"
+msgstr "Naciąg liny"
+
+msgid "Das Seil gespannt halten. Hängt es durch und du wirst langsam, sinkst du ein."
+msgstr "Trzymaj linę napiętą. Gdy zwiśnie, a ty zwolnisz, zatoniesz."
+
+msgid "Tricks"
+msgstr "Triki"
+
+msgid "In der Luft"
+msgstr "W powietrzu"
+
+msgid "Drehen und gerade landen."
+msgstr "Obróć się i wyląduj prosto."
+
+msgid "Schnelle 180"
+msgstr "Szybkie 180"
+
+msgid "Mehrmals tippen: 360, 540 …"
+msgstr "Naciśnij kilka razy: 360, 540 …"
+
+msgid "Halten dreht, loslassen dreht zu Ende."
+msgstr "Trzymaj, aby obracać, puść, aby dokończyć obrót."
+
+msgid "Raley und Inverts"
+msgstr "Raley i inverty"
+
+msgid "Voll aufladen, Seilzug über der Marke RALEY, kein Feature voraus."
+msgstr "Naładuj do pełna, naciąg liny powyżej znaku RALEY, bez przeszkody z przodu."
+
+msgid "Gleich nach dem Absprung zum Raley drücken."
+msgstr "Naciśnij zaraz po wybiciu do Raleya."
+
+msgid "Nach der Streckung drehen: halbe oder ganze Drehung."
+msgstr "Obróć się po wyproście: pół lub pełny obrót."
+
+msgid "Auf dem Slider"
+msgstr "Na sliderze"
+
+msgid "Einmal tippen dreht das Brett um 90°."
+msgstr "Jedno naciśnięcie obraca deskę o 90°."
+
+msgid "Geht schon im Anflug."
+msgstr "Działa już przed lądowaniem."
+
+msgid "Seitlich auf den Nachbar-Slider springen."
+msgstr "Przeskocz w bok na sąsiedni slider."
+
+msgid "Quer abgehen"
+msgstr "Zjazd bokiem"
+
+msgid "Quer ins Wasser geht nur im Drift, die Treppe am Pool auch."
+msgstr "Bokiem do wody da się tylko w drifcie, tak samo schody przy poolu."
+
+msgid "Spezial"
+msgstr "Specjalne"
+
+msgid "Tailpress auf dem Wasser. Den Winkel mit links und rechts halten."
+msgstr "Tailpress na wodzie. Trzymaj kąt, naciskając lewo i prawo."
+
+msgid "Auf dem Steg nach unten halten, bis das Seil losreißt. Brett längs: Nolli, quer: Raley Start."
+msgstr "Trzymaj w dół na pomoście, aż lina cię wyrwie. Deska wzdłuż: Nolli, w poprzek: Raley Start."
+
+msgid "Zu Fuß"
+msgstr "Pieszo"
+
+msgid "Laufen"
+msgstr "Chodzenie"
+
+msgid "Rennen"
+msgstr "Bieg"
+
+msgid "Aktion"
+msgstr "Akcja"
+
+msgid "Setzen, Tür, bestellen, Brett, SUP, Boot."
+msgstr "Siadanie, drzwi, zamawianie, deska, SUP, łódź."
+
+msgid "Umsehen"
+msgstr "Rozglądanie się"
+
+msgid "Auf SUP und Boot"
+msgstr "Na SUP-ie i łodzi"
+
+msgid "Paddeln, Gas und Bremse"
+msgstr "Wiosłowanie, gaz i hamulec"
+
+msgid "Mehr Tempo"
+msgstr "Szybciej"
+
+msgid "Am Steg oder am Ufer."
+msgstr "Przy pomoście lub brzegu."
+
+msgid "Startpunkt"
+msgstr "Punkt startowy"
+
+msgid "Zurück zum Startpunkt"
+msgstr "Powrót do punktu startowego"
+
+msgid "Startpunkt wechseln"
+msgstr "Zmień punkt startowy"
+
+msgid "Zur Startseite"
+msgstr "Do ekranu startowego"
 
 msgid "Automatisch (System)"
 msgstr "Automatycznie (system)"
@@ -3036,6 +2946,27 @@ msgstr "Sterowanie:"
 msgid "Tipp:"
 msgstr "Wskazówka:"
 
+msgid "Leertaste"
+msgstr "Spacja"
+
+msgid "Strg"
+msgstr "Ctrl"
+
+msgid "Umschalt"
+msgstr "Shift"
+
+msgid "Maus"
+msgstr "Mysz"
+
+msgid "Mausrad"
+msgstr "Kółko"
+
+msgid "Bild ↑"
+msgstr "PgUp"
+
+msgid "Bild ↓"
+msgstr "PgDn"
+
 msgid "Neue Bestleistung!"
 msgstr "Nowy rekord osobisty!"
 
@@ -3051,11 +2982,80 @@ msgstr "ZAGRAJ PONOWNIE"
 msgid "Trag deinen Namen ein – sonst stehst du als „Anonym“ in der Rangliste."
 msgstr "Wpisz swoją nazwę – inaczej w rankingu będziesz jako „Anonym”."
 
+msgid "DRIFT"
+msgstr "DRIFT"
+
+msgid "SPRUNG"
+msgstr "SKOK"
+
+msgid "AKTION"
+msgstr "AKCJA"
+
+msgid "Wischen"
+msgstr "Przesuń"
+
+msgid "RENNEN"
+msgstr "BIEG"
+
+msgid "SCHWIMMEN"
+msgstr "PŁYŃ"
+
 msgid "Weiter"
 msgstr "Dalej"
 
 msgid "Zurück zum Steg  (−2:00)"
 msgstr "Powrót na pomost  (−2:00)"
+
+msgid "Ton aus/an"
+msgstr "Dźwięk wył./wł."
+
+msgid "In Menüs"
+msgstr "W menu"
+
+msgid "Auswählen"
+msgstr "Wybór"
+
+msgid "Knopf drücken"
+msgstr "Naciśnij przycisk"
+
+msgid "Spiel starten"
+msgstr "Rozpocznij grę"
+
+msgid "Kamera"
+msgstr "Kamera"
+
+msgid "Zoom"
+msgstr "Zoom"
+
+msgid "Kamera wechseln"
+msgstr "Zmień kamerę"
+
+msgid "Verfolger, Orbit oder Ufer."
+msgstr "Pościg, orbita lub brzeg."
+
+msgid "Nächstes Szenario"
+msgstr "Następny scenariusz"
+
+msgid "Szenario direkt wählen"
+msgstr "Wybierz scenariusz bezpośrednio"
+
+msgid "Auch auf dem Ziffernblock."
+msgstr "Także na klawiaturze numerycznej."
+
+msgid "Outfit würfeln"
+msgstr "Losuj strój"
+
+msgid "Tempo der Anlage"
+msgstr "Prędkość wyciągu"
+
+msgid "Nicht in den Challenges."
+msgstr "Nie w wyzwaniach."
+
+msgid "Seil-Abreißen an/aus"
+msgstr "Wyrywanie liny wł./wył."
+
+msgid "Aus: keine Rangliste."
+msgstr "Wył.: bez rankingu."
 
 msgid "Seil-Abreißen an/aus  (aus: keine Rangliste)"
 msgstr "Wyrywanie liny wł./wył.  (wył.: bez rankingu)"

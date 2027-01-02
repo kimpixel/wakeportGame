@@ -1,7 +1,7 @@
-# Czech – WakeTheHack
+# Czech – openWake
 msgid ""
 msgstr ""
-"Project-Id-Version: WakeTheHack\n"
+"Project-Id-Version: openWake\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -189,11 +189,14 @@ msgstr "Šipky: plyn, brzda, řízení     BĚH: plný plyn     u mola nebo bře
 msgid "↑: Gas     ↓: bremsen, rückwärts     ← / →: lenken     Umschalt: Vollgas     am Steg oder Ufer Alt: aussteigen"
 msgstr "↑: plyn     ↓: brzda, zpátečka     ← / →: řízení     Shift: plný plyn     u mola nebo břehu Alt: vystoupit"
 
-msgid "Strand wird geladen"
-msgstr "Načítání pláže"
+msgid "Nochmal versuchen"
+msgstr "Zkusit znovu"
 
 msgid "Zurück"
 msgstr "Zpět"
+
+msgid "Strand wird geladen"
+msgstr "Načítání pláže"
 
 msgid "%d von %d MB"
 msgstr "%d z %d MB"
@@ -203,9 +206,6 @@ msgstr "Pláž se nenačetla"
 
 msgid "Bitte prüfe deine Internetverbindung."
 msgstr "Zkontroluj připojení k internetu."
-
-msgid "Nochmal versuchen"
-msgstr "Zkusit znovu"
 
 msgid "Pfeile: paddeln und drehen     RENNEN: kräftiger     am Steg oder Ufer AKTION: absteigen"
 msgstr "Šipky: pádlování a otáčení     BĚH: silněji     u mola nebo břehu AKCE: sestoupit"
@@ -1868,276 +1868,6 @@ msgstr "Klávesnice"
 msgid "Gamepad"
 msgstr "Gamepad"
 
-msgid "FERTIG"
-msgstr "HOTOVO"
-
-msgid "← → Reiter wechseln, H oder Esc schließt"
-msgstr "← → přepnout kartu, H nebo Esc zavře"
-
-msgid "L1 / R1 Reiter wechseln"
-msgstr "L1 / R1 přepnout kartu"
-
-msgid "Fahren"
-msgstr "Jízda"
-
-msgid "Auf dem Wasser"
-msgstr "Na vodě"
-
-msgid "Lenken"
-msgstr "Řízení"
-
-msgid "In der Luft und auf dem Slider drehst du damit."
-msgstr "Tím se také otáčíš ve vzduchu a na slideru."
-
-msgid "In der Luft und auf dem Slider drehst du damit. Mit „Lenkung: Gyro“ das Handy neigen."
-msgstr "Tím se také otáčíš ve vzduchu a na slideru. Při řízení gyroskopem nakláněj telefon."
-
-msgid "Springen"
-msgstr "Skok"
-
-msgid "Halten lädt auf, loslassen springt ab."
-msgstr "Držením nabíjíš, puštěním vyskočíš."
-
-msgid "Die Kante löst sich: Du rutschst weiter, das Brett dreht frei."
-msgstr "Hrana povolí: kloužeš dál a prkno se volně otáčí."
-
-msgid "Nach einem Sturz"
-msgstr "Po pádu"
-
-msgid "Halten, bis du dort bist."
-msgstr "Drž, dokud nedoplaveš."
-
-msgid "Sofort weiter"
-msgstr "Hned pokračovat"
-
-msgid "Kostet 1:00 Spielzeit."
-msgstr "Stojí 1:00 herního času."
-
-msgid "Kostet 2:00 Spielzeit. In den Challenges: neuer Versuch."
-msgstr "Stojí 2:00 herního času. Ve výzvách: nový pokus."
-
-msgid "Gut zu wissen"
-msgstr "Dobré vědět"
-
-msgid "An der roten Boje rauskanten, dann außen um eine weiße Boje herum."
-msgstr "U červené bóje vyjeď po hraně ven, pak objeď bílou bóji zvenku."
-
-msgid "Seilzug"
-msgstr "Tah lana"
-
-msgid "Das Seil gespannt halten. Hängt es durch und du wirst langsam, sinkst du ein."
-msgstr "Drž lano napnuté. Když se prověsí a zpomalíš, potopíš se."
-
-msgid "Tricks"
-msgstr "Triky"
-
-msgid "In der Luft"
-msgstr "Ve vzduchu"
-
-msgid "Drehen und gerade landen."
-msgstr "Otoč se a přistaň rovně."
-
-msgid "Schnelle 180"
-msgstr "Rychlá 180"
-
-msgid "Mehrmals tippen: 360, 540 …"
-msgstr "Stiskni vícekrát: 360, 540 …"
-
-msgid "Halten dreht, loslassen dreht zu Ende."
-msgstr "Držením se otáčíš, puštěním otočku dokončíš."
-
-msgid "Raley und Inverts"
-msgstr "Raley a inverty"
-
-msgid "Voll aufladen, Seilzug über der Marke RALEY, kein Feature voraus."
-msgstr "Nabij naplno, tah lana nad značkou RALEY, žádná překážka vpředu."
-
-msgid "Gleich nach dem Absprung zum Raley drücken."
-msgstr "Stiskni hned po odrazu do Raley."
-
-msgid "Nach der Streckung drehen: halbe oder ganze Drehung."
-msgstr "Otoč se po natažení: půl nebo celá otáčka."
-
-msgid "Auf dem Slider"
-msgstr "Na slideru"
-
-msgid "Einmal tippen dreht das Brett um 90°."
-msgstr "Jedno stisknutí otočí prkno o 90°."
-
-msgid "Geht schon im Anflug."
-msgstr "Jde i před přistáním."
-
-msgid "Seitlich auf den Nachbar-Slider springen."
-msgstr "Přeskoč do strany na vedlejší slider."
-
-msgid "Quer abgehen"
-msgstr "Sjezd napříč"
-
-msgid "Quer ins Wasser geht nur im Drift, die Treppe am Pool auch."
-msgstr "Napříč do vody to jde jen v driftu, schody u poolu také."
-
-msgid "Spezial"
-msgstr "Speciální"
-
-msgid "Tailpress auf dem Wasser. Den Winkel mit links und rechts halten."
-msgstr "Tailpress na vodě. Úhel drž pomocí vlevo a vpravo."
-
-msgid "Auf dem Steg nach unten halten, bis das Seil losreißt. Brett längs: Nolli, quer: Raley Start."
-msgstr "Drž dolů na mole, dokud tě lano nevytrhne. Prkno podélně: Nolli, napříč: Raley Start."
-
-msgid "Zu Fuß"
-msgstr "Pěšky"
-
-msgid "Laufen"
-msgstr "Chůze"
-
-msgid "Rennen"
-msgstr "Běh"
-
-msgid "Aktion"
-msgstr "Akce"
-
-msgid "Setzen, Tür, bestellen, Brett, SUP, Boot."
-msgstr "Sednout, dveře, objednat, prkno, SUP, loď."
-
-msgid "Umsehen"
-msgstr "Rozhlížení"
-
-msgid "Auf SUP und Boot"
-msgstr "Na SUPu a lodi"
-
-msgid "Paddeln, Gas und Bremse"
-msgstr "Pádlování, plyn a brzda"
-
-msgid "Mehr Tempo"
-msgstr "Větší rychlost"
-
-msgid "Am Steg oder am Ufer."
-msgstr "U mola nebo u břehu."
-
-msgid "Startpunkt"
-msgstr "Výchozí bod"
-
-msgid "Zurück zum Startpunkt"
-msgstr "Zpět na výchozí bod"
-
-msgid "Startpunkt wechseln"
-msgstr "Změnit výchozí bod"
-
-msgid "Zur Startseite"
-msgstr "Na úvodní obrazovku"
-
-msgid "Spiel"
-msgstr "Hra"
-
-msgid "Pause und Fenster"
-msgstr "Pauza a okna"
-
-msgid "Pause"
-msgstr "Pauza"
-
-msgid "Pause ohne Menü"
-msgstr "Pauza bez menu"
-
-msgid "Einstellungen"
-msgstr "Nastavení"
-
-msgid "Vollbild"
-msgstr "Celá obrazovka"
-
-msgid "Welt und Fahrer"
-msgstr "Svět a jezdec"
-
-msgid "Nächstes Szenario"
-msgstr "Další scénář"
-
-msgid "Szenario direkt wählen"
-msgstr "Vybrat scénář přímo"
-
-msgid "Auch auf dem Ziffernblock."
-msgstr "Také na numerické klávesnici."
-
-msgid "Outfit würfeln"
-msgstr "Náhodné oblečení"
-
-msgid "Tempo der Anlage"
-msgstr "Rychlost vleku"
-
-msgid "Nicht in den Challenges."
-msgstr "Ne ve výzvách."
-
-msgid "Seil-Abreißen an/aus"
-msgstr "Vytržení lana zap/vyp"
-
-msgid "Aus: keine Rangliste."
-msgstr "Vypnuto: bez žebříčku."
-
-msgid "Ton aus/an"
-msgstr "Zvuk vyp./zap."
-
-msgid "In Menüs"
-msgstr "V nabídkách"
-
-msgid "Auswählen"
-msgstr "Výběr"
-
-msgid "Knopf drücken"
-msgstr "Stisknout tlačítko"
-
-msgid "Spiel starten"
-msgstr "Spustit hru"
-
-msgid "Kamera"
-msgstr "Kamera"
-
-msgid "Zoom"
-msgstr "Zoom"
-
-msgid "Kamera wechseln"
-msgstr "Změnit kameru"
-
-msgid "Verfolger, Orbit oder Ufer."
-msgstr "Sledování, orbit nebo břeh."
-
-msgid "Leertaste"
-msgstr "Mezerník"
-
-msgid "Strg"
-msgstr "Ctrl"
-
-msgid "Umschalt"
-msgstr "Shift"
-
-msgid "Maus"
-msgstr "Myš"
-
-msgid "Mausrad"
-msgstr "Kolečko"
-
-msgid "Bild ↑"
-msgstr "PgUp"
-
-msgid "Bild ↓"
-msgstr "PgDn"
-
-msgid "SPRUNG"
-msgstr "SKOK"
-
-msgid "DRIFT"
-msgstr "DRIFT"
-
-msgid "SCHWIMMEN"
-msgstr "PLAVAT"
-
-msgid "RENNEN"
-msgstr "BĚH"
-
-msgid "AKTION"
-msgstr "AKCE"
-
-msgid "Wischen"
-msgstr "Přejetí"
-
 msgid ""
 "RANG-\n"
 "LISTE\n"
@@ -2191,6 +1921,15 @@ msgstr "PAUZA"
 
 msgid "Weiter  (Esc)"
 msgstr "Pokračovat  (Esc)"
+
+msgid "Einstellungen"
+msgstr "Nastavení"
+
+msgid "Vollbild"
+msgstr "Celá obrazovka"
+
+msgid "Welt und Fahrer"
+msgstr "Svět a jezdec"
 
 msgid "Nächster Titel"
 msgstr "Další skladba"
@@ -2535,8 +2274,8 @@ msgstr "červená bóje"
 msgid "Endmast"
 msgstr "Koncový stožár"
 
-msgid "WAKE THE HACK"
-msgstr "WAKE THE HACK"
+msgid "openWake"
+msgstr "openWake"
 
 msgid "Wakeport Raunheim"
 msgstr "Wakeport Raunheim"
@@ -2592,6 +2331,18 @@ msgstr "Rekord: %s"
 msgid "EINSTELLUNGEN"
 msgstr "NASTAVENÍ"
 
+msgid "Spiel"
+msgstr "Hra"
+
+msgid "Pause und Fenster"
+msgstr "Pauza a okna"
+
+msgid "Pause"
+msgstr "Pauza"
+
+msgid "Pause ohne Menü"
+msgstr "Pauza bez menu"
+
 msgid "Fahrer"
 msgstr "Jezdec"
 
@@ -2603,6 +2354,165 @@ msgstr "Technika"
 
 msgid "Wasser"
 msgstr "Voda"
+
+msgid "FERTIG"
+msgstr "HOTOVO"
+
+msgid "← → Reiter wechseln, H oder Esc schließt"
+msgstr "← → přepnout kartu, H nebo Esc zavře"
+
+msgid "L1 / R1 Reiter wechseln"
+msgstr "L1 / R1 přepnout kartu"
+
+msgid "Fahren"
+msgstr "Jízda"
+
+msgid "Auf dem Wasser"
+msgstr "Na vodě"
+
+msgid "Lenken"
+msgstr "Řízení"
+
+msgid "In der Luft und auf dem Slider drehst du damit."
+msgstr "Tím se také otáčíš ve vzduchu a na slideru."
+
+msgid "In der Luft und auf dem Slider drehst du damit. Mit „Lenkung: Gyro“ das Handy neigen."
+msgstr "Tím se také otáčíš ve vzduchu a na slideru. Při řízení gyroskopem nakláněj telefon."
+
+msgid "Springen"
+msgstr "Skok"
+
+msgid "Halten lädt auf, loslassen springt ab."
+msgstr "Držením nabíjíš, puštěním vyskočíš."
+
+msgid "Die Kante löst sich: Du rutschst weiter, das Brett dreht frei."
+msgstr "Hrana povolí: kloužeš dál a prkno se volně otáčí."
+
+msgid "Nach einem Sturz"
+msgstr "Po pádu"
+
+msgid "Halten, bis du dort bist."
+msgstr "Drž, dokud nedoplaveš."
+
+msgid "Sofort weiter"
+msgstr "Hned pokračovat"
+
+msgid "Kostet 1:00 Spielzeit."
+msgstr "Stojí 1:00 herního času."
+
+msgid "Kostet 2:00 Spielzeit. In den Challenges: neuer Versuch."
+msgstr "Stojí 2:00 herního času. Ve výzvách: nový pokus."
+
+msgid "Gut zu wissen"
+msgstr "Dobré vědět"
+
+msgid "An der roten Boje rauskanten, dann außen um eine weiße Boje herum."
+msgstr "U červené bóje vyjeď po hraně ven, pak objeď bílou bóji zvenku."
+
+msgid "Seilzug"
+msgstr "Tah lana"
+
+msgid "Das Seil gespannt halten. Hängt es durch und du wirst langsam, sinkst du ein."
+msgstr "Drž lano napnuté. Když se prověsí a zpomalíš, potopíš se."
+
+msgid "Tricks"
+msgstr "Triky"
+
+msgid "In der Luft"
+msgstr "Ve vzduchu"
+
+msgid "Drehen und gerade landen."
+msgstr "Otoč se a přistaň rovně."
+
+msgid "Schnelle 180"
+msgstr "Rychlá 180"
+
+msgid "Mehrmals tippen: 360, 540 …"
+msgstr "Stiskni vícekrát: 360, 540 …"
+
+msgid "Halten dreht, loslassen dreht zu Ende."
+msgstr "Držením se otáčíš, puštěním otočku dokončíš."
+
+msgid "Raley und Inverts"
+msgstr "Raley a inverty"
+
+msgid "Voll aufladen, Seilzug über der Marke RALEY, kein Feature voraus."
+msgstr "Nabij naplno, tah lana nad značkou RALEY, žádná překážka vpředu."
+
+msgid "Gleich nach dem Absprung zum Raley drücken."
+msgstr "Stiskni hned po odrazu do Raley."
+
+msgid "Nach der Streckung drehen: halbe oder ganze Drehung."
+msgstr "Otoč se po natažení: půl nebo celá otáčka."
+
+msgid "Auf dem Slider"
+msgstr "Na slideru"
+
+msgid "Einmal tippen dreht das Brett um 90°."
+msgstr "Jedno stisknutí otočí prkno o 90°."
+
+msgid "Geht schon im Anflug."
+msgstr "Jde i před přistáním."
+
+msgid "Seitlich auf den Nachbar-Slider springen."
+msgstr "Přeskoč do strany na vedlejší slider."
+
+msgid "Quer abgehen"
+msgstr "Sjezd napříč"
+
+msgid "Quer ins Wasser geht nur im Drift, die Treppe am Pool auch."
+msgstr "Napříč do vody to jde jen v driftu, schody u poolu také."
+
+msgid "Spezial"
+msgstr "Speciální"
+
+msgid "Tailpress auf dem Wasser. Den Winkel mit links und rechts halten."
+msgstr "Tailpress na vodě. Úhel drž pomocí vlevo a vpravo."
+
+msgid "Auf dem Steg nach unten halten, bis das Seil losreißt. Brett längs: Nolli, quer: Raley Start."
+msgstr "Drž dolů na mole, dokud tě lano nevytrhne. Prkno podélně: Nolli, napříč: Raley Start."
+
+msgid "Zu Fuß"
+msgstr "Pěšky"
+
+msgid "Laufen"
+msgstr "Chůze"
+
+msgid "Rennen"
+msgstr "Běh"
+
+msgid "Aktion"
+msgstr "Akce"
+
+msgid "Setzen, Tür, bestellen, Brett, SUP, Boot."
+msgstr "Sednout, dveře, objednat, prkno, SUP, loď."
+
+msgid "Umsehen"
+msgstr "Rozhlížení"
+
+msgid "Auf SUP und Boot"
+msgstr "Na SUPu a lodi"
+
+msgid "Paddeln, Gas und Bremse"
+msgstr "Pádlování, plyn a brzda"
+
+msgid "Mehr Tempo"
+msgstr "Větší rychlost"
+
+msgid "Am Steg oder am Ufer."
+msgstr "U mola nebo u břehu."
+
+msgid "Startpunkt"
+msgstr "Výchozí bod"
+
+msgid "Zurück zum Startpunkt"
+msgstr "Zpět na výchozí bod"
+
+msgid "Startpunkt wechseln"
+msgstr "Změnit výchozí bod"
+
+msgid "Zur Startseite"
+msgstr "Na úvodní obrazovku"
 
 msgid "Automatisch (System)"
 msgstr "Automaticky (systém)"
@@ -3036,6 +2946,27 @@ msgstr "Ovládání:"
 msgid "Tipp:"
 msgstr "Tip:"
 
+msgid "Leertaste"
+msgstr "Mezerník"
+
+msgid "Strg"
+msgstr "Ctrl"
+
+msgid "Umschalt"
+msgstr "Shift"
+
+msgid "Maus"
+msgstr "Myš"
+
+msgid "Mausrad"
+msgstr "Kolečko"
+
+msgid "Bild ↑"
+msgstr "PgUp"
+
+msgid "Bild ↓"
+msgstr "PgDn"
+
 msgid "Neue Bestleistung!"
 msgstr "Nový osobní rekord!"
 
@@ -3051,11 +2982,80 @@ msgstr "HRÁT ZNOVU"
 msgid "Trag deinen Namen ein – sonst stehst du als „Anonym“ in der Rangliste."
 msgstr "Zadej své jméno – jinak budeš v žebříčku jako „Anonym“."
 
+msgid "DRIFT"
+msgstr "DRIFT"
+
+msgid "SPRUNG"
+msgstr "SKOK"
+
+msgid "AKTION"
+msgstr "AKCE"
+
+msgid "Wischen"
+msgstr "Přejetí"
+
+msgid "RENNEN"
+msgstr "BĚH"
+
+msgid "SCHWIMMEN"
+msgstr "PLAVAT"
+
 msgid "Weiter"
 msgstr "Pokračovat"
 
 msgid "Zurück zum Steg  (−2:00)"
 msgstr "Zpět na molo  (−2:00)"
+
+msgid "Ton aus/an"
+msgstr "Zvuk vyp./zap."
+
+msgid "In Menüs"
+msgstr "V nabídkách"
+
+msgid "Auswählen"
+msgstr "Výběr"
+
+msgid "Knopf drücken"
+msgstr "Stisknout tlačítko"
+
+msgid "Spiel starten"
+msgstr "Spustit hru"
+
+msgid "Kamera"
+msgstr "Kamera"
+
+msgid "Zoom"
+msgstr "Zoom"
+
+msgid "Kamera wechseln"
+msgstr "Změnit kameru"
+
+msgid "Verfolger, Orbit oder Ufer."
+msgstr "Sledování, orbit nebo břeh."
+
+msgid "Nächstes Szenario"
+msgstr "Další scénář"
+
+msgid "Szenario direkt wählen"
+msgstr "Vybrat scénář přímo"
+
+msgid "Auch auf dem Ziffernblock."
+msgstr "Také na numerické klávesnici."
+
+msgid "Outfit würfeln"
+msgstr "Náhodné oblečení"
+
+msgid "Tempo der Anlage"
+msgstr "Rychlost vleku"
+
+msgid "Nicht in den Challenges."
+msgstr "Ne ve výzvách."
+
+msgid "Seil-Abreißen an/aus"
+msgstr "Vytržení lana zap/vyp"
+
+msgid "Aus: keine Rangliste."
+msgstr "Vypnuto: bez žebříčku."
 
 msgid "Seil-Abreißen an/aus  (aus: keine Rangliste)"
 msgstr "Vytržení lana zap./vyp.  (vyp.: bez žebříčku)"

@@ -1,4 +1,4 @@
-// Rangliste für WAKE THE HACK – Cloudflare Worker mit D1-Datenbank (Bindung DB).
+// Rangliste für openWake – Cloudflare Worker mit D1-Datenbank (Bindung DB).
 //
 // Der Server kennt keine Aufgaben und keine Wertung: eine Rangliste ist nur ein Name (board) plus eine
 // Wertungs-Version (ver), beides schickt das Spiel mit. Ändert sich im Spiel eine Aufgabe oder die

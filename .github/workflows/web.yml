@@ -163,7 +163,10 @@ jobs:
         with:
           folder: build/web
           branch: gh-pages
-          clean-exclude: pr-preview/
+          # projekt/ = Projekt-Webseite (website.yml)
+          clean-exclude: |
+            pr-preview/
+            projekt/
           force: false
 
       - name: PR-Vorschau veröffentlichen

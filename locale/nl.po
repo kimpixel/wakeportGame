@@ -1,7 +1,7 @@
-# Dutch – WakeTheHack
+# Dutch – openWake
 msgid ""
 msgstr ""
-"Project-Id-Version: WakeTheHack\n"
+"Project-Id-Version: openWake\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -189,11 +189,14 @@ msgstr "Pijlen: gas geven, remmen, sturen     RENNEN: vol gas     bij een steige
 msgid "↑: Gas     ↓: bremsen, rückwärts     ← / →: lenken     Umschalt: Vollgas     am Steg oder Ufer Alt: aussteigen"
 msgstr "↑: gas     ↓: remmen, achteruit     ← / →: sturen     Shift: vol gas     bij een steiger of de oever Alt: uitstappen"
 
-msgid "Strand wird geladen"
-msgstr "Strand wordt geladen"
+msgid "Nochmal versuchen"
+msgstr "Opnieuw proberen"
 
 msgid "Zurück"
 msgstr "Terug"
+
+msgid "Strand wird geladen"
+msgstr "Strand wordt geladen"
 
 msgid "%d von %d MB"
 msgstr "%d van %d MB"
@@ -203,9 +206,6 @@ msgstr "Strand niet geladen"
 
 msgid "Bitte prüfe deine Internetverbindung."
 msgstr "Controleer je internetverbinding."
-
-msgid "Nochmal versuchen"
-msgstr "Opnieuw proberen"
 
 msgid "Pfeile: paddeln und drehen     RENNEN: kräftiger     am Steg oder Ufer AKTION: absteigen"
 msgstr "Pijlen: peddelen en draaien     RENNEN: krachtiger     bij een steiger of de oever ACTIE: afstappen"
@@ -1864,276 +1864,6 @@ msgstr "Toetsenbord"
 msgid "Gamepad"
 msgstr "Gamepad"
 
-msgid "FERTIG"
-msgstr "KLAAR"
-
-msgid "← → Reiter wechseln, H oder Esc schließt"
-msgstr "← → ander tabblad, H of Esc sluit"
-
-msgid "L1 / R1 Reiter wechseln"
-msgstr "L1 / R1 ander tabblad"
-
-msgid "Fahren"
-msgstr "Varen"
-
-msgid "Auf dem Wasser"
-msgstr "Op het water"
-
-msgid "Lenken"
-msgstr "Sturen"
-
-msgid "In der Luft und auf dem Slider drehst du damit."
-msgstr "Hiermee draai je ook in de lucht en op de slider."
-
-msgid "In der Luft und auf dem Slider drehst du damit. Mit „Lenkung: Gyro“ das Handy neigen."
-msgstr "Hiermee draai je ook in de lucht en op de slider. Met gyro-besturing kantel je de telefoon."
-
-msgid "Springen"
-msgstr "Springen"
-
-msgid "Halten lädt auf, loslassen springt ab."
-msgstr "Vasthouden laadt op, loslaten springt."
-
-msgid "Die Kante löst sich: Du rutschst weiter, das Brett dreht frei."
-msgstr "De kant laat los: je glijdt door en het board draait vrij."
-
-msgid "Nach einem Sturz"
-msgstr "Na een val"
-
-msgid "Halten, bis du dort bist."
-msgstr "Vasthouden tot je er bent."
-
-msgid "Sofort weiter"
-msgstr "Direct verder"
-
-msgid "Kostet 1:00 Spielzeit."
-msgstr "Kost 1:00 speeltijd."
-
-msgid "Kostet 2:00 Spielzeit. In den Challenges: neuer Versuch."
-msgstr "Kost 2:00 speeltijd. In de challenges: nieuwe poging."
-
-msgid "Gut zu wissen"
-msgstr "Goed om te weten"
-
-msgid "An der roten Boje rauskanten, dann außen um eine weiße Boje herum."
-msgstr "Kant naar buiten bij de rode boei en vaar dan buitenom een witte boei."
-
-msgid "Seilzug"
-msgstr "Lijnspanning"
-
-msgid "Das Seil gespannt halten. Hängt es durch und du wirst langsam, sinkst du ein."
-msgstr "Houd de lijn strak. Hangt hij slap en word je langzaam, dan zink je."
-
-msgid "Tricks"
-msgstr "Tricks"
-
-msgid "In der Luft"
-msgstr "In de lucht"
-
-msgid "Drehen und gerade landen."
-msgstr "Draaien en recht landen."
-
-msgid "Schnelle 180"
-msgstr "Snelle 180"
-
-msgid "Mehrmals tippen: 360, 540 …"
-msgstr "Meermaals tikken: 360, 540 …"
-
-msgid "Halten dreht, loslassen dreht zu Ende."
-msgstr "Vasthouden draait, loslaten maakt de rol af."
-
-msgid "Raley und Inverts"
-msgstr "Raley en inverts"
-
-msgid "Voll aufladen, Seilzug über der Marke RALEY, kein Feature voraus."
-msgstr "Volledig opladen, lijnspanning boven de RALEY-markering, geen feature voor je."
-
-msgid "Gleich nach dem Absprung zum Raley drücken."
-msgstr "Direct na de afzet voor de Raley indrukken."
-
-msgid "Nach der Streckung drehen: halbe oder ganze Drehung."
-msgstr "Draaien na de strekking: halve of hele draai."
-
-msgid "Auf dem Slider"
-msgstr "Op de slider"
-
-msgid "Einmal tippen dreht das Brett um 90°."
-msgstr "Eén tik draait het board 90°."
-
-msgid "Geht schon im Anflug."
-msgstr "Kan al tijdens de aanvlucht."
-
-msgid "Seitlich auf den Nachbar-Slider springen."
-msgstr "Zijwaarts naar de slider ernaast springen."
-
-msgid "Quer abgehen"
-msgstr "Dwars eraf"
-
-msgid "Quer ins Wasser geht nur im Drift, die Treppe am Pool auch."
-msgstr "Dwars het water in kan alleen in drift, de trap bij de pool ook."
-
-msgid "Spezial"
-msgstr "Speciaal"
-
-msgid "Tailpress auf dem Wasser. Den Winkel mit links und rechts halten."
-msgstr "Tailpress op het water. Houd de hoek vast met links en rechts."
-
-msgid "Auf dem Steg nach unten halten, bis das Seil losreißt. Brett längs: Nolli, quer: Raley Start."
-msgstr "Houd omlaag op de steiger tot de lijn je losrukt. Board in de lengte: Nolli, dwars: Raley Start."
-
-msgid "Zu Fuß"
-msgstr "Te voet"
-
-msgid "Laufen"
-msgstr "Lopen"
-
-msgid "Rennen"
-msgstr "Rennen"
-
-msgid "Aktion"
-msgstr "Actie"
-
-msgid "Setzen, Tür, bestellen, Brett, SUP, Boot."
-msgstr "Zitten, deur, bestellen, board, SUP, boot."
-
-msgid "Umsehen"
-msgstr "Rondkijken"
-
-msgid "Auf SUP und Boot"
-msgstr "Op SUP en boot"
-
-msgid "Paddeln, Gas und Bremse"
-msgstr "Peddelen, gas en rem"
-
-msgid "Mehr Tempo"
-msgstr "Meer snelheid"
-
-msgid "Am Steg oder am Ufer."
-msgstr "Bij een steiger of de oever."
-
-msgid "Startpunkt"
-msgstr "Startpunt"
-
-msgid "Zurück zum Startpunkt"
-msgstr "Terug naar het startpunt"
-
-msgid "Startpunkt wechseln"
-msgstr "Ander startpunt"
-
-msgid "Zur Startseite"
-msgstr "Naar het startscherm"
-
-msgid "Spiel"
-msgstr "Spel"
-
-msgid "Pause und Fenster"
-msgstr "Pauze en vensters"
-
-msgid "Pause"
-msgstr "Pauze"
-
-msgid "Pause ohne Menü"
-msgstr "Pauze zonder menu"
-
-msgid "Einstellungen"
-msgstr "Instellingen"
-
-msgid "Vollbild"
-msgstr "Volledig scherm"
-
-msgid "Welt und Fahrer"
-msgstr "Wereld en rider"
-
-msgid "Nächstes Szenario"
-msgstr "Volgend scenario"
-
-msgid "Szenario direkt wählen"
-msgstr "Scenario direct kiezen"
-
-msgid "Auch auf dem Ziffernblock."
-msgstr "Ook op het numerieke blok."
-
-msgid "Outfit würfeln"
-msgstr "Willekeurige outfit"
-
-msgid "Tempo der Anlage"
-msgstr "Kabelsnelheid"
-
-msgid "Nicht in den Challenges."
-msgstr "Niet in de challenges."
-
-msgid "Seil-Abreißen an/aus"
-msgstr "Lijn losrukken aan/uit"
-
-msgid "Aus: keine Rangliste."
-msgstr "Uit: geen ranglijst."
-
-msgid "Ton aus/an"
-msgstr "Geluid uit/aan"
-
-msgid "In Menüs"
-msgstr "In menu's"
-
-msgid "Auswählen"
-msgstr "Kiezen"
-
-msgid "Knopf drücken"
-msgstr "Knop indrukken"
-
-msgid "Spiel starten"
-msgstr "Spel starten"
-
-msgid "Kamera"
-msgstr "Camera"
-
-msgid "Zoom"
-msgstr "Zoom"
-
-msgid "Kamera wechseln"
-msgstr "Andere camera"
-
-msgid "Verfolger, Orbit oder Ufer."
-msgstr "Volgend, orbit of oever."
-
-msgid "Leertaste"
-msgstr "Spatie"
-
-msgid "Strg"
-msgstr "Ctrl"
-
-msgid "Umschalt"
-msgstr "Shift"
-
-msgid "Maus"
-msgstr "Muis"
-
-msgid "Mausrad"
-msgstr "Wiel"
-
-msgid "Bild ↑"
-msgstr "PgUp"
-
-msgid "Bild ↓"
-msgstr "PgDn"
-
-msgid "SPRUNG"
-msgstr "SPRONG"
-
-msgid "DRIFT"
-msgstr "DRIFT"
-
-msgid "SCHWIMMEN"
-msgstr "ZWEMMEN"
-
-msgid "RENNEN"
-msgstr "RENNEN"
-
-msgid "AKTION"
-msgstr "ACTIE"
-
-msgid "Wischen"
-msgstr "Vegen"
-
 msgid ""
 "RANG-\n"
 "LISTE\n"
@@ -2187,6 +1917,15 @@ msgstr "PAUZE"
 
 msgid "Weiter  (Esc)"
 msgstr "Verder  (Esc)"
+
+msgid "Einstellungen"
+msgstr "Instellingen"
+
+msgid "Vollbild"
+msgstr "Volledig scherm"
+
+msgid "Welt und Fahrer"
+msgstr "Wereld en rider"
 
 msgid "Nächster Titel"
 msgstr "Volgend nummer"
@@ -2530,8 +2269,8 @@ msgstr "rode boei"
 msgid "Endmast"
 msgstr "Eindmast"
 
-msgid "WAKE THE HACK"
-msgstr "WAKE THE HACK"
+msgid "openWake"
+msgstr "openWake"
 
 msgid "Wakeport Raunheim"
 msgstr "Wakeport Raunheim"
@@ -2587,6 +2326,18 @@ msgstr "Beste: %s"
 msgid "EINSTELLUNGEN"
 msgstr "INSTELLINGEN"
 
+msgid "Spiel"
+msgstr "Spel"
+
+msgid "Pause und Fenster"
+msgstr "Pauze en vensters"
+
+msgid "Pause"
+msgstr "Pauze"
+
+msgid "Pause ohne Menü"
+msgstr "Pauze zonder menu"
+
 msgid "Fahrer"
 msgstr "Rider"
 
@@ -2598,6 +2349,165 @@ msgstr "Techniek"
 
 msgid "Wasser"
 msgstr "Water"
+
+msgid "FERTIG"
+msgstr "KLAAR"
+
+msgid "← → Reiter wechseln, H oder Esc schließt"
+msgstr "← → ander tabblad, H of Esc sluit"
+
+msgid "L1 / R1 Reiter wechseln"
+msgstr "L1 / R1 ander tabblad"
+
+msgid "Fahren"
+msgstr "Varen"
+
+msgid "Auf dem Wasser"
+msgstr "Op het water"
+
+msgid "Lenken"
+msgstr "Sturen"
+
+msgid "In der Luft und auf dem Slider drehst du damit."
+msgstr "Hiermee draai je ook in de lucht en op de slider."
+
+msgid "In der Luft und auf dem Slider drehst du damit. Mit „Lenkung: Gyro“ das Handy neigen."
+msgstr "Hiermee draai je ook in de lucht en op de slider. Met gyro-besturing kantel je de telefoon."
+
+msgid "Springen"
+msgstr "Springen"
+
+msgid "Halten lädt auf, loslassen springt ab."
+msgstr "Vasthouden laadt op, loslaten springt."
+
+msgid "Die Kante löst sich: Du rutschst weiter, das Brett dreht frei."
+msgstr "De kant laat los: je glijdt door en het board draait vrij."
+
+msgid "Nach einem Sturz"
+msgstr "Na een val"
+
+msgid "Halten, bis du dort bist."
+msgstr "Vasthouden tot je er bent."
+
+msgid "Sofort weiter"
+msgstr "Direct verder"
+
+msgid "Kostet 1:00 Spielzeit."
+msgstr "Kost 1:00 speeltijd."
+
+msgid "Kostet 2:00 Spielzeit. In den Challenges: neuer Versuch."
+msgstr "Kost 2:00 speeltijd. In de challenges: nieuwe poging."
+
+msgid "Gut zu wissen"
+msgstr "Goed om te weten"
+
+msgid "An der roten Boje rauskanten, dann außen um eine weiße Boje herum."
+msgstr "Kant naar buiten bij de rode boei en vaar dan buitenom een witte boei."
+
+msgid "Seilzug"
+msgstr "Lijnspanning"
+
+msgid "Das Seil gespannt halten. Hängt es durch und du wirst langsam, sinkst du ein."
+msgstr "Houd de lijn strak. Hangt hij slap en word je langzaam, dan zink je."
+
+msgid "Tricks"
+msgstr "Tricks"
+
+msgid "In der Luft"
+msgstr "In de lucht"
+
+msgid "Drehen und gerade landen."
+msgstr "Draaien en recht landen."
+
+msgid "Schnelle 180"
+msgstr "Snelle 180"
+
+msgid "Mehrmals tippen: 360, 540 …"
+msgstr "Meermaals tikken: 360, 540 …"
+
+msgid "Halten dreht, loslassen dreht zu Ende."
+msgstr "Vasthouden draait, loslaten maakt de rol af."
+
+msgid "Raley und Inverts"
+msgstr "Raley en inverts"
+
+msgid "Voll aufladen, Seilzug über der Marke RALEY, kein Feature voraus."
+msgstr "Volledig opladen, lijnspanning boven de RALEY-markering, geen feature voor je."
+
+msgid "Gleich nach dem Absprung zum Raley drücken."
+msgstr "Direct na de afzet voor de Raley indrukken."
+
+msgid "Nach der Streckung drehen: halbe oder ganze Drehung."
+msgstr "Draaien na de strekking: halve of hele draai."
+
+msgid "Auf dem Slider"
+msgstr "Op de slider"
+
+msgid "Einmal tippen dreht das Brett um 90°."
+msgstr "Eén tik draait het board 90°."
+
+msgid "Geht schon im Anflug."
+msgstr "Kan al tijdens de aanvlucht."
+
+msgid "Seitlich auf den Nachbar-Slider springen."
+msgstr "Zijwaarts naar de slider ernaast springen."
+
+msgid "Quer abgehen"
+msgstr "Dwars eraf"
+
+msgid "Quer ins Wasser geht nur im Drift, die Treppe am Pool auch."
+msgstr "Dwars het water in kan alleen in drift, de trap bij de pool ook."
+
+msgid "Spezial"
+msgstr "Speciaal"
+
+msgid "Tailpress auf dem Wasser. Den Winkel mit links und rechts halten."
+msgstr "Tailpress op het water. Houd de hoek vast met links en rechts."
+
+msgid "Auf dem Steg nach unten halten, bis das Seil losreißt. Brett längs: Nolli, quer: Raley Start."
+msgstr "Houd omlaag op de steiger tot de lijn je losrukt. Board in de lengte: Nolli, dwars: Raley Start."
+
+msgid "Zu Fuß"
+msgstr "Te voet"
+
+msgid "Laufen"
+msgstr "Lopen"
+
+msgid "Rennen"
+msgstr "Rennen"
+
+msgid "Aktion"
+msgstr "Actie"
+
+msgid "Setzen, Tür, bestellen, Brett, SUP, Boot."
+msgstr "Zitten, deur, bestellen, board, SUP, boot."
+
+msgid "Umsehen"
+msgstr "Rondkijken"
+
+msgid "Auf SUP und Boot"
+msgstr "Op SUP en boot"
+
+msgid "Paddeln, Gas und Bremse"
+msgstr "Peddelen, gas en rem"
+
+msgid "Mehr Tempo"
+msgstr "Meer snelheid"
+
+msgid "Am Steg oder am Ufer."
+msgstr "Bij een steiger of de oever."
+
+msgid "Startpunkt"
+msgstr "Startpunt"
+
+msgid "Zurück zum Startpunkt"
+msgstr "Terug naar het startpunt"
+
+msgid "Startpunkt wechseln"
+msgstr "Ander startpunt"
+
+msgid "Zur Startseite"
+msgstr "Naar het startscherm"
 
 msgid "Automatisch (System)"
 msgstr "Automatisch (systeem)"
@@ -3030,6 +2940,27 @@ msgstr "Besturing:"
 msgid "Tipp:"
 msgstr "Tip:"
 
+msgid "Leertaste"
+msgstr "Spatie"
+
+msgid "Strg"
+msgstr "Ctrl"
+
+msgid "Umschalt"
+msgstr "Shift"
+
+msgid "Maus"
+msgstr "Muis"
+
+msgid "Mausrad"
+msgstr "Wiel"
+
+msgid "Bild ↑"
+msgstr "PgUp"
+
+msgid "Bild ↓"
+msgstr "PgDn"
+
 msgid "Neue Bestleistung!"
 msgstr "Nieuw persoonlijk record!"
 
@@ -3045,11 +2976,80 @@ msgstr "OPNIEUW SPELEN"
 msgid "Trag deinen Namen ein – sonst stehst du als „Anonym“ in der Rangliste."
 msgstr "Vul je naam in – anders sta je als „Anonym” in de ranglijst."
 
+msgid "DRIFT"
+msgstr "DRIFT"
+
+msgid "SPRUNG"
+msgstr "SPRONG"
+
+msgid "AKTION"
+msgstr "ACTIE"
+
+msgid "Wischen"
+msgstr "Vegen"
+
+msgid "RENNEN"
+msgstr "RENNEN"
+
+msgid "SCHWIMMEN"
+msgstr "ZWEMMEN"
+
 msgid "Weiter"
 msgstr "Verder"
 
 msgid "Zurück zum Steg  (−2:00)"
 msgstr "Terug naar de steiger  (−2:00)"
+
+msgid "Ton aus/an"
+msgstr "Geluid uit/aan"
+
+msgid "In Menüs"
+msgstr "In menu's"
+
+msgid "Auswählen"
+msgstr "Kiezen"
+
+msgid "Knopf drücken"
+msgstr "Knop indrukken"
+
+msgid "Spiel starten"
+msgstr "Spel starten"
+
+msgid "Kamera"
+msgstr "Camera"
+
+msgid "Zoom"
+msgstr "Zoom"
+
+msgid "Kamera wechseln"
+msgstr "Andere camera"
+
+msgid "Verfolger, Orbit oder Ufer."
+msgstr "Volgend, orbit of oever."
+
+msgid "Nächstes Szenario"
+msgstr "Volgend scenario"
+
+msgid "Szenario direkt wählen"
+msgstr "Scenario direct kiezen"
+
+msgid "Auch auf dem Ziffernblock."
+msgstr "Ook op het numerieke blok."
+
+msgid "Outfit würfeln"
+msgstr "Willekeurige outfit"
+
+msgid "Tempo der Anlage"
+msgstr "Kabelsnelheid"
+
+msgid "Nicht in den Challenges."
+msgstr "Niet in de challenges."
+
+msgid "Seil-Abreißen an/aus"
+msgstr "Lijn losrukken aan/uit"
+
+msgid "Aus: keine Rangliste."
+msgstr "Uit: geen ranglijst."
 
 msgid "Seil-Abreißen an/aus  (aus: keine Rangliste)"
 msgstr "Lijn losscheuren aan/uit  (uit: geen ranglijst)"

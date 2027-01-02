@@ -1,4 +1,4 @@
-r"""Mocap (Rokoko-FBX) auf das Fahrer-Rig umrechnen und als Pose-Clip fürs Spiel schreiben (WakeTheHack).
+r"""Mocap (Rokoko-FBX) auf das Fahrer-Rig umrechnen und als Pose-Clip fürs Spiel schreiben (openWake).
 
 Aufruf (Blender im Hintergrund, Vorlage mit unserem Rig als .blend):
   blender -b blender/nosepress.blend --python tools/retarget_mocap.py -- MOCAP.fbx assets/poses/NAME.json START ENDE \

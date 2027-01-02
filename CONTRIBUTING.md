@@ -1,6 +1,7 @@
-# Mitentwickeln an WakeTheHack
+# Mitentwickeln an openWake
 
-Schön, dass du mitmachst! Hier steht, wie du das Projekt einrichtest und wie Änderungen ins Spiel kommen.
+Schön, dass du mitmachst! Hier steht, wie du das Projekt einrichtest und wie Änderungen ins Spiel kommen. Git, Branches und
+Pull Requests setzen wir voraus.
 
 > **Bugfixes sind besonders beliebt!** Wer einen Fehler findet und behebt, hilft am meisten – gern auch kleine PRs.
 >
@@ -21,6 +22,18 @@ Schön, dass du mitmachst! Hier steht, wie du das Projekt einrichtest und wie Ä
    https://kimpixel.github.io/wakeportGame/
 
 `main` ist geschützt: direkte Pushes gehen nicht, jeder PR braucht die Freigabe von Kim (`.github/CODEOWNERS`).
+
+## Wer entscheidet
+
+Im Moment entscheidet Kim, was ins Spiel kommt, und hat das letzte Wort. Gute Chancen hat eine Änderung, wenn sie
+
+- **die Leistung nicht verschlechtert**, auch nicht am Handy,
+- **keine ungewollten Nebenwirkungen** auf andere Parks und auf das übrige Spiel hat.
+
+**Animationen und Fahrphysik** darfst du ebenfalls ändern. Das betrifft aber alle Parks, und bei der Physik passen alte
+Ranglisten-Werte nicht mehr. Schreib deshalb zuerst ein Issue, dann stimmen wir gemeinsam ab, was sich ändern soll und wie wir es testen.
+
+Bei größeren Vorhaben vorher ein Issue schreiben, dann ist die Arbeit nicht umsonst.
 
 ## Einrichten
 
@@ -60,6 +73,42 @@ Dann auf GitHub „Compare & pull request“ klicken (oder `gh pr create`).
 - Wenn Kim Änderungen wünscht: einfach weitere Commits auf denselben Branch pushen, der PR aktualisiert sich.
 - Vorher kurz absprechen, wer woran arbeitet. Vor allem `scripts/rider.gd` und `scripts/main.gd` sind groß –
   zwei Leute gleichzeitig darin gibt schnell Merge-Konflikte.
+
+## Deine Marke im Spiel
+
+Jede Marke kann freiwillig mitmachen, das kostet nichts. Du baust dein Zeug selbst ein, der Weg ist derselbe wie oben: Branch,
+Pull Request, Vorschau. Muster und Farben stehen als kurze Einträge im Code:
+
+| Was | Wo |
+|---|---|
+| Board und Bindung | `DESIGNS` in `scripts/board_library.gd` (Name, Muster, Farben) |
+| Helm | `DESIGNS` in `scripts/helmet.gd`, Name in `HELMET_NAMES` (`scripts/ui/start_screen.gd`) |
+| Weste | `VEST_DESIGNS` in `scripts/rider_look.gd`, Name in `VEST_NAMES` (`scripts/ui/start_screen.gd`) |
+
+- **Neue Designs immer hinten anhängen**, die Nummern stecken in gespeicherten Einstellungen.
+- **Logos und eigene Grafiken** gehen noch nicht über so einen Eintrag. Schreib dafür vorher ein Issue, dann klären wir den Weg.
+- **Nur mit Berechtigung:** Schreib in den Pull Request, dass du die Marke vertrittst oder ihre schriftliche Zustimmung hast. Das
+  gilt auch für Fotos und Grafiken.
+
+## Dein Park im Spiel
+
+Du baust deinen Park selbst ein und bekommst Starthilfe: ein Grundgerüst und Antworten, wenn du nicht weiterkommst. Schreib dafür
+ein Issue mit Name und Ort. Wer ihn lieber bauen lassen will, kann nach einem bezahlten Auftrag fragen.
+
+Dieses Material hilft beim Einbauen:
+
+- **Aktuelle Satellitenbilder** des ganzen Geländes (Ufer, Masten, Gebäude, Wege)
+- **Drohnenaufnahmen von allen Seiten**, am besten einmal rundherum und einmal senkrecht von oben
+- **Detailfotos aller Objekte** aus der Nähe und von jeder Seite: Hütten, Stege, Obstacles, Möbel, Schilder, Bodenbeläge
+- wenn vorhanden: Lageplan, Maße, Masthöhen und die Pläne der Feature-Setups
+
+Nur Material verwenden, das du nutzen darfst. Luftbilder von Google & Co. taugen als Vorlage zum Ausmessen, dürfen aber nicht
+ins Spiel.
+
+## Spenden
+
+Wer mitbaut, darf sich in `website/entwickler.json` mit eigenem Spendenlink eintragen. Die Webseite zeigt ihn an, das Geld geht
+direkt an dich.
 
 ## Testen vor dem PR
 
