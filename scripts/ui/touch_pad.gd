@@ -128,7 +128,7 @@ func _ready() -> void:
 	_menu_box = VBoxContainer.new()
 	_menu_box.add_theme_constant_override("separation", 14)
 	_menu.add_child(_menu_box)
-	for e: Array in [["Weiter", "close"], ["Einstellungen", "settings"], ["Hilfe ein/aus", "help"], ["Zurück zum Steg  (−2:00)", "reset"],  # i18n
+	for e: Array in [["Weiter", "close"], ["Einstellungen", "settings"], ["Hilfe", "help"], ["Zurück zum Steg  (−2:00)", "reset"],  # i18n
 			["Startseite", "home"], ["Ton aus/an", "mute"], ["Nächstes Szenario", "shuffle"], ["Seil-Abreißen an/aus  (aus: keine Rangliste)", "rope_rip"]]:  # i18n
 		var b := PadButton.new()
 		b.text = tr(e[0])

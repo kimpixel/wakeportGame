@@ -121,6 +121,7 @@ msgid "Absteigen"
 msgstr ""
 
 #: scripts/beach_actions.gd
+#: scripts/ui/help_panel.gd
 msgid "Aussteigen"
 msgstr ""
 
@@ -255,6 +256,7 @@ msgstr ""
 #: scripts/beach_pack.gd
 #: scripts/ui/setup_editor.gd
 #: scripts/ui/task_panel.gd
+#: scripts/ui/help_panel.gd
 msgid "Zurück"
 msgstr ""
 
@@ -284,11 +286,11 @@ msgid "↑ / ↓: paddeln     ← / →: drehen     Umschalt: kräftiger     am 
 msgstr ""
 
 #: scripts/beach_walk.gd
-msgid "Pfeile: laufen     Finger ziehen: umsehen     AKTION: setzen, Tür, Brett, SUP, Boot     Menü oben links: zurück zur Startseite"
+msgid "Pfeile: laufen     Finger ziehen: umsehen     AKTION: setzen, Tür, Brett, SUP, Boot"
 msgstr ""
 
 #: scripts/beach_walk.gd
-msgid "Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Alt: Aktion (setzen, bestellen, Brett, SUP, Boot …)     Maus (Klick): umsehen     R: zurück zum Startpunkt     Bild auf / ab: Startpunkt wechseln     Tab: Startseite     K: Outfit würfeln     Z / 1 – 9: Szenario"
+msgid "Pfeile / WASD: laufen     Umschalt: rennen     Alt: Aktion     H: alle Tasten"
 msgstr ""
 
 #: scripts/beach_walk.gd
@@ -315,6 +317,7 @@ msgstr ""
 
 #: scripts/beach_walk.gd
 #: scripts/main.gd
+#: scripts/ui/help_panel.gd
 msgid "Strand"
 msgstr ""
 
@@ -360,6 +363,7 @@ msgstr ""
 
 #: scripts/cable_system.gd
 #: scripts/ui/setup_editor.gd
+#: scripts/ui/help_panel.gd
 msgid "Wende"
 msgstr ""
 
@@ -687,29 +691,6 @@ msgstr ""
 msgid "SEILZUG"
 msgstr ""
 
-#: scripts/hud.gd
-msgid ""
-"← / →   lenken   (in der Luft und beim Raley: drehen; auf dem Slider: Boardslide ↔ 50-50 umspringen; auf dem Slider Leertaste halten + ←/→: seitlich auf den Nachbar-Slider springen = Rail to Rail)\n"
-"↑ / ↓   in der Luft: Frontroll / Backroll (beim Invert gleich nach dem Absprung: ↑ S-Bend, ↓ Backroll)     auf dem Slider (schon im Anflug): Nosepress / Tailpress     im Drift: Drift-Press     Sprung-Start: auf dem Steg ↓ halten, bis das Seil losreißt (Brett längs: Nolli, quer: Raley Start)\n"
-"Strg (oder Alt)   Driften: man rutscht geradeaus weiter (lenken geht nicht), das Brett dreht frei, etwas schneller; quer vom Slider ins Wasser nur mit Drift; Treppe am Pool nur im Drift\n"
-"Leertaste halten + loslassen   Absprung (Ollie; voll aufgeladen mit Seilzug über der Marke RALEY und ohne Feature voraus: Invert = Raley – Höhe aus Seilzug + Tempo)\n"
-"Start mit Countdown 3 – 2 – 1 – GO (Runde 7:30)     R  zurück zum Steg (−2:00, dann Countdown), in den Spielmodi: neuer Versuch     + / -  Anlagentempo\n"
-"Nach Sturz:  Leertaste halten = zur Handle schwimmen     Strg = sofort weiter (−1:00)     R = Steg (−2:00)\n"
-"C  Kamera     Maus: umsehen (Klick fängt Maus), Rad: Zoom     Esc  Pause     P  Pause ohne Menü     O  Einstellungen\n"
-"Z  Nächstes Szenario     1 – 9, 0, die Taste links neben der 1 und ß  Szenario direkt (Reihenfolge wie auf der Startseite), mit Umschalt die weiteren     Ziffernblock  Szenario direkt, auch Enter, +, −     K  Outfit würfeln     I  Autopilot     M  Ton aus/an     G  Seil-Abreißen an/aus (aus: keine Rangliste)     H  Hilfe ein/aus     F11  Vollbild     F3  Hitboxen + Drift-Winkel (Debug)     F4  Parameter (Debug, nur lokal)\n"
-"Tab  Startseite (Terminal, Feature-Setup, Einstellungen)     Menüs: Tab / Pfeile wählen, Leertaste drücken, Enter Start, Esc zurück\n"
-"Gamepad: Stick/Steuerkreuz lenken, Kreuz oder R2 (analog) Sprung, Kreis Drift, L1/R1 in der Luft: schnelle 180, rechter Stick umsehen (R3 halten + ↕: Zoom = Kamera-Abstand, R3 tippen: Zoom zurück), Touchpad Nächstes Szenario, Share Outfit würfeln, PS Pause, Options Einstellungen"
-msgstr ""
-
-#: scripts/hud.gd
-msgid ""
-"Start mit Countdown          ← / → (bzw. Handy neigen mit Lenkung: Gyro)   lenken (auf dem Slider: Tipp bzw. deutlich neigen = Boardslide ↔ 50-50; SPRUNG halten + ← / → = seitlich auf den Nachbar-Slider, Rail to Rail)\n"
-"SPRUNG (links) halten + loslassen   Absprung (voll aufgeladen, Seilzug über RALEY: Raley)\n"
-"Pfeil ↑ / ↓   in der Luft Frontroll / Backroll (Invert: ▲ S-Bend, ▼ Backroll), auf dem Slider (schon im Anflug) Nose- / Tailpress, im Drift Drift-Press, auf dem Steg ▼ halten = Sprung-Start (längs Nolli, quer Raley Start)\n"
-"DRIFT (links, über SPRUNG)   Kante lösen (Treppe am Pool nur im Drift)        Nach Sturz: SCHWIMMEN halten = schwimmen, SKIP = sofort weiter (−1:00)\n"
-"☰   Menü (pausiert): Einstellungen, Hilfe, Zurück zum Steg (Spielmodi: neuer Versuch), Startseite, Ton, Nächstes Szenario, Seil-Abreißen an/aus (aus: keine Rangliste)"
-msgstr ""
-
 #: scripts/leaderboard.gd
 #: scripts/ui/start_screen.gd
 msgid "Runde %s"
@@ -939,11 +920,13 @@ msgid "SCHWIMMEN halten"
 msgstr ""
 
 #: scripts/main.gd
+#: scripts/ui/help_panel.gd
 msgid "Zur Handle schwimmen"
 msgstr ""
 
 #: scripts/main.gd
 #: scripts/ui/touch_pad.gd
+#: scripts/ui/help_panel.gd
 msgid "SKIP"
 msgstr ""
 
@@ -956,6 +939,7 @@ msgid "keine Strafzeit"
 msgstr ""
 
 #: scripts/main.gd
+#: scripts/ui/help_panel.gd
 msgid "Zurück zum Steg"
 msgstr ""
 
@@ -1972,6 +1956,7 @@ msgid "Das gehaltene ↓ zählt nicht – erst loslassen, dann sofort ↑ oder �
 msgstr ""
 
 #: scripts/training.gd
+#: scripts/ui/help_panel.gd
 msgid "Driften"
 msgstr ""
 
@@ -2522,6 +2507,20 @@ msgstr ""
 msgid "Pipe 2 ist kurz: sofort nach der Landung wieder laden. Ein kurzer Druck reicht für den Hop – voll aufladen muss man nicht."
 msgstr ""
 
+#: scripts/ui/help_panel.gd
+#: scripts/ui/pause_menu.gd
+#: scripts/ui/touch_pad.gd
+msgid "Hilfe"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Tastatur"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Gamepad"
+msgstr ""
+
 #: scripts/ui/mini_rank.gd
 msgid ""
 "RANG-\n"
@@ -2595,12 +2594,16 @@ msgstr ""
 #: scripts/ui/pause_menu.gd
 #: scripts/ui/start_screen.gd
 #: scripts/ui/touch_pad.gd
+#: scripts/ui/help_panel.gd
 msgid "Einstellungen"
 msgstr ""
 
-#: scripts/ui/pause_menu.gd
-#: scripts/ui/touch_pad.gd
-msgid "Hilfe ein/aus"
+#: scripts/ui/help_panel.gd
+msgid "Vollbild"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Welt und Fahrer"
 msgstr ""
 
 #: scripts/ui/pause_menu.gd
@@ -3133,7 +3136,20 @@ msgid "EINSTELLUNGEN"
 msgstr ""
 
 #: scripts/ui/start_screen.gd
+#: scripts/ui/help_panel.gd
 msgid "Spiel"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Pause und Fenster"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Pause"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Pause ohne Menü"
 msgstr ""
 
 #: scripts/ui/start_screen.gd
@@ -3153,7 +3169,216 @@ msgid "Wasser"
 msgstr ""
 
 #: scripts/ui/start_screen.gd
+#: scripts/ui/help_panel.gd
 msgid "FERTIG"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "← → Reiter wechseln, H oder Esc schließt"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "L1 / R1 Reiter wechseln"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Fahren"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Auf dem Wasser"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Lenken"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "In der Luft und auf dem Slider drehst du damit."
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "In der Luft und auf dem Slider drehst du damit. Mit „Lenkung: Gyro“ das Handy neigen."
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Springen"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Halten lädt auf, loslassen springt ab."
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Die Kante löst sich: Du rutschst weiter, das Brett dreht frei."
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Nach einem Sturz"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Halten, bis du dort bist."
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Sofort weiter"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Kostet 1:00 Spielzeit."
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Kostet 2:00 Spielzeit. In den Challenges: neuer Versuch."
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Gut zu wissen"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "An der roten Boje rauskanten, dann außen um eine weiße Boje herum."
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Seilzug"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Das Seil gespannt halten. Hängt es durch und du wirst langsam, sinkst du ein."
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Tricks"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "In der Luft"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Drehen und gerade landen."
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Schnelle 180"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Mehrmals tippen: 360, 540 …"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Halten dreht, loslassen dreht zu Ende."
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Raley und Inverts"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Voll aufladen, Seilzug über der Marke RALEY, kein Feature voraus."
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Gleich nach dem Absprung zum Raley drücken."
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Nach der Streckung drehen: halbe oder ganze Drehung."
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Auf dem Slider"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Einmal tippen dreht das Brett um 90°."
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Geht schon im Anflug."
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Seitlich auf den Nachbar-Slider springen."
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Quer abgehen"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Quer ins Wasser geht nur im Drift, die Treppe am Pool auch."
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Spezial"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Tailpress auf dem Wasser. Den Winkel mit links und rechts halten."
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Auf dem Steg nach unten halten, bis das Seil losreißt. Brett längs: Nolli, quer: Raley Start."
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Zu Fuß"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Laufen"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Rennen"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Aktion"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Setzen, Tür, bestellen, Brett, SUP, Boot."
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Umsehen"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Auf SUP und Boot"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Paddeln, Gas und Bremse"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Mehr Tempo"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Am Steg oder am Ufer."
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Startpunkt"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Zurück zum Startpunkt"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Startpunkt wechseln"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Zur Startseite"
 msgstr ""
 
 #: scripts/ui/start_screen.gd
@@ -3733,7 +3958,32 @@ msgid "Tipp:"
 msgstr ""
 
 #: scripts/ui/task_panel.gd
+#: scripts/ui/help_panel.gd
 msgid "Leertaste"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Strg"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Umschalt"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Maus"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Mausrad"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Bild ↑"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Bild ↓"
 msgstr ""
 
 #: scripts/ui/task_panel.gd
@@ -3757,22 +4007,31 @@ msgid "Trag deinen Namen ein – sonst stehst du als „Anonym“ in der Ranglis
 msgstr ""
 
 #: scripts/ui/touch_pad.gd
+#: scripts/ui/help_panel.gd
 msgid "DRIFT"
 msgstr ""
 
 #: scripts/ui/touch_pad.gd
+#: scripts/ui/help_panel.gd
 msgid "SPRUNG"
 msgstr ""
 
 #: scripts/ui/touch_pad.gd
+#: scripts/ui/help_panel.gd
 msgid "AKTION"
 msgstr ""
 
+#: scripts/ui/help_panel.gd
+msgid "Wischen"
+msgstr ""
+
 #: scripts/ui/touch_pad.gd
+#: scripts/ui/help_panel.gd
 msgid "RENNEN"
 msgstr ""
 
 #: scripts/ui/touch_pad.gd
+#: scripts/ui/help_panel.gd
 msgid "SCHWIMMEN"
 msgstr ""
 
@@ -3785,11 +4044,73 @@ msgid "Zurück zum Steg  (−2:00)"
 msgstr ""
 
 #: scripts/ui/touch_pad.gd
+#: scripts/ui/help_panel.gd
 msgid "Ton aus/an"
 msgstr ""
 
+#: scripts/ui/help_panel.gd
+msgid "In Menüs"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Auswählen"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Knopf drücken"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Spiel starten"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Kamera"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Zoom"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Kamera wechseln"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Verfolger, Orbit oder Ufer."
+msgstr ""
+
 #: scripts/ui/touch_pad.gd
+#: scripts/ui/help_panel.gd
 msgid "Nächstes Szenario"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Szenario direkt wählen"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Auch auf dem Ziffernblock."
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Outfit würfeln"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Tempo der Anlage"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Nicht in den Challenges."
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Seil-Abreißen an/aus"
+msgstr ""
+
+#: scripts/ui/help_panel.gd
+msgid "Aus: keine Rangliste."
 msgstr ""
 
 #: scripts/ui/touch_pad.gd

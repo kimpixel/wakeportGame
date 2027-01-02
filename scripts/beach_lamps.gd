@@ -17,6 +17,10 @@ const LIGHTS := {
 	"bodenstrahler": [[Vector3(0.05, 0.17, 0.0), Vector3(0.766, 0.643, 0.0), 5.0, 6.0, 48.0]],
 	"fluter": [[Vector3(0.19, -0.03, 0.0), Vector3(0.766, -0.643, 0.0), 6.0, 14.0, 58.0]],
 	"shopfluter": [[Vector3(0.2, -0.02, 0.0), Vector3(0.94, -0.342, 0.0), 9.0, 16.0, 60.0]],
+	"fluter_balken": [[Vector3(0.2, -0.02, 0.0), Vector3(0.94, -0.342, 0.0), 6.0, 14.0, 58.0]],
+	"fluter_ecke": [[Vector3(0.24, 0.13, 0.0), Vector3(0.866, -0.5, 0.0), 6.0, 14.0, 58.0]],
+	"fluter_pfosten": [[Vector3(0.24, 0.22, 0.0), Vector3(0.94, -0.342, 0.0), 6.0, 14.0, 58.0]],
+	"schildstrahler": [[Vector3(0.45, 0.02, 0.0), Vector3(-0.537, 0.844, 0.0), 2.0, 2.6, 56.0]],     # weiter vor der Wand als das Glas, sonst bekommt nur die Unterkante des Schilds Licht
 	"hangstrahler": [[Vector3(0.23, 0.46, 0.0), Vector3(0.766, -0.643, 0.0), 6.0, 14.0, 58.0]],
 	"deckenleuchte": [[Vector3(0.0, -0.1, 0.0), Vector3.DOWN, 3.0, 5.5, 74.0]],
 	"leuchtstab": [[Vector3(0.0, -0.08, 0.0), Vector3.DOWN, 3.0, 5.5, 74.0]],
@@ -30,12 +34,16 @@ const WEB_MAX := [8, 16]                   # Web: so viele Lichter bei Niedrig u
 const WEB_FADE := 8.0                      # m: über diese Strecke blenden sie dort aus
 const WINDOWS := ["ShopN_Scheibe", "ShopN_Nische"]     # Fenster und Tür des Shops schimmern von innen
 
+## Leuchtende Flächen: Birnen, Spiegelkästen, grüner Kopf (linear; Spiegel schwächer, sonst überstrahlt er die Lampe). Am Tag sieht man nur Glas, Spiegel und die matte Birne.
+const GLOW := {"Lampe_Licht": Color(1.0, 0.86, 0.66), "Lampe_Spiegel": Color(0.4, 0.344, 0.264), "Lampe_Gruen": Color(0.03, 1.0, 0.16)}
+
 static var LAMPS_ON := true                # Lampen am Strand (Dunkelheit, Regen, Gewitter)
 static var LAMP_POWER := 1.0               # Helligkeit der Lampen am Strand
 
 var weather: Weather
 var _lights: Array[SpotLight3D] = []
 var _glass: Array[StandardMaterial3D] = []
+var _clear: ShaderMaterial              # Scheiben und Hauben (lampenglas.gdshader)
 var _panes: Array[StandardMaterial3D] = []
 var _compat := false
 var _atlas_size := 0
@@ -57,8 +65,17 @@ func setup(beach: Node3D, w: Weather) -> void:
 		_atlas_quads.append(vp.get_positional_shadow_atlas_quadrant_subdiv(i))
 	_compat = RenderingServer.get_current_rendering_method() == "gl_compatibility"
 	for mi: MeshInstance3D in beach.find_children("Strand_lampe*", "MeshInstance3D", true, false):
-		if mi.material_override.resource_name in ["Lampe_Licht", "Lampe_Gruen"]:
-			_glass.append(mi.material_override)
+		var part := mi.material_override.resource_name
+		if part in GLOW:
+			var g := mi.material_override as StandardMaterial3D
+			g.emission = (GLOW[part] as Color).linear_to_srgb()
+			_glass.append(g)
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		elif part == "Lampe_Glas":
+			if _clear == null:
+				_clear = ShaderMaterial.new()
+				_clear.shader = preload("res://shaders/lampenglas.gdshader")
+			mi.material_override = _clear
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for mi: MeshInstance3D in beach.find_children("Shop_*", "MeshInstance3D", true, false):
 		for s in mi.mesh.get_surface_count():
@@ -125,6 +142,8 @@ func refresh() -> void:
 	_atlas(near and lit and weather.volumetric and not _compat)
 	for m in _glass:
 		m.emission_energy_multiplier = _on * (6.0 if near and not _compat else 2.5)
+	if _clear:
+		_clear.set_shader_parameter("an", _on)
 	for m in _panes:
 		m.emission_enabled = lit
 		m.emission = Color(1.0, 0.72, 0.42)

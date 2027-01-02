@@ -213,11 +213,11 @@ msgstr "Flèches : pagayer et tourner     COURIR : plus fort     au ponton ou à
 msgid "↑ / ↓: paddeln     ← / →: drehen     Umschalt: kräftiger     am Steg oder Ufer Alt: absteigen"
 msgstr "↑ / ↓ : pagayer     ← / → : tourner     Maj : plus fort     au ponton ou à la rive Alt : descendre"
 
-msgid "Pfeile: laufen     Finger ziehen: umsehen     AKTION: setzen, Tür, Brett, SUP, Boot     Menü oben links: zurück zur Startseite"
-msgstr "Flèches : marcher     Glisser le doigt : regarder     ACTION: s’asseoir, porte, planche, SUP, bateau     Menu en haut à gauche : retour à l’accueil"
+msgid "Pfeile: laufen     Finger ziehen: umsehen     AKTION: setzen, Tür, Brett, SUP, Boot"
+msgstr "Flèches : marcher     Glisser le doigt : regarder     ACTION : s'asseoir, porte, planche, SUP, bateau"
 
-msgid "Pfeile / WASD: laufen     Umschalt: rennen     Leertaste: springen     Alt: Aktion (setzen, bestellen, Brett, SUP, Boot …)     Maus (Klick): umsehen     R: zurück zum Startpunkt     Bild auf / ab: Startpunkt wechseln     Tab: Startseite     K: Outfit würfeln     Z / 1 – 9: Szenario"
-msgstr "Flèches / WASD : marcher     Maj : courir     Espace : sauter     Alt : action (s’asseoir, commander, planche, SUP, bateau …)     Souris (clic) : regarder     R : retour au point de départ     Page préc. / suiv. : changer de point de départ     Tab : accueil     K : tenue au hasard     Z / 1 – 9 : scénario"
+msgid "Pfeile / WASD: laufen     Umschalt: rennen     Alt: Aktion     H: alle Tasten"
+msgstr "Flèches / WASD : marcher     Maj : courir     Alt : action     H : toutes les touches"
 
 msgid "Weiter geht es hier noch nicht."
 msgstr "On ne peut pas encore aller plus loin."
@@ -502,42 +502,6 @@ msgstr "VITESSE"
 
 msgid "SEILZUG"
 msgstr "TENSION"
-
-msgid ""
-"← / →   lenken   (in der Luft und beim Raley: drehen; auf dem Slider: Boardslide ↔ 50-50 umspringen; auf dem Slider Leertaste halten + ←/→: seitlich auf den Nachbar-Slider springen = Rail to Rail)\n"
-"↑ / ↓   in der Luft: Frontroll / Backroll (beim Invert gleich nach dem Absprung: ↑ S-Bend, ↓ Backroll)     auf dem Slider (schon im Anflug): Nosepress / Tailpress     im Drift: Drift-Press     Sprung-Start: auf dem Steg ↓ halten, bis das Seil losreißt (Brett längs: Nolli, quer: Raley Start)\n"
-"Strg (oder Alt)   Driften: man rutscht geradeaus weiter (lenken geht nicht), das Brett dreht frei, etwas schneller; quer vom Slider ins Wasser nur mit Drift; Treppe am Pool nur im Drift\n"
-"Leertaste halten + loslassen   Absprung (Ollie; voll aufgeladen mit Seilzug über der Marke RALEY und ohne Feature voraus: Invert = Raley – Höhe aus Seilzug + Tempo)\n"
-"Start mit Countdown 3 – 2 – 1 – GO (Runde 7:30)     R  zurück zum Steg (−2:00, dann Countdown), in den Spielmodi: neuer Versuch     + / -  Anlagentempo\n"
-"Nach Sturz:  Leertaste halten = zur Handle schwimmen     Strg = sofort weiter (−1:00)     R = Steg (−2:00)\n"
-"C  Kamera     Maus: umsehen (Klick fängt Maus), Rad: Zoom     Esc  Pause     P  Pause ohne Menü     O  Einstellungen\n"
-"Z  Nächstes Szenario     1 – 9, 0, die Taste links neben der 1 und ß  Szenario direkt (Reihenfolge wie auf der Startseite), mit Umschalt die weiteren     Ziffernblock  Szenario direkt, auch Enter, +, −     K  Outfit würfeln     I  Autopilot     M  Ton aus/an     G  Seil-Abreißen an/aus (aus: keine Rangliste)     H  Hilfe ein/aus     F11  Vollbild     F3  Hitboxen + Drift-Winkel (Debug)     F4  Parameter (Debug, nur lokal)\n"
-"Tab  Startseite (Terminal, Feature-Setup, Einstellungen)     Menüs: Tab / Pfeile wählen, Leertaste drücken, Enter Start, Esc zurück\n"
-"Gamepad: Stick/Steuerkreuz lenken, Kreuz oder R2 (analog) Sprung, Kreis Drift, L1/R1 in der Luft: schnelle 180, rechter Stick umsehen (R3 halten + ↕: Zoom = Kamera-Abstand, R3 tippen: Zoom zurück), Touchpad Nächstes Szenario, Share Outfit würfeln, PS Pause, Options Einstellungen"
-msgstr ""
-"← / →   diriger   (en l'air et pendant le Raley : tourner ; sur le slider : changer Boardslide ↔ 50-50 ; sur le slider maintenir Espace + ←/→ : sauter de côté sur le slider voisin = Rail to Rail)\n"
-"↑ / ↓   en l'air : Frontroll / Backroll (Invert juste après l'appel : ↑ S-Bend, ↓ Backroll)     sur le slider (dès l'approche) : Nosepress / Tailpress     en drift : Drift Press     Départ ponton : maintenir ↓ sur le ponton jusqu'à ce que le câble t'arrache (planche dans l'axe : Nolli, en travers : Raley Start)\n"
-"Ctrl (ou Alt)   Drift : tu glisses tout droit (pas de direction), la planche tourne librement, un peu plus vite ; sortir du slider en travers dans l'eau seulement en drift ; escalier du pool seulement en drift\n"
-"Maintenir Espace + relâcher   Appel (Ollie ; chargé à fond avec une tension au-dessus du repère RALEY et sans feature devant : Invert = Raley – hauteur selon tension + vitesse)\n"
-"Départ avec compte à rebours 3 – 2 – 1 – GO (manche 7:30)     R  retour au ponton (−2:00, puis compte à rebours), dans les modes : nouvel essai     + / -  vitesse du téléski\n"
-"Après une chute :  maintenir Espace = nager jusqu'au palonnier     Ctrl = repartir tout de suite (−1:00)     R = ponton (−2:00)\n"
-"C  Caméra     Souris : regarder (clic capture la souris), molette : zoom     Échap  Pause     P  Pause sans menu     O  Réglages\n"
-"Z  Scénario suivant     1 – 9, 0, la touche à gauche du 1 et celle à droite du 0 (sauf si c’est −)  Scénario direct (ordre comme à l’accueil), les suivants avec Maj     Pavé numérique  Scénario direct, aussi Entrée, +, −     K  Tenue au hasard     I  Pilote auto     M  Son on/off     G  Arrachement on/off (off : pas de classement)     H  Aide on/off     F11  Plein écran     F3  Hitboxes + angle de drift (debug)     F4  Paramètres (debug, local seulement)\n"
-"Tab  Accueil (terminal, setup, réglages)     Menus : Tab / flèches pour choisir, Espace pour valider, Entrée démarrer, Échap retour\n"
-"Manette : stick/croix directionnelle diriger, Croix ou R2 (analogique) saut, Rond drift, L1/R1 en l'air : 180 rapide, stick droit regarder (R3 maintenu + ↕ : zoom = distance de la caméra, appui bref sur R3 : zoom par défaut), pavé tactile scénario suivant, Share tenue au hasard, PS pause, Options réglages"
-
-msgid ""
-"Start mit Countdown          ← / → (bzw. Handy neigen mit Lenkung: Gyro)   lenken (auf dem Slider: Tipp bzw. deutlich neigen = Boardslide ↔ 50-50; SPRUNG halten + ← / → = seitlich auf den Nachbar-Slider, Rail to Rail)\n"
-"SPRUNG (links) halten + loslassen   Absprung (voll aufgeladen, Seilzug über RALEY: Raley)\n"
-"Pfeil ↑ / ↓   in der Luft Frontroll / Backroll (Invert: ▲ S-Bend, ▼ Backroll), auf dem Slider (schon im Anflug) Nose- / Tailpress, im Drift Drift-Press, auf dem Steg ▼ halten = Sprung-Start (längs Nolli, quer Raley Start)\n"
-"DRIFT (links, über SPRUNG)   Kante lösen (Treppe am Pool nur im Drift)        Nach Sturz: SCHWIMMEN halten = schwimmen, SKIP = sofort weiter (−1:00)\n"
-"☰   Menü (pausiert): Einstellungen, Hilfe, Zurück zum Steg (Spielmodi: neuer Versuch), Startseite, Ton, Nächstes Szenario, Seil-Abreißen an/aus (aus: keine Rangliste)"
-msgstr ""
-"Départ avec compte à rebours          ← / → (ou incliner le téléphone avec direction : Gyro)   diriger (sur le slider : toucher ou incliner nettement = Boardslide ↔ 50-50 ; maintenir SAUT + ← / → = sauter de côté sur le slider voisin, Rail to Rail)\n"
-"Maintenir SAUT (à gauche) + relâcher   Appel (chargé à fond, tension au-dessus de RALEY : Raley)\n"
-"Flèche ↑ / ↓   en l'air Frontroll / Backroll (Invert : ▲ S-Bend, ▼ Backroll), sur le slider (dès l'approche) Nose- / Tailpress, en drift Drift Press, sur le ponton maintenir ▼ = départ ponton (dans l'axe Nolli, en travers Raley Start)\n"
-"DRIFT (à gauche, au-dessus de SAUT)   relâcher la carre (escalier du pool seulement en drift)        Après une chute : maintenir NAGER = nager, SKIP = repartir tout de suite (−1:00)\n"
-"☰   Menu (en pause) : réglages, aide, retour au ponton (modes : nouvel essai), accueil, son, scénario suivant, arrachement on/off (off : pas de classement)"
 
 msgid "Runde %s"
 msgstr "Manche %s"
@@ -1891,6 +1855,15 @@ msgstr "Sur la pipe maintenir SAUT, en même temps → (côté), relâcher SAUT 
 msgid "Pipe 2 ist kurz: sofort nach der Landung wieder laden. Ein kurzer Druck reicht für den Hop – voll aufladen muss man nicht."
 msgstr "La pipe 2 est courte : recharge tout de suite après la réception. Une courte pression suffit pour le hop – pas besoin de charger à fond."
 
+msgid "Hilfe"
+msgstr "Aide"
+
+msgid "Tastatur"
+msgstr "Clavier"
+
+msgid "Gamepad"
+msgstr "Manette"
+
 msgid ""
 "RANG-\n"
 "LISTE\n"
@@ -1948,8 +1921,11 @@ msgstr "Continuer  (Échap)"
 msgid "Einstellungen"
 msgstr "Réglages"
 
-msgid "Hilfe ein/aus"
-msgstr "Aide on/off"
+msgid "Vollbild"
+msgstr "Plein écran"
+
+msgid "Welt und Fahrer"
+msgstr "Monde et rider"
 
 msgid "Nächster Titel"
 msgstr "Titre suivant"
@@ -2353,6 +2329,15 @@ msgstr "RÉGLAGES"
 msgid "Spiel"
 msgstr "Jeu"
 
+msgid "Pause und Fenster"
+msgstr "Pause et fenêtres"
+
+msgid "Pause"
+msgstr "Pause"
+
+msgid "Pause ohne Menü"
+msgstr "Pause sans menu"
+
 msgid "Fahrer"
 msgstr "Rider"
 
@@ -2367,6 +2352,162 @@ msgstr "Eau"
 
 msgid "FERTIG"
 msgstr "TERMINÉ"
+
+msgid "← → Reiter wechseln, H oder Esc schließt"
+msgstr "← → changer d'onglet, H ou Échap ferme"
+
+msgid "L1 / R1 Reiter wechseln"
+msgstr "L1 / R1 changer d'onglet"
+
+msgid "Fahren"
+msgstr "Rider"
+
+msgid "Auf dem Wasser"
+msgstr "Sur l'eau"
+
+msgid "Lenken"
+msgstr "Diriger"
+
+msgid "In der Luft und auf dem Slider drehst du damit."
+msgstr "Sert aussi à tourner en l'air et sur le slider."
+
+msgid "In der Luft und auf dem Slider drehst du damit. Mit „Lenkung: Gyro“ das Handy neigen."
+msgstr "Sert aussi à tourner en l'air et sur le slider. Avec la direction par gyroscope, incline le téléphone."
+
+msgid "Springen"
+msgstr "Sauter"
+
+msgid "Halten lädt auf, loslassen springt ab."
+msgstr "Maintenir pour charger, relâcher pour sauter."
+
+msgid "Die Kante löst sich: Du rutschst weiter, das Brett dreht frei."
+msgstr "La carre lâche : tu continues à glisser et la planche tourne librement."
+
+msgid "Nach einem Sturz"
+msgstr "Après une chute"
+
+msgid "Halten, bis du dort bist."
+msgstr "Maintenir jusqu'à l'atteindre."
+
+msgid "Sofort weiter"
+msgstr "Repartir tout de suite"
+
+msgid "Kostet 1:00 Spielzeit."
+msgstr "Coûte 1:00 de temps de jeu."
+
+msgid "Kostet 2:00 Spielzeit. In den Challenges: neuer Versuch."
+msgstr "Coûte 2:00 de temps de jeu. Dans les défis : nouvel essai."
+
+msgid "Gut zu wissen"
+msgstr "Bon à savoir"
+
+msgid "An der roten Boje rauskanten, dann außen um eine weiße Boje herum."
+msgstr "Carve vers l'extérieur à la bouée rouge, puis passe à l'extérieur d'une bouée blanche."
+
+msgid "Seilzug"
+msgstr "Tension"
+
+msgid "Das Seil gespannt halten. Hängt es durch und du wirst langsam, sinkst du ein."
+msgstr "Garde la corde tendue. Si elle se détend et que tu ralentis, tu coules."
+
+msgid "Tricks"
+msgstr "Tricks"
+
+msgid "In der Luft"
+msgstr "En l'air"
+
+msgid "Drehen und gerade landen."
+msgstr "Tourner et atterrir droit."
+
+msgid "Schnelle 180"
+msgstr "180 rapide"
+
+msgid "Mehrmals tippen: 360, 540 …"
+msgstr "Appuyer plusieurs fois : 360, 540 …"
+
+msgid "Halten dreht, loslassen dreht zu Ende."
+msgstr "Maintenir pour tourner, relâcher pour finir la rotation."
+
+msgid "Raley und Inverts"
+msgstr "Raley et inverts"
+
+msgid "Voll aufladen, Seilzug über der Marke RALEY, kein Feature voraus."
+msgstr "Charge complète, tension au-dessus du repère RALEY, pas de feature devant."
+
+msgid "Gleich nach dem Absprung zum Raley drücken."
+msgstr "Appuyer juste après le décollage du Raley."
+
+msgid "Nach der Streckung drehen: halbe oder ganze Drehung."
+msgstr "Tourner après l'extension : demi-tour ou tour complet."
+
+msgid "Auf dem Slider"
+msgstr "Sur le slider"
+
+msgid "Einmal tippen dreht das Brett um 90°."
+msgstr "Un appui tourne la planche de 90°."
+
+msgid "Geht schon im Anflug."
+msgstr "Marche dès l'approche."
+
+msgid "Seitlich auf den Nachbar-Slider springen."
+msgstr "Sauter de côté sur le slider voisin."
+
+msgid "Quer abgehen"
+msgstr "Sortir de travers"
+
+msgid "Quer ins Wasser geht nur im Drift, die Treppe am Pool auch."
+msgstr "Finir de travers dans l'eau ne marche qu'en drift, l'escalier du pool aussi."
+
+msgid "Spezial"
+msgstr "Spécial"
+
+msgid "Tailpress auf dem Wasser. Den Winkel mit links und rechts halten."
+msgstr "Tailpress sur l'eau. Tenir l'angle avec gauche et droite."
+
+msgid "Auf dem Steg nach unten halten, bis das Seil losreißt. Brett längs: Nolli, quer: Raley Start."
+msgstr "Maintenir bas sur le ponton jusqu'à ce que la corde t'arrache. Planche dans l'axe : Nolli, en travers : Raley Start."
+
+msgid "Zu Fuß"
+msgstr "À pied"
+
+msgid "Laufen"
+msgstr "Marcher"
+
+msgid "Rennen"
+msgstr "Courir"
+
+msgid "Aktion"
+msgstr "Action"
+
+msgid "Setzen, Tür, bestellen, Brett, SUP, Boot."
+msgstr "S'asseoir, porte, commander, planche, SUP, bateau."
+
+msgid "Umsehen"
+msgstr "Regarder autour"
+
+msgid "Auf SUP und Boot"
+msgstr "En SUP et en bateau"
+
+msgid "Paddeln, Gas und Bremse"
+msgstr "Pagayer, gaz et frein"
+
+msgid "Mehr Tempo"
+msgstr "Plus vite"
+
+msgid "Am Steg oder am Ufer."
+msgstr "Au ponton ou à la rive."
+
+msgid "Startpunkt"
+msgstr "Point de départ"
+
+msgid "Zurück zum Startpunkt"
+msgstr "Retour au point de départ"
+
+msgid "Startpunkt wechseln"
+msgstr "Changer de point de départ"
+
+msgid "Zur Startseite"
+msgstr "Vers l'écran d'accueil"
 
 msgid "Automatisch (System)"
 msgstr "Automatique (système)"
@@ -2802,6 +2943,24 @@ msgstr "Astuce :"
 msgid "Leertaste"
 msgstr "Espace"
 
+msgid "Strg"
+msgstr "Ctrl"
+
+msgid "Umschalt"
+msgstr "Maj"
+
+msgid "Maus"
+msgstr "Souris"
+
+msgid "Mausrad"
+msgstr "Molette"
+
+msgid "Bild ↑"
+msgstr "Pg↑"
+
+msgid "Bild ↓"
+msgstr "Pg↓"
+
 msgid "Neue Bestleistung!"
 msgstr "Nouveau record perso !"
 
@@ -2826,6 +2985,9 @@ msgstr "SAUT"
 msgid "AKTION"
 msgstr "ACTION"
 
+msgid "Wischen"
+msgstr "Glisser"
+
 msgid "RENNEN"
 msgstr "COURIR"
 
@@ -2841,8 +3003,53 @@ msgstr "Retour au ponton  (−2:00)"
 msgid "Ton aus/an"
 msgstr "Son on/off"
 
+msgid "In Menüs"
+msgstr "Dans les menus"
+
+msgid "Auswählen"
+msgstr "Sélectionner"
+
+msgid "Knopf drücken"
+msgstr "Appuyer sur le bouton"
+
+msgid "Spiel starten"
+msgstr "Lancer la partie"
+
+msgid "Kamera"
+msgstr "Caméra"
+
+msgid "Zoom"
+msgstr "Zoom"
+
+msgid "Kamera wechseln"
+msgstr "Changer de caméra"
+
+msgid "Verfolger, Orbit oder Ufer."
+msgstr "Poursuite, orbite ou rive."
+
 msgid "Nächstes Szenario"
 msgstr "Scénario suivant"
+
+msgid "Szenario direkt wählen"
+msgstr "Choisir un scénario directement"
+
+msgid "Auch auf dem Ziffernblock."
+msgstr "Aussi sur le pavé numérique."
+
+msgid "Outfit würfeln"
+msgstr "Tenue au hasard"
+
+msgid "Tempo der Anlage"
+msgstr "Vitesse du câble"
+
+msgid "Nicht in den Challenges."
+msgstr "Pas dans les défis."
+
+msgid "Seil-Abreißen an/aus"
+msgstr "Arrachage de la corde on/off"
+
+msgid "Aus: keine Rangliste."
+msgstr "Désactivé : pas de classement."
 
 msgid "Seil-Abreißen an/aus  (aus: keine Rangliste)"
 msgstr "Arrachement on/off  (off : pas de classement)"

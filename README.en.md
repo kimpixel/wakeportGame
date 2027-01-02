@@ -62,7 +62,7 @@ Gamepad names as on the PS4 controller (Xbox: ✕ = A, ○ = B, Options = Start,
 | Esc | PS | **pause** |
 | O | Options | **settings** |
 | M | – | sound off/on |
-| H / F1 | – | help on/off |
+| H / F1 | – | **help**: window with the tabs Riding, Tricks, Beach and Game, the game pauses; shows keyboard or gamepad, whichever you are using (←/→ or L1/R1 tabs, ↑/↓ scroll, H or Esc closes) |
 | G | – | rope rip on/off (off = **no leaderboard**) |
 | F11 / Alt+Enter | – | fullscreen (desktop only) |
 

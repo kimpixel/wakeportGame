@@ -63,6 +63,7 @@ extends Node3D
 ##   --no-screen       ohne Startbildschirm direkt ins Spiel
 ##   --pause-at=SEK    Test: zu dieser Zeit pausieren (mit --shot: Bild der Pause)
 ##   --settings-at=SEK Test: zu dieser Zeit pausieren und die Einstellungen im Spiel öffnen (mit --shot: Bild davon)
+##   --help-at=SEK[,REITER[,GERÄT]]  Test: ebenso die Hilfe (HelpPanel; Reiter 0 – 3, Gerät 0 Tastatur, 1 Gamepad)
 ##   --debug-params[=BEREICH]  Debug-Overlay (Parameter-Regler, im Spiel F4) gleich offen, z. B. =Strand-Licht
 ##   --anim-record=KATALOG.json,ID,ZIEL.json  Trick für den Animations-Katalog aufnehmen und beenden (AnimRecorder, tools/animation/ANLEITUNG.md)
 ##   --hitbox          Fangzonen der Slider zeigen (im Spiel: F3)
@@ -113,6 +114,7 @@ var cam: ChaseCamera
 var hud: Hud
 var mobile: MobileInput
 var pause_menu: PauseMenu
+var help_panel: HelpPanel
 var beach_pack: BeachPack        # Browser: Strand-Figuren erst bei „Strand erkunden“ laden
 var drift_debug: DriftDebug     # Balance-Bogen im Drift-Press, F3: Winkel-Linien am Brett
 var trick_log: TrickLog         # F3: Liveprotokoll der Tricks
@@ -240,6 +242,7 @@ var _pause_at := -1.0           # Test: zu dieser Zeit pausieren (und Screenshot
 var _next_id := ""
 var _wetter_folge: Array = []    # Test: [[SEK, ID], …]
 var _next_at := NAN              # Test: Szenario-Wechsel (wie Z)
+var _help_at := PackedStringArray()   # Test: [Zeit, Reiter, Gerät] der Hilfe
 var _settings_at := -1.0        # Test: zu dieser Zeit die Einstellungen im Spiel öffnen
 var _debug_page := ""
 var _anim_record := ""          # Test: Trick für den Animations-Katalog aufnehmen (--anim-record)
@@ -443,7 +446,7 @@ func _build_game() -> void:
 	add_child(mobile)
 	mobile.ui_blockers = [_setup_menu.get_parent(), _setup_menu.get_popup(), _terminal_menu.get_popup()]
 	if mobile.active:
-		hud.set_help(Hud.HELP_MOBILE)
+		hud.set_mobile()
 		mobile.touch_down.connect(_on_touch_down)
 		mobile.touch_up.connect(_on_touch_up)
 		# virtuelle Tasten ▲ ▼ DRIFT und Menü ☰
@@ -460,6 +463,7 @@ func _build_game() -> void:
 	sfx.rider = rider
 	sfx.people = beach.people
 	sfx.haptics = mobile.active
+	sfx.haptics_off = func() -> bool: return start_screen != null and start_screen.visible
 	add_child(sfx)
 	# Leben am See: laufende Steuermänner, wartende Fahrer, SUPs, Hecht
 	await SoftStart.schritt(0.72)
@@ -624,7 +628,11 @@ func _build_game() -> void:
 	pause_menu = PauseMenu.new()
 	pause_menu.music = music
 	pause_menu.can_pause = func() -> bool: return not start_screen.visible and (hud.visible or walk.active) and not task_panel.is_open() and not round_panel.is_open() and not hud._count.visible
-	pause_menu.help_pressed.connect(func() -> void: walk.toggle_help() if walk.active else hud.toggle_help())
+	help_panel = HelpPanel.new()
+	help_panel.mobile = mobile.active
+	help_panel.closed.connect(_close_settings_ingame)
+	add_child(help_panel)
+	pause_menu.help_pressed.connect(_open_help.bind("pause"))
 	pause_menu.settings_pressed.connect(_open_settings_ingame.bind("pause"))
 	start_screen.ingame_closed.connect(_close_settings_ingame)
 	pause_menu.home_pressed.connect(_open_start_screen)
@@ -1581,6 +1589,17 @@ func _on_touch_down() -> void:
 var _settings_from := ""
 
 func _open_settings_ingame(from: String) -> void:
+	_ingame_window(from)
+	start_screen.open_settings_ingame()
+
+
+## Hilfe über dem pausierten Spiel, am Strand gleich mit dessen Reiter. Schließen wie die Einstellungen.
+func _open_help(from: String, page := -1) -> void:
+	_ingame_window(from)
+	help_panel.open(page if page >= 0 else (HelpPanel.BEACH if walk.active else 0))
+
+
+func _ingame_window(from: String) -> void:
 	_settings_from = from
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -1589,7 +1608,6 @@ func _open_settings_ingame(from: String) -> void:
 		mobile.release_pad()
 		touch_pad.visible = false
 	pause_menu.hide_window()
-	start_screen.open_settings_ingame()
 
 
 func _close_settings_ingame() -> void:
@@ -1609,10 +1627,7 @@ func _on_pad_menu(id: String) -> void:
 		"settings":
 			_open_settings_ingame("pad")
 		"help":
-			if walk.active:
-				walk.toggle_help()
-				return
-			hud.toggle_help()
+			_open_help("pad")
 		"reset":
 			if walk.active:
 				walk.respawn()
@@ -2109,6 +2124,15 @@ func _process(_delta: float) -> void:
 		print("EINSTELLUNGEN im Spiel offen, pausiert: %s" % get_tree().paused)
 		if _shot_path != "":
 			_take_shot()
+	if not _help_at.is_empty() and _elapsed >= _help_at[0].to_float():
+		pause_menu.set_paused(true)
+		_open_help("direct", _help_at[1].to_int() if _help_at.size() > 1 else -1)
+		if _help_at.size() > 2:
+			help_panel._set_device(_help_at[2].to_int())
+		_help_at.clear()
+		print("HILFE offen, pausiert: %s" % get_tree().paused)
+		if _shot_path != "":
+			_take_shot()
 	if _elapsed >= _next_at:                 # NAN = nie
 		_next_at = NAN
 		if _next_id != "":
@@ -2204,19 +2228,19 @@ func _unhandled_input(event: InputEvent) -> void:
 		trick_log.visible = features.show_hitboxes
 		hud.show_trick(tr("Hitboxen an") if features.show_hitboxes else tr("Hitboxen aus"))
 	elif event.is_action_pressed("help"):
-		hud.toggle_help()
+		if pause_menu.can_pause.call():
+			pause_menu.set_paused(true)
+			_open_help("direct")
 	elif event.is_action_pressed("overview"):
 		_open_start_screen()
 
 
-## Strand-Modus: nur R (Startpunkt) und H (Hilfe) wirken anders, Szenario/Einstellungen/Startseite wie sonst,
+## Strand-Modus: nur R (Startpunkt) wirkt anders, Szenario/Einstellungen/Hilfe/Startseite wie sonst,
 ## alles, was zur Anlage oder zum Fahren gehört, gar nicht. true = erledigt.
 func _beach_input(event: InputEvent) -> bool:
 	if event.is_action_pressed("reset"):
 		walk.respawn()
-	elif event.is_action_pressed("help"):
-		walk.toggle_help()
-	for a: String in ["shuffle", "settings", "overview"]:
+	for a: String in ["shuffle", "settings", "help", "overview"]:
 		if event.is_action_pressed(a):
 			return false
 	return true
@@ -2614,6 +2638,8 @@ func _parse_args() -> void:
 			_pause_at = arg.substr(11).to_float()
 		elif arg.begins_with("--settings-at="):
 			_settings_at = arg.substr(14).to_float()
+		elif arg.begins_with("--help-at="):
+			_help_at = arg.substr(10).split(",")
 		elif arg.begins_with("--mode="):
 			_mode_arg = arg.substr(7)
 		elif arg == "--mode-auto":

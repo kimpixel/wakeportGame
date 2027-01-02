@@ -57,7 +57,7 @@ Gamepad-Namen wie beim PS4-Controller (Xbox: ✕ = A, ○ = B, △ = Y, Options 
 | P | – | **Pause ohne Menü**: Spiel steht sofort, oben nur „PAUSE“; P läuft weiter (Esc öffnet von dort das Pause-Fenster) |
 | O | Options | **Einstellungen** direkt über dem pausierten Spiel (danach geht es weiter); auf der Startseite das Einstellungs-Fenster |
 | M | – | Ton aus/an |
-| H / F1 | – | Hilfe ein/aus |
+| H / F1 | – | **Hilfe**: Fenster mit den Reitern Fahren, Tricks, Strand und Spiel, das Spiel pausiert; zeigt Tastatur oder Gamepad, je nachdem, was du benutzt (←/→ bzw. L1/R1 Reiter, ↑/↓ scrollen, H oder Esc schließt) |
 | G | – | Seil-Abreißen an/aus (bei „Aus“ wird einem die Handle nie aus der Hand gerissen – dann **keine Rangliste**; auch unter Einstellungen → Spiel → Seilzug-Grenze) |
 | Tab / Umschalt+Tab, Pfeile | Steuerkreuz, linker Stick | **Menüs** (Startseite, Fenster, Pause, Challenge): Knopf wählen (weißer Rahmen); in einer Auswahlliste die Zeile, auf einem Schieber ←/→ den Wert |
 | Leertaste | ✕ | Menüs: gewählten Knopf drücken (Auswahlbox öffnen, Zeile wählen) |
@@ -249,4 +249,4 @@ Das Spiel ist kostenlos und Open Source, ich entwickle es in meiner Freizeit (un
 
 [MIT](LICENSE) – du darfst den Code frei verwenden, verändern und weitergeben, solange der Lizenzhinweis erhalten bleibt.
 
-**Ausgenommen:** `assets/board/top.png` und `assets/board/bottom.png` zeigen ein Board von Slingshot. Foto, Grafik und Logo © Slingshot. Sie stehen nicht unter der MIT-Lizenz und dürfen nicht weiterverwendet werden.
+**Ausgenommen:** `assets/board/top.png` und `assets/board/bottom.png` zeigen ein Board von Slingshot. Foto, Grafik und Logo © Slingshot. Sie stehen nicht unter der MIT-Lizenz und dürfen nicht weiterverwendet werden. Die Schriften Inter (`assets/fonts/`) und Archivo (`tools/web/schrift/`) stehen unter der SIL Open Font License 1.1.
