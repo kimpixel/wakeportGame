@@ -162,7 +162,7 @@ func build(terminals: Array, terminal_names: Array, setup_names: Array) -> void:
 	tb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ui.add_child(tb)
 	_title_box = tb
-	var t := _label(tr("WAKE THE HACK"), 44)
+	var t := _label(tr("openWake"), 44)
 	t.add_theme_constant_override("outline_size", 10)
 	tb.add_child(t)
 	var place := _label(tr("Wakeport Raunheim"), 20, Color(1, 1, 1, 0.85))

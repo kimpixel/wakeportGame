@@ -27,3 +27,7 @@ video/film/out/
 tools/playback/clips/
 tools/playback/vorschau/
 override.cfg
+# Offizielle Trickliste (fremdes Dokument, nur lokal; unsere Fassung: tools/tricks/TRICKLISTE.md)
+tools/tricks/*.pdf
+# Videos der Webseite liegen nur auf gh-pages (tools/website/videos_hoch.mjs)
+website/parks/*/video/

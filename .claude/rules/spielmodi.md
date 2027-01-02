@@ -62,8 +62,8 @@ Spielmodi (`scripts/training.gd` Daten, `scripts/challenge.gd` Ablauf, `scripts/
 
 ## Geheime Erfolge
 
-Geheime Erfolge (`scripts/achievements.gd`, Liste auf der Startseite Taste „Erfolge“, Meldung `Hud.show_achievement`):
-- Immer **12 Plätze** (`SLOTS`), nicht erreichte ausgegraut („Geheim“, ohne Text); neue Erfolge hinten an `LIST` hängen.
+Geheime Erfolge (`scripts/achievements.gd`, Liste auf der Startseite Taste „Erfolge“, Meldung `AchievementToast` im HUD bzw. am Strand, dort ist das HUD aus; Aufruf `Hud.show_achievement`):
+- Immer **15 Plätze** (`SLOTS`), nicht erreichte ausgegraut („Geheim“, ohne Text); neue Erfolge hinten an `LIST` hängen.
   Gespeichert in user://settings.cfg [erfolge] (Datum); **Tests speichern nichts** (jedes Kommandozeilen-Argument).
   Freischalten über `main.gd _unlock_achievement(id)` (nicht hinter der Startseite). Test: `--screen=@erfolge --erfolg=fisch`.
 - **Fischkontakt** (`fisch`): mit dem springenden Hecht zusammenstoßen (`Ambient.pike_hit`). Damit er erreichbar ist,
@@ -86,12 +86,15 @@ Geheime Erfolge (`scripts/achievements.gd`, Liste auf der Startseite Taste „Er
   **Keine Tier-Ärgern-Erfolge** (Nutzerwunsch: nichts Tierquälerisches, lieber was Süßes; Schwäne weichen aus).
 - **Zugvogel** (`zugvogel`): Raley-Absprung, während der Kranichzug über dem See ist (`Wildlife.cranes_overhead`, Okt./Nov., Feb./März).
 - **Badegast** (`badegast`): Hitzetag, Luftmatratze nass spritzen wie beim SUP; ein „Schläfer“ treibt ab und zu bis x = −13,5 an die Bahn.
-- **Arschbombe** (`arschbombe`, 12. und letzter Platz): aus der Luft gestürzt und ins Becken des 6-Stair Pools geklatscht (`Rider.pool_bomb`:
+- **Arschbombe** (`arschbombe`): aus der Luft gestürzt und ins Becken des 6-Stair Pools geklatscht (`Rider.pool_bomb`:
   Sturz im Flug, erster Platscher im Becken). Test `--erfolg=arschbombe`.
+- **Süße Träume** (`schokotraum`), **Raketenklo** (`raketenklo`), **Höllenritt** (`hoellenritt`): über den versteckten Zugang am Strand ins verrückte
+  Szenario gekommen (`BeachDream.ERFOLG`, nicht per Entwickler-Taste). Einzige Erfolge im Strand-Modus (`_unlock_achievement(id, true)`). Statistik wie alle
+  als `erfolg/ID`, also einmal je Gerät. Neuer Zugang = neuer Erfolg.
 - **Blitzableiter** (`blitz`): Szenario „Gewitter – YOLO“: Blitze alle 1–5 s knapp neben dem Fahrer (rundum), Volltreffer 0,75 %
   (frühestens 90 s nach Start/letztem Treffer) = Sturz „Vom Blitz getroffen!“ (`Storm`, Licht `Weather.flash`, Donner `Sfx.thunder`).
 - **Ho ho ho!** (`nikolaus`): am 6. Dezember im Schnee eine Wende schaffen (`Weather.is_nikolaus`, in `_track_turn`). Das Szenario
-  „Nikolaus-Session“ (Schnee) ist wählbar wie alle anderen, am echten 6. Dezember nimmt „Zufällig“ immer dieses. Test `--scenario=nikolaus`.
+  „Nikolaus-Session“ ist versteckt (siehe unten), auch am echten 6. Dezember nicht gewürfelt (Nutzervorgabe). Test `--scenario=nikolaus`.
 
 ## Spiel
 
@@ -107,11 +110,11 @@ Spiel (Competition):
 - **Szenario** (`Weather.SCENARIOS`: Datum, Uhrzeit, Wetter, Extras `mist`/`rainbow`/`trails`; Name auf der Startseite unter
   „Wakeport Raunheim“): Auswahl **SZENARIO direkt im Startseiten-Menü** mit Weiter-Taste daneben (wie Z: **alle normalen Szenarien der Reihe nach, kein Zufall, keine Ausschlussliste** – Nutzervorgabe; `Weather.next_scenario`, stellt das Szenario fest ein; Symbol gezeichnet, `_draw_next`) – die wenigsten gehen in die Einstellungen, Einstellung `scenario`,
   Standard „Zufällig“ = nach jedem Spiel neu gewürfelt, sobald die Startseite aufgeht (`main.gd _roll_scenario`, nie dasselbe zweimal;
-  R/Neustart/nächste Challenge würfeln nicht). „Zufällig“ zieht aus allen normalen, auch Nacht, Gewitter und Nikolaus.
+  R/Neustart/nächste Challenge würfeln nicht). „Zufällig“ zieht aus allen normalen, auch Nacht und Gewitter.
   Wetter/Datum/Uhrzeit von Hand (Einstellungen → Welt) bleiben bis zum Neustart. Vom Nutzer festgelegt: **After Hour Raley Session** (18. Aug.
   19:45 sonnig), **Early Bird Session** (8. Sep. 8:45 Dunst + Bodennebel), **Hochsommer. Was für eine Hitze** (6. Juli 12:00);
   dazu Regen, Nacht, Sonne hinter den Bäumen (Baumschatten halb über der Bahn), Nach dem Schauer (Regenbogen), Blaue Stunde,
-  Goldener Oktober, Kondensstreifen, Gewitter, Nikolaus, Wenn der Himmel aufreißt (Lichtstrahlen). **Verrückte Szenarien** (`special` in `SCENARIOS`: `lava`, `schoko`, `weltraum`) sind **versteckt** (Nutzervorgabe: die normalen simulieren Wetter und Jahreszeiten, die verrückten sind davon getrennt): nicht in der Auswahl, nie zufällig, nicht mit Z (`Weather.regular()`), nicht in README und Hilfe verraten. Sie werden nie als Einstellung gespeichert und gelten bis zur nächsten Startseite oder bis Z (weiter nach dem Szenario davor, `_before`); fahren kann man darin normal, auch mit Rangliste. Zugänge am Strand (`scripts/beach_dream.gd`, `BeachDream`): **Schoko-See** = im Hochsommer auf ein freies Handtuch legen (man träumt davon), **Weltraum** = auf die Toilette setzen (Kabine rumpelt und hebt ab); auf demselben Weg zurück. **Lava hat noch keinen Zugang** (Nutzer überlegt). Für Entwicklung und Demos lokal (nicht im Browser) weiter per Taste: Umschalt + Ziffer, Ziffernblock *, / und Komma (`Weather.SCENARIO_KEYS_PAD`, keine mehr frei). Neue hinten anhängen. Tests nehmen fest `afterhour` (`--scenario=ID`).
+  Goldener Oktober, Kondensstreifen, Gewitter, Wenn der Himmel aufreißt (Lichtstrahlen). **Verrückte Szenarien** (`special` in `SCENARIOS`: `nikolaus`, `lava`, `schoko`, `weltraum`) sind **versteckt** (Nutzervorgabe: die normalen simulieren Wetter und Jahreszeiten, die verrückten sind davon getrennt): nicht in der Auswahl, nie zufällig, nicht mit Z (`Weather.regular()`), nicht in README und Hilfe verraten. Sie werden nie als Einstellung gespeichert und gelten bis zur nächsten Startseite oder bis Z (weiter nach dem Szenario davor, `_before`); fahren kann man darin normal, auch mit Rangliste. Zugänge am Strand (`scripts/beach_dream.gd`, `BeachDream`): **Schoko-See** = im Hochsommer auf ein freies Handtuch legen (man träumt davon), **Weltraum** = auf die Toilette setzen (Kabine rumpelt und hebt ab), **Lava** = im Sommer mit dem Boot an den großen Rahmen im Wasserpark fahren (`wasserpark_019_rahmen_gross`, 2 m drumherum zählen mit, `WaterPark.at_gate`; nach einem Umbau des Parks im Master muss `park_rahmen_gross` bleiben); auf demselben Weg zurück. **Nikolaus** (Nutzervorgabe: auch verrückt) = Einstellungen → Welt, Datum auf den 6. Dezember stellen und `NIKOLAUS_WAIT` stehen lassen (`Weather.set_day`; stellt man weiter, kommt das Wetter von vorher zurück). Für Entwicklung und Demos aus dem Projekt gestartet (nicht im Browser, nicht in der Windows-Version) weiter per Taste: Umschalt + Ziffer, Ziffernblock −, *, / und Komma (`Weather.SCENARIO_KEYS_PAD`, keine mehr frei). Neue hinten anhängen. Tests nehmen fest `afterhour` (`--scenario=ID`).
   Wetter/Uhrzeit werden nicht gespeichert, „Jetzt“ nur auf Knopfdruck.
 - Jubel (und beim Sturz ein enttäuschter Ruf aus `assets/sounds/negativ`, 0,4 s danach): nur vom **eigenen Operator**, immer nur **ein** Ruf (kein neuer, solange einer läuft + 3 s).
 - Flugzeuge: Anflug Frankfurt (Betriebsrichtung 07) tief über dem See. Geräusch **ohne reine Töne**

@@ -1,9 +1,10 @@
 // Wellenbild für die Ferne (shaders/water.gdshaderinc, sea_far): kachelbarer Ausschnitt eines Windseegangs aus vielen hundert Wellen
 // mit zufälliger Phase (Phillips-Spektrum, Wind entlang +x, Richtungen gestreut), Kämme angespitzt. Selbst gerechnet, keine Vorlage.
 //   node tools/wasser/build_wellen.js [assets/water/wellen.png]     danach --import
+//   node tools/wasser/build_wellen.js website/bilder/wellen.png 256          kleiner, für den See der Webseite (website/js/wasser.js)
 // r, g = Neigung in x, y (Einheit: Streuung 1 über die ganze Fläche), b = Höhe (Streuung 1); Wert = (Bild − 0,5) × 8
 const fs = require('fs'), zlib = require('zlib');
-const N = 512, KACHEL = 96;            // Bildpunkte, m
+const N = +process.argv[3] || 512, KACHEL = 96;            // Bildpunkte, m
 const LANG = 9, KURZ = 1.5;            // m: häufigste Wellenlänge, kürzeste
 const STREU = 4;                       // Potenz cos²: höher = Wellen laufen gleichmäßiger in Windrichtung
 const SPITZ = 0.45;                    // Kämme spitz, Täler flach

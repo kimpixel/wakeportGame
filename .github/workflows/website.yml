@@ -1,0 +1,54 @@
+# Veröffentlicht die Projekt-Webseite (Ordner website/, reines HTML/JS ohne Bauschritt) auf GitHub Pages:
+#   https://kimpixel.github.io/wakeportGame/projekt/
+# Das Spiel selbst liegt daneben im Hauptordner (web.yml, dort ist projekt/ vom Aufräumen ausgenommen).
+name: Webseite
+
+on:
+  push:
+    branches: [main]
+    paths: ['website/**', '.github/workflows/website.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    # Gleiche Gruppe wie in web.yml: immer nur ein Schreiber auf gh-pages, nichts abbrechen
+    concurrency:
+      group: gh-pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      # Die Videos liegen nur auf gh-pages, nicht im Quellcode (tools/website/videos_hoch.mjs); hier dazulegen, sonst löscht
+      # das Veröffentlichen sie dort
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: gh-pages
+          path: online
+          sparse-checkout: projekt/parks
+
+      - name: Videos dazulegen
+        run: |
+          shopt -s nullglob
+          for v in online/projekt/parks/*/video; do
+            park=$(basename "$(dirname "$v")")
+            if [ -f "website/parks/$park/park.json" ]; then cp -r "$v" "website/parks/$park/"; fi
+          done
+          rm -rf online
+
+      # Fehlt eine Datei, die ein Park nennt, sähe man das erst auf der Seite
+      - name: Parks prüfen
+        run: node tools/website/pruefen.mjs
+
+      - name: Veröffentlichen
+        uses: JamesIves/github-pages-deploy-action@fa24774553152dd7873cd16ebd8d959b010c5445 # v4
+        with:
+          folder: website
+          branch: gh-pages
+          target-folder: projekt
+          force: false

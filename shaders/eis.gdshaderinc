@@ -7,7 +7,7 @@ const float EIS_M = 22.0;          // m je Kachel, gleich in tools/eis/build_eis
 const float EIS_RAND = 0.6;        // m Abstand zum Rand bei R = 1
 const float EIS_HOCH = 0.055;      // m ragt das Eis aus dem Wasser
 
-uniform vec4 eis_look = vec4(1.0);   // Bedeckung, Schnee, Rinne, Splitter (F4 „Eis“)
+uniform vec4 eis_look = vec4(1.0);   // Bedeckung, Schnee, Rinne, Splitter (EisFx)
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
 #define eis_karte kruste_hoehe
 #else

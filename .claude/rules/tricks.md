@@ -50,9 +50,9 @@ Tricks/Optik:
   einem Video, `Rider._apply_toe_raley`): Körper liegt oben auf der Seite, Brust in Fahrtrichtung, Brett fast senkrecht, hinterer Fuß oben,
   Handle vor dem Kinn. Nur Haltung und Name: Flugbahn, Punkte und Dreh-Freigabe wie beim Raley. Mit Drehung vorerst „Toeside Raley 180/360“
   (nicht Blind Judge/Krypt/313); im Invert Training zählt er nicht als Raley. ↑ und ↓ toeside noch wie heelside (Ersatz offen).
-  Namen: Raley 180 links = **Blind Judge**, rechts = **Krypt**; Raley 360 links = **313**, rechts = **BS 313** – **für Regular; Goofy (und Regular switch) spiegelverkehrt**
+  Namen: **nach der offiziellen Liste, `tools/tricks/TRICKLISTE.md`** (Nutzervorgabe, vor jedem neuen Namen dort nachsehen): frontside (Brust dreht zuerst zum Seil) = links, backside = rechts. Raley 180 links = **Krypt**, rechts = **Blind Judge**; Raley 360 links = **313**, rechts = **BS 313** – **für Regular; Goofy (und Regular switch) spiegelverkehrt**
   (`Rider._spin_lead`, Drehsinn vom Körper aus; Aufgaben-Texte dazu `…_goofy`, `Training.text`);
-  S-Bend + 180 links = **S-Bend to Blind** (Abbruch schon ab `SBEND_CUT`, wenn die Drehung um die Handle fast fertig ist;
+  S-Bend + 180 rechts = **S-Bend to Blind** (Abbruch schon ab `SBEND_CUT`, wenn die Drehung um die Handle fast fertig ist;
   nur mit viel Höhe, ca. 2 m); sonst mit Drehung „S-Bend 180“ usw. Invert-Backroll heißt im Menü „Backroll (todo)“.
 - **Press-Pose aus Blender** (Nutzer posiert selbst): `blender/*.blend` (Godot ignoriert den Ordner) -> `tools/export_pose.py` (Nutzer: `.\tools\export_poses.ps1` in PowerShell, exportiert alle)
   (Blender 5.2 im Hintergrund, IK ausgewertet) -> `assets/poses/nosepress.json`. Übernommen: Becken (Lage im Brettraum),

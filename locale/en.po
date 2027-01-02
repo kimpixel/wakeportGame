@@ -1,7 +1,7 @@
-# English – WakeTheHack
+# English – openWake
 msgid ""
 msgstr ""
-"Project-Id-Version: WakeTheHack\n"
+"Project-Id-Version: openWake\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -80,6 +80,24 @@ msgstr "Cannonball"
 
 msgid "Aus der Luft ins Becken des 6-Stair Pools gestürzt. Platsch!"
 msgstr "Crashed from the air into the basin of the 6-Stair Pool. Splash!"
+
+msgid "Süße Träume"
+msgstr "Sweet Dreams"
+
+msgid "Auf dem Handtuch eingenickt und am Schoko-See aufgewacht."
+msgstr "Nodded off on the towel and woke up at the chocolate lake."
+
+msgid "Raketenklo"
+msgstr "Rocket Toilet"
+
+msgid "Auf der Toilette abgehoben und im Weltraum gelandet."
+msgstr "Lifted off on the toilet and landed in outer space."
+
+msgid "Höllenritt"
+msgstr "Hell Ride"
+
+msgid "Mit dem Boot durch den Wasserpark geradewegs in die Lava gefahren."
+msgstr "Drove the boat through the water park straight into the lava."
 
 msgid "Bestellen: %s"
 msgstr "Order: %s"
@@ -493,9 +511,6 @@ msgstr "POINTS"
 
 msgid "ZEIT UM"
 msgstr "TIME UP"
-
-msgid "GEHEIMER ERFOLG FREIGESCHALTET"
-msgstr "SECRET ACHIEVEMENT UNLOCKED"
 
 msgid "TEMPO"
 msgstr "SPEED"
@@ -1855,6 +1870,9 @@ msgstr "On the pipe hold JUMP, press → (side), release JUMP = hop – do it ag
 msgid "Pipe 2 ist kurz: sofort nach der Landung wieder laden. Ein kurzer Druck reicht für den Hop – voll aufladen muss man nicht."
 msgstr "Pipe 2 is short: charge again right after landing. A short press is enough for the hop – no need to charge fully."
 
+msgid "GEHEIMER ERFOLG FREIGESCHALTET"
+msgstr "SECRET ACHIEVEMENT UNLOCKED"
+
 msgid "Hilfe"
 msgstr "Help"
 
@@ -2530,8 +2548,8 @@ msgstr "red buoy"
 msgid "Endmast"
 msgstr "End tower"
 
-msgid "WAKE THE HACK"
-msgstr "WAKE THE HACK"
+msgid "openWake"
+msgstr "openWake"
 
 msgid "Wakeport Raunheim"
 msgstr "Wakeport Raunheim"

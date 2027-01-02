@@ -483,7 +483,12 @@ func _input(event: InputEvent) -> void:
 func step(delta: float) -> void:
 	sup.step(delta)
 	boat.step(delta)
-	dream.step(delta, "" if state != SIT else "tuch" if _seat.has("liegt") else "wc" if _seat.has("wc") else "")
+	var traum := ""
+	if state == SIT:
+		traum = "tuch" if _seat.has("liegt") else "wc" if _seat.has("wc") else ""
+	elif _walk.park() and _walk.park().at_gate(boat.position_on_lake()):
+		traum = "boot"
+	dream.step(delta, traum)
 	_look_t -= delta
 	if _look_t <= 0.0:
 		_look_t = 0.1

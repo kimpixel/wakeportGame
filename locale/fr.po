@@ -1,7 +1,7 @@
-# French – WakeTheHack
+# French – openWake
 msgid ""
 msgstr ""
-"Project-Id-Version: WakeTheHack\n"
+"Project-Id-Version: openWake\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -80,6 +80,24 @@ msgstr "Bombe"
 
 msgid "Aus der Luft ins Becken des 6-Stair Pools gestürzt. Platsch!"
 msgstr "Tombé des airs dans le bassin du 6-Stair Pool. Plouf !"
+
+msgid "Süße Träume"
+msgstr "Doux rêves"
+
+msgid "Auf dem Handtuch eingenickt und am Schoko-See aufgewacht."
+msgstr "Assoupi sur la serviette et réveillé au bord du lac de chocolat."
+
+msgid "Raketenklo"
+msgstr "Toilettes-fusée"
+
+msgid "Auf der Toilette abgehoben und im Weltraum gelandet."
+msgstr "Décollage depuis les toilettes, arrivée dans l'espace."
+
+msgid "Höllenritt"
+msgstr "Chevauchée infernale"
+
+msgid "Mit dem Boot durch den Wasserpark geradewegs in die Lava gefahren."
+msgstr "Traversée du parc aquatique en bateau, droit dans la lave."
 
 msgid "Bestellen: %s"
 msgstr "Commander : %s"
@@ -493,9 +511,6 @@ msgstr "POINTS"
 
 msgid "ZEIT UM"
 msgstr "TEMPS ÉCOULÉ"
-
-msgid "GEHEIMER ERFOLG FREIGESCHALTET"
-msgstr "SUCCÈS SECRET DÉBLOQUÉ"
 
 msgid "TEMPO"
 msgstr "VITESSE"
@@ -1855,6 +1870,9 @@ msgstr "Sur la pipe maintenir SAUT, en même temps → (côté), relâcher SAUT 
 msgid "Pipe 2 ist kurz: sofort nach der Landung wieder laden. Ein kurzer Druck reicht für den Hop – voll aufladen muss man nicht."
 msgstr "La pipe 2 est courte : recharge tout de suite après la réception. Une courte pression suffit pour le hop – pas besoin de charger à fond."
 
+msgid "GEHEIMER ERFOLG FREIGESCHALTET"
+msgstr "SUCCÈS SECRET DÉBLOQUÉ"
+
 msgid "Hilfe"
 msgstr "Aide"
 
@@ -2530,8 +2548,8 @@ msgstr "bouée rouge"
 msgid "Endmast"
 msgstr "Mât final"
 
-msgid "WAKE THE HACK"
-msgstr "WAKE THE HACK"
+msgid "openWake"
+msgstr "openWake"
 
 msgid "Wakeport Raunheim"
 msgstr "Wakeport Raunheim"

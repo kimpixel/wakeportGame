@@ -1,5 +1,6 @@
 // DLSS 5 (Neural Rendering) über fertige Einzelbilder legen, nur lokal auf diesem Rechner:
 //   node tools/website/dlss5/dlss5.mjs EIN AUS [--halten=3]
+// Liegen in AUS schon Bilder, werden nur die fehlenden gefiltert (Fortsetzen nach einem Abbruch).
 // EIN = Ordner mit Bildern (alle gleich groß), AUS = Ordner für die gefilterten JPG mit gleichem Namen.
 // Der Filter (ReShade, renodx-dlss5, Feeder, NVIDIA-Dateien) gehört nicht ins Repo: Ordner DLSS5 bzw. C:/projecte/dlss5-godot.
 // Darin entsteht „video“ mit Verweisen auf diese Dateien und einer eigenen ReShade.ini, der Ordner zum Spielen bleibt unberührt.
@@ -39,6 +40,8 @@ export async function filtere(ein, aus, {halten = 3, melde = () => {}, gestartet
   if (!vorhanden()) throw Error('DLSS 5 ist auf diesem Rechner nicht eingerichtet: ' + QUELLE);
   const namen = fs.readdirSync(ein).filter(f => /\.(jpg|png)$/i.test(f));
   if (!namen.length) throw Error('Keine Bilder in ' + ein);
+  const fehlend = () => namen.filter(f => !fs.existsSync(path.join(aus, path.parse(f).name + '.jpg')));
+  if (!fehlend().length) return {bilder: namen.length, sekunden: 0, text: ''};
   const fotos = path.join(ORT, 'fotos'), log = path.join(ORT, 'dlss5-feed.log');
   fs.rmSync(fotos, {recursive: true, force: true});
   fs.mkdirSync(fotos, {recursive: true});
@@ -62,7 +65,7 @@ export async function filtere(ein, aus, {halten = 3, melde = () => {}, gestartet
     else if (Date.now() - ab > 30000) melde(0, 'DLSS 5 übersetzt Shader (je Bildgröße einmal, ca. 5 min)');
   }, 300);
   const code = await new Promise((ok, nein) => p.on('close', ok).on('error', nein)).finally(() => clearInterval(uhr));
-  const fehlt = namen.filter(f => !fs.existsSync(path.join(aus, path.parse(f).name + '.jpg')));
+  const fehlt = fehlend();
   if (code || fehlt.length) throw Error(`DLSS 5: ${text.match(/FEHLER.*/)?.[0] ?? 'abgebrochen'} (${fehlt.length} von ${namen.length} Bildern fehlen)${process.env.LAUT ? "\n" + text : ""}`);
   return {bilder: namen.length, sekunden: (Date.now() - ab) / 1000, text};
 }

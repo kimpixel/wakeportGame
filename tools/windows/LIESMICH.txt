@@ -1,0 +1,42 @@
+{NAME} ({VERSION})
+
+Deutsch
+-------
+1. ZIP ganz entpacken (nicht direkt aus der ZIP starten).
+2. {NAME}.exe starten. Die Dateien daneben gehören dazu, bitte zusammen lassen.
+3. Meldet Windows „Der Computer wurde durch Windows geschützt“: „Weitere Informationen“ und dann „Trotzdem ausführen“.
+   Das Spiel ist nicht signiert, darum kennt Windows es nicht.
+
+Ruckelt es: Einstellungen -> Technik -> Grafik niedriger stellen. Hilfe im Spiel: Taste H.
+
+English
+-------
+1. Unpack the whole ZIP (don't start the game from inside the ZIP).
+2. Run {NAME}.exe. Keep the files next to it together, the game needs them.
+3. If Windows says "Windows protected your PC": click "More info", then "Run anyway".
+   The game is not code-signed, so Windows doesn't know it.
+
+If it stutters, lower the graphics level in the settings. Help in the game: H key.
+
+Code: https://github.com/kimpixel/wakeportGame
+
+Musik / Music: musik/QUELLEN.md
+
+---------------------------------------------------------------------------
+{NAME}: LICENSE.txt
+
+Godot Engine (https://godotengine.org/license)
+Copyright (c) 2014-present Godot Engine contributors.
+Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR
+ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH
+THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

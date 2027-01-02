@@ -735,7 +735,7 @@ static func set_hot(on: bool) -> void:
 			(p as FeaturePart)._show_hot()
 
 
-## Weltraum: Helligkeit der Leuchtstreifen und Röhren (F4).
+## Weltraum: Helligkeit der Leuchtstreifen und Röhren.
 static func set_neon(k: float) -> void:
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree:
@@ -746,7 +746,7 @@ static func set_neon(k: float) -> void:
 					m.set_shader_parameter("station_licht", k)
 
 
-## Schoko-See: wie weit der Guss an den Wänden herunterläuft (F4).
+## Schoko-See: wie weit der Guss an den Wänden herunterläuft.
 static func set_drip(k: float) -> void:
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree:

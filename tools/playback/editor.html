@@ -295,7 +295,7 @@ const ortVon = s => ({strand: teileVon(s).every(t => t.clip ? clip(nameVon(t))?.
 function filmStand(f, z) {        // [Text, Farbe, Gründe (Text), Änderungen am Spiel]
   const s = f.stand[z];
   if (!s.da) return ['noch nicht erzeugt', '', [], []];
-  const g = s.schnittNeu ? ['Schnitt geändert'] : [];
+  const g = s.schnittNeu ? ['Schnitt oder Grafik geändert'] : [];
   if (g.length || s.seit?.length) return ['veraltet', 'alt', g, s.seit ?? []];
   return s.bekannt ? ['aktuell', 'gut', [], []] : ['Stand unbekannt', '', ['Vor dem Playback Editor erzeugt'], []];
 }
@@ -736,6 +736,7 @@ function maleInfo() {
       <section><h3>Bild</h3><div class="paar"><label><span>Bilder je Sekunde</span><select name="bilder">${[30, 60].map(k => `<option ${k === (F.bilder ?? 30) ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
       <label><span>Ausrüstung</span><select name="style"><option value="">jedes Mal neu gewürfelt</option><option value="fest" ${style === 'fest' ? 'selected' : ''}>immer dieselbe gewürfelte</option><option value="clip" ${style === 'clip' ? 'selected' : ''}>wie gefahren</option></select></label></div>
       <label class="schalter"><span>Anzeigen im Bild</span><input type="checkbox" name="hud" ${F.args?.includes('--hud') ? 'checked' : ''}></label>
+      <label title="Max und Ultra = Demo-Bild (Filmfarben, feinste Schatten, neuer Morgennebel), Max dazu Global Illumination und Lichtstrahlen beim Fahren. Die Vorschau hier bleibt bei Hoch."><span>Grafik</span><select name="grafik">${[[4, 'Max'], [3, 'Ultra'], [2, 'Hoch']].map(([k, n]) => `<option value="${k}" ${k === (F.grafik ?? 4) ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
       ${D.dlss5 || F.dlss5 ? `<label class="schalter" title="Legt den Neural-Rendering-Filter über jedes Bild des fertigen Videos. Die Vorschau hier bleibt ohne Filter."><span>DLSS 5</span><input type="checkbox" name="dlss5" ${F.dlss5 ? 'checked' : ''}></label>
       ${F.dlss5 ? `<span class="mu klein">${D.dlss5 ? dlss5Dauer() : 'Auf diesem Rechner nicht eingerichtet: Das Video lässt sich so nicht erzeugen.'}</span>` : ''}` : ''}</section>
       ${tonFelder()}<section${f.skript ? '' : ' hidden'}>
@@ -771,6 +772,7 @@ $('#info').addEventListener('change', e => {
   if (name === 'bilder') aendere(s => { s.bilder = x; }, true);
   if (name === 'style') aendere(s => { if (value === 'fest') s.style = Math.floor(Math.random() * 1e6); else if (value === 'clip') s.style = false; else delete s.style; }, true);
   if (name === 'hud') aendere(s => { const l = (s.args ?? []).filter(a => a !== '--hud'); if (e.target.checked) l.push('--hud'); if (l.length) s.args = l; else delete s.args; }, true);
+  if (name === 'grafik') aendere(s => { if (x === 4) delete s.grafik; else s.grafik = x; }, true);
   if (name === 'dlss5') aendere(s => { if (e.target.checked) s.dlss5 = true; else delete s.dlss5; }, true);
   if (name === 'ton') aendere(s => { if (e.target.checked) delete s.ton; else s.ton = false; }, true);
   if (name === 'musik') aendere(s => { if (value === 'auto') delete s.musik; else s.musik = value || false; }, true);

@@ -72,10 +72,11 @@ export function seit(root, alt, jetzt) {
 }
 
 export const dateisumme = f => fs.existsSync(f) ? kurz(fs.readFileSync(f)) : '';
+export const GRAFIK = 4;       // Grafikstufe der Videos ohne eigene Angabe: Max
 // Prüfsumme des Schnitts samt der Clips (ohne Titel und Ziel, die ändern kein Bild)
 export function schnitt(root, s) {
-  const {titel, ziel, ...rest} = s;
-  return kurz(JSON.stringify(rest) + clipsVon(s).map(c => dateisumme(path.join(root, 'video/clips', c + '.json'))).join());
+  const {titel, ziel, grafik = GRAFIK, ...rest} = s;
+  return kurz(JSON.stringify(rest) + `grafik ${grafik}` + clipsVon(s).map(c => dateisumme(path.join(root, 'video/clips', c + '.json'))).join());
 }
 
 export const lies = root => { try { return JSON.parse(fs.readFileSync(datei(root), 'utf8')); } catch { return {}; } };

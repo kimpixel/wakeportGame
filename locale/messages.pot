@@ -1,7 +1,7 @@
-# WakeTheHack – Vorlage (Ausgangstext Deutsch)
+# openWake – Vorlage (Ausgangstext Deutsch)
 msgid ""
 msgstr ""
-"Project-Id-Version: WakeTheHack\n"
+"Project-Id-Version: openWake\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -102,6 +102,30 @@ msgstr ""
 
 #: scripts/achievements.gd
 msgid "Aus der Luft ins Becken des 6-Stair Pools gestürzt. Platsch!"
+msgstr ""
+
+#: scripts/achievements.gd
+msgid "Süße Träume"
+msgstr ""
+
+#: scripts/achievements.gd
+msgid "Auf dem Handtuch eingenickt und am Schoko-See aufgewacht."
+msgstr ""
+
+#: scripts/achievements.gd
+msgid "Raketenklo"
+msgstr ""
+
+#: scripts/achievements.gd
+msgid "Auf der Toilette abgehoben und im Weltraum gelandet."
+msgstr ""
+
+#: scripts/achievements.gd
+msgid "Höllenritt"
+msgstr ""
+
+#: scripts/achievements.gd
+msgid "Mit dem Boot durch den Wasserpark geradewegs in die Lava gefahren."
 msgstr ""
 
 #: scripts/beach_actions.gd
@@ -677,10 +701,6 @@ msgstr ""
 
 #: scripts/hud.gd
 msgid "ZEIT UM"
-msgstr ""
-
-#: scripts/hud.gd
-msgid "GEHEIMER ERFOLG FREIGESCHALTET"
 msgstr ""
 
 #: scripts/hud.gd
@@ -2507,6 +2527,10 @@ msgstr ""
 msgid "Pipe 2 ist kurz: sofort nach der Landung wieder laden. Ein kurzer Druck reicht für den Hop – voll aufladen muss man nicht."
 msgstr ""
 
+#: scripts/ui/achievement_toast.gd
+msgid "GEHEIMER ERFOLG FREIGESCHALTET"
+msgstr ""
+
 #: scripts/ui/help_panel.gd
 #: scripts/ui/pause_menu.gd
 #: scripts/ui/touch_pad.gd
@@ -3417,7 +3441,7 @@ msgid "Endmast"
 msgstr ""
 
 #: scripts/ui/start_screen.gd
-msgid "WAKE THE HACK"
+msgid "openWake"
 msgstr ""
 
 #: scripts/ui/start_screen.gd

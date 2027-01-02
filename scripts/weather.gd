@@ -27,7 +27,6 @@ const PRESETS := [
 ## das Wetter (cloud, rain, haze, mist = Bodennebel, rainbow, trails = Kondensstreifen, wet = Boden am Strand noch nass, beams = aufgerissene Wolkendecke mit langen Lichtstrahlen,
 ## front = abziehende Regenwolke gegenüber der Sonne, sonst klar, sun = so viel hellere, wärmere Sonne, hot = Hitzetag: viele Badegäste).
 ## wind = mittlerer Wind in m/s (nur Optik: Fahnen, Kleidung, Pflanzen; nie Wellen oder Fahrphysik).
-## only = "MM-TT": an diesem echten Kalendertag nimmt „Zufällig“ immer dieses (sonst ist es eins wie alle anderen).
 ## Reihenfolge = Thema (Taste Z, Auswahl und Tasten folgen ihr): Tag, Gewitter bis Aufklaren, Abend bis Nacht, Jahreszeiten. Neues dort einsortieren.
 # i18n-begin name
 const SCENARIOS := [
@@ -52,8 +51,9 @@ const SCENARIOS := [
 	{"id": "nacht", "name": "Night Session", "day": 222, "hour": 22.75, "preset": "sonnig", "wind": 1.2},
 	# Herbst und Winter
 	{"id": "oktober", "name": "Goldener Oktober", "day": 285, "hour": 16.25, "preset": "heiter", "haze": 0.15, "wind": 7.0},
-	{"id": "nikolaus", "name": "Nikolaus-Session", "day": 340, "hour": 15.0, "preset": "schnee", "only": "12-06", "eis": 1.0},
-	# Verrückt (special): versteckt, in keiner Auswahl, nie zufällig, nicht mit Z (regular()). Zugang: BeachDream, Entwickler-Tasten. 24. Oktober = Vesuv, Pompeji
+	{"id": "nikolaus", "name": "Nikolaus-Session", "day": 340, "hour": 15.0, "preset": "schnee", "eis": 1.0, "special": true},
+	# Verrückt (special, auch Nikolaus): versteckt, in keiner Auswahl, nie zufällig, nicht mit Z (regular()). Zugang: BeachDream, Nikolaus über das
+	# Datum (set_day), Entwickler-Tasten. 24. Oktober = Vesuv, Pompeji
 	{"id": "lava", "name": "Der Boden ist Lava", "day": 297, "hour": 16.75, "preset": "bedeckt", "lava": 1.0, "special": true,
 		"cloud": 0.72, "haze": 0.05, "wind": 2.6},
 	# 7. Juli = Tag der Schokolade
@@ -68,7 +68,7 @@ const SCENARIOS := [
 ## Neue Szenarien verschieben die Tasten: README nachziehen; verrückte hinten anhängen, dann bleibt alles, wo es ist.
 const SCENARIO_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_0, KEY_QUOTELEFT, KEY_MINUS]
 ## Ziffernblock: jedes Szenario eine eigene Taste (Nutzervorgabe, für Entwicklung und Demos): 1 … 9, 0, dann rechts von unten nach oben
-## Enter, +, − und für die versteckten *, / und das Komma (die nur lokal, nicht im Browser). Enter und + / − dort starten also nicht und ändern nicht das Anlagen-Tempo. Die Ziffern brauchen Num an.
+## Enter, + und für die versteckten −, *, / und das Komma (die nur aus dem Projekt gestartet, nicht im Browser und in der Windows-Version). Enter und + / − dort starten also nicht und ändern nicht das Anlagen-Tempo. Die Ziffern brauchen Num an.
 const SCENARIO_KEYS_PAD: Array[Key] = [KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_KP_4, KEY_KP_5, KEY_KP_6, KEY_KP_7, KEY_KP_8, KEY_KP_9, KEY_KP_0,
 	KEY_KP_ENTER, KEY_KP_ADD, KEY_KP_SUBTRACT, KEY_KP_MULTIPLY, KEY_KP_DIVIDE, KEY_KP_PERIOD]
 ## Plastische Wolken je Szenario: Größe (m je Kachel der Wolkenkarte), Höhe (m), Faktoren für Dicke, Ballengröße, Verwirbelung.
@@ -106,6 +106,7 @@ const WATER_COLORS := {
 ## Fester Platz jedes Szenarios auf der Wolkenkarte (unabhängig von der Reihenfolge oben, sonst änderte sich der Himmel). Neue hinten anhängen.
 const CLOUD_PLACE := ["afterhour", "earlybird", "hochsommer", "regen", "nacht", "baumschatten", "regenbogen", "blauestunde", "oktober", "kondens", "gewitter", "strahlen", "nikolaus", "lava", "schoko", "weltraum"]
 const NIKOLAUS_DAY := 340         # 6. Dezember: im Schnee fahren = geheimer Erfolg "nikolaus"
+const NIKOLAUS_WAIT := 0.8        # s, so lange muss das Datum dort stehen: zieht man den Regler nur darüber hinweg, passiert nichts
 const CITY_BEARING := 65.0        # Frankfurt (Stadt + Flughafen) von Raunheim aus: Lichtglocke am Nachthimmel
 const VULKAN_BEARING := 45.0      # Vogelsberg (erloschener Vulkan nordöstlich): bricht im Szenario „Lava“ aus
 const MIST_DENSITY := 0.012       # 1/m: Bodennebel direkt über dem Wasser bei mist = 1 (nach oben dünner, shaders/mist.gdshader)
@@ -236,6 +237,8 @@ var _look_eis := 0.0
 var _look_schoko := 0.0
 var _look_weltall := 0.0
 var _before := ""                 # normales Szenario vor einem versteckten (next_scenario)
+var _hand := {}                   # Wetter von Hand vor Nikolaus (preset, hour, extra): kommt wieder, sobald man das Datum weiterstellt
+var _day_set := 0                 # zählt jedes Stellen des Datums
 var _erupt_t := 99.0              # s seit dem letzten Ausbruch des Vulkans
 var _drop_mat: ShaderMaterial
 var _flake_mat: ShaderMaterial
@@ -288,6 +291,7 @@ var _mist: MeshInstance3D
 var _mist_mat: ShaderMaterial
 var _sky_energy := 1.0
 var _amb_energy := 1.0
+var nacht: NachtFx                # Milchstraße und ihr Licht
 var _sun_energy := 1.0
 var _flash := 0.0                 # Blitz: hellt Himmel und Szene kurz auf (flash), Verlauf wie StrikeFx.pulse
 var _flash_t := 0.0
@@ -508,6 +512,8 @@ func _ready() -> void:
 	add_child(_under)
 
 	_build_mist()
+	nacht = NachtFx.new()
+	add_child(nacht)
 
 	_http = HTTPRequest.new()
 	_http.timeout = 8.0
@@ -654,7 +660,7 @@ static func scenario_of_key(event: InputEvent) -> String:
 	if i < 0 or i >= SCENARIOS.size():
 		return ""
 	var id: String = SCENARIOS[i]["id"]
-	return "" if is_special(id) and OS.has_feature("web") else id       # versteckte nur für Entwicklung und Demos
+	return "" if is_special(id) and OS.has_feature("template") else id       # versteckte nur für Entwicklung und Demos: nicht im Web, nicht in der Windows-Version
 
 
 ## Die normalen Szenarien (Wetter, Jahreszeit, Uhrzeit): nur sie stehen in der Auswahl, werden gewürfelt und mit Z durchgeschaltet.
@@ -673,12 +679,8 @@ static func find_scenario(id: String) -> Dictionary:
 	return {}
 
 
-## Zufälliges normales Szenario (nicht wieder avoid); an seinem Kalendertag gewinnt das gebundene (Nikolaus) immer.
+## Zufälliges normales Szenario (nicht wieder avoid).
 static func random_scenario(avoid := "") -> String:
-	var today := Time.get_datetime_string_from_system().substr(5, 5)    # "MM-TT"
-	for s: Dictionary in SCENARIOS:
-		if s.get("only", "") == today:
-			return s["id"]
 	var list := regular().filter(func(s: Dictionary) -> bool: return s["id"] != avoid)
 	return list[randi() % list.size()]["id"]
 
@@ -707,6 +709,7 @@ func set_scenario(id: String) -> void:
 	var s := find_scenario(id)
 	if s.is_empty() or (id == scenario and _blend < 1.0):    # läuft schon: nicht abbrechen
 		return
+	_hand = {}
 	if _can_blend() and id != scenario:
 		_from = _now.duplicate()
 		_blend = 0.0
@@ -806,15 +809,35 @@ func is_nikolaus() -> bool:
 
 # ---------------------------------------------------------------- von Hand
 
+## Bleibt das Datum auf dem 6. Dezember stehen, beginnt die Nikolaus-Session (ihr versteckter Zugang, Nutzervorgabe).
 func set_day(d: int) -> void:
 	day = clampi(d, 1, 365)
 	live = false
 	scenario = ""
+	if not _hand.is_empty():
+		preset = _hand["preset"]
+		hour = _hand["hour"]
+		_extra = _hand["extra"]
+		_hand = {}
 	apply()
+	_day_set += 1
+	if day == NIKOLAUS_DAY:
+		get_tree().create_timer(NIKOLAUS_WAIT).timeout.connect(_nikolaus.bind(_day_set))      # läuft auch in der Pause
+
+
+func _nikolaus(n: int) -> void:
+	if n != _day_set or day != NIKOLAUS_DAY or scenario != "":      # inzwischen etwas anderes gewählt
+		return
+	var old := {"preset": preset, "hour": hour, "extra": _extra}
+	set_scenario("nikolaus")
+	_hand = old
+	print("NIKOLAUS über das Datum")
 
 
 func set_hour(h: float) -> void:
 	hour = clampf(h, 0.0, 24.0)
+	if not _hand.is_empty():
+		_hand["hour"] = hour
 	live = false
 	scenario = ""
 	apply()
@@ -823,6 +846,7 @@ func set_hour(h: float) -> void:
 func set_preset(i: int) -> void:
 	preset = clampi(i, 0, PRESETS.size() - 1)
 	scenario = ""
+	_hand = {}
 	_extra = {}
 	apply()
 
@@ -830,6 +854,7 @@ func set_preset(i: int) -> void:
 ## Heute/jetzt: Datum und Uhrzeit vom Rechner, Wetter live vom See (falls erreichbar).
 func set_now() -> void:
 	live = true
+	_hand = {}
 	scenario = ""
 	_extra = {}
 	_sync_clock()
@@ -1046,6 +1071,10 @@ func apply() -> void:
 	if not _game_old:
 		_apply_game(ziel)                                 # vor dem Strandlicht: das braucht Tageslicht und Lampen
 	_apply_near_light()
+	nacht.apply(_sky_mat, dayf, 1.0 - cloud, near_light)
+	var stern := nacht.sternlicht(near_light)             # Milchstraße: etwas helleres, bläulich weißes Umgebungslicht
+	env.ambient_light_color = env.ambient_light_color.lerp(Color(0.2, 0.23, 0.3), minf(0.5 * stern, 1.0))
+	env.ambient_light_energy *= 1.0 + 2.4 * stern
 	_amb_energy = env.ambient_light_energy
 	env.tonemap_exposure = (0.9 if _compat else 1.0) * lerpf(0.9, 1.0, dayf) * night_exposure
 	# Dunst, Regen und Schnee: kürzere Sicht
@@ -1090,7 +1119,7 @@ func apply() -> void:
 	_fluff.emitting = day >= 125 and day <= 160 and rain == 0.0 and dayf > 0.5
 	RenderingServer.global_shader_parameter_set("snow", snow)
 	# Features (fast weiß) stechen in der Dämmerung und nachts neben dunklem Wald und Wasser grell heraus
-	feature_light = lerpf(dark[4], 1.0, dusk)
+	feature_light = lerpf(lerpf(dark[4], 1.0, dusk), 1.0, minf(0.2 * stern, 0.6))
 	buoy_glow = (1.0 - dusk) * 0.15
 	RenderingServer.global_shader_parameter_set("feature_light", feature_light)
 	_update_mats()

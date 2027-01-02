@@ -6,7 +6,7 @@
 #else
 uniform sampler2D all_karte : filter_linear, repeat_enable, hint_default_black;      // Nebelkarte (WeltraumFx.nebel_karte)
 #endif
-uniform vec4 all_look = vec4(1.0, 1.0, 1.0, 1.0);      // Spiegelung, Tiefe, Sternenstaub, Leuchten der Spur (F4 „Weltraum“)
+uniform vec4 all_look = vec4(1.0, 1.0, 1.0, 1.0);      // Spiegelung, Tiefe, Sternenstaub, Leuchten der Spur (WeltraumFx)
 
 float all_h2(vec2 p) {
 	vec3 q = fract(vec3(p.xyx) * 0.1031);

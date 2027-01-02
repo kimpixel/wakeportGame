@@ -5,6 +5,8 @@ extends Node
 ## Ist man auf Armlänge dran, erwidert die eigene Figur von selbst; danach macht dieselbe Person erst nach PAUSE Sekunden wieder mit.
 ## Immer nur einer gleichzeitig. Die Figuren fragen held() (stehen bleiben, zum Spieler drehen) und rufen am Ende ihrer Haltung reach() auf –
 ## beim Fahren gibt es keine Instanz, dann kostet das nichts.
+## Mimik (FaceMimik, nur die benannten Figuren aus BeachPeople): leichtes Lächeln beim Hinhalten, volles beim Treffen; wer in PEOPLE "zwinkert": N
+## hat (Schnelli), zwinkert zuerst beim zweiten, dann nach jeweils 2 bis N weiteren Fistbumps.
 
 const PAUSE := 60.0                  # s, bis dieselbe Person wieder die Faust reicht
 const RETRY := 10.0                  # s, wenn man sie hat stehen lassen
@@ -14,6 +16,7 @@ const WAIT := 7.0                    # s halten sie die Faust höchstens hin
 const REACH := 1.36                  # m von Schulter zu Schulter: so weit reichen beide zusammen
 const HIT := 0.38                    # s nach dem Erwidern treffen sich die Fäuste
 const DEEP := 0.23                  # m: Treffpunkt so weit unter der Schulterhöhe (Unterarm etwa waagrecht)
+const SMILE := 0.45                  # Lächeln, solange die Faust hingehalten wird (1 = voll, beim Treffen)
 
 static var now: FistBump
 
@@ -33,6 +36,8 @@ var _w_me := 0.0                     # eigener Arm 0..1
 var _dir := Vector3.FORWARD          # von der anderen Figur zum Spieler, waagrecht
 var _at := Vector3.ZERO              # Treffpunkt der Fäuste
 var _offer := Vector3.ZERO
+var _wink := {}                      # Name -> Fistbumps bis zum nächsten Zwinkern
+var _rng := RandomNumberGenerator.new()      # eigener Zufall, damit --zufall bei den Gästen gleich bleibt
 
 
 func setup(w: BeachWalk) -> void:
@@ -153,9 +158,11 @@ func step(delta: float) -> void:
 				count += 1
 				_free[_id(_who)] = _t + _pause(_who)
 				walk.tap(1.55, -9.0, 25, 0.35)
+				_smile(1.6, 1.0)
 				if walk.game._quit_after > 0.0:
 					print("FISTBUMP ", _name(_who), " Nr. ", count, " t=%.1f" % _t, " Schultern %.2f m" % _shoulders())
 			elif _pt >= HIT + 0.32:
+				_maybe_wink()
 				_go("zurueck")
 		"zurueck":
 			_w = move_toward(_w, 0.0, delta / 0.5)
@@ -173,7 +180,30 @@ func _go(phase: String) -> void:
 func _end(again: float) -> void:
 	_free[_id(_who)] = _t + again
 	_hit = _w_me > 0.0                               # Arm geht von dort zurück, wo er ist
+	_smile(0.0, SMILE * 0.6)                         # klingt aus
 	_go("zurueck")
+
+
+## Nur wer Gesichtsformen hat (benannte Figuren), sonst nichts.
+func _smile(dauer: float, kraft: float) -> void:
+	var m: FaceMimik = _who.get("mimik")
+	if m:
+		m.lachen(dauer, kraft)
+
+
+## Nach dem Treffen: ab und zu ein Zwinkern, nie zweimal hintereinander.
+func _maybe_wink() -> void:
+	var every: int = _who.get("zwinkert", 0)
+	var m: FaceMimik = _who.get("mimik")
+	if every <= 0 or m == null:
+		return
+	var left: int = _wink.get(_name(_who), 2) - 1
+	if left <= 0:
+		left = _rng.randi_range(2, maxi(every, 2))
+		m.zwinkern("l" if _rng.randf() < 0.5 else "r")
+		if walk.game._quit_after > 0.0:
+			print("FISTBUMP ", _name(_who), " zwinkert")
+	_wink[_name(_who)] = left
 
 
 ## Treffpunkt: mitten zwischen den Schultern, etwas tiefer.
@@ -245,6 +275,7 @@ func _find() -> void:
 		_side = (pick["side"] as Callable).call()
 		_hit = false
 		_w_me = 0.0
+		_smile(WAIT, SMILE)
 		_go("reicht")
 
 
@@ -271,6 +302,7 @@ func _collect() -> void:
 			for s: Dictionary in (c as BeachPeople)._all:
 				var service: ShopService = s["service"]
 				_all.append({"node": s["fig"], "rig": s["rig"], "fix": false, "name": s["d"]["id"], "pause": s["d"].get("bump", PAUSE),
+					"mimik": s["mimik"], "zwinkert": s["d"].get("zwinkert", 0),
 					"side": func() -> String: return service.freie_hand() if service else ("" if s.has("flee") and not s["safe"] else "r")})      # auf der Flucht vor dem Gewitter nicht
 				if service:
 					_all[-1]["tablett"] = service._ist_tablett

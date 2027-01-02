@@ -3,7 +3,7 @@ extends Node
 ## Hintergrundmusik: **Spiel-Musik** (lizenzfreie Titel von Pixabay in assets/music/, Quellen in
 ## assets/music/QUELLEN.md) und/oder **eigene Titel** des Spielers (MP3, OGG, WAV).
 ## Spiel-Musik: assets/music/ hat ein .gdignore – nicht importiert, nicht im Spielpaket (index.pck).
-## Lokal liest das Spiel die Dateien direkt aus dem Ordner, im Browser lädt es sie einzeln vom Server
+## Lokal liest das Spiel die Dateien direkt aus dem Ordner (Windows-Version: musik/ neben der EXE), im Browser lädt es sie einzeln vom Server
 ## nach (der Web-Build kopiert sie nach music/ und schreibt music/index.json), immer nur den laufenden
 ## und den nächsten Titel. Eigene Titel werden nach user://musik kopiert (Browser: IndexedDB, bleibt
 ## erhalten). Alles läuft gemischt in Schleife. Kanal "Musik" (default_bus_layout.tres); bei Jubel und
@@ -13,6 +13,7 @@ signal changed            # Titelliste oder laufender Titel geändert
 
 const DIR := "user://musik"
 const GAME_DIR := "res://assets/music"
+const EXE_DIR := "musik"          # Windows-Version (tools/windows/bauen.mjs)
 const WEB_DIR := "music/"         # im Browser relativ zur Seite (auch in der PR-Vorschau)
 const EXTS := ["mp3", "ogg", "wav"]
 ## Quelle: Spiel-Musik, eigene Titel oder beides (Einstellung "music_src")
@@ -79,11 +80,14 @@ func _scan_game() -> void:
 						game_tracks.append(WEB_DIR + str(f))
 			_restart())
 		return
-	var d := DirAccess.open(GAME_DIR)
+	var dir := GAME_DIR
+	if not DirAccess.dir_exists_absolute(dir):          # Windows-Version: Ordner neben der EXE
+		dir = OS.get_executable_path().get_base_dir().path_join(EXE_DIR)
+	var d := DirAccess.open(dir)
 	if d != null:
 		for f in d.get_files():
 			if f.get_extension().to_lower() in EXTS:
-				game_tracks.append(GAME_DIR.path_join(f))
+				game_tracks.append(dir.path_join(f))
 		game_tracks.sort()
 	_restart()
 

@@ -8,7 +8,7 @@ Die Aufnahme läuft in voller Desktop-Qualität: Grafik Hoch, Wolken in voller A
 ## Zwei Wege
 
 1. **Selbst fahren (Tricks, Spielmodi).** Mit dem Replay-Werkzeug (`scripts/replay.gd`):
-   in Zeitlupe fahren, die Eingaben werden aufgenommen und danach in normalem Tempo gerendert. am einfachsten im
+   in Zeitlupe fahren, die Eingaben werden aufgenommen und danach in normalem Tempo gerendert, am einfachsten im
    Playback Editor (Knopf im Band), Anleitung in `video/README.md`. Die Aufnahme bringt Setup, Szenario und Einstellungen mit.
    In `film.json` steht dann nur noch `{"id": "…", "clip": "video/clips/NAME.json", "von": 9, "dauer": 5}`.
    Mehrere Clips in einem Video (Kategorie wie `inverts`): `"teile": [{clip, von, dauer, zeitlupe}, …]`, harte Schnitte, die
@@ -49,7 +49,8 @@ Die alten Clips aus dem früheren Video-Branch passen nicht mehr zur heutigen Fa
 ## Regeln
 
 - Geheime Erfolge nie zeigen: kein Zusammenstoß mit Hecht oder Boot, keine Steg-Landung, kein Blitztreffer, keine Erfolgsmeldung.
-- Fahnen fremder Marken blendet `film.gd` aus. An der Zufahrt stehen zusätzlich Werbetafeln, beim Schnitt darauf achten.
+- Gedreht wird mit `--alles`: der ganze Strand wie zu Fuß (Gäste, Feier, Relief, feine Seile), keine Sichtweiten, volle Bäume.
+- Fahnen fremder Marken bekommen in `film.gd` den Wakeport-Aufdruck, wie im 3D-Modell der Seite. An der Zufahrt stehen zusätzlich Werbetafeln, beim Schnitt darauf achten.
 - Tricknamen in den Texten erst eintragen, wenn das Log (`TRICK: …`) sie bestätigt.
 - Der Raley auf der Startseite (three.js) wird danach auch neu exportiert, Aufruf im Kopf von `export_web.gd`. Regular fahren,
   dann ist es an dieser Stelle Heelside.

@@ -5,7 +5,7 @@ class_name Achievements
 ## Neue Erfolge hinten an LIST anhängen (die Reihenfolge ist die Reihenfolge in der Liste).
 
 const SECTION := "erfolge"
-const SLOTS := 12                 # so viele Plätze zeigt die Liste (auch noch nicht ausgedachte)
+const SLOTS := 15                 # so viele Plätze zeigt die Liste (auch noch nicht ausgedachte)
 
 # i18n-begin name,text
 const LIST := [
@@ -21,6 +21,9 @@ const LIST := [
 	{"id": "blitz", "name": "Blitzableiter", "text": "Im Gewitter gefahren und vom Blitz getroffen. YOLO!"},
 	{"id": "badegast", "name": "Badegast", "text": "An einem heißen Tag einen Badegast auf der Luftmatratze nass gespritzt."},
 	{"id": "arschbombe", "name": "Arschbombe", "text": "Aus der Luft ins Becken des 6-Stair Pools gestürzt. Platsch!"},
+	{"id": "schokotraum", "name": "Süße Träume", "text": "Auf dem Handtuch eingenickt und am Schoko-See aufgewacht."},
+	{"id": "raketenklo", "name": "Raketenklo", "text": "Auf der Toilette abgehoben und im Weltraum gelandet."},
+	{"id": "hoellenritt", "name": "Höllenritt", "text": "Mit dem Boot durch den Wasserpark geradewegs in die Lava gefahren."},
 ]
 # i18n-end
 

@@ -2324,7 +2324,8 @@ func _setup_input() -> void:
 	_bind("use", [KEY_ALT], [JOY_BUTTON_Y], [])        # nur am Strand: setzen, Tür, Brett (BeachActions)
 	_bind("jump", [KEY_SPACE], [JOY_BUTTON_A], [])
 	_bind("swim", [], [], [])          # Handy: Bildschirm halten nach einem Sturz
-	_bind("hitbox", [KEY_F3], [], [])  # Debug: Fangzonen der Slider zeigen
+	# Debug: Fangzonen der Slider zeigen; nicht in der Windows-Version (Nutzervorgabe)
+	_bind("hitbox", [] if OS.has_feature("template") and not OS.has_feature("web") else [KEY_F3], [], [])
 	_bind("rope_rip", [KEY_G], [], [])  # Seil-Abreißen an/aus
 	_bind("start", [KEY_SPACE], [JOY_BUTTON_A], [])
 	_bind("reset", [KEY_R], [], [])         # nur Tastatur (Handy: ☰)
@@ -2413,12 +2414,17 @@ func _bind(action: String, physical_keys: Array, buttons: Array, axes: Array, lo
 		InputMap.action_add_event(action, e)
 
 
-## Geheimen Erfolg freischalten (nur im Spiel, nicht hinter der Startseite) und melden.
-func _unlock_achievement(id: String) -> void:
-	if (start_screen and start_screen.visible) or walk.active:
+## Geheimen Erfolg freischalten (nur im Spiel, nicht hinter der Startseite) und melden. am_strand: die versteckten Zugänge
+## (BeachDream); alle anderen zählen nur beim Fahren.
+func _unlock_achievement(id: String, am_strand := false) -> void:
+	if (start_screen and start_screen.visible) or walk.active != am_strand:
 		return
 	if Achievements.unlock(id):
-		hud.show_achievement(tr(Achievements.get_def(id)["name"]))
+		var title := tr(Achievements.get_def(id)["name"])
+		if am_strand:
+			walk.show_achievement(title)
+		else:
+			hud.show_achievement(title)
 		Analytics.count("erfolg/" + id)
 		print("ERFOLG ", id)
 
@@ -2810,8 +2816,7 @@ func _build_environment() -> void:
 	Geo.ensure_loaded()
 	weather = Weather.new()
 	add_child(weather)
-	# Jeder Start würfelt ein Szenario (Datum, Uhrzeit, Wetter, Extras; Weather.SCENARIOS), am 6. Dezember immer
-	# Nikolaus. Tests nehmen fest "afterhour". Änderungen in den Einstellungen gelten nur für diese Sitzung;
+	# Jeder Start würfelt ein Szenario (Datum, Uhrzeit, Wetter, Extras; Weather.SCENARIOS). Tests nehmen fest "afterhour". Änderungen in den Einstellungen gelten nur für diese Sitzung;
 	# "Jetzt" holt bei Bedarf die echte Uhrzeit und das Wetter.
 	var sc := _scenario_arg
 	if sc == "":

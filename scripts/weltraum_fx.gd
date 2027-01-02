@@ -38,11 +38,6 @@ var _zufall := RandomNumberGenerator.new()     # eigener Zufall: der gemeinsame 
 var _look := []
 
 
-## F4-Panel: die Werte holt sich _process.
-static func debug_changed() -> void:
-	pass
-
-
 ## Bild der ganzen Himmelskugel mit Nebeln und Planeten, einmal gerechnet (Himmel und See lesen daraus). Weather ruft das, sobald das
 ## Szenario gewählt ist, damit es beim Überblenden schon da ist.
 static func nebel_karte(host: Node, sonne: Vector3, berg: Vector3) -> Texture2D:

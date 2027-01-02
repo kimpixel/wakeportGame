@@ -1,6 +1,6 @@
-# WakeTheHack
+# openWake
 
-**Wake the Hack** is a small 3D wakeboarding game made with **Godot 4.8**: wakeboarding on a **2-tower cable system** on a lake, as you often find them in Europe – so no boat involved.
+**openWake** is a small 3D wakeboarding game made with **Godot 4.8**: wakeboarding on a **2-tower cable system** on a lake, as you often find them in Europe – so no boat involved.
 
 ![Godot 4.8](https://img.shields.io/badge/Godot-4.8-478cbf) [![Ko-fi](https://img.shields.io/badge/Ko--fi-Buy_me_a_coffee-ff5e5b?logo=ko-fi&logoColor=white)](https://ko-fi.com/kimpixel)
 
@@ -48,7 +48,7 @@ Gamepad names as on the PS4 controller (Xbox: ✕ = A, ○ = B, Options = Start,
 | ← / → (A / D) | left stick ↔, D-pad ↔ | Steer over the edge. In the air and during a Raley: spin. **On a slider:** each tap a quarter turn, Boardslide ↔ 50-50. **Rail to Rail:** on a slider hold Space and ←/→ = hop sideways on release |
 | ↑ / ↓ (W / S) | left stick ↕, D-pad ↕ | In the air: **Frontroll / Backroll**. **Invert** right after take-off: ↑ = **S-Bend**, ↓ = **Backroll**. In a drift: **Drift Press**. On a slider: **Nosepress / Tailpress** (pressed already on approach you land directly in the press). On the start dock: **dock start** – hold ↓, brace against the rope until it yanks you off: board in line = **Nolli**, sideways = **Raley Start** |
 | Ctrl (or Alt) | ○ or L2 | **Drift**: edge released – you keep sliding, steering doesn't change your direction, the board spins freely. After a crash: continue right away (−1:00) |
-| Hold Space + release | ✕, or R2 (analog) | Pop: an **Ollie**; fully charged with rope tension above the **RALEY** mark and no feature ahead an **Invert** (Raley; with ↑/↓ S-Bend or Backroll). Raley 180 = **Blind Judge** (left) / **Krypt** (right), Raley 360 = **313** / **BS 313** |
+| Hold Space + release | ✕, or R2 (analog) | Pop: an **Ollie**; fully charged with rope tension above the **RALEY** mark and no feature ahead an **Invert** (Raley; with ↑/↓ S-Bend or Backroll). Raley 180 = **Krypt** (left) / **Blind Judge** (right), Raley 360 = **313** (left) / **BS 313** (right) |
 | R | – | back to the start dock (costs 2:00) |
 | Z | Touchpad (press) | next **scenario** |
 | K | Share | shuffle your **outfit**, board and bindings (locked in the St. Nicholas Session: you always wear the Santa costume there and get your own clothes back with the next scenario) |
@@ -78,6 +78,12 @@ Gamepad names as on the PS4 controller (Xbox: ✕ = A, ○ = B, Options = Start,
 - **Leaderboard** (button *Leaderboard*): the best riders per challenge and per competition (terminal, setup, round length). Your results go in automatically, without a name as **“Anonym #…”**. Switching *Show me on the leaderboard* off deletes your name and all entries. Server: [server/README.md](server/README.md).
 
 **Weather, season and time of day** follow the real position of the sun at the lake. A **scenario** (date, time, weather) is picked at random after every game or chosen on the home screen. Wildlife follows the season: SUPs and bathers in summer, grebes, swans, herons, cranes in autumn, ice floes in winter. And the lake lies right in the approach path to Frankfurt – jets fly over low and loud.
+
+## Download for Windows
+
+**▶ https://github.com/kimpixel/wakeportGame/releases/tag/windows**
+
+Looks a lot better than the browser version (surface relief, contact shadows, graphics levels up to *Max*). Download the ZIP, **unpack all of it** and run the EXE. If Windows says "Windows protected your PC", click "More info", then "Run anyway" (the game is not code-signed). Like the web version, the ZIP is rebuilt on every push to `main`.
 
 ## Run locally
 

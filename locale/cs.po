@@ -1,7 +1,7 @@
-# Czech – WakeTheHack
+# Czech – openWake
 msgid ""
 msgstr ""
-"Project-Id-Version: WakeTheHack\n"
+"Project-Id-Version: openWake\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -80,6 +80,24 @@ msgstr "Bomba"
 
 msgid "Aus der Luft ins Becken des 6-Stair Pools gestürzt. Platsch!"
 msgstr "Spadl jsi ze vzduchu do bazénu 6-Stair Poolu. Žbluňk!"
+
+msgid "Süße Träume"
+msgstr "Sladké sny"
+
+msgid "Auf dem Handtuch eingenickt und am Schoko-See aufgewacht."
+msgstr "Zdřímnutí na ručníku a probuzení u čokoládového jezera."
+
+msgid "Raketenklo"
+msgstr "Raketový záchod"
+
+msgid "Auf der Toilette abgehoben und im Weltraum gelandet."
+msgstr "Start ze záchodu a přistání ve vesmíru."
+
+msgid "Höllenritt"
+msgstr "Pekelná jízda"
+
+msgid "Mit dem Boot durch den Wasserpark geradewegs in die Lava gefahren."
+msgstr "Jízda člunem skrz vodní park přímo do lávy."
 
 msgid "Bestellen: %s"
 msgstr "Objednat: %s"
@@ -494,9 +512,6 @@ msgstr "BODY"
 
 msgid "ZEIT UM"
 msgstr "ČAS VYPRŠEL"
-
-msgid "GEHEIMER ERFOLG FREIGESCHALTET"
-msgstr "TAJNÝ ÚSPĚCH ODEMČEN"
 
 msgid "TEMPO"
 msgstr "RYCHLOST"
@@ -1859,6 +1874,9 @@ msgstr "Na pipe drž SKOK, k tomu → (strana), pusť SKOK = hop – na pipe 2 h
 msgid "Pipe 2 ist kurz: sofort nach der Landung wieder laden. Ein kurzer Druck reicht für den Hop – voll aufladen muss man nicht."
 msgstr "Pipe 2 je krátká: hned po přistání znovu nabíjej. Na hop stačí krátký stisk – nabíjet naplno není třeba."
 
+msgid "GEHEIMER ERFOLG FREIGESCHALTET"
+msgstr "TAJNÝ ÚSPĚCH ODEMČEN"
+
 msgid "Hilfe"
 msgstr "Nápověda"
 
@@ -2535,8 +2553,8 @@ msgstr "červená bóje"
 msgid "Endmast"
 msgstr "Koncový stožár"
 
-msgid "WAKE THE HACK"
-msgstr "WAKE THE HACK"
+msgid "openWake"
+msgstr "openWake"
 
 msgid "Wakeport Raunheim"
 msgstr "Wakeport Raunheim"

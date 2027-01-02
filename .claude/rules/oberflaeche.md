@@ -21,7 +21,7 @@ Menüs mit Tastatur/Gamepad: Menüs melden ihren Bereich an (`MenuNav.add_scope(
 
 ## `scripts/ui/debug_params.gd`
 
-Debug-Overlay **F4** (nur lokal am Desktop, nicht Web): kompaktes Panel oben rechts am Rand, feste Pixelgröße (360 px, wächst nicht mit dem Fenster), Bereich per Auswahlfeld, je Parameter eine Zeile mit Regler, Kommentar aus dem Quelltext im Tooltip, „Kopieren“ in die Zwischenablage, nichts gespeichert; Mausrad über dem Panel zoomt nicht die Kamera. Regelbare Werte sind `static var` statt `const` (z. B. `Rider.DPRESS_DRAG`); neue in `GROUPS` eintragen; `bool` wird ein Ein/Aus-Schalter (`[Skript, Name, Beschriftung]`), `debug_changed()` im Skript wendet Änderungen an. **FPS-Anzeige** unten links (FPS, ms, GPU-Zeit): bei offenem Panel immer, mit Häkchen auch danach. Test `--debug-params[=BEREICH]`
+Debug-Overlay **F4** (nur aus dem Projekt gestartet, nicht im Web und nicht in der Windows-Version: verstellt die Physik, Rangliste): kompaktes Panel oben rechts am Rand, feste Pixelgröße (360 px, wächst nicht mit dem Fenster), Bereich per Auswahlfeld, je Parameter eine Zeile mit Regler, Kommentar aus dem Quelltext im Tooltip, „Kopieren“ in die Zwischenablage, nichts gespeichert; Mausrad über dem Panel zoomt nicht die Kamera. Regelbare Werte sind `static var` statt `const` (z. B. `Rider.DPRESS_DRAG`); neue in `GROUPS` eintragen; `bool` wird ein Ein/Aus-Schalter (`[Skript, Name, Beschriftung]`), `debug_changed()` im Skript wendet Änderungen an. **FPS-Anzeige** unten links (FPS, ms, GPU-Zeit): bei offenem Panel immer, mit Häkchen auch danach. Test `--debug-params[=BEREICH]`
 
 ## `scripts/ui/branch_label.gd`
 
@@ -33,7 +33,7 @@ Drift-Anzeigen: im Drift-Press immer ein **Balance-Bogen** über dem Fahrer (wie
 
 ## `scripts/ui/trick_log.gd`
 
-**F3** auch: Liveprotokoll links in der Mitte am Rand (`TrickLog.add(text)`, statisch, schreibt immer, nur Spieler: Absprung, Hop, Fangzone, Landung, Slide-Beginn/-Ende mit Transfer und Kette `Rider._xfer_chain`, Tricks, Stürze, Challenge-Kette/-Fehlschlag), Debug-Text ohne Übersetzung
+**F3** (nicht in der Windows-Version, Nutzervorgabe) auch: Liveprotokoll links in der Mitte am Rand (`TrickLog.add(text)`, statisch, schreibt immer, nur Spieler: Absprung, Hop, Fangzone, Landung, Slide-Beginn/-Ende mit Transfer und Kette `Rider._xfer_chain`, Tricks, Stürze, Challenge-Kette/-Fehlschlag), Debug-Text ohne Übersetzung
 
 ## `scripts/loc.gd`, `locale/`, `tools/i18n.js`
 
@@ -93,7 +93,7 @@ Test: `--set=NAME=WERT` (ohne Speichern), `--screen=@einstellungenN` (Reiter N).
 
 ## Musik
 
-**Musik** (`scripts/music.gd`, Reiter „Musik“, Kanal `Musik`): **nur lizenzfreie Spiel-Musik im Repo** (Pixabay, `assets/music/`, Quellen in `assets/music/QUELLEN.md` pflegen; bekannte Titel bräuchten Master- und Verlagsrechte). `assets/music/` hat ein `.gdignore` (nicht importiert, nicht im index.pck): lokal direkt aus dem Ordner gelesen, im Web kopiert der Workflow die Dateien nach `music/` + `music/index.json`, das Spiel lädt per HTTPRequest nur laufenden + nächsten Titel. Dazu eigene MP3/OGG/WAV des Spielers (Desktop: nativer Dateidialog, Web: `<input type=file>` über JavaScriptBridge), Kopie nach `user://musik`. Einstellungen `music`, `music_src` (0 Spiel, 1 eigene, 2 beides), `vol_music`; gemischt abgespielt (`PROCESS_MODE_ALWAYS`), `Music.duck()` bei Jubel/Sturzruf/Countdown; Pausenmenü „Nächster Titel“; Link `Music.PLAYLIST_URL`. Tests spielen nie eigene Titel (Spiel-Musik schon): `--music=DATEI[,…]`.
+**Musik** (`scripts/music.gd`, Reiter „Musik“, Kanal `Musik`): **nur lizenzfreie Spiel-Musik im Repo** (Pixabay, `assets/music/`, Quellen in `assets/music/QUELLEN.md` pflegen; bekannte Titel bräuchten Master- und Verlagsrechte). `assets/music/` hat ein `.gdignore` (nicht importiert, nicht im index.pck): lokal direkt aus dem Ordner gelesen, in der Windows-Version aus dem Ordner `musik/` neben der EXE (`Music.EXE_DIR`), im Web kopiert der Workflow die Dateien nach `music/` + `music/index.json`, das Spiel lädt per HTTPRequest nur laufenden + nächsten Titel. Dazu eigene MP3/OGG/WAV des Spielers (Desktop: nativer Dateidialog, Web: `<input type=file>` über JavaScriptBridge), Kopie nach `user://musik`. Einstellungen `music`, `music_src` (0 Spiel, 1 eigene, 2 beides), `vol_music`; gemischt abgespielt (`PROCESS_MODE_ALWAYS`), `Music.duck()` bei Jubel/Sturzruf/Countdown; Pausenmenü „Nächster Titel“; Link `Music.PLAYLIST_URL`. Tests spielen nie eigene Titel (Spiel-Musik schon): `--music=DATEI[,…]`.
 
 ## Startseite
 

@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>openWake – das offene Wakeboardspiel</title>
+<meta name="description" content="Freies Open-Source-Wakeboardspiel im Browser. Bau mit, fahr mit und bring deinen eigenen Wakepark ins Spiel.">
+<meta name="theme-color" content="#2f8fdc">
+<meta property="og:type" content="website">
+<meta property="og:title" content="openWake – das offene Wakeboardspiel">
+<meta property="og:description" content="Freies Open-Source-Wakeboardspiel im Browser. Bring deinen eigenen Wakepark ins Spiel.">
+<meta property="og:image" content="https://kimpixel.github.io/wakeportGame/projekt/bilder/teilen.jpg">
+<link rel="icon" href="bilder/icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/seite.css">
+<script type="importmap">{"imports": {"three": "./vendor/three/three.module.min.js"}}</script>
+<script type="module" src="js/seite.js"></script>
+</head>
+<body>
+<a class="sprung" href="#trickfenster" data-t="sprung">Zum Inhalt</a>
+
+<header class="kopf">
+  <a class="marke" href="#start">openWake</a>
+  <nav aria-label="Hauptmenü">
+    <a href="#trickfenster" data-t="nav_spiel">Das Spiel</a>
+    <a href="#modi" data-t="nav_modi">Spielmodi</a>
+    <a href="#setups" data-t="setups_titel">Setups</a>
+    <a href="#szenarien" data-t="nav_szenarien">Szenarien</a>
+    <a href="#strand" data-t="nav_strand">Der Strand</a>
+    <a href="#vision" data-t="nav_vision">Vision</a>
+    <a href="#entwickler" data-t="nav_entwickler">Mitmachen</a>
+  </nav>
+  <button class="sprache" type="button" data-t="sprache" aria-label="Switch to English">English</button>
+  <a class="knopf klein" data-spielen href="https://kimpixel.github.io/wakeportGame/" data-t="spielen">Spielen</a>
+</header>
+
+<div id="himmel" aria-hidden="true"></div>
+<canvas id="buehne" aria-hidden="true"></canvas>
+
+<main>
+  <section id="start" data-szene="start">
+    <h1 aria-label="openWake"><span>open</span><span>Wake</span></h1>
+    <div class="start-text">
+      <p class="satz" data-t="start_satz">Das freie Wakeboardspiel, an dem alle mitbauen können. Läuft im Browser, auf dem Handy und mit Gamepad.</p>
+      <p class="reihe">
+        <a class="knopf" data-spielen href="https://kimpixel.github.io/wakeportGame/" data-t="jetzt">Jetzt spielen</a>
+        <a class="knopf hohl" href="#vision" data-t="deinpark_knopf">Deinen Park einbauen</a>
+      </p>
+    </div>
+  </section>
+
+  <section id="trickfenster" class="schau" data-szene="see">
+    <div class="klebt">
+      <div class="sz-video"></div>
+      <h2 class="ecke" data-t="tricks_titel">Echte Tricks, echtes Seil</h2>
+      <p class="slogan" data-t="tricks_text">Der Seilzug entscheidet, wie hoch du kommst. Alle Videos auf dieser Seite sind im Spiel aufgenommen.</p>
+      <div class="sz-text">
+        <h3></h3>
+        <p class="wann"></p>
+        <p class="was"></p>
+      </div>
+      <ol class="sz-liste"></ol>
+    </div>
+  </section>
+
+  <section id="tricks" class="fest blau">
+    <div class="klebt">
+      <div class="tricks-kopf">
+        <h2 data-t="tricks_titel">Echte Tricks, echtes Seil</h2>
+        <p data-t="tricks_text">Der Seilzug entscheidet, wie hoch du kommst. Alle Videos auf dieser Seite sind im Spiel aufgenommen.</p>
+      </div>
+      <div class="band" id="trickband"></div>
+    </div>
+  </section>
+
+  <section id="gefuehl" class="fest sand">
+    <div class="karte-kopf">
+      <h2 data-t="gef_titel">Aufs Brett und los</h2>
+      <p data-t="gef_text">Fahren soll sofort Spaß machen, ohne dass du wochenlang trainierst. Du lenkst, und dazu brauchst du nur zwei Tasten.</p>
+    </div>
+    <dl class="gesucht">
+      <div><dt data-t="gef_1">Zwei Tasten</dt><dd data-t="gef_1_t">Springen und Driften. Welcher Trick daraus wird, entscheiden der Seilzug, dein Absprung und wohin du in der Luft lenkst.</dd></div>
+      <div><dt data-t="gef_2">Fahrhilfen</dt><dd data-t="gef_2_t">Kommst du schief auf ein Rail, zieht dich das Spiel in die Spur. Überschläge dreht es für dich zu Ende. Wer es schwerer mag, schaltet die Hilfen ab und bekommt mehr Punkte.</dd></div>
+      <div><dt data-t="gef_3">Wie am See</dt><dd data-t="gef_3_t">Das Seil zieht, die Wellen heben dich an, der Wind geht durchs Schilf, und abends gehen am Ufer die Lampen an. Auf dieses Gefühl achten wir am meisten.</dd></div>
+    </dl>
+  </section>
+
+  <!-- vorerst ausgeblendet; "hidden" entfernen holt Abschnitt und Menüpunkt zurück -->
+  <section id="modi" class="fest nacht" hidden>
+    <h2 class="modi-titel" data-t="nav_modi">Spielmodi</h2>
+    <div class="modi">
+      <article><h3 data-t="modus_comp">Competition</h3><div class="film" data-film="modus-competition"></div>
+        <p data-t="modus_comp_t">Eine Runde dauert 7:30 Minuten, der ganze Park gehört dir. Slides zählen mehr als Drehungen, und wer von Feature zu Feature kommt, sammelt die Punkte mehrfach. Jedes Setup hat seine eigene Online-Rangliste.</p></article>
+      <article><h3 data-t="modus_chal">Challenge</h3><div class="film" data-film="modus-challenge"></div>
+        <p data-t="modus_chal_t">Eine Aufgabe, ein Messwert, drei Medaillen. Du startest in voller Fahrt kurz vor der Stelle. Hat es nicht geklappt, stehst du sofort wieder dort.</p></article>
+    </div>
+    <dl class="gesucht">
+      <div><dt>Invert Training</dt><dd><span data-t="modus_invert">Raley auf Höhe und Weite, dann S-Bend, Blind Judge, Krypt und 313. Je Aufgabe genau ein Trick.</span><div class="film" data-film="modus-invert"></div></dd></div>
+      <div><dt>Rail to Rail</dt><dd><span data-t="modus_r2r">Vom Slider seitlich auf den nächsten umspringen, ohne das Wasser zu berühren. Gemessen werden die Meter auf dem letzten.</span><div class="film" data-film="modus-rail-to-rail"></div></dd></div>
+      <div><dt data-t="modus_mehr">Und außerdem</dt><dd data-t="modus_mehr_t">Wenden, Kicker, Slider, Pool, Driften, Transfer und der Sprung-Start direkt vom Steg.</dd></div>
+    </dl>
+  </section>
+
+  <section id="setups" class="schau" data-szene="setups">
+    <div class="klebt">
+      <div class="sz-video"></div>
+      <h2 class="ecke" data-t="setups_titel">Setups</h2>
+      <div class="sz-text">
+        <h3></h3>
+        <p class="wann"></p>
+        <p class="was"></p>
+        <a class="knopf hohl" id="editorlink" href="editor.html" data-t="editor_link">Bau dein eigenes Setup</a>
+      </div>
+      <ol class="sz-liste"></ol>
+    </div>
+  </section>
+
+  <section id="szenarien" class="schau" data-szene="see">
+    <div class="klebt">
+      <div class="sz-video"></div>
+      <h2 class="ecke" data-t="szenarien_titel">Szenarien</h2>
+      <div class="sz-text">
+        <h3></h3>
+        <p class="wann"></p>
+        <p class="was"></p>
+      </div>
+      <ol class="sz-liste"></ol>
+    </div>
+  </section>
+
+  <section id="versteckt" class="schau" data-szene="see">
+    <div class="klebt">
+      <div class="sz-video"></div>
+      <h2 class="ecke" data-t="versteckt_titel">Versteckte Szenarien</h2>
+      <p class="slogan" data-t="versteckt_text">Diese vier stehen in keinem Menü. Wie man hineinkommt, verraten wir nicht. Aber zuschauen darfst du.</p>
+      <div class="sz-text">
+        <h3></h3>
+        <p class="wann"></p>
+        <p class="was"></p>
+      </div>
+      <ol class="sz-liste"></ol>
+    </div>
+  </section>
+
+  <section id="strand" data-szene="see">
+    <h2 class="nur-vorlesen" data-t="nav_strand">Der Strand</h2>
+    <div id="stationen"></div>
+  </section>
+
+  <section id="strandvideos" class="fest sand">
+    <h2 data-t="strand_titel">More than a cable</h2>
+    <p class="lauf" data-t="strand_text">So heißt der Slogan vom Wakeport, <a href="https://www.instagram.com/explore/tags/morethanacable/" target="_blank" rel="noopener">#morethanacable</a>, und er passt genau zu diesem Spiel. Du sollst merken, wie es sich am See anfühlt: wo man sitzt, was es zu trinken gibt, wer gerade am Steg steht. Darum gehört der Strand genauso ins Spiel wie die Rails.</p>
+    <div class="strand-gitter" id="strandgitter"></div>
+  </section>
+
+  <section id="vision" class="fest rot">
+    <h2 data-t="vision_titel">Das Linux der Wakeboardspiele</h2>
+    <div class="manifest">
+      <p data-t="vision_1">Mit KI kann heute jeder sein eigenes Wakeboardspiel bauen. Dann gibt es bald zehn davon, und jedes fängt beim Wasser wieder von vorn an.</p>
+      <p data-t="vision_2">Oder einer macht das Wasser, einer die Tricks und jeder seinen Park.</p>
+      <p class="stark" data-t="vision_3">Bauen wir lieber eins zusammen.</p>
+      <p data-t="vision_4">Offen, kostenlos und für alle. So kann auch jeder Wakepark zeigen, was ihn ausmacht.</p>
+    </div>
+  </section>
+
+  <section id="karte" class="fest nacht">
+    <div class="karte-kopf">
+      <h2 data-t="karte_titel">Hier könnte dein Park sein</h2>
+      <p data-t="karte_text">Das ist die Weltkarte aus dem Spiel. Raunheim ist spielbar, Hip-Notics bei Antalya ist gerade im Bau. Tippe dorthin, wo dein Park liegt.</p>
+    </div>
+    <div class="karte" id="weltkarte">
+      <img src="bilder/weltkarte.webp" width="1476" height="990" loading="lazy" alt="Weltkarte im Spiel mit den Parks Wakeport Raunheim und Hip-Notics Cable Park" data-t-alt="karte_alt">
+      <a class="nadel" id="nadel" href="#" target="_blank" rel="noopener">
+        <svg viewBox="0 0 40 52" aria-hidden="true"><path d="M20 51C16 40 3 32 3 19a17 17 0 0 1 34 0c0 13-13 21-17 32z"/><circle cx="20" cy="19" r="7"/></svg>
+        <span><b data-t="nadel">Dein Park</b><small data-t="nadel_klein">eintragen</small></span>
+      </a>
+    </div>
+  </section>
+
+  <section id="parks" data-szene="diorama">
+    <div class="klebt">
+      <div class="dio-text" id="diotext"></div>
+      <div class="dio-marken" id="diomarken" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <section id="betreiber" class="fest sand">
+    <h2 data-t="betr_titel">Was dein Park davon hat</h2>
+    <dl class="gesucht">
+      <div><dt data-t="betr_1">Setups planen</dt><dd data-t="betr_1_t">Stell das nächste Setup erst im Editor zusammen und fahr es Probe, bevor jemand ein Obstacle durchs Wasser schleppt.</dd></div>
+      <div><dt data-t="betr_2">Neue Gäste gewinnen</dt><dd data-t="betr_2_t">Wer noch nie da war, sieht vorher, was ihn erwartet: die Bahn, den Shop, die Leute, die Abendstimmung.</dd></div>
+      <div><dt data-t="betr_3">Den Weg zeigen</dt><dd data-t="betr_3_t">Vom Parkplatz bis zum Steg. Lageplan und Anfahrt, durch die man selbst laufen kann.</dd></div>
+      <div><dt data-t="betr_4">Feiern und Gastro</dt><dd data-t="betr_4_t">Bar, Terrasse, Partyzelt. Zeig, wo man bei dir isst und feiert.</dd></div>
+      <div><dt data-t="betr_5">Später vielleicht</dt><dd data-t="betr_5_t">Termin buchen oder Essen bestellen, direkt aus dem Spiel. Das gibt es noch nicht, es wäre aber ein gutes Projekt für jemanden, der mitbauen will.</dd></div>
+    </dl>
+    <div class="material">
+      <h3 data-t="mat_titel">Das hilft beim Einbauen</h3>
+      <ul>
+        <li data-t="mat_1"><b>Aktuelle Satellitenbilder.</b> Darauf stehen Ufer, Masten und Gebäude an der richtigen Stelle.</li>
+        <li data-t="mat_2"><b>Drohnenaufnahmen von allen Seiten.</b> Sie zeigen Höhen, Dächer und Wege.</li>
+        <li data-t="mat_3"><b>Detailfotos von allem.</b> Jede Hütte, jeder Steg, jedes Schild, auch von hinten.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="marken" class="fest nacht">
+    <div class="karte-kopf">
+      <h2 data-t="marken_titel">Dein Zeug im Spiel</h2>
+      <p data-t="marken_text">Rider sollen im Spiel fahren, was sie auch am See fahren. Ob Boards, Helme oder Klamotten: Jede Marke kann mitmachen, freiwillig und kostenlos. Das Spiel ist offen, du kannst dein Zeug also selbst einbauen.</p>
+    </div>
+    <svg class="brett" viewBox="0 0 1200 350" role="img" aria-labelledby="brettname">
+      <defs><clipPath id="brettform"><path d="M150 12C420 0 780 0 1050 12c92 6 138 70 138 163s-46 157-138 163c-270 12-630 12-900 0C58 332 12 268 12 175S58 18 150 12z"/></clipPath></defs>
+      <g clip-path="url(#brettform)">
+        <path fill="#ffd400" d="M0 0h1200v350H0z"/><path fill="#ff3b1f" d="M0 0h250L130 350H0zM1200 0h-130L950 350h250z"/>
+        <text id="brettname" x="600" y="178" text-anchor="middle" dominant-baseline="central"></text>
+      </g>
+    </svg>
+    <div class="marken-fuss">
+      <label><span data-t="marken_feld">Schreib deinen Namen aufs Board</span><input id="markenname" type="text" maxlength="24" autocomplete="off" spellcheck="false"></label>
+      <p class="reihe">
+        <a class="knopf" href="https://github.com/kimpixel/wakeportGame/blob/main/CONTRIBUTING.md#deine-marke-im-spiel" target="_blank" rel="noopener" data-t="k_marke_anl">So baust du es ein</a>
+        <a class="knopf hohl" id="markenissue" href="https://github.com/kimpixel/wakeportGame/issues/new" target="_blank" rel="noopener" data-t="k_marke_github">Über GitHub melden</a>
+        <a class="textlink" href="https://www.instagram.com/wakeportgame/" target="_blank" rel="noopener" data-t="k_insta">Frag uns auf Instagram</a>
+      </p>
+    </div>
+  </section>
+
+  <section id="entwickler" class="fest gelb">
+    <h2 data-t="ent_titel">Bau mit</h2>
+    <p class="lauf" data-t="ent_text">Der Code liegt offen auf GitHub, unter MIT-Lizenz. Mit KI-Werkzeugen zu arbeiten ist ausdrücklich in Ordnung.</p>
+    <dl class="gesucht">
+      <div><dt data-t="g_park">Leute aus Wakeparks</dt><dd data-t="g_park_t">Du kennst deinen Park: die Maße, den Obstacle-Plan und die kleinen Dinge, die kein Luftbild zeigt. Bau ihn ein, Starthilfe bekommst du.</dd></div>
+      <div><dt data-t="g_code">Entwickler</dt><dd data-t="g_code_t">Godot 4 und GDScript. Git und Pull Requests solltest du kennen. Zu tun gibt es genug: Fahrphysik, Rundanlagen, Oberfläche, Handy-Leistung, Fehler beheben.</dd></div>
+      <div><dt data-t="g_3d">3D und Animation</dt><dd data-t="g_3d_t">Blender. Hütten, Stege, Features, Figuren und neue Trick-Animationen.</dd></div>
+      <div><dt data-t="g_rider">Rider</dt><dd data-t="g_rider_t">Spielen und sagen, was sich falsch anfühlt. Niemand sieht das schneller.</dd></div>
+      <div><dt data-t="g_sprache">Übersetzer</dt><dd data-t="g_sprache_t">Das Spiel gibt es in acht Sprachen. Muttersprachler finden, was holpert.</dd></div>
+    </dl>
+    <div class="ablauf">
+      <h3 data-t="ablauf_titel">So kommt deine Änderung ins Spiel</h3>
+      <ol>
+        <li data-t="ablauf_1"><b>Holen.</b> Repo klonen und mit Godot 4.8 öffnen.</li>
+        <li data-t="ablauf_2"><b>Ändern.</b> Eigener Branch, dann ein Pull Request.</li>
+        <li data-t="ablauf_3"><b>Ausprobieren.</b> Jeder Pull Request bekommt automatisch eine spielbare Vorschau im Browser.</li>
+        <li data-t="ablauf_4"><b>Live.</b> Nach der Durchsicht ist deine Änderung für alle online.</li>
+      </ol>
+      <p class="reihe">
+        <a class="knopf dunkel" href="https://github.com/kimpixel/wakeportGame" data-t="k_github">Projekt auf GitHub</a>
+        <a class="knopf hohl" id="mitmachen" href="https://github.com/kimpixel/wakeportGame/issues/new" data-t="k_melden">Melde dich</a>
+        <a class="textlink" href="https://github.com/kimpixel/wakeportGame/blob/main/CONTRIBUTING.md" data-t="k_anleitung">Anleitung zum Mitmachen</a>
+      </p>
+    </div>
+    <div class="spenden entscheid">
+      <h3 data-t="wer_titel">Wer entscheidet, was reinkommt</h3>
+      <p data-t="wer_text">Im Moment <b>kimpixel</b>, mit dem letzten Wort. Ein neuer Park, ein Board oder ein Strandobjekt kommt leicht rein, solange das Spiel dadurch nicht langsamer wird und die anderen Parks davon nichts merken.</p>
+      <p class="absatz" data-t="wer_text2">Auch Animationen und Fahrphysik darfst du ändern. Das spüren aber alle Parks und Ranglisten, deshalb stimmen wir es vorher enger ab: Schreib zuerst ein Issue mit deiner Idee.</p>
+    </div>
+    <div class="spenden" id="spenden">
+      <h3 data-t="sp_titel">Spende an die, die es bauen</h3>
+      <p data-t="sp_text">Das Spiel kostet nichts, die Arbeit daran ist Freizeit. Wer mitbaut, kann hier seinen eigenen Spendenlink eintragen. Dein Geld geht direkt an diese Person.</p>
+      <ul id="spendenliste"></ul>
+    </div>
+  </section>
+</main>
+
+<footer class="fest nacht">
+  <p class="fuss-marke">openWake</p>
+  <p class="reihe">
+    <a href="https://kimpixel.github.io/wakeportGame/" data-spielen data-t="spielen">Spielen</a>
+    <a href="https://github.com/kimpixel/wakeportGame">GitHub</a>
+    <a href="https://github.com/kimpixel/wakeportGame/issues" data-t="f_fehler">Fehler melden</a>
+    <a href="#spenden" data-t="f_kofi">Projekt unterstützen</a>
+  </p>
+  <p class="quellen"><span id="quellen"></span> <span data-t="f_quellen">Weltkarte: Natural Earth. Figuren: MakeHuman (CC0). Schrift: Archivo (OFL). 3D im Browser: three.js (MIT). Spiel: MIT-Lizenz.</span></p>
+</footer>
+<noscript><p class="fest nacht">Diese Seite braucht JavaScript. Das Spiel: https://kimpixel.github.io/wakeportGame/</p></noscript>
+</body>
+</html>

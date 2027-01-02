@@ -36,7 +36,12 @@ uniform float ausbruch = 0.5;     // so stark speit er gerade (Weather.erupt): F
 global uniform float schoko;      // Schoko-See: rosa Himmel, Wolken aus Zuckerwatte, am Horizont ein Eisbecher
 global uniform float weltall;     // Szenario „Weltraum“: schwarzer Himmel mit Nebeln, Ringplanet und Erde (weltall.gdshaderinc)
 uniform sampler2D all_karte : filter_linear, repeat_enable, hint_default_black;      // Nebelkarte (WeltraumFx.nebel_karte)
-uniform vec2 all_look = vec2(1.0, 1.0);      // Nebel, Sterne (F4 „Weltraum“)
+uniform vec2 all_look = vec2(1.0, 1.0);      // Nebel, Sterne (WeltraumFx)
+uniform sampler2D milch_karte : filter_linear, repeat_enable, hint_default_black;    // Milchstraße (NachtFx, milchkarte.gdshader)
+uniform vec3 milch_pol = vec3(0.0, 1.0, 0.0);
+uniform vec3 milch_kern = vec3(1.0, 0.0, 0.0);
+uniform float milch_kraft = 1.0;
+#include "res://shaders/nachthimmel.gdshaderinc"
 #include "res://shaders/glut.gdshaderinc"
 // Schleifengrenzen im Browser als Uniform statt als feste Zahl: sonst rollt der Übersetzer von Windows jede Schleife aus (das Rauschen steckt
 // 15-mal im Himmel) und braucht je Fassung des Himmels 17 statt 7 s. Gleiches Bild. Nie setzen
@@ -48,6 +53,11 @@ const int fuenf = 5;
 const int bahnen = 26;
 #endif
 #define ALL_STUFEN fuenf
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+const float MILCH_HELL = 0.05;        // der Browser hellt den Nachthimmel stark auf (Weather.DARK_WEB)
+#else
+const float MILCH_HELL = 0.42;
+#endif
 
 // Hash ohne sin (sin mit großen Werten ist auf der GPU ungenau: Wolken bekamen kantige Facetten)
 float h2(vec2 p) {
@@ -332,13 +342,19 @@ void sky() {
 	float clear_sky = 1.0 - cloud * 0.9;
 	if (h > 0.0 && day < 0.45) {
 		float vis = smoothstep(0.45, 0.05, day) * clear_sky * smoothstep(0.0, 0.25, h);
-		// Milchstraße: schwaches, fleckiges Band
-		vec3 mw_n = normalize(vec3(0.55, 0.35, 0.76));
-		float band = exp(-pow(dot(d, mw_n) / 0.16, 2.0));
-		float dust = fbm(vec2(atan(d.z, d.x) * 6.0, d.y * 9.0)) ;
-		col += vec3(0.05, 0.055, 0.075) * band * (0.4 + dust) * vis;
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+		if (!AT_CUBEMAP_PASS) {
+			col *= 1.0 - 0.4 * vis * smoothstep(0.22, 0.02, day) * (1.0 - weltall);      // dunkler Grund, damit sie leuchtet; das Licht auf See und Ufer bleibt gleich
+		}
+#endif
+		// Milchstraße: fertig gerechnetes Bild entlang des Bandes; Spiegelungen und Umgebungslicht nehmen nur wenig davon
+		vec2 mu = milch_uv(d, milch_pol, milch_kern);
+		vec3 mw = mu.y > 0.0 && mu.y < 1.0 ? textureLod(milch_karte, mu, 0.0).rgb : vec3(0.0);
+		mw *= mw;
+		float band = clamp(dot(mw, vec3(0.45)), 0.0, 1.0);
+		col += mw * milch_kraft * MILCH_HELL * clear_sky * smoothstep(0.22, 0.02, day) * smoothstep(0.015, 0.2, h) * (AT_CUBEMAP_PASS ? 0.25 : 1.0);
 		// Sterne: viele schwache, wenige helle, im Band dichter; funkeln leicht
-		float st = stars(d, 260.0, 0.985 - band * 0.012);
+		float st = stars(d, 260.0, 0.985 - band * 0.09);
 		st += stars(d, 110.0, 0.994) * 1.6;
 		float tw = 0.75 + 0.25 * sin(t * 3.0 + h3(floor(d * 260.0)) * 40.0);
 		col += vec3(0.9, 0.93, 1.0) * st * tw * vis * 0.9;
