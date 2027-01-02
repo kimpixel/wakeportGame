@@ -53,10 +53,10 @@
     {"kamera": [19.6, 6.5, 31.6], "blick": [28, 4.7, 41], "licht": "blauestunde", "titel": {"de": "Abends an der Bar", "en": "Evenings at the bar"}, "text": {"de": "In der Dämmerung gehen die Lichterketten an. Der Barmann mixt, die Tische sind gedeckt, und rund 25 Leute feiern bis in die Nacht.", "en": "At dusk the string lights come on. The bartender is mixing, the tables are set, and around 25 people party into the night."}}
   ],
   "strand_videos": [
-    {"video": "strand-ueberblick", "text": {"de": "Mittags im Juli", "en": "Noon in July"}},
-    {"video": "strand-terrasse", "text": {"de": "Auf der Terrasse", "en": "On the terrace"}},
-    {"video": "strand-steg", "text": {"de": "Abendsonne am Steg", "en": "Evening sun at the dock"}},
-    {"video": "strand-abend", "text": {"de": "Blaue Stunde vor dem Shop", "en": "Blue hour outside the shop"}},
+    {"video": "strand-morgen", "text": {"de": "Früh am Morgen", "en": "Early in the morning"}},
+    {"video": "strand-eingang", "text": {"de": "Vom Eingang ans Wasser", "en": "From the gate to the water"}},
+    {"video": "strand-flammkuchen", "text": {"de": "Flammkuchen auf der Terrasse", "en": "Tarte flambée on the terrace"}},
+    {"video": "strand-see", "text": {"de": "Blick auf den See", "en": "View of the lake"}},
     {"video": "bar-feier", "text": {"de": "Feier an der Bar", "en": "Party at the bar"}}
   ],
   "quellen": "Geobasisdaten: Hessische Verwaltung für Bodenmanagement und Geoinformation (DGM1, DOM1, DOP20)"
