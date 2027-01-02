@@ -7,7 +7,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
-<title>WakeTheHack</title>
+<title>openWake</title>
 <style>
 @font-face { font-family: Archivo; src: url(schrift/archivo-ext.woff2) format('woff2'); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0; }
 @font-face { font-family: Archivo; src: url(schrift/archivo.woff2) format('woff2'); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212; }
@@ -100,10 +100,10 @@ body { background: #0b5563; color: #fff; overflow: hidden; touch-action: none; }
 		if (!document.hidden && !allRunning()) listen();
 	});
 })();
-/* Alte Version aus dem Cache? Der Web-Build ersetzt 415-31cd586 und legt build.txt daneben. Weicht die
+/* Alte Version aus dem Cache? Der Web-Build ersetzt 419-a01f493 und legt build.txt daneben. Weicht die
    aktuelle Build-Nummer ab, einmal mit ?v=<neu> neu laden (neue Adresse = am Cache vorbei). */
 (function () {
-	var id = '415-31cd586';
+	var id = '419-a01f493';
 	if (id.indexOf('__') === 0 || !window.fetch) return;
 	fetch('build.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) {
 		return r.ok ? r.text() : '';
@@ -208,10 +208,10 @@ window.wthLaden = (function () {
 	return s;
 })();
 </script>
-<script src="shader.js?v=415-31cd586"></script>
-<script src="index.js?v=415-31cd586"></script>
+<script src="shader.js?v=419-a01f493"></script>
+<script src="index.js?v=419-a01f493"></script>
 <script>
-const GODOT_CONFIG = {"mainPack":"index-415-31cd586.pck","args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index-415-31cd586.pck":81875912,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"mainPack":"index-419-a01f493.pck","args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index-419-a01f493.pck":81916252,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 (function () {
 	// Vor dem Start des Spiels gibt es seine Übersetzungen noch nicht (danach liefert es die Texte selbst)
@@ -228,7 +228,7 @@ const GODOT_THREADS_ENABLED = false;
 	const args = new URLSearchParams(location.search).get('args');
 	if (args && location.hostname === 'localhost') GODOT_CONFIG.args = ['--', ...args.split(' ')];      // Test-Argumente (main.gd), nur lokal
 	if (/[?&]aufnahme\b/.test(location.search)) GODOT_CONFIG.args = ['--', '--shader-aufnahme'];
-	else fetch('shader.json?v=415-31cd586').then(r => r.ok ? r.json() : null).then(l => {
+	else fetch('shader.json?v=419-a01f493').then(r => r.ok ? r.json() : null).then(l => {
 		const handy = navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches;      // wie MobileInput.detect
 		if (l) wthShader.vorbereiten(document.getElementById('canvas'), l, handy ? 1 : 2);
 	}).catch(e => console.warn('Shader-Liste:', e));
