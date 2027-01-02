@@ -36,6 +36,7 @@ static var _loop_rng := RandomNumberGenerator.new()
 var _rng := RandomNumberGenerator.new()   # eigener Zufall: Töne verschieben den Zufall des Spiels nicht (Replay)
 var operator: Node3D                 # Steuermann der eigenen Anlage (ruft den Jubel)
 var haptics := false                 # Handy: bei Aufprall/Sturz kurz vibrieren (nur Touch-Geräte)
+var haptics_off := Callable()        # main.gd: Startseite offen (dort fährt der Autopilot)? Dann nicht vibrieren
 
 var _yeah: Array[AudioStreamWAV] = []
 var _cheers: Array[AudioStream] = []     # aufgenommene Jubelrufe
@@ -224,7 +225,7 @@ func _hit(pool: Array[AudioStream], fallback: AudioStream, strength: float) -> v
 
 ## Handy vibrieren lassen (Browser: navigator.vibrate – geht auf Android, nicht auf dem iPhone).
 func _buzz(ms: int) -> void:
-	if haptics:
+	if haptics and not (haptics_off.is_valid() and haptics_off.call()):
 		Input.vibrate_handheld(ms)
 
 

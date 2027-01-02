@@ -10,9 +10,9 @@
   {"model": "palmstrahler", "x": 18.023, "z": 1.116, "rot": -163.5, "scale": 1.0, "note": "aus dem Blender-Master"},
   {"model": "bodenstrahler", "x": 70.31, "z": -33.134, "rot": 65.8, "scale": 1.0, "note": "aus dem Blender-Master"},
   {"model": "bodenstrahler", "x": 74.21, "z": -34.234, "rot": 65.8, "scale": 1.0, "note": "aus dem Blender-Master"},
-  {"model": "fluter", "x": 29.358, "z": 20.417, "rot": -169.0, "scale": 1.0, "y": 8.29, "note": "aus dem Blender-Master"},
-  {"model": "fluter", "x": 27.676, "z": 27.251, "rot": -133.2, "scale": 1.0, "y": 8.366, "note": "aus dem Blender-Master"},
-  {"model": "fluter", "x": 34.324, "z": 15.214, "rot": 166.0, "scale": 1.0, "y": 8.195, "note": "aus dem Blender-Master"},
+  {"model": "fluter_ecke", "x": 29.33, "z": 20.44, "rot": -169.0, "scale": 1.0, "y": 8.14, "note": "aus dem Blender-Master"},
+  {"model": "fluter_pfosten", "x": 27.63, "z": 27.24, "rot": -133.2, "scale": 1.0, "y": 8.14, "note": "aus dem Blender-Master"},
+  {"model": "fluter_balken", "x": 34.246, "z": 15.195, "rot": 166.0, "scale": 1.0, "y": 7.975, "note": "aus dem Blender-Master"},
   {"model": "deckenleuchte", "x": 28.62, "z": 21.46, "rot": 0.0, "scale": 1.0, "y": 6.989, "note": "aus dem Blender-Master"},
   {"model": "deckenleuchte", "x": 28.07, "z": 23.8, "rot": 0.0, "scale": 1.0, "y": 7.014, "note": "aus dem Blender-Master"},
   {"model": "deckenleuchte", "x": 27.5, "z": 26.08, "rot": 0.0, "scale": 1.0, "y": 7.013, "note": "aus dem Blender-Master"},
@@ -43,5 +43,6 @@
   {"model": "bodenstrahler", "x": 57.502, "z": -16.101, "rot": -62.0, "scale": 1.0, "note": "aus dem Blender-Master"},
   {"model": "hangstrahler", "x": 37.7, "z": -18.1, "rot": 176.0, "scale": 1.0, "note": "aus dem Blender-Master"},
   {"model": "deckenleuchte", "x": 37.892, "z": 23.555, "rot": 0.0, "scale": 1.0, "y": 7.356, "note": "aus dem Blender-Master"},
-  {"model": "deckenleuchte", "x": 36.736, "z": 28.193, "rot": 0.0, "scale": 1.0, "y": 7.356, "note": "aus dem Blender-Master"}
+  {"model": "deckenleuchte", "x": 36.736, "z": 28.193, "rot": 0.0, "scale": 1.0, "y": 7.356, "note": "aus dem Blender-Master"},
+  {"model": "schildstrahler", "x": 31.369, "z": 20.631, "rot": 76.0, "scale": 1.0, "y": 6.97, "note": "aus dem Blender-Master"}
 ]}

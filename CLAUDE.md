@@ -3,7 +3,7 @@
 **WakeTheHack** (Titel im Spiel „WAKE THE HACK“, darunter „Wakeport Raunheim“): Wakeboard-Spiel in **Godot 4.8** (GDScript), das den **Wakeport Raunheim** nachbaut: Waldsee bei
 Frankfurt mit zwei 2-Mast-Seilanlagen (T1, T2). Web-Version auf GitHub Pages:
 https://kimpixel.github.io/wakeportGame/ (Repo `kimpixel/wakeportGame`, Build per
-`.github/workflows/web.yml` bei jedem Push auf `main`, dauert ca. 3 min).
+`.github/workflows/web.yml` bei jedem Push auf `main`, dauert ca. 10 min, davon 6 für die Shader-Liste).
 
 Spielerdoku: `README.md`. Feature-Setups und Bauteile: `setups/README.md`.
 
@@ -89,7 +89,7 @@ Ledge, „cheesewedge“ = Cheese Wedge, „Transitionrail“ = Transition Rail.
   davorsteht: scharfes Farbbild (Richtwert ab 5 Pixel je cm, echte Maße in den UVs), dazu Normalen (Relief) und Rauheit. **Auch Rückseiten,
   Kanten, Beine und Unterseiten**, nie einfarbige Flächen als Ersatz für Holz, Beton, Stoff oder Metall. Karten: `tools/strand/build_relief.py`
   oder ein eigenes Bauskript (Vorlage `build_ankerblock.py`). Ablauf: `tools/strand/BLENDER.md`, Abschnitt „PBR“.
-- README.md und die Hilfe im HUD (`scripts/hud.gd`, `HELP`/`HELP_MOBILE`) bei Steuerungs- und
+- README.md und die Hilfe (`scripts/ui/help_panel.gd`, `PAGES`) bei Steuerungs- und
   Regeländerungen mitpflegen.
 - **Sprachen**: Das Spiel gibt es auf Deutsch, Englisch, Französisch, Spanisch, Niederländisch, Polnisch, Tschechisch
   und Portugiesisch (Brasilien) (`Loc.LANGS`). **Jeden neuen oder geänderten sichtbaren Text** mit `tr("…")` (in Nodes)
@@ -168,11 +168,9 @@ zieht Blender im Hintergrund (VSE-Filmstreifen rendern), auch aus MP4.
 **Tests speichern keine Einstellungen** (`GameSettings.no_save`, sobald Kommandozeilen-Argumente da sind) – so lassen, sonst überschreibt ein Test die des Nutzers.
 
 Fallstricke:
-- **Sonderzeichen fehlen in der Web-Schrift** (immer wieder aufgetreten, lokal am Desktop sieht man es nicht!):
-  Symbole wie ☰ ✕ ◆ ★ (bestätigt kaputt, Taste/Zeile im Browser leer) **nie als Text, sondern selbst zeichnen**
-  (`draw_line`/`draw_colored_polygon`, z. B. `TouchPad.PadButton` ☰, `StartScreen._popup_frame` ✕, `MiniRank.Mark`,
-  `Trophy`). Verdächtig, im Web noch nicht geprüft: ▲ ▼ ◀ ▶ ● ♪ ⎇ ↺ (Pfeile ← → ↑ ↓ und Satzzeichen – · … „“ stehen in vielen
-  Texten, bisher ohne Beschwerde). Neue Symbole im Zweifel zeichnen.
+- **Sonderzeichen fehlen in der Schrift von Godot** (am Desktop springt Windows ein, darum sieht man es lokal nicht). Im Browser kommen sie aus
+  `assets/fonts/inter.woff2` (`SoftStart.beginne`): ← → ↑ ↓ ↔ ↕ ▲ ▼ ◀ ▶ ● ⎇ ↺ ♪ gehen dort, ☰ nicht. Andere Symbole (☰ ✕ ◆ ★) **nie als Text, sondern
+  selbst zeichnen** (`draw_line`/`draw_colored_polygon`, z. B. `TouchPad.PadButton` ☰, `StartScreen._popup_frame` ✕, `MiniRank.Mark`, `Trophy`).
 - **Import läuft von selbst**: `tools/godot.js` importiert vor einem Lauf, wenn etwas neu ist (frischer Worktree, Merge, neue `class_name`, neue Bilder/Modelle/Töne;
   Zeile `IMPORT …`, im frischen Worktree ein paar Minuten, darum den ersten Lauf mit `run_in_background`). Kein eigenes `--import` davor.
 - **Zeilenenden sind überall LF** (`.gitattributes`): in Skripten nichts mit `\r\n` umrechnen. In älteren Worktrees liegen noch CRLF-Dateien, bis man sie neu
@@ -232,7 +230,7 @@ Dazu Anleitungen: `tools/strand/BLENDER.md` (Blender-Master, PBR, Wind, Holz), `
 | `scripts/ui/feature_preview.gd` | drehbare 3D-Vorschau eines Features/Hacks (eigene Welt) |
 | `scripts/ui/touch_pad.gd`, `scripts/mobile_input.gd` | Handy: virtuelle Tasten, Neigung, Touch |
 | `scripts/leaderboard.gd`, `server/` | Online-Rangliste (Wertungs-Version, Senden/Abrufen) und Cloudflare Worker + D1 (`.claude/rules/rangliste.md`) |
-| `scripts/hud.gd` | HUD (Zeit, Seilzug-Anzeige mit Marke RALEY aus `Rider.RALEY_TENSION`, **Tempo** mit Marke PRESS MAX aus `Rider.DPRESS_SPEED`, Punkte), Hilfe, Stil (`ACCENT` grün, `PANEL`) |
+| `scripts/hud.gd` | HUD (Zeit, Seilzug-Anzeige mit Marke RALEY aus `Rider.RALEY_TENSION`, **Tempo** mit Marke PRESS MAX aus `Rider.DPRESS_SPEED`, Punkte), Stil (`ACCENT` grün, `PANEL`) |
 | `scripts/sfx.gd`, `assets/sounds/` | Sounds; `positiv/` (Jubel), `negativ/` (Ruf beim Sturz), `feature_hit/`, `landing/` aus Videoaufnahmen |
 | `tools/playback/`, `scripts/replay.gd`, `tools/website/film.mjs`/`film.gd`/`film.json`, `video/` | **Playback Editor** (lokale Browserseite, Port 8792, Knopf „🎬 Playback Editor“ im Band oder `node tools/playback/server.mjs --auf`; Anleitung `video/README.md`): links immer offen die Aufnahme-Leiste (Runde, jede Challenge, Strand-Rundgänge; Optionen nur als Schalter, Nutzervorgabe), Clips aus dem Spiel aufnehmen (Eingaben, 240 Bilder/s, am Strand 60; `Replay` nimmt auch Wetter, K, Kamera, Aktionen und F4-Werte auf – **neue Tasten oder Aktionen im Spiel dort eintragen**), ansehen, umbenennen, löschen, schneiden und als Video für **Webseite** (quer) oder **Instagram** (hochkant) erzeugen. `film.json` ist der Katalog aller Filme (`titel`, `ziel: ["web","insta"]`; Clips oder Skript-Szenen), `build/videos/stand.json` merkt sich, mit welchem Stand des Spiels ein Video entstand: **nach sichtbaren Änderungen am Spiel zeigt der Editor „veraltet“**, im Tooltip die Commit-Texte mit Einschätzung, ob es im Clip zu sehen ist (`stand.mjs`, dort auch, welche Dateien nicht zählen). **Ton**: Geräusche rechnet der Movie Maker im selben Lauf wie die Bilder mit (nie in einem eigenen Lauf, Blitze und Gäste fallen jedes Mal etwas anders; `tools/website/ton.mjs`), Musik legt `packen.py` darunter; Zeitabstände bei Tönen im Spiel darum mit `TestRun.clock()` messen, nie mit `Time.get_ticks_msec`. Clips gelten nur für die Fahrphysik, mit der sie gefahren wurden, und laufen immer mit der Kamera des Spiels |
 | `scripts/anim_recorder.gd`, `tools/animation/` | **Animations-Katalog** im Browser (Port 8791): alle Tricks als echte Aufnahmen aus dem Spiel (`--anim-record=KATALOG,ID,ZIEL`, entsteht nur im Test), Vergleich zweier Stände, Zeitleiste und Kennwerte (ab wann drehen/abbrechen, Restzeit, Flugzeit, Punkte). `Rider.spin_free`/`cut_free` sind nur Anzeige dafür |

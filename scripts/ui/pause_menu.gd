@@ -67,7 +67,7 @@ func _ready() -> void:
 	_box.add_child(title)
 	_button(tr("Weiter  (Esc)"), func() -> void: set_paused(false))
 	_button(tr("Einstellungen"), func() -> void: settings_pressed.emit())
-	_button(tr("Hilfe ein/aus"), func() -> void: help_pressed.emit())
+	_button(tr("Hilfe"), func() -> void: help_pressed.emit())
 	_next_btn = _button(tr("Nächster Titel"), func() -> void:
 		music.next()
 		_update_music())

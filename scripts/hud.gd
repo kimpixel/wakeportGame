@@ -1,26 +1,7 @@
 class_name Hud
 extends CanvasLayer
 ## Anzeige im Spiel. Oben in der Mitte die wichtigen Werte: Zeit, Seilzug (groß, mit
-## Warnbereich) und Punkte. Unten rechts klein die Technik-Angaben, unten links die Hilfe.
-
-# i18n-begin
-const HELP := """← / →   lenken   (in der Luft und beim Raley: drehen; auf dem Slider: Boardslide ↔ 50-50 umspringen; auf dem Slider Leertaste halten + ←/→: seitlich auf den Nachbar-Slider springen = Rail to Rail)
-↑ / ↓   in der Luft: Frontroll / Backroll (beim Invert gleich nach dem Absprung: ↑ S-Bend, ↓ Backroll)     auf dem Slider (schon im Anflug): Nosepress / Tailpress     im Drift: Drift-Press     Sprung-Start: auf dem Steg ↓ halten, bis das Seil losreißt (Brett längs: Nolli, quer: Raley Start)
-Strg (oder Alt)   Driften: man rutscht geradeaus weiter (lenken geht nicht), das Brett dreht frei, etwas schneller; quer vom Slider ins Wasser nur mit Drift; Treppe am Pool nur im Drift
-Leertaste halten + loslassen   Absprung (Ollie; voll aufgeladen mit Seilzug über der Marke RALEY und ohne Feature voraus: Invert = Raley – Höhe aus Seilzug + Tempo)
-Start mit Countdown 3 – 2 – 1 – GO (Runde 7:30)     R  zurück zum Steg (−2:00, dann Countdown), in den Spielmodi: neuer Versuch     + / -  Anlagentempo
-Nach Sturz:  Leertaste halten = zur Handle schwimmen     Strg = sofort weiter (−1:00)     R = Steg (−2:00)
-C  Kamera     Maus: umsehen (Klick fängt Maus), Rad: Zoom     Esc  Pause     P  Pause ohne Menü     O  Einstellungen
-Z  Nächstes Szenario     1 – 9, 0, die Taste links neben der 1 und ß  Szenario direkt (Reihenfolge wie auf der Startseite), mit Umschalt die weiteren     Ziffernblock  Szenario direkt, auch Enter, +, −     K  Outfit würfeln     I  Autopilot     M  Ton aus/an     G  Seil-Abreißen an/aus (aus: keine Rangliste)     H  Hilfe ein/aus     F11  Vollbild     F3  Hitboxen + Drift-Winkel (Debug)     F4  Parameter (Debug, nur lokal)
-Tab  Startseite (Terminal, Feature-Setup, Einstellungen)     Menüs: Tab / Pfeile wählen, Leertaste drücken, Enter Start, Esc zurück
-Gamepad: Stick/Steuerkreuz lenken, Kreuz oder R2 (analog) Sprung, Kreis Drift, L1/R1 in der Luft: schnelle 180, rechter Stick umsehen (R3 halten + ↕: Zoom = Kamera-Abstand, R3 tippen: Zoom zurück), Touchpad Nächstes Szenario, Share Outfit würfeln, PS Pause, Options Einstellungen"""
-
-const HELP_MOBILE := """Start mit Countdown          ← / → (bzw. Handy neigen mit Lenkung: Gyro)   lenken (auf dem Slider: Tipp bzw. deutlich neigen = Boardslide ↔ 50-50; SPRUNG halten + ← / → = seitlich auf den Nachbar-Slider, Rail to Rail)
-SPRUNG (links) halten + loslassen   Absprung (voll aufgeladen, Seilzug über RALEY: Raley)
-Pfeil ↑ / ↓   in der Luft Frontroll / Backroll (Invert: ▲ S-Bend, ▼ Backroll), auf dem Slider (schon im Anflug) Nose- / Tailpress, im Drift Drift-Press, auf dem Steg ▼ halten = Sprung-Start (längs Nolli, quer Raley Start)
-DRIFT (links, über SPRUNG)   Kante lösen (Treppe am Pool nur im Drift)        Nach Sturz: SCHWIMMEN halten = schwimmen, SKIP = sofort weiter (−1:00)
-☰   Menü (pausiert): Einstellungen, Hilfe, Zurück zum Steg (Spielmodi: neuer Versuch), Startseite, Ton, Nächstes Szenario, Seil-Abreißen an/aus (aus: keine Rangliste)"""
-# i18n-end
+## Warnbereich) und Punkte. Unten rechts klein die Technik-Angaben, unten links der Hinweis auf die Hilfe (HelpPanel).
 
 const ACCENT := Color(0.55, 0.82, 0.22)          # Wakeport-Grün
 const PANEL := Color(0.05, 0.07, 0.09, 0.66)
@@ -32,13 +13,12 @@ enum TimeState { IDLE, RUNNING, LOW, OVER }
 
 var _center: Label
 var _trick: Label
-var _help: Label
 var _help_hint: Label
 var _board: Label
 var _debug: Label
 var _trick_time := 0.0
 var _setup_box: Control
-var _mobile_help := false
+var _mobile := false
 var _recovery: PanelContainer     # nach einem Sturz: was jetzt geht und was es kostet
 var _rec_title: Label
 var _rec_grid: GridContainer
@@ -92,15 +72,6 @@ func _ready() -> void:
 	_trick.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_trick.add_theme_color_override("font_color", Color(1.0, 0.85, 0.2))
 
-	_help = _label(16)
-	_help.text = tr(HELP)
-	_help.anchor_top = 1.0
-	_help.anchor_bottom = 1.0
-	_help.offset_left = 16
-	_help.offset_top = -175
-	_help.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_help.add_theme_color_override("font_color", Color(1, 1, 1, 0.85))
-	_help.visible = false                       # beim Start aus, H blendet ein
 	_help_hint = _label(16)
 	_help_hint.text = tr("H  Hilfe")
 	_help_hint.anchor_top = 1.0
@@ -511,23 +482,16 @@ func show_setup_menu(on: bool) -> void:
 		_setup_box.visible = on
 
 
-## Handy: eigener Hilfetext, ein-/ausblenden übers Menü (☰) statt H.
-func set_help(text: String) -> void:
-	_help.text = tr(text)
-	_help.visible = false
+## Handy: Hilfe übers Menü (☰) statt H, Platz für die Tasten.
+func set_mobile() -> void:
 	_help_hint.visible = false
-	_mobile_help = true
+	_mobile = true
 	# Sturz-Panel in die Mitte (unten sind die Tasten)
 	_recovery.anchor_top = 0.58
 	_recovery.anchor_bottom = 0.58
 	_recovery.offset_bottom = 0
 	_recovery.grow_vertical = Control.GROW_DIRECTION_BOTH
 	_debug.visible = false        # Handy: Platz für die Tasten
-
-
-func toggle_help() -> void:
-	_help.visible = not _help.visible
-	_help_hint.visible = not _help.visible and not _mobile_help
 
 
 ## Obergrenze für die Skalierung von Menüs und Fenstern am Desktop: sie wachsen nicht mit großen
@@ -611,17 +575,17 @@ func _layout_rank() -> void:
 	if not mini_rank.visible:
 		return
 	var vs := get_viewport().get_visible_rect().size
-	var compact := _mobile_help and _portrait
+	var compact := _mobile and _portrait
 	if mini_rank.compact != compact:
 		mini_rank.compact = compact
 		mini_rank.refresh()
 	var k := clampf(vs.y / 720.0, 1.0, 3.0)
-	if _mobile_help:
+	if _mobile:
 		k = clampf(minf(vs.x, vs.y) / 500.0, 0.9, 3.0)
 	else:
 		k = minf(k, desktop_ui_max())
 	var top := (info_bottom() if _portrait else bar_bottom()) + 20.0 * k
-	var bottom := vs.y * (0.62 if _mobile_help else 0.85)
+	var bottom := vs.y * (0.62 if _mobile else 0.85)
 	mini_rank.reset_size()
 	var sz := mini_rank.get_combined_minimum_size()
 	if sz.y * k > bottom - top:
@@ -654,13 +618,13 @@ func _process(delta: float) -> void:
 	# Sturz-Panel: groß genug zum Lesen (Handy: größer), aber nie breiter als der Bildschirm
 	if _recovery.visible:
 		var vs := get_viewport().get_visible_rect().size
-		var want := clampf(vs.y / 720.0, 1.0, 3.0) * (1.35 if _mobile_help else 1.0)
-		if not _mobile_help:
+		var want := clampf(vs.y / 720.0, 1.0, 3.0) * (1.35 if _mobile else 1.0)
+		if not _mobile:
 			want = minf(want, desktop_ui_max())
 		# Handy quer: links und rechts sind die Tasten; hochkant liegen sie darunter -> volle Breite
-		var fit := (vs.x * (0.72 if _mobile_help and not _portrait else 1.0) - 24.0) / maxf(_recovery.size.x, 1.0)
+		var fit := (vs.x * (0.72 if _mobile and not _portrait else 1.0) - 24.0) / maxf(_recovery.size.x, 1.0)
 		var rk := minf(want, fit)
-		_recovery.pivot_offset = Vector2(_recovery.size.x * 0.5, _recovery.size.y * (0.5 if _mobile_help else 1.0))
+		_recovery.pivot_offset = Vector2(_recovery.size.x * 0.5, _recovery.size.y * (0.5 if _mobile else 1.0))
 		_recovery.scale = Vector2(rk, rk)
 	_trick_time -= delta
 	_trick.visible = _trick_time > 0.0
