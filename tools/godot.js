@@ -174,7 +174,7 @@ async function starte(args, opt = {}) {
   }
 }
 
-module.exports = { starte, HEADLESS, TAKT, ROOT };
+module.exports = { starte, godot, HEADLESS, TAKT, ROOT };
 
 if (require.main === module) (async () => {
   const alle = process.argv.slice(2), t = alle.indexOf('--'), motor = t < 0 ? alle : alle.slice(0, t), rest = t < 0 ? [] : alle.slice(t);

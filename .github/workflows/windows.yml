@@ -1,0 +1,96 @@
+# Baut die Windows-Version als ZIP (tools/windows/bauen.mjs) und legt sie zum Herunterladen ins Release „windows“:
+#   https://github.com/kimpixel/wakeportGame/releases/tag/windows
+# Immer nur die neueste Version, bei jedem Push auf main ersetzt (wie die Web-Version).
+name: Windows-Build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Nur der neueste Stand zählt: ein neuer Push bricht den laufenden Build ab
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: "4.8"
+  # SHA-512 wie in web.yml (bei neuer Version in beiden anpassen)
+  GODOT_SHA512: 3b56f9fe8f0ea24c9af9ed820d6f7897664aef4aa0fba5fa8cfc2ed6022782bba1a7a1ca69b940e680b0e942b3e154c651db1609c9eb9c96f31f2fad8352193b
+  TEMPLATES_SHA512: 1a9f118018565249d83751c9278940b08c1c00bf5c02951a55741a122cefed497fe7178832ec3818b3887f7adab03b0e4f07b0526080325292d2a08679f7e307
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Godot und Export-Templates laden
+        run: |
+          base=https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable
+          cd "$RUNNER_TEMP"
+          wget -q "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          wget -q "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          echo "${GODOT_SHA512}  Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip" | sha512sum -c -
+          echo "${TEMPLATES_SHA512}  Godot_v${GODOT_VERSION}-stable_export_templates.tpz" | sha512sum -c -
+          unzip -q "Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot
+          # nur die Vorlagen für Windows 64 Bit auspacken
+          dir=~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          mkdir -p "$dir"
+          unzip -q -j "Godot_v${GODOT_VERSION}-stable_export_templates.tpz" 'templates/windows_*_x86_64*' templates/version.txt -d "$dir"
+          rm "Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+
+      - name: Projekt importieren
+        run: timeout 600 "$RUNNER_TEMP/godot" --headless --import --path . || true
+
+      # Die Nummer ist die des Commits: Web- und Windows-Build zählen getrennt, am Commit erkennt man den gleichen Stand
+      - name: Windows-Export und ZIP
+        run: GODOT="$RUNNER_TEMP/godot" node tools/windows/bauen.mjs --version="Windows · $(echo "$GITHUB_SHA" | cut -c1-7)"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: windows
+          path: build/windows/*-windows.zip
+          compression-level: 0
+          retention-days: 3
+
+  release:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    # Hochladen nie mittendrin abbrechen, sonst fehlt die ZIP
+    concurrency:
+      group: windows-release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: windows
+          path: zip
+
+      - name: ZIP ins Release legen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          zip=$(ls zip/*.zip)
+          cat > text.md <<EOF
+          **Deutsch:** ZIP herunterladen, ganz entpacken, die EXE starten. Meldet Windows „Der Computer wurde durch Windows geschützt“: „Weitere Informationen“, dann „Trotzdem ausführen“ (das Spiel ist nicht signiert).
+
+          **English:** Download the ZIP, unpack all of it and run the EXE. If Windows says "Windows protected your PC", click "More info", then "Run anyway" (the game is not code-signed).
+
+          Stand / Commit: ${GITHUB_SHA}
+          EOF
+          gh release view windows >/dev/null 2>&1 || gh release create windows --target "$GITHUB_SHA" --title "Windows" --notes-file text.md
+          gh release upload windows "$zip" --clobber
+          gh release edit windows --title "Windows-Version (immer aktuell)" --notes-file text.md --latest
+          # Heißt das Spiel inzwischen anders, liegt die alte ZIP noch daneben
+          gh release view windows --json assets --jq '.assets[].name' | { grep -vxF "$(basename "$zip")" || true; } | while read -r alt; do
+            gh release delete-asset windows "$alt" --yes
+          done

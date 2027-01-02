@@ -79,6 +79,12 @@ Gamepad names as on the PS4 controller (Xbox: ✕ = A, ○ = B, Options = Start,
 
 **Weather, season and time of day** follow the real position of the sun at the lake. A **scenario** (date, time, weather) is picked at random after every game or chosen on the home screen. Wildlife follows the season: SUPs and bathers in summer, grebes, swans, herons, cranes in autumn, ice floes in winter. And the lake lies right in the approach path to Frankfurt – jets fly over low and loud.
 
+## Download for Windows
+
+**▶ https://github.com/kimpixel/wakeportGame/releases/tag/windows**
+
+Looks a lot better than the browser version (surface relief, contact shadows, graphics levels up to *Max*). Download the ZIP, **unpack all of it** and run the EXE. If Windows says "Windows protected your PC", click "More info", then "Run anyway" (the game is not code-signed). Like the web version, the ZIP is rebuilt on every push to `main`.
+
 ## Run locally
 
 1. Download [Godot 4.8](https://godotengine.org/download/archive/) (exactly this version, see [CONTRIBUTING.md](CONTRIBUTING.md)).

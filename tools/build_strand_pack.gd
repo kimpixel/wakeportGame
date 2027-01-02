@@ -11,7 +11,7 @@ func _init() -> void:
 	if not out.is_absolute_path():
 		out = ProjectSettings.globalize_path("res://").path_join(out)
 	var cfg := ConfigFile.new()
-	cfg.load("res://export_presets.cfg")
+	cfg.load("res://export_presets.cfg")          # preset.0 = Web, muss dort das erste bleiben
 	var filters := str(cfg.get_value("preset.0", "exclude_filter")).split(",", false)
 	var pck := PCKPacker.new()
 	var err := pck.pck_start(out)

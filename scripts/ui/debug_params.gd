@@ -94,9 +94,9 @@ var _live: Label
 var _rows: Array[Dictionary] = []   # je Regler: script, name, default, slider, value, label
 
 
-## Nur lokal: in der Web-Version gibt es das Overlay nicht.
+## Nur lokal: in der Web- und der Windows-Version gibt es das Overlay nicht.
 static func available() -> bool:
-	return not OS.has_feature("web")
+	return not OS.has_feature("template")     # nur aus dem Projekt gestartet: nicht im Web, nicht in der Windows-Version (Rangliste)
 
 
 func _init() -> void:

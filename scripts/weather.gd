@@ -68,7 +68,7 @@ const SCENARIOS := [
 ## Neue Szenarien verschieben die Tasten: README nachziehen; verrückte hinten anhängen, dann bleibt alles, wo es ist.
 const SCENARIO_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_0, KEY_QUOTELEFT, KEY_MINUS]
 ## Ziffernblock: jedes Szenario eine eigene Taste (Nutzervorgabe, für Entwicklung und Demos): 1 … 9, 0, dann rechts von unten nach oben
-## Enter, +, − und für die versteckten *, / und das Komma (die nur lokal, nicht im Browser). Enter und + / − dort starten also nicht und ändern nicht das Anlagen-Tempo. Die Ziffern brauchen Num an.
+## Enter, +, − und für die versteckten *, / und das Komma (die nur aus dem Projekt gestartet, nicht im Browser und in der Windows-Version). Enter und + / − dort starten also nicht und ändern nicht das Anlagen-Tempo. Die Ziffern brauchen Num an.
 const SCENARIO_KEYS_PAD: Array[Key] = [KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_KP_4, KEY_KP_5, KEY_KP_6, KEY_KP_7, KEY_KP_8, KEY_KP_9, KEY_KP_0,
 	KEY_KP_ENTER, KEY_KP_ADD, KEY_KP_SUBTRACT, KEY_KP_MULTIPLY, KEY_KP_DIVIDE, KEY_KP_PERIOD]
 ## Plastische Wolken je Szenario: Größe (m je Kachel der Wolkenkarte), Höhe (m), Faktoren für Dicke, Ballengröße, Verwirbelung.
@@ -657,7 +657,7 @@ static func scenario_of_key(event: InputEvent) -> String:
 	if i < 0 or i >= SCENARIOS.size():
 		return ""
 	var id: String = SCENARIOS[i]["id"]
-	return "" if is_special(id) and OS.has_feature("web") else id       # versteckte nur für Entwicklung und Demos
+	return "" if is_special(id) and OS.has_feature("template") else id       # versteckte nur für Entwicklung und Demos: nicht im Web, nicht in der Windows-Version
 
 
 ## Die normalen Szenarien (Wetter, Jahreszeit, Uhrzeit): nur sie stehen in der Auswahl, werden gewürfelt und mit Z durchgeschaltet.

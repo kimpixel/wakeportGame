@@ -2324,7 +2324,8 @@ func _setup_input() -> void:
 	_bind("use", [KEY_ALT], [JOY_BUTTON_Y], [])        # nur am Strand: setzen, Tür, Brett (BeachActions)
 	_bind("jump", [KEY_SPACE], [JOY_BUTTON_A], [])
 	_bind("swim", [], [], [])          # Handy: Bildschirm halten nach einem Sturz
-	_bind("hitbox", [KEY_F3], [], [])  # Debug: Fangzonen der Slider zeigen
+	# Debug: Fangzonen der Slider zeigen; nicht in der Windows-Version (Nutzervorgabe)
+	_bind("hitbox", [] if OS.has_feature("template") and not OS.has_feature("web") else [KEY_F3], [], [])
 	_bind("rope_rip", [KEY_G], [], [])  # Seil-Abreißen an/aus
 	_bind("start", [KEY_SPACE], [JOY_BUTTON_A], [])
 	_bind("reset", [KEY_R], [], [])         # nur Tastatur (Handy: ☰)

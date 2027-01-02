@@ -65,7 +65,7 @@ Gamepad-Namen wie beim PS4-Controller (Xbox: ✕ = A, ○ = B, △ = Y, Options 
 | – | L1 / R1 | Menüs: Reiter der Einstellungen wechseln |
 | Esc | ○ | Menüs: zurück (Liste oder Fenster schließen; in der Challenge zur Startseite) |
 | F11 / Alt+Enter | – | Vollbild an/aus (nur Desktop-Version, nicht im Browser) |
-| F3 | – | Debug: Fangzonen der Slider einblenden (gelb; wer im Sprung hineinkommt, gleitet aufs Rail) glattes Plastik (blau; nur rutschen, kein Slide, kein Lenken) und Safetys/Auffahrten und Kicker (orange; fährt man wie einen Kicker, kein Slide), dazu links in der Mitte ein Liveprotokoll der Tricks (Absprung, Hop, Landung, Slide mit Transfer-Kette, Challenge-Wertung) |
+| F3 | – | Debug (nicht in der Windows-Version): Fangzonen der Slider einblenden (gelb; wer im Sprung hineinkommt, gleitet aufs Rail) glattes Plastik (blau; nur rutschen, kein Slide, kein Lenken) und Safetys/Auffahrten und Kicker (orange; fährt man wie einen Kicker, kein Slide), dazu links in der Mitte ein Liveprotokoll der Tricks (Absprung, Hop, Landung, Slide mit Transfer-Kette, Challenge-Wertung) |
 
 **Auf dem Handy/Tablet** (im Browser, wird automatisch erkannt):
 
@@ -183,6 +183,14 @@ node tools/character/build_helm_motiv.js
 ```
 godot --headless --path . --script tools/board/make_texture.gd -- foto.png 1 assets/board/bottom.png
 ```
+
+## Windows-Version herunterladen
+
+**▶ https://github.com/kimpixel/wakeportGame/releases/tag/windows**
+
+Sieht deutlich besser aus als im Browser (Relief, Kontaktschatten, Grafikstufen bis *Max*). ZIP herunterladen, **ganz entpacken**, die EXE starten. Meldet Windows „Der Computer wurde durch Windows geschützt“: „Weitere Informationen“, dann „Trotzdem ausführen“ (das Spiel ist nicht signiert). Die ZIP wird wie die Web-Version bei jedem Push auf `main` neu gebaut.
+
+Selbst bauen: `node tools/windows/bauen.mjs` (braucht die Export-Vorlagen von Godot), Ergebnis in `build/windows/`.
 
 ## Lokal starten
 

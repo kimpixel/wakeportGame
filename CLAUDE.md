@@ -4,6 +4,7 @@
 Frankfurt mit zwei 2-Mast-Seilanlagen (T1, T2). Web-Version auf GitHub Pages:
 https://kimpixel.github.io/wakeportGame/ (Repo `kimpixel/wakeportGame`, Build per
 `.github/workflows/web.yml` bei jedem Push auf `main`, dauert ca. 10 min, davon 6 für die Shader-Liste).
+Windows-Version als ZIP: Release `windows` auf GitHub (`.github/workflows/windows.yml`, auch bei jedem Push auf `main`; lokal `node tools/windows/bauen.mjs`, Ablauf im Kopf).
 
 Spielerdoku: `README.md`. Feature-Setups und Bauteile: `setups/README.md`.
 
