@@ -24,7 +24,7 @@ footer{grid-column:2;background:var(--bg);min-width:0}
 #strip{display:flex;height:112px;border-top:1px solid var(--lin)}
 #strip button{position:relative;flex:1;min-width:0;border:0;border-right:1px solid var(--lin);background:#93b3bd center/cover;padding:0;cursor:pointer}
 #strip span{position:absolute;inset:auto 0 0;background:#0f1619cc;color:var(--tx);font:12px/1.3 system-ui;padding:3px 4px}
-#strip button.on{box-shadow:inset 0 0 0 3px var(--ac)}
+#strip button.neu span{background:var(--ho);color:#0b1210}#strip button.on{box-shadow:inset 0 0 0 3px var(--ac)}
 #tl{display:block;width:100%;cursor:pointer;touch-action:none}
 #bar{display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px}
 #bar button,select,aside button{background:#22313a;color:var(--tx);border:1px solid #3a4c54;border-radius:5px;padding:5px 10px;font:inherit;cursor:pointer}
@@ -97,16 +97,16 @@ class Figur{
   const g=A.boden;if(g.nx){const p=[],ix=[];for(let j=0;j<g.nz;j++)for(let i=0;i<g.nx;i++)p.push(g.x+i*g.schritt,g.h[j*g.nx+i]||-.15,g.z+j*g.schritt);for(let j=0;j<g.nz-1;j++)for(let i=0;i<g.nx-1;i++){const a=j*g.nx+i,q=[a,a+1,a+g.nx,a+g.nx+1];if(q.some(k=>g.h[k]))ix.push(q[0],q[2],q[1],q[1],q[2],q[3])}
    const o=new THREE.BufferGeometry();o.setAttribute('position',new THREE.Float32BufferAttribute(p,3));o.setIndex(ix);this.boden=new THREE.Mesh(o,new THREE.MeshStandardMaterial({color:0xf1f0ea,roughness:.6,flatShading:true,side:THREE.DoubleSide}));this.s.add(this.boden)}
   this.spur.geometry.dispose();this.spur.geometry=new THREE.BufferGeometry().setFromPoints(A.bilder.map(b=>V(b[4][0],b[4][1]+.02,b[4][2])))}
- zeige(t){const B=this.A.bilder,n=B.length;let i=0,j=n-1;while(j-i>1){const m=i+j>>1;if(B[m][0]<=t)i=m;else j=m}
+ // Aufnahme zur Zeit t: w Figur in der Welt [Ort, Drehung], k Knochen, p Becken, b Brett [Ort, Drehung], h Handle [Ende, Ende, Seil], x Kennwerte
+ lies(t){const B=this.A.bilder,n=B.length;let i=0,j=n-1;while(j-i>1){const m=i+j>>1;if(B[m][0]<=t)i=m;else j=m}
   const a=B[i],b=B[j],k=Math.min(1,Math.max(0,(t-a[0])/(b[0]-a[0]||1))),mix=(x,y)=>x+(y-x)*k,vec=(x,y,o=0)=>V(mix(x[o],y[o]),mix(x[o+1],y[o+1]),mix(x[o+2],y[o+2])),qu=(x,y,o)=>Q().fromArray(x,o).slerp(Q().fromArray(y,o),k);
-  this.arm.matrix.compose(vec(a[1],b[1]),qu(a[1],b[1],3),V(1,1,1));this.arm.matrixWorldNeedsUpdate=true;
-  this.A.knochen.forEach((n,x)=>{const o=this.bones[n];if(o)o.quaternion.copy(qu(a[3],b[3],x*4))});this.bones.pelvis.position.copy(vec(a[2],b[2]));
-  this.b.position.copy(vec(a[4],b[4]));this.b.quaternion.copy(qu(a[4],b[4],3));biegen(this.b,(k<.5?a:b)[7].bieg||[0,1]);
-  const h1=vec(a[5],b[5]),h2=vec(a[5],b[5],3),m=h1.clone().add(h2).multiplyScalar(.5),an=vec(a[6],b[6]),kn=m.clone().addScaledVector(an.clone().sub(m).normalize(),.38);
-  this.strich(this.bar,h1,h2);this.strich(this.y1,h1,kn);this.strich(this.y2,h2,kn);this.strich(this.rope,kn,an);
-  this.h=[h1,h2,an];const L=this.liste||(KO.an&&this===FA?KO.vorher?[]:KO.liste:null);if(L)korrigiere(this,anteile(L,t,this.A));
+  return{w:[vec(a[1],b[1]),qu(a[1],b[1],3)],k:this.A.knochen.map((n,x)=>qu(a[3],b[3],x*4)),p:vec(a[2],b[2]),b:[vec(a[4],b[4]),qu(a[4],b[4],3)],h:[vec(a[5],b[5]),vec(a[5],b[5],3),vec(a[6],b[6])],x:k<.5?a[7]:b[7]}}
+ setze(s){this.arm.matrix.compose(...s.w,V(1,1,1));this.arm.matrixWorldNeedsUpdate=true;this.A.knochen.forEach((n,x)=>this.bones[n]?.quaternion.copy(s.k[x]));this.bones.pelvis.position.copy(s.p);this.b.position.copy(s.b[0]);this.b.quaternion.copy(s.b[1]);this.h=s.h}
+ seil(h1,h2,an){const m=h1.clone().add(h2).multiplyScalar(.5),kn=m.clone().addScaledVector(an.clone().sub(m).normalize(),.38);this.strich(this.bar,h1,h2);this.strich(this.y1,h1,kn);this.strich(this.y2,h2,kn);this.strich(this.rope,kn,an)}
+ zeige(t){const s=this.lies(t);this.setze(s);biegen(this.b,s.x.bieg||[0,1]);
+  const S=this.korr||(KO.an&&this===FA?KO.vorher?LEER:KO.s:null);if(S){umbauen(this,S,t);korrigiere(this,anteile(S,t,this.A))}else this.seil(...this.h);
   this.sun.position.copy(this.b.position).add(V(4,8,3));this.sun.target=this.b;
-  return k<.5?a[7]:b[7]}
+  return s.x}
 }
 /* ---------- Zustand ---------- */
 let K,DA={},A=null,B=null,FA,FB,cur,t=0,play=true,az=0,elv=.08,dist=7.5,spur=false,dreh=0,nah=false;
@@ -149,23 +149,33 @@ let kt=0;async function kopiere(x){let ok=true;try{await navigator.clipboard.wri
  const m=$('kopiert');m.textContent=ok?'Kopiert: '+x:'Kopieren nicht erlaubt, bitte von Hand: '+x;m.classList.add('an');clearTimeout(kt);kt=setTimeout(()=>m.classList.remove('an'),ok?2500:9000)}
 function bild(){if(!A)return;const c=$('c'),w=c.clientWidth,h=c.clientHeight,q=R.getPixelRatio();if(c.width!==Math.floor(w*q)||c.height!==Math.floor(h*q))R.setSize(w,h,false);
  if(B){mal(FA,t,0,w/2,h);teile(FA,0,w/2,h);mal(FB,Math.min(t,B.bilder.at(-1)[0]),w/2,w/2,h);teile(FB,w/2,w/2,h)}else{mal(FA,t,0,w,h);teile(FA,0,w,h)}marken();
- if(KO.an){gizmo();if(tc?.enabled){kamera(FA,t,w/h);R.setViewport(0,0,w,h);R.setScissor(0,0,w,h);R.render(FA.s,cam)}}$('zeit').textContent=zahl(t)+' s';leiste();let k=0;PH.forEach((p,i)=>{if(t>=p.t-.04)k=i});[...$('strip').children].forEach((b,i)=>b.classList.toggle('on',i===k))}
+ if(KO.an){gizmo();if(tc?.enabled){kamera(FA,t,w/h);R.setViewport(0,0,w,h);R.setScissor(0,0,w,h);R.render(FA.s,cam)}}$('zeit').textContent=zahl(t)+' s';leiste();let k=0;const P=bilderleiste();P.forEach((p,i)=>{if(t>=p.t-(KO.an?.004:.04))k=i});if(KO.an&&nrBei(t)<0)k=-1;[...$('strip').children].forEach((b,i)=>b.classList.toggle('on',i===k));if(KO.an&&!play&&!Z&&!TZ&&!tc?.dragging&&KO.sicht!==sicht())panel()}
+const bilderleiste=()=>KO.an?KO.s.keys.map(k=>({t:zT(k,A),n:zahl(zT(k,A)),neu:geaendert(k)||verschoben(k)})):PH;
 
 /* ---------- Korrigieren ---------- */
-// Korrektur = Änderung gegenüber der Aufnahme in einem Zeitraum: {von,bis,blende,goofy,basis,notiz,teile:{Knochen|griff|brett:{r:[x,y,z] Grad als Drehvektor,p:[x,y,z] cm}}}.
+// Stand S = {goofy,basis,keys:[Keyframe],weg:[Zeit],haende:{l,r}}. Keyframes kommen zuerst aus der Aufnahme (finden): die Haltungen, zwischen denen sich die Bewegung fast gerade überblenden lässt.
+// Keyframe = {t Zeit, q Zeit in der Aufnahme, teile:{Knochen|griff|brett:{r:[x,y,z] Grad als Drehvektor,p:[x,y,z] cm}}, notiz, eigen = vom Nutzer gesetzt, rand -1|1 = Anfang|Ende}.
+// - teile = Änderung gegenüber der Aufnahme, blendet weich bis zu den Nachbarn aus (anteile). - q≠t = Haltung zeitlich verschoben. - weg = gelöschte Keyframes: dazwischen wird von Nachbar
+//   zu Nachbar überblendet. q null = selbst gesetzt, wo schon gelöscht war (nur teile). - haende.l/.r = [[von,bis] …] wann diese Hand hält; fehlt sie, gilt die Aufnahme.
+// Die Flugbahn bleibt immer die der Aufnahme (Physik): in der Luft das Becken, auf Wasser und Slider das Brett (umbauen).
 // Achsen vom Körper aus (x zur linken Seite, y nach oben, z nach vorne, bezogen auf die Ruhehaltung des Knochens; Handle: vom Brustkorb aus, Brett: vom Brett aus), darum
 // dreht die Korrektur in einer Rolle mit und lässt sich für die andere Stance spiegeln. Füße bleiben in der Bindung, eine haltende Hand an der Handle: beides rechnet ik().
-// Gespeichert werden die Korrekturen und die fertig verstellte Aufnahme als Stand „korrektur“: das ist die Vorlage, nach der das Spiel angepasst wird
-const KO={an:false,liste:[],nr:0,art:'ziehen',zurueck:[],vorher:false,vs:'',andere:null,basis:{}},GRAD=180/Math.PI;
+// Gespeichert werden der Stand und die fertig verstellte Aufnahme als Stand „korrektur“: das ist die Vorlage, nach der das Spiel angepasst wird
+const LEER={keys:[],weg:[],haende:{}},SEITEN=['l','r'],HAND={l:'Linke Hand',r:'Rechte Hand'};
+const KO={an:false,s:LEER,alt:null,art:'ziehen',zurueck:[],vorher:false,vs:'',andere:null,basis:{},sicht:''},GRAD=180/Math.PI;
 const zuVek=q=>{const s=q.w<0?-1:1,v=V(q.x,q.y,q.z).multiplyScalar(s),l=v.length();return l<1e-6?[0,0,0]:v.multiplyScalar(2*Math.atan2(l,q.w*s)*GRAD/l).toArray()};
 const ausVek=r=>{const v=V(...r),a=v.length();return a<1e-6?Q():Q().setFromAxisAngle(v.divideScalar(a),a/GRAD)};
 const wq=b=>b.getWorldQuaternion(Q()),wp=b=>b.getWorldPosition(V()),inv=q=>q.clone().invert(),mul=(...q)=>q.reduce((a,b)=>a.multiply(b),Q());
+const klemm=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),sanft=u=>{u=klemm(u);return u*u*(3-2*u)};
 const seite=n=>n.replace(/_(l|r)$/,(_,s)=>s==='l'?'_r':'_l');
-const spiegeln=k=>({...k,goofy:!k.goofy,teile:Object.fromEntries(Object.entries(k.teile).map(([n,o])=>[seite(n),{...(o.r&&{r:[o.r[0],-o.r[1],-o.r[2]]}),...(o.p&&{p:[-o.p[0],o.p[1],o.p[2]]})}]))});
+const spiegelTeile=t=>Object.fromEntries(Object.entries(t).map(([n,o])=>[seite(n),{...(o.r&&{r:[o.r[0],-o.r[1],-o.r[2]]}),...(o.p&&{p:[-o.p[0],o.p[1],o.p[2]]})}]));
+const spiegeln=S=>({...S,goofy:!S.goofy,keys:S.keys.map(k=>({...k,teile:spiegelTeile(k.teile)})),haende:{...(S.haende.l&&{r:S.haende.l}),...(S.haende.r&&{l:S.haende.r})}});
 const anfang=a=>a.bilder[0][0],schluss=a=>a.bilder.at(-1)[0];
-// Anteil einer Korrektur zur Zeit x: weich hinein und hinaus; reicht sie bis an den Rand der Aufnahme, gilt sie dort ganz
-function gewicht(k,x,a){if(k.alt||x<k.von||x>k.bis)return 0;const b=Math.max(.001,Math.min(k.blende,(k.bis-k.von)/2)),u=Math.min(1,k.von<=anfang(a)+.001?1:(x-k.von)/b,k.bis>=schluss(a)-.001?1:(k.bis-x)/b);return u*u*(3-2*u)}
-function summe(L,n,ab=0){const q=Q(),p=V();L.forEach(([k,w],i)=>{const o=k.teile[n];if(!o||i<ab)return;if(o.r)q.multiply(Q().slerp(ausVek(o.r),w));if(o.p)p.addScaledVector(V(...o.p),w/100)});return{q,p}}
+const zT=(k,a)=>k.rand?(k.rand<0?anfang(a):schluss(a)):k.t,zQ=(k,a)=>k.rand?zT(k,a):k.q;
+const geaendert=k=>Object.keys(k.teile).length>0,verschoben=k=>!k.rand&&k.q!=null&&Math.abs(k.q-k.t)>.002,voll=S=>S.weg.length>0||!!S.haende.l||!!S.haende.r||S.keys.some(k=>geaendert(k)||verschoben(k));
+function summe(L,n){const q=Q(),p=V();for(const[k,w]of L){const o=k.teile[n];if(!o)continue;if(o.r)q.multiply(Q().slerp(ausVek(o.r),w));if(o.p)p.addScaledVector(V(...o.p),w/100)}return{q,p}}
+// Die zwei Keyframes um die Zeit x mit ihrem Anteil
+function anteile(S,x,a){const K=S.keys;if(K.length<2)return[];let i=K.findIndex(k=>zT(k,a)>x);if(i<1)i=i<0?K.length-1:1;const A0=zT(K[i-1],a),w=sanft((x-A0)/(zT(K[i],a)-A0));return[[K[i-1],1-w],[K[i],w]].filter(([k,w])=>w>0&&geaendert(k))}
 function setzW(b,q){b.quaternion.copy(inv(wq(b.parent)).multiply(q));b.updateMatrixWorld(true)}
 // Zwei Knochen so stellen, dass das Ende bei T liegt; die Ebene von Ellbogen bzw. Knie bleibt
 function ik(u,l,e,T,q){const a=wp(u),b=wp(l),c=wp(e),la=a.distanceTo(b),lb=b.distanceTo(c),d=Math.min(Math.max(la+lb-.0005,a.distanceTo(c)),Math.max(Math.abs(la-lb)+.01,a.distanceTo(T))),ab=b.clone().sub(a),bc=c.clone().sub(b),n=ab.clone().cross(bc);
@@ -174,26 +184,103 @@ function ik(u,l,e,T,q){const a=wp(u),b=wp(l),c=wp(e),la=a.distanceTo(b),lb=b.dis
  setzW(u,Q().setFromUnitVectors(wp(e).sub(a).normalize(),T.clone().sub(a).normalize()).multiply(wq(u)));if(q)setzW(e,q)}
 const knick=(F,a,b,c)=>{const m=wp(F.bones[b]);return wp(F.bones[a]).sub(m).angleTo(wp(F.bones[c]).sub(m))*GRAD};
 const winkel=F=>Object.fromEntries(['l','r'].flatMap(s=>[['Ellbogen '+(s==='l'?'links':'rechts'),knick(F,'upperarm_'+s,'lowerarm_'+s,'hand_'+s)],['Knie '+(s==='l'?'links':'rechts'),knick(F,'thigh_'+s,'calf_'+s,'foot_'+s)]]));
-// Die Figur steht in der Haltung der Aufnahme (Figur.zeige): Korrekturen L=[[Korrektur, Anteil]] darauflegen
+const lang=(b,u,l,e)=>wp(b[u]).distanceTo(wp(b[l]))+wp(b[l]).distanceTo(wp(b[e]));
+// Füße an ihre Bindungen (ziel je Seite [Ort, Drehung]); reicht ein Bein nicht, kommt die Hüfte mit. ab = Abstand Hüfte–Fuß, der auf jeden Fall erlaubt ist
+function beine(F,ziel,ab={}){const b=F.bones,zug=V();
+ for(let i=0;i<8;i++)for(const s of SEITEN){const w=ziel[s][0].clone().sub(wp(b['thigh_'+s]).add(zug)),max=Math.max(lang(b,'thigh_'+s,'calf_'+s,'foot_'+s)*.998,ab[s]||0);if(w.length()>max)zug.addScaledVector(w.clone().normalize(),w.length()-max)}
+ if(zug.length()>1e-4){b.pelvis.position.add(zug.applyQuaternion(inv(wq(b.Root))));F.arm.updateMatrixWorld(true)}
+ for(const s of SEITEN)ik(b['thigh_'+s],b['calf_'+s],b['foot_'+s],...ziel[s])}
+// Wie fest die Hand die Handle hält (0–1), aus dem Abstand der Faust zur Stange
+function faust(F,s,h1,h2){const b=F.bones,h=wp(b['hand_'+s]),f=wp(b['middle_01_'+s]).sub(h).normalize(),d=wp(b['index_01_'+s]).sub(wp(b['pinky_01_'+s]));d.addScaledVector(f,-d.dot(f)).normalize();const g=h.clone().addScaledVector(f,.1).addScaledVector(f.clone().cross(d),(s==='l'?1:-1)*.0395);
+ return 1-sanft((new THREE.Line3(h1,h2).closestPointToPoint(g,true,V()).distanceTo(g)-.02)/.08)}
+// Die Figur steht in der Haltung der Aufnahme (Figur.zeige, umbauen): Änderungen L=[[Keyframe, Anteil]] darauflegen
 function korrigiere(F,L){const b=F.bones,ruhe=n=>F.ruhe[n]||Q();F.arm.updateMatrixWorld(true);
- const[h1,h2,an]=F.h,m=h1.clone().add(h2).multiplyScalar(.5),G=F.grund={becken:wq(b.pelvis),brettP:F.b.position.clone(),brettQ:F.b.quaternion.clone(),winkel:winkel(F),pin:{},hand:{},fuss:{}};
- for(const s of['l','r']){const h=wp(b['hand_'+s]),f=wp(b['middle_01_'+s]).sub(h).normalize(),d=wp(b['index_01_'+s]).sub(wp(b['pinky_01_'+s]));d.addScaledVector(f,-d.dot(f)).normalize();const g=h.clone().addScaledVector(f,.1).addScaledVector(f.clone().cross(d),(s==='l'?1:-1)*.0395);
-  const c=new THREE.Line3(h1,h2).closestPointToPoint(g,true,V()).distanceTo(g),u=Math.min(1,Math.max(0,(c-.02)/.08));G.pin[s]=1-u*u*(3-2*u);G.hand[s]=[h,wq(b['hand_'+s])];G.fuss[s]=[wp(b['foot_'+s]),wq(b['foot_'+s]),wp(b['thigh_'+s])];G.arm={...G.arm,[s]:h.distanceTo(wp(b['upperarm_'+s]))}}
+ const[h1,h2,an]=F.h,m=h1.clone().add(h2).multiplyScalar(.5),G=F.grund={becken:wq(b.pelvis),brettP:F.b.position.clone(),brettQ:F.b.quaternion.clone(),winkel:winkel(F),pin:{},hand:{},fuss:{},arm:{},bein:{}};
+ for(const s of SEITEN){const h=wp(b['hand_'+s]);G.pin[s]=faust(F,s,h1,h2);G.hand[s]=[h,wq(b['hand_'+s])];G.fuss[s]=[wp(b['foot_'+s]),wq(b['foot_'+s])];G.bein[s]=G.fuss[s][0].distanceTo(wp(b['thigh_'+s]));G.arm[s]=h.distanceTo(wp(b['upperarm_'+s]))}
  const bk=summe(L,'pelvis');b.pelvis.position.add(bk.p.applyQuaternion(G.becken.clone().multiply(inv(ruhe('pelvis')))).applyQuaternion(inv(wq(b.Root))));
  for(const n of new Set(L.flatMap(([k])=>Object.keys(k.teile))))if(b[n])b[n].quaternion.multiply(mul(inv(ruhe(n)),summe(L,n).q,ruhe(n)));
  F.arm.updateMatrixWorld(true);
  const br=summe(L,'brett'),mit=(p,q)=>[p.clone().sub(G.brettP).applyQuaternion(inv(G.brettQ)).applyQuaternion(F.b.quaternion).add(F.b.position),mul(F.b.quaternion,inv(G.brettQ),q)];
  F.b.position.add(br.p.applyQuaternion(G.brettQ));F.b.quaternion.multiply(br.q);F.b.updateMatrixWorld(true);
- const ziel={l:mit(...G.fuss.l),r:mit(...G.fuss.r)},lang=(u,l,e)=>wp(b[u]).distanceTo(wp(b[l]))+wp(b[l]).distanceTo(wp(b[e]));
- // Beine zu kurz: die Hüfte kommt mit; Arme zu kurz: die Handle
- const zug=V();for(let i=0;i<8;i++)for(const s of['l','r']){const w=ziel[s][0].clone().sub(wp(b['thigh_'+s]).add(zug)),max=Math.max(lang('thigh_'+s,'calf_'+s,'foot_'+s)*.998,G.fuss[s][0].distanceTo(G.fuss[s][2]));if(w.length()>max)zug.addScaledVector(w.clone().normalize(),w.length()-max)}
- if(zug.length()>1e-4){b.pelvis.position.add(zug.applyQuaternion(inv(wq(b.Root))));F.arm.updateMatrixWorld(true)}
- for(const s of['l','r'])ik(b['thigh_'+s],b['calf_'+s],b['foot_'+s],...ziel[s]);
+ beine(F,{l:mit(...G.fuss.l),r:mit(...G.fuss.r)},G.bein);
+ // Arme zu kurz: die Handle kommt mit
  const C=F.brust=wq(b.spine_03).multiply(inv(ruhe('spine_03'))),gr=summe(L,'griff'),rw=mul(C,gr.q,inv(C)),dp=gr.p.applyQuaternion(C),neu=p=>p.clone().sub(m).applyQuaternion(rw).add(m).add(dp);F.griffQ=mul(C,gr.q);
- for(let i=0;i<8;i++)for(const s of['l','r']){if(G.pin[s]<.5)continue;const sh=wp(b['upperarm_'+s]),w=neu(G.hand[s][0]).sub(sh),max=Math.max(lang('upperarm_'+s,'lowerarm_'+s,'hand_'+s)*.995,G.arm[s]);if(w.length()>max)dp.addScaledVector(w.clone().normalize(),max-w.length())}
- for(const s of['l','r']){const g=G.pin[s];if(g<=0)continue;const h=b['hand_'+s];ik(b['upperarm_'+s],b['lowerarm_'+s],h,wp(h).lerp(neu(G.hand[s][0]),g),wq(h).slerp(rw.clone().multiply(G.hand[s][1]),g))}
- const a=neu(h1),c=neu(h2),M=a.clone().add(c).multiplyScalar(.5),kn=M.clone().addScaledVector(an.clone().sub(M).normalize(),.38);F.hNeu=[a,c];F.strich(F.bar,a,c);F.strich(F.y1,a,kn);F.strich(F.y2,c,kn);F.strich(F.rope,kn,an);F.winkel=winkel(F)}
-const anteile=(liste,x,a)=>liste.map(k=>[k,gewicht(k,x,a)]);
+ for(let i=0;i<8;i++)for(const s of SEITEN){if(G.pin[s]<.5)continue;const sh=wp(b['upperarm_'+s]),w=neu(G.hand[s][0]).sub(sh),max=Math.max(lang(b,'upperarm_'+s,'lowerarm_'+s,'hand_'+s)*.995,G.arm[s]);if(w.length()>max)dp.addScaledVector(w.clone().normalize(),max-w.length())}
+ for(const s of SEITEN){const g=G.pin[s];if(g<=0)continue;const h=b['hand_'+s];ik(b['upperarm_'+s],b['lowerarm_'+s],h,wp(h).lerp(neu(G.hand[s][0]),g),wq(h).slerp(rw.clone().multiply(G.hand[s][1]),g))}
+ const a=neu(h1),c=neu(h2);F.hNeu=[a,c];F.seil(a,c,an);F.winkel=winkel(F)}
+
+/* Keyframes der Aufnahme, gelöschte und verschobene Keyframes, Hände */
+const ARM=['clavicle','upperarm','lowerarm','hand','index_01','index_02','index_03','middle_01','middle_02','middle_03','pinky_01','pinky_02','pinky_03','ring_01','ring_02','ring_03','thumb_01','thumb_02','thumb_03'];
+const ELTERN=n=>n==='clavicle'?'spine_03':n==='upperarm'?'clavicle_':n==='lowerarm'?'upperarm_':n==='hand'?'lowerarm_':/01$/.test(n)?'hand_':n.slice(0,-1)+(n.at(-1)-1)+'_';
+const nr=(a,n)=>(a.ix??=Object.fromEntries(a.knochen.map((n,i)=>[n,i])))[n];
+// Achsen der Handle: x entlang der Stange, z zum Seil
+function stange(h1,h2,an){const m=h1.clone().add(h2).multiplyScalar(.5),x=h2.clone().sub(h1).normalize(),z=an.clone().sub(m);z.addScaledVector(x,-z.dot(x)).normalize();return[m,Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,z.clone().cross(x),z))]}
+const relativ=([p,q],[o,r])=>[p.clone().sub(o).applyQuaternion(inv(r)),mul(inv(r),q)],welt=([p,q],[o,r])=>[p.clone().applyQuaternion(r).add(o),mul(r,q)];
+// Eigene Figur zum Ausmessen: nie die gezeigte nehmen, die steht gerade mitten in umbauen
+let mk=null;const mess=a=>{mk??=new Figur();if(mk.A!==a)mk.lade(a);return mk};
+// Haltung zur Zeit x ohne Flugbahn: Knochen, Becken und Füße vom Brett aus, Handle von der Brust aus, Hände von der Handle aus
+function haltung({A:a},x){const C=a.halt??=new Map(),z=Math.round(x*2e4);let r=C.get(z);if(r)return r;if(C.size>1500)C.clear();const F=mess(a),s=F.lies(x);F.setze(s);F.arm.updateMatrixWorld(true);const b=F.bones,lage=n=>[wp(b[n]),wq(b[n])],st=stange(...s.h),br=lage('spine_03');
+ r={k:s.k,becken:relativ(lage('pelvis'),s.b),fuss:{},hand:{},griff:[s.h[0],s.h[1]].map(p=>p.clone().sub(br[0]).applyQuaternion(inv(br[1])))};for(const y of SEITEN){r.fuss[y]=relativ(lage('foot_'+y),s.b);r.hand[y]=relativ(lage('hand_'+y),st)}C.set(z,r);return r}
+// Gelöscht: von Haltung a nach b überblenden, im Tempo der Aufnahme hinein und hinaus (Bézier), ohne darüber hinauszuschießen
+function zwischen(F,a,b,u){const e=.02,f=(b-a)/3/e,[A0,A1,B1,B0]=[a,a+e,b-e,b].map(x=>haltung(F,x));
+ const vek=(p,p1,q1,q)=>{const g=p.distanceTo(q)*.5,c=p1.clone().sub(p).multiplyScalar(f).clampLength(0,g).add(p),d=q1.clone().sub(q).multiplyScalar(f).clampLength(0,g).add(q),v=1-u;return V().addScaledVector(p,v*v*v).addScaledVector(c,3*v*v*u).addScaledVector(d,3*v*u*u).addScaledVector(q,u*u*u)};
+ const dreh=(p,p1,q1,q)=>{const g=p.angleTo(q)*.5*GRAD,ab=(o,o1)=>{const w=V(...zuVek(mul(inv(o),o1))).multiplyScalar(f).clampLength(0,g);return mul(o,ausVek(w.toArray()))},c=ab(p,p1),d=ab(q,q1),m=(x,y)=>x.clone().slerp(y,u),x=m(p,c),y=m(c,d),z=m(d,q);return m(m(x,y),m(y,z))};
+ return{k:A0.k.map((q,i)=>dreh(q,A1.k[i],B1.k[i],B0.k[i])),becken:[vek(A0.becken[0],A1.becken[0],B1.becken[0],B0.becken[0]),dreh(A0.becken[1],A1.becken[1],B1.becken[1],B0.becken[1])],griff:[0,1].map(i=>vek(A0.griff[i],A1.griff[i],B1.griff[i],B0.griff[i])),fuss:A0.fuss,hand:A0.hand}}
+const feste=S=>S.keys.filter(k=>k.rand||k.q!=null);
+// Welche Zeit der Aufnahme zur Zeit x gezeigt wird: durch alle Keyframes, weich und nie rückwärts (monotone kubische Kurve); nichts verschoben = genau x
+function quelle(K,x,a){const n=K.length;if(n<2)return x;const X=K.map(k=>zT(k,a)),Y=K.map(k=>zQ(k,a)),d=i=>(Y[i+1]-Y[i])/Math.max(1e-4,X[i+1]-X[i]),m=i=>i<=0?d(0):i>=n-1?d(n-2):2/(1/Math.max(1e-4,d(i-1))+1/Math.max(1e-4,d(i)));x=klemm(x,X[0],X[n-1]);
+ let i=X.findIndex(v=>v>x)-1;if(i<0)i=n-2;const h=X[i+1]-X[i],u=(x-X[i])/h,v=1-u;return Y[i]*(1+2*u)*v*v+m(i)*h*u*v*v+Y[i+1]*u*u*(3-2*u)-m(i+1)*h*u*u*v}
+function gezeigt(K,q,a){let x=anfang(a),y=schluss(a);for(let i=0;i<24;i++){const m=(x+y)/2;if(quelle(K,m,a)<q)x=m;else y=m}return(x+y)/2}
+const fliegt=(a,x)=>{a.luft??=strecken(a.bilder,b=>b[7].luft);const l=a.luft.find(l=>x>=l[0]&&x<=l[1]);return l?sanft(Math.min(x-l[0],l[1]-x)/.12):0};
+function strecken(B,f){const s=[];let o=null;for(const b of B)if(f(b)){if(!o)s.push(o=[b[0],b[0]]);o[1]=b[0]}else o=null;return s}
+// Einmal je Aufnahme: wann welche Hand hält (a.griffe) und wo Gelenke, Füße und Handle vom Becken aus liegen (für finden)
+function messen(a){if(a.griffe)return a;const F=mess(a),b=F.bones,pin=new Map();
+ a.punkte=a.bilder.map(B=>{const s=F.lies(B[0]);F.setze(s);F.arm.updateMatrixWorld(true);pin.set(B,SEITEN.map(y=>faust(F,y,s.h[0],s.h[1])));const o=wp(b.pelvis),q=inv(wq(b.pelvis));return[...['head','spine_03','lowerarm_l','hand_l','lowerarm_r','hand_r','calf_l','foot_l','calf_r','foot_r'].map(n=>wp(b[n])),s.h[0].clone().add(s.h[1]).multiplyScalar(.5)].map(p=>p.sub(o).applyQuaternion(q))});
+ const e=schluss(a);a.griffe=Object.fromEntries(SEITEN.map((y,i)=>{const L=[];for(const v of strecken(a.bilder,B=>pin.get(B)[i]>.5)){const l=L.at(-1);if(l&&v[0]-l[1]<.07)l[1]=v[1];else L.push(v)}return[y,L.filter(v=>v[1]-v[0]>.05||v[1]>=e-.001)]}));return a}
+// Keyframes der Aufnahme: immer dort einen setzen, wo gerades Überblenden am weitesten danebenliegt, bis es überall auf 9 cm stimmt
+function finden(a){messen(a);const B=a.bilder,P=a.punkte,n=B.length,N=[0,n-1];
+ while(N.length<18){let best=null;for(let j=1;j<N.length;j++){const x=N[j-1],y=N[j];for(let i=x+1;i<y;i++){const u=(B[i][0]-B[x][0])/(B[y][0]-B[x][0]);if(Math.min(B[i][0]-B[x][0],B[y][0]-B[i][0])<.09)continue;const d=Math.max(...P[i].map((p,g)=>P[x][g].clone().lerp(P[y][g],u).distanceTo(p)));if(!best||d>best[0])best=[d,i]}}
+  if(!best||best[0]<.09)break;N.push(best[1]);N.sort((a,b)=>a-b)}
+ return N.map((i,j)=>({t:+B[i][0].toFixed(3),q:+B[i][0].toFixed(3),teile:{},...(!j&&{rand:-1}),...(j===N.length-1&&{rand:1})}))}
+// Wann welche Hand hält, in gezeigter Zeit
+function haelt(S,a){messen(a);const K=feste(S),z=S.keys.some(verschoben),A0=anfang(a),E=schluss(a);return Object.fromEntries(SEITEN.map(s=>[s,S.haende[s]?S.haende[s].map(([x,y])=>[x<A0+.03?A0:x,y>E-.03?E:y]):a.griffe[s].map(v=>z?v.map(x=>x<=A0?A0:x>=E?E:gezeigt(K,x,a)):[...v])]))}
+const drin=(L,x)=>L.find(v=>x>=v[0]&&x<=v[1]),luecken=(L,a)=>{const r=[];let x=anfang(a);for(const v of L){if(v[0]-x>.001)r.push([x,v[0]]);x=v[1]}if(schluss(a)-x>.001)r.push([x,schluss(a)]);return r};
+const naechste=(L,x)=>L.reduce((b,v)=>{const d=v=>Math.max(v[0]-x,x-v[1],0);return!b||d(v)<d(b)?v:b},null);
+// Arm s aus der Haltung zur Zeit x; von = andere Seite: gespiegelt. Ergebnis {q:[Knochen wie ARM], hand:[Ort, Drehung] von der Handle aus}
+function armAus(F,x,s,von){const h=haltung(F,x),a=F.A;if(von===s)return{q:ARM.map(n=>h.k[nr(a,n+'_'+s)].clone()),hand:h.hand[s]};
+ const sp=q=>Q().set(q.x,-q.y,-q.z,q.w),ru=(n,y)=>F.ruhe[n.endsWith('_')?n+y:n==='spine_03'?n:n+'_'+y],[p,q]=h.hand[von];
+ return{q:ARM.map(n=>{const e=ELTERN(n),E=mul(ru(e,von),h.k[nr(a,n+'_'+von)],inv(ru(n,von)));return mul(inv(ru(e,s)),sp(E),ru(n,s))}),hand:[V(-p.x,p.y,p.z),mul(sp(mul(q,inv(ru('hand',von)))),ru('hand',s))]}}
+const armMix=(a,b,w)=>w<=0?a:w>=1?b:{q:a.q.map((q,i)=>q.clone().slerp(b.q[i],w)),hand:[a.hand[0].clone().lerp(b.hand[0],w),a.hand[1].clone().slerp(b.hand[1],w)]};
+// Lockerer linker Arm, falls in der ganzen Aufnahme keine Hand länger frei ist (aus Ollie 180 bei 0,80 s; Drehvektoren in der Reihenfolge von ARM, rechts gespiegelt)
+const LOCKER=[[0,0,-13.7],[87.8,29.1,-8.3],[-46.1,-45.5,-.7],[-21.1,31.3,-2.6],[23.6,-12.8,-23.9],[32.6,-30.1,-26.1],[15.5,-12.9,-11.1],[9.9,-29.7,-20.6],[23,-33.8,-45],[7.6,-17.5,-22.5],[-11,-22.6,-4.2],[6.6,-10.1,-25.6],[5.3,-14.8,-35.8],[-1.1,-24,-20.2],[22.7,-22.5,-45.2],[5.3,-13.1,-23.2],[8.4,-20,6.5],[27.4,10.5,15],[36.6,14.1,20]];
+function haltArm(F,x,s,I){let von=s,L=F.A.griffe[s];if(!L.length)L=F.A.griffe[von=s==='l'?'r':'l'];if(!L.length)return null;const innen=(v,x)=>{const r=Math.min(.04,(v[1]-v[0])/2);return klemm(x,v[0]+(v[0]<=anfang(F.A)?0:r),v[1]-(v[1]>=schluss(F.A)?0:r))},d=drin(L,x);if(d)return armAus(F,innen(d,x),s,von);
+ const v=L.filter(v=>v[1]<x).at(-1),n=L.find(v=>v[0]>x);if(v&&n&&I&&I[0]<=v[1]&&I[1]>=n[0])return armMix(armAus(F,innen(v,x),s,von),armAus(F,innen(n,x),s,von),sanft((x-v[1])/(n[0]-v[1])));return armAus(F,innen(naechste(L,x),x),s,von)}
+function freiArm(F,x,s,I,q0,q1){const lang=y=>luecken(F.A.griffe[y],F.A).filter(v=>v[1]-v[0]>.35);let von=s,L=lang(s);if(!L.length)L=lang(von=s==='l'?'r':'l');if(!L.length)return{q:ARM.map((n,i)=>{const e=ELTERN(n),[u,v,w]=LOCKER[i];return mul(inv(F.ruhe[e.endsWith('_')?e+s:e]),ausVek(s==='l'?[u,v,w]:[u,-v,-w]),F.ruhe[n+'_'+s])}),hand:haltung(F,x).hand[s]};
+ const R=L.reduce((b,v)=>{const u=v=>Math.min(v[1],q1)-Math.max(v[0],q0);return!b||u(v)>u(b)?v:b},null),b=Math.min(.6,I[1]-I[0]);
+ return armMix(armAus(F,klemm(R[0]+x-I[0],...R),s,von),armAus(F,klemm(R[1]-(I[1]-x),...R),s,von),sanft((x-(I[0]+I[1])/2)/b+.5))}
+function armSetzen(F,s,A){const b=F.bones;ARM.forEach((n,i)=>b[n+'_'+s].quaternion.copy(A.q[i]));b['clavicle_'+s].updateMatrixWorld(true)}
+// Hände an die Handle: G je Seite [Hand von der Handle aus, wie fest 0–1, Armlänge der Aufnahme]. Reicht ein Arm nicht, kommt die Handle mit (und damit die andere Hand)
+function greifen(F,G){const b=F.bones,ziel=s=>welt(G[s][0],stange(...F.h)),S=SEITEN.filter(s=>G[s]?.[1]>0);
+ for(let i=0;i<8;i++)for(const s of S){const w=ziel(s)[0].sub(wp(b['upperarm_'+s]));let max=lang(b,'upperarm_'+s,'lowerarm_'+s,'hand_'+s)*.985;max=Math.max(max,G[s][2]||0);if(w.length()>max){const d=w.clone().normalize().multiplyScalar((max-w.length())*G[s][1]);F.h=[F.h[0].clone().add(d),F.h[1].clone().add(d),F.h[2]]}}
+ for(const s of S){const g=G[s][1],h=b['hand_'+s],[p,q]=ziel(s);ik(b['upperarm_'+s],b['lowerarm_'+s],h,wp(h).lerp(p,g),wq(h).slerp(q,g))}}
+// Die Figur steht in der Aufnahme bei x: gelöschte und verschobene Keyframes und geänderte Hände einrechnen
+function umbauen(F,S,x){const a=F.A,K=feste(S);if(K.length<2)return;x=klemm(x,anfang(a),schluss(a));let i=K.findIndex(k=>zT(k,a)>x);if(i<1)i=i<0?K.length-1:1;
+ const q0=zQ(K[i-1],a),q1=zQ(K[i],a),z=quelle(K,x,a),weg=S.weg.some(w=>w>q0+.001&&w<q1-.001),b=F.bones;messen(a);
+ if(weg||Math.abs(z-x)>1e-4){const h=weg?zwischen(F,q0,q1,klemm((z-q0)/(q1-q0))):haltung(F,z),s=F.lies(x),L=fliegt(a,x);F.setze(s);F.arm.updateMatrixWorld(true);
+  const P=wp(b.pelvis),Pq=wq(b.pelvis),vomBrett=welt(h.becken,s.b);P.lerp(vomBrett[0],1-L);Pq.slerp(vomBrett[1],1-L);
+  a.knochen.forEach((n,j)=>{if(n!=='pelvis'&&n!=='Root'&&b[n])b[n].quaternion.copy(h.k[j])});b.pelvis.position.copy(b.pelvis.parent.worldToLocal(P.clone()));setzW(b.pelvis,Pq);F.arm.updateMatrixWorld(true);
+  const Bq=mul(Pq,inv(h.becken[1]));F.b.position.lerp(P.clone().sub(h.becken[0].clone().applyQuaternion(Bq)),L);F.b.quaternion.slerp(Bq,L);F.b.updateMatrixWorld(true);
+  beine(F,Object.fromEntries(SEITEN.map(y=>[y,welt(h.fuss[y],[F.b.position,F.b.quaternion])])));
+  const C=[wp(b.spine_03),wq(b.spine_03)];F.h=[...h.griff.map(p=>p.clone().applyQuaternion(C[1]).add(C[0])),s.h[2]]}
+ const H=weg||S.haende.l||S.haende.r?haelt(S,a):null,G={},reicht=s=>wp(b['upperarm_'+s]).distanceTo(wp(b['hand_'+s]));
+ if(!H)return;
+ for(const s of SEITEN){const neu=!!S.haende[s];if(!neu&&!weg){if(drin(a.griffe[s],z))G[s]=[haltung(F,z).hand[s],1,reicht(s)];continue}const L=H[s],I=drin(L,x);
+  const jetzt=()=>({q:ARM.map(n=>b[n+'_'+s].quaternion.clone())});
+  if(I){const da=drin(a.griffe[s],z),A=da&&!weg?{hand:haltung(F,z).hand[s]}:haltArm(F,z,s,[quelle(K,I[0],a),quelle(K,I[1],a)]);if(A){if(!da)armSetzen(F,s,A);G[s]=[A.hand,1,da&&!weg?reicht(s):0]}continue}
+  const fr=luecken(L,a).find(v=>x>=v[0]&&x<=v[1]);if(!fr)continue;const qf=fr.map(v=>quelle(K,v,a)),gl=a.griffe[s]&&luecken(a.griffe[s],a).some(v=>Math.abs(v[0]-qf[0])<.006&&Math.abs(v[1]-qf[1])<.006);if(gl&&!weg)continue;
+  const A0=fr[0]<=anfang(a)?0:1-sanft((x-fr[0])/.1),A1=fr[1]>=schluss(a)?0:1-sanft((fr[1]-x)/.1),g=Math.max(A0,A1),frei=gl?{...jetzt(),hand:haltung(F,z).hand[s]}:freiArm(F,x,s,fr,...qf);if(!frei)continue;
+  const fest=g>0&&haltArm(F,A0>=A1?qf[0]:qf[1],s,null);armSetzen(F,s,fest?armMix(frei,fest,g):frei);if(fest)G[s]=[fest.hand,g]}
+ greifen(F,G)}
 
 /* Bedienen: was am gewählten Teil bewegt wird. Haltende Hand = Handle, Fuß = Brett */
 const gehalten=s=>FA.grund?.pin[s]>.5;
@@ -201,19 +288,23 @@ function knoten(k){const s=k.at(-1);if(/^hand_/.test(k))return gehalten(s)?{n:'g
  if(/^(thigh|calf)_/.test(k))return{n:'thigh_'+s,op:'um',e:'foot_'+s};if(/^foot_/.test(k))return{n:'brett',op:'weg'};if(/^brett_/.test(k))return{n:'brett',op:'zeigen'};return{n:k,op:k==='griff'||k==='pelvis'?'weg':'zeigen'}}
 const lageQ=n=>n==='griff'?FA.griffQ.clone():n==='brett'?FA.b.quaternion.clone():wq(FA.bones[n]),lageP=n=>n==='griff'?FA.hNeu[0].clone().add(FA.hNeu[1]).multiplyScalar(.5):n==='brett'?FA.b.position.clone():wp(FA.bones[n]);
 const achsen=n=>n==='griff'?FA.brust:n==='brett'?FA.grund.brettQ:FA.grund.becken.clone().multiply(inv(FA.ruhe.pelvis));
-const merke=()=>{KO.zurueck.push(JSON.stringify([KO.liste,KO.nr]));if(KO.zurueck.length>80)KO.zurueck.shift()};
-// Korrektur, in die gerade gearbeitet wird: nur wenn sie an dieser Stelle ganz gilt, sonst beginnt eine neue um die aktuelle Zeit
-function aktive(){let k=KO.liste[KO.nr];if(k&&!k.alt&&gewicht(k,t,A)>.999)return k;const neu={von:Math.max(anf(),+(t-.35).toFixed(2)),bis:Math.min(ende(),+(t+.35).toFixed(2)),blende:.2};
- if(k&&!k.alt&&!Object.keys(k.teile).length)Object.assign(k,neu);else{k={...neu,goofy,basis:KO.basis,notiz:'',teile:{}};KO.liste.push(k);KO.nr=KO.liste.length-1}panel();return k}
-// Drehung X (im Raum des Knochens) an die aktive Korrektur anhängen
-function mehr(n,X){const k=aktive(),L=anteile(KO.liste,t,A),r=FA.ruhe[n]||Q(),spaeter=summe(L,n,KO.nr+1).q,o=k.teile[n]??={};o.r=zuVek(mul(ausVek(o.r||[0,0,0]),spaeter,r,X,inv(r),inv(spaeter))).map(v=>+v.toFixed(2))}
+const merke=()=>{KO.zurueck.push(JSON.stringify(KO.s));if(KO.zurueck.length>80)KO.zurueck.shift()};
+const nrBei=(x,d=.004)=>KO.s.keys.findIndex(k=>Math.abs(zT(k,A)-x)<d);
+// Keyframe an der aktuellen Zeit: der vorhandene (auch knapp daneben) oder ein neuer, der an der Bewegung noch nichts ändert
+function aktive(){const S=KO.s;let i=nrBei(t,.03);if(i>=0){t=zT(S.keys[i],A);if(KO.sicht!==sicht())panel();return S.keys[i]}
+ const L=anteile(S,t,A),teile={};for(const n of new Set(L.flatMap(([k])=>Object.keys(k.teile)))){const{q,p}=summe(L,n),r=zuVek(q);teile[n]={...(Math.hypot(...r)>.01&&{r:r.map(v=>+v.toFixed(2))}),...(p.length()>1e-4&&{p:p.toArray().map(v=>+(v*100).toFixed(2))})}}
+ const K=feste(S),z=quelle(K,t,A),j=K.findIndex(k=>zT(k,A)>t),weg=j>0&&S.weg.some(w=>w>zQ(K[j-1],A)+.001&&w<zQ(K[j],A)-.001),k={t:+t.toFixed(3),q:weg?null:+z.toFixed(3),eigen:true,teile};if(!weg&&Math.abs(z-t)<.001)k.q=k.t;
+ t=k.t;S.keys.push(k);S.keys.sort((a,b)=>zT(a,A)-zT(b,A));panel();return k}
+// Drehung X (im Raum des Knochens) an den Keyframe anhängen
+function mehr(n,X){const k=aktive(),r=FA.ruhe[n]||Q(),o=k.teile[n]??={};o.r=zuVek(mul(ausVek(o.r||[0,0,0]),r,X,inv(r))).map(v=>+v.toFixed(2))}
 const mehrWelt=(n,q)=>{const w=lageQ(n);mehr(n,mul(inv(w),q,w))};
 function versetze(n,d,start){const k=aktive(),o=k.teile[n]??={};o.p=d.clone().applyQuaternion(inv(achsen(n))).multiplyScalar(100).add(V(...start)).toArray().map(v=>+v.toFixed(2))}
 function handZu(s,T){const b=FA.bones,u=b['upperarm_'+s],l=b['lowerarm_'+s],a=u.quaternion.clone(),c=l.quaternion.clone();ik(u,l,b['hand_'+s],T);const x=inv(a).multiply(u.quaternion),y=inv(c).multiply(l.quaternion);mehr('upperarm_'+s,x);mehr('lowerarm_'+s,y)}
 const strahler=new THREE.Raycaster();let Z=null,tc=null,stellv=null;
 function mausOrt(e,P){const c=$('c').getBoundingClientRect();kamera(FA,t,c.width/c.height);cam.updateMatrixWorld();strahler.setFromCamera(new THREE.Vector2((e.clientX-c.left)/c.width*2-1,1-(e.clientY-c.top)/c.height*2),cam);return strahler.ray.intersectPlane(new THREE.Plane().setFromNormalAndCoplanarPoint(cam.getWorldDirection(V()),P),V())}
-const startP=n=>{const k=KO.liste[KO.nr];return k&&gewicht(k,t,A)>.999&&k.teile[n]?.p||[0,0,0]};
-function korrDown(e){if(tc?.enabled&&(tc.dragging||tc.axis))return true;const m=maus(e);if(!m||KO.vorher)return false;wahl=m[1];setPlay(false);teileListe();if(KO.art!=='ziehen')return false;
+const startP=n=>summe(anteile(KO.s,t,A),n).p.multiplyScalar(100).toArray();
+const einrasten=()=>{const i=nrBei(t,.03);if(i>=0&&zT(KO.s.keys[i],A)!==t){t=zT(KO.s.keys[i],A);bild()}};
+function korrDown(e){if(tc?.enabled&&(tc.dragging||tc.axis))return true;let m=maus(e);if(!m||KO.vorher)return false;wahl=m[1];setPlay(false);einrasten();teileListe();if(KO.art!=='ziehen')return false;
  const k=knoten(wahl),p=FA.teile[wahl],P=p.wa.clone().lerp(p.wb,m[3]),o=k.n==='brett'?FA.b:FA.bones[k.n],H=k.op==='um'?wp(FA.bones[k.n.startsWith('thigh')?'calf_'+k.n.at(-1):'lowerarm_'+k.n.at(-1)]):p.wa.clone().lerp(p.wb,Math.max(.6,m[3]));Z={...k,P,H,lokal:o&&o.worldToLocal(H.clone()),start:startP(k.n),x:e.clientX,y:e.clientY,los:false,ab:k.op==='ik'?wp(FA.bones[k.n]).sub(P):null};C.setPointerCapture(e.pointerId);return true}
 function korrMove(e){if(!Z)return tc?.enabled&&tc.dragging;if(!Z.los){if(Math.hypot(e.clientX-Z.x,e.clientY-Z.y)<4)return true;Z.los=true;merke()}
  const T=mausOrt(e,Z.P);if(!T)return true;
@@ -230,40 +321,85 @@ async function gizmoBauen(){if(tc)return;const{TransformControls}=await import('
  tc.addEventListener('mouseDown',()=>{merke();k=knoten(wahl);q0=stellv.quaternion.clone();p0=stellv.position.clone();st=startP(k.n)});
  tc.addEventListener('objectChange',()=>{if(tc.mode==='rotate'){mehrWelt(k.n,stellv.quaternion.clone().multiply(inv(q0)));q0.copy(stellv.quaternion)}else if(k.op==='ik')handZu(k.s,stellv.position.clone());else versetze(k.n,stellv.position.clone().sub(p0),st);bild();teileListe()});
  tc.addEventListener('mouseUp',fertig);tc.addEventListener('change',()=>{if(KO.an&&!tc.dragging)R.render&&bild()})}
-/* Ablage: Entwurf im Browser nach jeder Änderung, „Speichern“ legt Korrekturen und verstellte Aufnahme im Projekt ab */
+/* Keyframes und Hände ändern */
+function springe(d){const T=KO.s.keys.map(k=>zT(k,A)),x=d>0?T.find(v=>v>t+.004):T.filter(v=>v<t-.004).at(-1);if(x!=null){t=x;setPlay(false)}}
+function keyWeg(i=nrBei(t)){const k=KO.s.keys[i];if(!k||k.rand)return;merke();KO.s.keys.splice(i,1);if(!k.eigen){KO.s.weg.push(k.q);KO.s.weg.sort((a,b)=>a-b)}fertig()}
+function keyZurueck(w){merke();const S=KO.s;t=+gezeigt(feste(S),w,A).toFixed(3);S.weg=S.weg.filter(v=>v!==w);if(Math.abs(t-w)<.003)t=w;S.keys.push({t,q:w,teile:{}});S.keys.sort((a,b)=>zT(a,A)-zT(b,A));fertig()}
+const kopieren=d=>{const i=nrBei(t),K=KO.s.keys;if(i<0||!K[i+d])return;merke();K[i+d].teile=structuredClone(K[i].teile);t=zT(K[i+d],A);fertig()};
+// Ab jetzt loslassen (bis zum nächsten Greifen) bzw. ab jetzt greifen (bis zum nächsten Loslassen)
+function handAb(s){merke();const H=haelt(KO.s,A)[s],v=drin(H,t);if(v){v[1]=t;if(v[1]-v[0]<.03)H.splice(H.indexOf(v),1)}else{const n=H.find(v=>v[0]>t);if(n)n[0]=t;else H.push([t,ende()])}
+ KO.s.haende[s]=H.map(v=>v.map(x=>+x.toFixed(3)));t+=v?.001:0;fertig()}
+const ohneHand=()=>{const S=KO.s;if(!S.haende.l&&!S.haende.r)return[];const H=haelt(S,A);return strecken(A.bilder,b=>!drin(H.l,b[0])&&!drin(H.r,b[0])).filter(v=>v[1]-v[0]>.03)};
+/* Ablage: Entwurf im Browser nach jeder Änderung, „Speichern“ legt den Stand und die verstellte Aufnahme im Projekt ab */
 const platz=()=>'korr:'+cur.id;let sw=0;
-function fertig(){const voll=KO.liste.some(k=>Object.keys(k.teile).length);KO.neu=true;try{localStorage[platz()]=JSON.stringify(KO.liste)}catch{}if(!voll&&!KO.da)try{localStorage.removeItem(platz())}catch{}clearTimeout(sw);sw=setTimeout(()=>{if(KO.an&&!Z&&!tc?.dragging)streifen()},350);bild();panel()}
+function entwurf(){KO.neu=true;try{if(voll(KO.s)||KO.da||KO.alt)localStorage[platz()]=JSON.stringify(voll(KO.s)?[KO.s]:[]);else localStorage.removeItem(platz())}catch{}}
+function fertig(){entwurf();clearTimeout(sw);sw=setTimeout(()=>{if(KO.an&&!Z&&!tz&&!tc?.dragging)streifen()},350);bild();panel()}
 const abdruck=a=>{let h=2166136261;for(let i=0;i<a.bilder.length;i+=7)for(const v of a.bilder[i][3])h=Math.imul(h^Math.round(v*1000),16777619);return(h>>>0).toString(36)};
-async function korrLaden(){const id=cur.id,andereDatei=goofy?id:id+'-goofy';KO.zurueck=[];KO.nr=0;KO.neu=false;KO.andere=DA[andereDatei]?await(await fetch('/aufnahmen/'+andereDatei+'.json')).json():null;if(KO.andere)nullpunkt(KO.andere,cur);
- KO.basis={[goofy?'g':'r']:abdruck(A),...(KO.andere&&{[goofy?'r':'g']:abdruck(KO.andere)})};let l=null;const r=await fetch('/korrekturen/'+id+'.json').catch(()=>null);if(r?.ok)l=(await r.json()).liste;KO.da=!!l?.length;try{const e=localStorage[platz()];if(e){l=JSON.parse(e);KO.neu=true}}catch{}
- const s=goofy?'g':'r';KO.liste=(l||[]).map(k=>{k=k.goofy===goofy?k:spiegeln(k);return{...k,alt:k.basis?.[s]!==KO.basis[s]}})}
+// Korrekturen mit Zeitraum (bis 2.1.2027: {von,bis,blende,teile}) in Keyframes umrechnen
+function umrechnen(l,S){const g=(k,x)=>{if(x<k.von||x>k.bis)return 0;const b=Math.max(.001,Math.min(k.blende,(k.bis-k.von)/2));return sanft(Math.min(1,k.von<=anf()+.001?1:(x-k.von)/b,k.bis>=ende()-.001?1:(k.bis-x)/b))},R=l.map(k=>{const b=Math.min(k.blende,(k.bis-k.von)/2);return[k.von,k.von+b,k.bis-b,k.bis]}),X=[];
+ for(const x of R.flat().sort((a,b)=>a-b))if(!X.length||x-X.at(-1)>.045)X.push(x);const K=S.keys.filter(k=>k.rand||!X.some(x=>Math.abs(x-k.t)<.045));
+ for(const x of X)if(!K.some(k=>k.rand&&Math.abs(k.t-x)<.045))K.push({t:+x.toFixed(3),q:+x.toFixed(3),eigen:true,teile:{}});K.sort((a,b)=>a.t-b.t);
+ for(const k of K){const L=l.map(o=>[o,g(o,k.t)]).filter(o=>o[1]>0);for(const n of new Set(L.flatMap(([o])=>Object.keys(o.teile)))){const{q,p}=summe(L,n),r=zuVek(q),o={...(Math.hypot(...r)>.01&&{r:r.map(v=>+v.toFixed(2))}),...(p.length()>1e-4&&{p:p.toArray().map(v=>+(v*100).toFixed(2))})};if(o.r||o.p)k.teile[n]=o}}
+ const no=l.map(k=>k.notiz).filter(Boolean).join(' / ');if(no)(K.find(geaendert)||K[0]).notiz=no;return{...S,keys:K}}
+async function korrLaden(){KO.s=LEER;KO.alt=null;KO.zurueck=[];KO.neu=false;const id=cur.id,andereDatei=goofy?id:id+'-goofy',s=goofy?'g':'r';KO.andere=DA[andereDatei]?await(await fetch('/aufnahmen/'+andereDatei+'.json')).json():null;if(KO.andere)nullpunkt(KO.andere,cur);
+ KO.basis={[s]:abdruck(A),...(KO.andere&&{[goofy?'r':'g']:abdruck(KO.andere)})};let l=null;const r=await fetch('/korrekturen/'+id+'.json').catch(()=>null);if(r?.ok)l=(await r.json()).liste;KO.da=!!l?.length;try{const e=localStorage[platz()];if(e){l=JSON.parse(e);KO.neu=true}}catch{}
+ const neu={goofy,basis:KO.basis,keys:finden(A),weg:[],haende:{}};let S=neu;if(l?.length)S=l[0].keys?(l[0].goofy===goofy?l[0]:spiegeln(l[0])):umrechnen(l.map(k=>k.goofy===goofy?k:{...k,teile:spiegelTeile(k.teile)}),{...neu,basis:l[0].basis});
+ if(S.basis?.[s]===KO.basis[s]||S===neu)KO.s=S;else{KO.alt=S;KO.s=neu}}
 let bk=null;
-function backen(a,liste){bk??=new Figur();bk.lade(a);const r=v=>+v.toFixed(5),B=a.bilder.map(b=>{bk.liste=liste;bk.zeige(b[0]);const o=bk.hNeu,p=bk.b.position,q=bk.b.quaternion;return[b[0],b[1],bk.bones.pelvis.position.toArray().map(r),a.knochen.flatMap((n,i)=>bk.bones[n]?bk.bones[n].quaternion.toArray().map(r):b[3].slice(i*4,i*4+4)),[...p.toArray(),...q.toArray()].map(r),[...o[0].toArray(),...o[1].toArray()].map(r),b[6],b[7]]});
- const{von,weich,...rest}=a;return{...rest,bilder:B,von:von||'main'}}
-const bereich=l=>zahl(Math.min(...l.map(k=>k.von)))+' bis '+zahl(Math.max(...l.map(k=>k.bis)))+' s';
-async function speichern(b){const l=KO.liste.filter(k=>Object.keys(k.teile).length&&!k.alt).map(({alt,...k})=>k);b.disabled=true;b.textContent='Speichert …';await new Promise(r=>setTimeout(r,20));
- const n=g=>cur.id+(g?'-goofy':''),auf=l.length?{[n(goofy)]:backen(A,l),...(KO.andere&&{[n(!goofy)]:backen(KO.andere,l.map(spiegeln))})}:{};
- const r=await fetch('/korrekturen/'+cur.id+'.json',{method:'POST',headers:{'x-katalog':'1'},body:JSON.stringify({id:cur.id,liste:l,aufnahmen:auf})}).catch(()=>null),text=`[Katalog] Korrekturen übernehmen: ${cur.name} (${cur.id}), ${l.length===1?'1 Korrektur':l.length+' Korrekturen'}`+(l.length?', '+bereich(l):'');
- if(r?.ok){KO.da=!!l.length;KO.neu=false;KO.zurueck=[];try{localStorage.removeItem(platz())}catch{}panel();if(l.length)kopiere(text);return}
- panel();kopiere(text+'\n'+JSON.stringify(l));$('kopiert').textContent='Der Server kennt „Speichern“ noch nicht (neu starten). Die Korrekturen sind dafür komplett kopiert: einfach in den Chat einfügen.';clearTimeout(kt);kt=setTimeout(()=>$('kopiert').classList.remove('an'),9000)}
+function backen(a,S){bk??=new Figur();bk.lade(a);bk.korr=S;const r=v=>+v.toFixed(5),B=a.bilder.map(b=>{bk.zeige(b[0]);const o=bk.hNeu,p=bk.b.position,q=bk.b.quaternion;return[b[0],b[1],bk.bones.pelvis.position.toArray().map(r),a.knochen.flatMap((n,i)=>bk.bones[n]?bk.bones[n].quaternion.toArray().map(r):b[3].slice(i*4,i*4+4)),[...p.toArray(),...q.toArray()].map(r),[...o[0].toArray(),...o[1].toArray()].map(r),b[6],b[7]]});
+ bk.korr=null;const{von,weich,halt,griffe,punkte,luft,ix,...rest}=a;return{...rest,bilder:B,von:von||'main'}}
+const mz=(n,e,m)=>n+' '+(n===1?e:m);
+function bericht(S){const g=S.keys.filter(geaendert).length,v=S.keys.filter(verschoben).length,w=S.weg.length,h=SEITEN.filter(s=>S.haende[s]).map(s=>HAND[s].replace(/^./,c=>c.toLowerCase())+' neu');return[g&&mz(g,'Keyframe','Keyframes')+' geändert',v&&v+' verschoben',w&&w+' gelöscht',...h].filter(Boolean).join(', ')}
+async function speichern(b){const S=KO.s,ja=voll(S);b.disabled=true;b.textContent='Speichert …';await new Promise(r=>setTimeout(r,20));
+ const n=g=>cur.id+(g?'-goofy':''),l=ja?[S]:[],auf=ja?{[n(goofy)]:backen(A,S),...(KO.andere&&{[n(!goofy)]:backen(KO.andere,spiegeln(S))})}:{};
+ const r=await fetch('/korrekturen/'+cur.id+'.json',{method:'POST',headers:{'x-katalog':'1'},body:JSON.stringify({id:cur.id,liste:l,aufnahmen:auf})}).catch(()=>null),text=`[Katalog] Korrekturen übernehmen: ${cur.name} (${cur.id}), ${goofy?'Goofy':'Regular'}`+(ja?', '+bericht(S):'');
+ if(r?.ok){KO.da=ja;KO.alt=null;KO.neu=false;KO.zurueck=[];try{localStorage.removeItem(platz())}catch{}panel();if(ja)kopiere(text);return}
+ panel();kopiere(text+'\n'+JSON.stringify(l));$('kopiert').textContent='Speichern ging nicht. Die Korrekturen sind dafür komplett kopiert: einfach in den Chat einfügen.';clearTimeout(kt);kt=setTimeout(()=>$('kopiert').classList.remove('an'),9000)}
 async function korrModus(v){if(!A||v===KO.an)return;if(v){KO.vs=vs;if(vs)await vergleich('');await gizmoBauen();await korrLaden();KO.an=true;setPlay(false)}else{KO.an=false;Z=null;KO.vorher=false;gizmo();await vergleich(KO.vs)}
- $('korr').classList.toggle('on',KO.an);$('korr').textContent=KO.an?'Korrigieren beenden':'Korrigieren';FA.liste=null;info();streifen();bild()}
+ $('korr').classList.toggle('on',KO.an);$('korr').textContent=KO.an?'Korrigieren beenden':'Korrigieren';info();streifen();bild()}
 const ART={ziehen:'Ziehen',drehen:'Drehen',achsen:'Verschieben'},HIN={ziehen:'Körperteil, Handle oder Brett anfassen und ziehen. Daneben ziehen dreht die Ansicht.',drehen:'Teil anklicken, dann an den farbigen Ringen drehen.',achsen:'Teil anklicken, dann an den Pfeilen verschieben. Was sich nicht verschieben lässt, bekommt Ringe.'};
 const ktitel=n=>n==='brett'?'Brett':TEILE[n][0],gross=o=>[o.p&&zahl(Math.hypot(...o.p),1)+' cm',o.r&&Math.round(Math.hypot(...o.r))+'°'].filter(Boolean).join(', ');
-function panel(){const I=$('info'),k=KO.liste[KO.nr],sch=(n,f,a,b)=>{const o=el('output',{textContent:zahl(k[f])+' s'}),i=el('input',{type:'range',min:a,max:b,step:.01,value:k[f]});i.onpointerdown=i.onkeydown=()=>merke();i.oninput=()=>{k[f]=+i.value;if(k.bis<k.von+.05)k[f==='von'?'bis':'von']=+(k[f]+(f==='von'?.05:-.05)).toFixed(2);o.textContent=zahl(k[f])+' s';bild();teileListe()};i.onchange=fertig;return el('label',{className:'sch'},el('span',{textContent:n}),o,i)};
- const kn=(x,f,c='')=>{const b=el('button',{textContent:x,className:c});b.onclick=()=>f(b);return b};
- I.replaceChildren(el('h1',{textContent:'Korrigieren'}),el('p',{textContent:cur.name+', '+(goofy?'Goofy':'Regular')+'. Die andere Stance wird gespiegelt.'}),el('div',{className:'reihe',role:'group',ariaLabel:'Werkzeug'},...Object.entries(ART).map(([a,n])=>kn(n,()=>{KO.art=a;panel();bild()},KO.art===a?'on':''))),el('p',{className:'key',textContent:HIN[KO.art]}));
- if(KO.liste.some(k=>k.alt))I.append(el('p',{className:'warn',textContent:'Diese Korrekturen gehören zu einer älteren Aufnahme und wirken hier nicht.'}),el('div',{className:'reihe'},kn('Trotzdem anwenden',()=>{KO.liste.forEach(k=>{k.alt=false;k.basis=KO.basis});fertig()}),kn('Entfernen',()=>{merke();KO.liste=KO.liste.filter(k=>!k.alt);KO.nr=0;fertig()})));
- if(KO.liste.length>1)I.append(el('h2',{textContent:'Korrekturen'}),el('div',{className:'reihe'},...KO.liste.map((k,i)=>kn(zahl(k.von)+'–'+zahl(k.bis)+' s',()=>{KO.nr=i;if(gewicht(k,t,A)<.999)t=(k.von+k.bis)/2;panel();bild()},i===KO.nr?'on':''))));
+// Woran das Feld rechts hängt: Keyframe an der aktuellen Zeit und welche Hand hält
+function sicht(){const H=haelt(KO.s,A);return nrBei(t)+'|'+KO.s.keys.findIndex(k=>zT(k,A)>t)+SEITEN.map(s=>drin(H[s],t)?1:0)}
+function panel(){const I=$('info'),S=KO.s,i=nrBei(t),k=S.keys[i],n=S.keys.length,j=S.keys.findIndex(k=>zT(k,A)>t),H=haelt(S,A);KO.sicht=sicht();
+ const kn=(x,f,c='',t='')=>{const b=el('button',{textContent:x,className:c,title:t});b.onclick=()=>f(b);return b},aus=(b,v)=>{b.disabled=v;return b},reihe=(...x)=>el('div',{className:'reihe'},...x);
+ const vor=el('button',{textContent:'Vorher zeigen (halten)'}),sp=kn(KO.neu||!KO.da?'Speichern':'Gespeichert',speichern,KO.neu?'on':'');sp.disabled=!KO.neu;vor.onpointerdown=()=>{KO.vorher=true;bild();addEventListener('pointerup',()=>{KO.vorher=false;bild()},{once:true})};
+ I.replaceChildren(el('h1',{textContent:'Korrigieren'}),el('p',{textContent:cur.name+', '+(goofy?'Goofy':'Regular')+'. Die andere Stance wird gespiegelt.'}),el('div',{className:'reihe',role:'group',ariaLabel:'Werkzeug'},...Object.entries(ART).map(([a,n])=>kn(n,()=>{KO.art=a;panel();bild()},KO.art===a?'on':''))),el('p',{className:'key',textContent:HIN[KO.art]}),reihe(sp,aus(kn('Rückgängig',rueck,'','Strg+Z'),!KO.zurueck.length)));
+ if(KO.alt)I.append(el('p',{className:'warn',textContent:'Es gibt Korrekturen zu einer älteren Aufnahme. Sie wirken hier nicht.'}),reihe(kn('Trotzdem anwenden',()=>{KO.s={...KO.alt,basis:KO.basis};KO.alt=null;KO.zurueck=[];fertig()}),kn('Entfernen',()=>{KO.alt=null;fertig()})));
+ I.append(el('h2',{textContent:k?`Keyframe ${i+1} von ${n}, ${zahl(t)} s`+(k.rand?k.rand<0?' (Anfang)':' (Ende)':''):`Zwischen Keyframe ${j} und ${j+1}`}),reihe(aus(kn('Voriger',()=>springe(-1),'','Taste Komma'),i===0),aus(kn('Nächster',()=>springe(1),'','Taste Punkt'),i===n-1),k?aus(kn('Löschen',()=>keyWeg(),'','Taste Entf'),!!k.rand):kn('Keyframe setzen',()=>{merke();aktive();fertig()})));
+ if(k&&verschoben(k))I.append(el('p',{className:'key',textContent:'Verschoben, in der Aufnahme bei '+zahl(k.q)+' s.'}));
  I.append(el('div',{id:'kteile'}));
- if(k&&!k.alt){I.append(el('h2',{textContent:'Zeitraum'}),sch('Beginnt','von',+anf().toFixed(2),+ende().toFixed(2)),sch('Endet','bis',+anf().toFixed(2),+ende().toFixed(2)),sch('Weicher Übergang','blende',0,.6),el('div',{className:'reihe'},kn('Beginnt hier',()=>{merke();k.von=+t.toFixed(2);if(k.bis<k.von+.05)k.bis=k.von+.05;fertig()}),kn('Endet hier',()=>{merke();k.bis=+t.toFixed(2);if(k.von>k.bis-.05)k.von=k.bis-.05;fertig()})));
-  const no=el('textarea',{value:k.notiz||'',rows:2,placeholder:'z. B. Arm lockerer',ariaLabel:'Notiz'});no.onfocus=()=>merke();no.oninput=()=>{k.notiz=no.value;KO.neu=true;try{localStorage[platz()]=JSON.stringify(KO.liste)}catch{}};I.append(el('h2',{textContent:'Notiz'}),no,el('div',{className:'reihe'},kn('Korrektur löschen',()=>{merke();KO.liste.splice(KO.nr,1);KO.nr=Math.max(0,KO.nr-1);fertig()})))}
- const vor=el('button',{textContent:'Vorher zeigen (halten)'}),sp=kn(KO.neu||!KO.da?'Speichern':'Gespeichert',speichern,KO.neu?'on':'');sp.disabled=!KO.neu;vor.onpointerdown=()=>{KO.vorher=true;bild();addEventListener('pointerup',()=>{KO.vorher=false;bild()},{once:true})};const zu=kn('Rückgängig',rueck);zu.disabled=!KO.zurueck.length;
- I.append(el('h2',{textContent:'Alles'}),el('div',{className:'reihe'},vor,zu),el('div',{className:'reihe'},sp,kn('Fertig',()=>korrModus(false))));teileListe()}
-function teileListe(){const D=$('kteile');if(!D)return;const k=KO.liste[KO.nr],T=Object.entries(k?.teile||{}),w=FA.grund&&FA.winkel?Object.entries(FA.winkel).filter(([n,v])=>Math.abs(v-FA.grund.winkel[n])>1):[];
- D.replaceChildren(el('h2',{textContent:'Geändert'}),T.length?el('table',{},...T.map(([n,o])=>{const b=el('button',{textContent:'Zurück',title:ktitel(n)+' zurücksetzen'});b.onclick=()=>{merke();delete k.teile[n];fertig()};return el('tr',{},el('td',{className:'key',textContent:ktitel(n)}),el('td',{},gross(o)+' ',b))})):el('p',{className:'key',textContent:'Noch nichts. Gilt dann um die Zeit, bei der du gerade stehst.'}));
+ if(k&&geaendert(k))I.append(reihe(aus(kn('Auf vorigen übertragen',()=>kopieren(-1)),i===0),aus(kn('Auf nächsten übertragen',()=>kopieren(1)),i===n-1),kn('Alles zurück',()=>{merke();k.teile={};fertig()})));
+ if(S.weg.length)I.append(el('h2',{textContent:'Gelöschte Keyframes zurückholen'}),reihe(...S.weg.map(w=>kn(zahl(w)+' s',()=>keyZurueck(w)))));
+ I.append(el('h2',{textContent:'Hände an der Handle'}));for(const s of SEITEN){const h=!!drin(H[s],t);I.append(el('p',{textContent:HAND[s]+(h?' hält':' ist frei')}),reihe(kn(h?'Ab hier loslassen':'Ab hier greifen',()=>handAb(s)),...(S.haende[s]?[kn('Wie Aufnahme',()=>{merke();delete S.haende[s];fertig()})]:[])))}
+ const o=ohneHand();if(o.length)I.append(el('p',{className:'warn',textContent:'Keine Hand hält: '+o.map(v=>zahl(v[0])+' bis '+zahl(v[1])+' s').join(', ')}));
+ if(k){const no=el('textarea',{value:k.notiz||'',rows:2,placeholder:'z. B. Arm lockerer',ariaLabel:'Notiz'});no.onfocus=()=>merke();no.oninput=()=>{k.notiz=no.value;entwurf()};I.append(el('h2',{textContent:'Notiz zu diesem Keyframe'}),no)}
+ I.append(el('h2',{textContent:'Alles'}),reihe(vor,aus(kn('Alles verwerfen',()=>{merke();KO.s={goofy,basis:KO.basis,keys:finden(A),weg:[],haende:{}};fertig()}),!voll(S)),kn('Fertig',()=>korrModus(false))));teileListe()}
+function teileListe(){const D=$('kteile');if(!D)return;const k=KO.s.keys[nrBei(t)],T=Object.entries(k?.teile||{}),w=FA.grund&&FA.winkel?Object.entries(FA.winkel).filter(([n,v])=>Math.abs(v-FA.grund.winkel[n])>1):[];
+ D.replaceChildren(T.length?el('table',{},...T.map(([n,o])=>{const b=el('button',{textContent:'Zurück',title:ktitel(n)+' zurücksetzen'});b.onclick=()=>{merke();delete k.teile[n];fertig()};return el('tr',{},el('td',{className:'key',textContent:ktitel(n)}),el('td',{},gross(o)+' ',b))})):el('p',{className:'key',textContent:k?'Haltung wie in der Aufnahme. Was du verstellst, blendet bis zu den Nachbarn weich aus.':'Verstellst du hier etwas, entsteht ein neuer Keyframe.'}));
  if(w.length)D.append(el('h2',{textContent:'Winkel bei '+zahl(t)+' s'}),tabelle(w.map(([n,v])=>[n,Math.round(FA.grund.winkel[n])+'° → '+Math.round(v)+'°'])))}
-function rueck(){const z=KO.zurueck.pop();if(!z)return;[KO.liste,KO.nr]=JSON.parse(z);fertig()}
+function rueck(){const z=KO.zurueck.pop();if(!z)return;KO.s=JSON.parse(z);fertig()}
+/* Zeitleiste beim Korrigieren: Zeile Keyframes (Raute anklicken, zur Seite ziehen = früher oder später) und je Hand eine Zeile (Enden ziehen) */
+const KZ={y:44,h:26,r:20};
+const zeileHand=i=>KZ.y+KZ.h+i*KZ.r;
+function tlZeichnen(g,X,W){const S=KO.vorher?LEER:KO.s,i0=nrBei(t),H=haelt(S,A),bis=W-TL.r,raute=(x,y,r)=>{g.beginPath();g.moveTo(x,y-r);g.lineTo(x+r,y);g.lineTo(x,y+r);g.lineTo(x-r,y);g.closePath()};
+ g.fillStyle='#9fb0b5';g.fillText('Keyframes',10,KZ.y+KZ.h/2);g.fillStyle='#172125';g.fillRect(TL.l,KZ.y+2,bis-TL.l,KZ.h-4);const y=KZ.y+KZ.h/2,K=feste(S);
+ if(K.length>1)for(const w of S.weg){const x=X(gezeigt(K,w,A));g.strokeStyle='#6d7d82';g.lineWidth=1.5;raute(x,y,5);g.stroke()}
+ S.keys.forEach((k,i)=>{const x=X(zT(k,A));raute(x,y,i===i0?9:7);g.fillStyle=geaendert(k)||verschoben(k)?'#ffb454':'#d8dedf';g.fill();if(i===i0){g.strokeStyle='#7ee08a';g.lineWidth=3;g.stroke()}});
+ const o=ohneHand();SEITEN.forEach((s,i)=>{const y=zeileHand(i);g.fillStyle='#9fb0b5';g.fillText(HAND[s],10,y+KZ.r/2);g.fillStyle='#172125';g.fillRect(TL.l,y+2,bis-TL.l,KZ.r-4);g.fillStyle='#8a3b32';for(const[a,b]of o)g.fillRect(X(a),y+2,X(b)-X(a),KZ.r-4);
+  for(const[a,b]of H[s]){g.fillStyle=S.haende[s]?'#ffb454':'#c9a7ff';g.fillRect(X(a),y+3,Math.max(3,X(b)-X(a)),KZ.r-6);g.fillStyle='#0f1619';if(a>anf()+.001)g.fillRect(X(a)+2,y+6,2,KZ.r-12);if(b<ende()-.001)g.fillRect(X(b)-4,y+6,2,KZ.r-12)}})}
+// Was unter der Maus liegt: {art:'key',i} | {art:'weg',w} | {art:'hand',s,j,e}
+function tlTreffer(e){const r=TLE.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,X=v=>TL.l+(v-anf())/(ende()-anf())*(r.width-TL.l-TL.r),S=KO.s;let b=null;const nimm=(v,d,o)=>{const a=Math.abs(X(v)-x);if(a<d&&(!b||a<b.a))b={...o,a}};
+ if(y>=KZ.y&&y<KZ.y+KZ.h){S.keys.forEach((k,i)=>nimm(zT(k,A),9,{art:'key',i}));if(!b)S.weg.forEach(w=>nimm(gezeigt(feste(S),w,A),8,{art:'weg',w}))}
+ else SEITEN.forEach((s,i)=>{if(y>=zeileHand(i)&&y<zeileHand(i)+KZ.r)haelt(S,A)[s].forEach((v,j)=>v.forEach((z,e)=>{if(e?z<ende()-.001:z>anf()+.001)nimm(z,7,{art:'hand',s,j,e})}))});return b}
+let TZ=null;
+function tlDown(e){const m=tlTreffer(e);if(!m)return false;if(m.art==='weg'){setPlay(false);keyZurueck(m.w);return true}TZ={...m,x:e.clientX,los:false};if(m.art==='key'){t=zT(KO.s.keys[m.i],A);setPlay(false)}else{TZ.H=haelt(KO.s,A)[m.s];t=TZ.H[m.j][m.e];setPlay(false)}return true}
+function tlMove(e){if(!TZ)return false;if(!TZ.los){if(Math.abs(e.clientX-TZ.x)<4)return true;if(TZ.art==='key'&&KO.s.keys[TZ.i].rand)return true;TZ.los=true;merke()}
+ const r=TLE.getBoundingClientRect(),x=anf()+(e.clientX-r.left-TL.l)/(r.width-TL.l-TL.r)*(ende()-anf()),K=KO.s.keys;
+ if(TZ.art==='key'){const i=TZ.i;t=K[i].t=+klemm(x,zT(K[i-1],A)+.03,zT(K[i+1],A)-.03).toFixed(3)}
+ else{const H=TZ.H,v=H[TZ.j];v[TZ.e]=t=+(TZ.e?klemm(x,v[0]+.03,(H[TZ.j+1]?.[0]??ende()+.03)-.03):klemm(x,(H[TZ.j-1]?.[1]??anf()-.03)+.03,v[1]-.03)).toFixed(3);KO.s.haende[TZ.s]=H}
+ bild();return true}
+function tlUp(){if(!TZ)return;const l=TZ.los;TZ=null;if(l)fertig();else bild()}
 
 /* ---------- Kennwerte ---------- */
 function werte(a){const S=a.bilder.map(b=>({t:b[0],...b[7],o:b[4]})),luft=[];let l=null;
@@ -308,17 +444,17 @@ function phasen(){const e=cur,w=werte(A);if(e.phasen&&w.zeit)PH=e.phasen.map(([p
  REIHEN=[...new Set(w.S.flatMap(s=>s.tasten))].map(k=>fl('Taste '+(TASTE[k]||k),'#8fb7ff',s=>s.tasten.includes(k)));
  REIHEN.push(fl('Invert wählbar','#ffb454',s=>s.wahl),fl('Abbrechen möglich','#ffd98a',s=>s.abbruch),fl('Drehen frei','#7ee08a',s=>s.frei),fl('Slide','#d8dedf',s=>s.slide),fl('Einhändig','#c9a7ff',s=>s.eine),fl('Press','#ff8f7a',s=>Math.abs(s.press)>.2),fl('Drift','#6fd0e8',s=>s.drift));REIHEN=REIHEN.filter(Boolean)}
 const TL={l:130,r:14};
-function leiste(){const c=$('tl'),q=devicePixelRatio,W=c.clientWidth,rh=17,hk=44,RE=KO.an?[...REIHEN,{n:'Korrektur',c:'#ffb454',s:KO.liste.filter(k=>!k.alt).map(k=>[k.von,k.bis])}]:REIHEN,H=hk+RE.length*rh+20;if(c.width!==Math.round(W*q)||c.height!==Math.round(H*q)){c.width=Math.round(W*q);c.height=Math.round(H*q);c.style.height=H+'px'}
+function leiste(){const c=$('tl'),q=devicePixelRatio,W=c.clientWidth,rh=17,hk=44+(KO.an?KZ.h+2*KZ.r:0),RE=KO.an?REIHEN.filter(r=>r.n!=='Einhändig'):REIHEN,H=hk+RE.length*rh+20;if(c.width!==Math.round(W*q)||c.height!==Math.round(H*q)){c.width=Math.round(W*q);c.height=Math.round(H*q);c.style.height=H+'px'}
  const g=c.getContext('2d');g.setTransform(q,0,0,q,0,0);g.clearRect(0,0,W,H);g.font='12px system-ui';g.textBaseline='middle';const X=x=>TL.l+(x-anf())/(ende()-anf())*(W-TL.l-TL.r);
- g.fillStyle='#9fb0b5';g.textAlign='left';g.fillText('Höhe',10,hk/2);const S=A.bilder,mx=Math.max(1,...S.map(b=>b[7].h));g.strokeStyle='#e6edee';g.lineWidth=1.5;g.beginPath();S.forEach((b,i)=>g[i?'lineTo':'moveTo'](X(b[0]),hk-4-Math.max(0,b[7].h)/mx*(hk-20)));g.stroke();
- RE.forEach((r,i)=>{const y=hk+i*rh;g.fillStyle='#9fb0b5';g.fillText(r.n,10,y+rh/2);g.fillStyle='#172125';g.fillRect(TL.l,y+3,W-TL.l-TL.r,rh-6);g.fillStyle=r.c;for(const[a,b]of r.s)g.fillRect(X(a),y+3,Math.max(2,X(b)-X(a)),rh-6)});
+ g.fillStyle='#9fb0b5';g.textAlign='left';g.fillText('Höhe',10,22);const S=A.bilder,mx=Math.max(1,...S.map(b=>b[7].h));g.strokeStyle='#e6edee';g.lineWidth=1.5;g.beginPath();S.forEach((b,i)=>g[i?'lineTo':'moveTo'](X(b[0]),40-Math.max(0,b[7].h)/mx*24));g.stroke();
+ if(KO.an)tlZeichnen(g,X,W);RE.forEach((r,i)=>{const y=hk+i*rh;g.fillStyle='#9fb0b5';g.fillText(r.n,10,y+rh/2);g.fillStyle='#172125';g.fillRect(TL.l,y+3,W-TL.l-TL.r,rh-6);g.fillStyle=r.c;for(const[a,b]of r.s)g.fillRect(X(a),y+3,Math.max(2,X(b)-X(a)),rh-6)});
  let last=-99;g.textAlign='center';for(const e of A.ereignisse){if(e.art==='trick'||e.t<anf())continue;const x=X(e.t);g.strokeStyle='#5c7178';g.lineWidth=1;g.beginPath();g.moveTo(x,14);g.lineTo(x,H-20);g.stroke();if(x-last>74){g.fillStyle='#e6edee';g.fillText(e.text,Math.min(W-50,x),7);last=x}}
  g.fillStyle='#9fb0b5';for(let x=Math.ceil(anf()*2)/2;x<=ende();x+=.5)g.fillText(zahl(x,1)+' s',X(x),H-9);
  g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.moveTo(X(t),0);g.lineTo(X(t),H-18);g.stroke()}
 const TB=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});TB.setPixelRatio(1);
-function streifen(){const S=$('strip');S.replaceChildren();const n=PH.length,w=Math.max(80,Math.round(S.clientWidth/n)),h=112;TB.setSize(w*1.5,h*1.5,false);const sp=FA.spur.visible;FA.spur.visible=false;const gz=tc?.getHelper();if(gz)gz.visible=false;
- PH.forEach(p=>{FA.zeige(p.t);kamera(FA,p.t,w/h,6);TB.render(FA.s,cam);
-  const k=el('button',{title:p.n},el('span',{textContent:p.n}));k.style.backgroundImage=`url(${TB.domElement.toDataURL('image/jpeg',.8)})`;k.onclick=()=>{t=p.t;setPlay(false)};S.append(k)});FA.spur.visible=sp;if(gz)gz.visible=!!tc.object;if(KO.an)bild()}
+function streifen(){const S=$('strip'),P=bilderleiste();S.replaceChildren();const n=P.length,w=Math.max(50,Math.round(S.clientWidth/n)),h=112;TB.setSize(w*1.5,h*1.5,false);const sp=FA.spur.visible;FA.spur.visible=false;const gz=tc?.getHelper();if(gz)gz.visible=false;
+ P.forEach(p=>{FA.zeige(p.t);kamera(FA,p.t,w/h,KO.an?3.4:6);TB.render(FA.s,cam);
+  const k=el('button',{title:p.n,className:p.neu?'neu':''},el('span',{textContent:p.n}));k.style.backgroundImage=`url(${TB.domElement.toDataURL('image/jpeg',.8)})`;k.onclick=()=>{t=p.t;setPlay(false)};S.append(k)});FA.spur.visible=sp;if(gz)gz.visible=!!tc.object;if(KO.an)bild()}
 
 /* ---------- Bedienung ---------- */
 // Checkout-Auswahl: jeder hat seine Adresse /w/NAME/ (server.js), Trick und Vergleich bleiben beim Wechsel stehen
@@ -347,8 +483,9 @@ C.onpointerdown=e=>{if(!A)return;weg=0;if(KO.an&&korrDown(e))return;zieh=[e.clie
 $('korr').onclick=()=>korrModus(!KO.an);
 $('zeit').onclick=()=>{setPlay(false);kopiere(referenz())};
 C.addEventListener('wheel',e=>{e.preventDefault();dist=Math.min(20,Math.max(KO.an?1.2:3,dist*(1+e.deltaY*.001)));bild()},{passive:false});
-const TLE=$('tl'),such=e=>{const r=TLE.getBoundingClientRect();t=Math.min(ende(),Math.max(anf(),anf()+(e.clientX-r.left-TL.l)/(r.width-TL.l-TL.r)*(ende()-anf())));setPlay(false)};let tz=false;TLE.onpointerdown=e=>{if(!A)return;tz=true;TLE.setPointerCapture(e.pointerId);such(e)};TLE.onpointermove=e=>tz&&such(e);TLE.onpointerup=()=>tz=false;
-addEventListener('keydown',e=>{if(!A||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(KO.an&&e.ctrlKey&&e.key.toLowerCase()==='z'){e.preventDefault();rueck();return}if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();setPlay(!play)}if(e.key==='ArrowLeft'||e.key==='ArrowRight'){t=Math.min(ende(),Math.max(anf(),t+(e.key==='ArrowLeft'?-1:1)/60));setPlay(false)}});
+const TLE=$('tl'),such=e=>{const r=TLE.getBoundingClientRect();t=Math.min(ende(),Math.max(anf(),anf()+(e.clientX-r.left-TL.l)/(r.width-TL.l-TL.r)*(ende()-anf())));if(KO.an){const k=KO.s.keys.map(k=>zT(k,A)).find(x=>Math.abs(x-t)/(ende()-anf())*(r.width-TL.l-TL.r)<5);if(k!=null)t=k}setPlay(false)};let tz=false;
+TLE.onpointerdown=e=>{if(!A)return;tz=true;TLE.setPointerCapture(e.pointerId);if(!(KO.an&&tlDown(e)))such(e)};TLE.onpointermove=e=>{if(!tz){if(KO.an&&A){const m=tlTreffer(e);TLE.style.cursor=m?m.art==='weg'?'pointer':'ew-resize':'pointer';TLE.title=!m?'':m.art==='weg'?'Gelöscht, Klick holt ihn zurück':m.art==='key'?'Keyframe: ziehen verschiebt ihn, Entf löscht ihn':m.e?'Hand lässt los: ziehen':'Hand greift zu: ziehen'}return}if(!TZ)such(e);else tlMove(e)};TLE.onpointerup=TLE.onpointercancel=()=>{tz=false;tlUp()};
+addEventListener('keydown',e=>{if(!A||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(KO.an&&e.ctrlKey&&e.key.toLowerCase()==='z'){e.preventDefault();rueck();return}if(KO.an&&e.key==='Delete'){e.preventDefault();keyWeg();return}if(KO.an&&(e.key===','||e.key==='.')){springe(e.key===','?-1:1);return}if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();setPlay(!play)}if(e.key==='ArrowLeft'||e.key==='ArrowRight'){t=Math.min(ende(),Math.max(anf(),t+(e.key==='ArrowLeft'?-1:1)/60));setPlay(false)}});
 addEventListener('resize',()=>{if(A){streifen();bild()}});
 /* ---------- Von selbst aktuell bleiben (server.js /live) ---------- */
 // Seite geändert = neu laden, Katalog oder gezeigte Aufnahme geändert = nur die austauschen; Trick, Zeit und Kamera bleiben
@@ -360,7 +497,7 @@ async function neuerStand(s){const alt=LS;LS=s;if(!alt)return;
  if(kat||[cur.id,vs].some(x=>x&&s.aufnahmen[datei(x)]!==alt.aufnahmen[datei(x)]))await waehle(id,vs,A?t:null);
  else{liste();if(A&&Object.keys(s.aufnahmen).join()!==Object.keys(alt.aufnahmen).join())info()}}
 function live(){new EventSource('/live').onmessage=e=>{kette=kette.then(()=>neuerStand(JSON.parse(e.data))).catch(x=>console.error('Aktualisieren:',x))}}
-window.dbg={KO,fa:()=>FA,korr:korrModus,bild,teile:()=>FA.teile,nah:v=>{nah=v;$('nah').classList.toggle('on',v)},go:async(id,x,c,v)=>{await waehle(id,v||'');if(c)setCam(c);t=x;setPlay(false)},
+window.dbg={KO,haltung:x=>haltung(FA,x),haelt:()=>haelt(KO.s,A),setT:x=>{t=x;bild()},fertig,backen:()=>backen(A,KO.s),finden:()=>finden(A),korrLaden,streifen,keyWeg,keyZurueck,handAb,merke,rueck,speichern,A:()=>A,fa:()=>FA,korr:korrModus,bild,teile:()=>FA.teile,nah:v=>{nah=v;$('nah').classList.toggle('on',v)},go:async(id,x,c,v)=>{await waehle(id,v||'');if(c)setCam(c);t=x;setPlay(false)},
  // Bildfolge als Bogen über der Seite (zum Prüfen): dbg.folge('raley_toe','vorne',[0,.2,.4],5,1.7); 6. Angabe = Vergleich daneben (dann sp 2, z 1); ohne Angaben = weg
  folge:async(id,c,zeiten,sp=5,z=1.7,v)=>{document.getElementById('bogen')?.remove();if(!id)return;await dbg.go(id,zeiten[0],c,v);const W=innerWidth,H=innerHeight,o=el('canvas',{id:'bogen',width:W,height:H});o.style.cssText='position:fixed;inset:0;z-index:99;background:#000';
   const g=o.getContext('2d'),q=$('c'),zl=Math.ceil(zeiten.length/sp),w=W/sp,h=H/zl;g.fillStyle='#ff0';g.font='bold 20px sans-serif';

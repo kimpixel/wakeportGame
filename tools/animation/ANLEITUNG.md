@@ -46,12 +46,17 @@ ihres Branches zum Vergleichen stehen. Aufnehmen nur, was man ändert.
 Knopf „Korrigieren“ oben rechts im Bild. Der Nutzer stellt die Haltung zu einer Zeit so hin, wie sie sein soll; das ist eine **Vorlage**, das Spiel ändert sich dadurch nicht.
 - **Ziehen**: Körperteil, Handle oder Brett anfassen. Freie Hand: Ellbogen geht mit. Hand an der Handle oder die Handle selbst: beides wandert zusammen, Arm folgt. Unterschenkel: Knie schwenkt,
   Fuß bleibt in der Bindung. Becken: beide Beine gehen mit. Fuß: schiebt das Brett, Nose/Tail kippt es. **Drehen** (Ringe) und **Verschieben** (Pfeile) für genaue Achsen. Strg+Z = zurück, Mausrad = näher heran.
-- **Zeitraum**: gilt zuerst 0,35 s vor bis nach der aktuellen Zeit, mit weichem Übergang; Regler oder „Beginnt hier“ / „Endet hier“. An anderer Zeit weitergezogen beginnt eine neue Korrektur.
+- **Keyframes**: Zeile in der Zeitleiste und Bilder darüber. Sie kommen aus der Aufnahme (die Haltungen, zwischen denen sich die Bewegung auf 9 cm genau überblenden lässt, höchstens 18); orange = geändert. Was man an einem
+  verstellt, blendet bis zu den Nachbarn weich aus; verstellt man dazwischen etwas, entsteht dort ein neuer. Raute ziehen = Haltung früher oder später. **Löschen** (Entf): dazwischen wird von Nachbar zu Nachbar überblendet,
+  die leere Raute holt ihn zurück. „Auf vorigen/nächsten übertragen“ hält eine Änderung länger. Tasten Komma/Punkt springen. Flugbahn, Drehung und Wasserlage bleiben immer die der Aufnahme (Physik).
+- **Hände**: je Hand eine Zeile, Balken = hält die Handle. Enden ziehen oder „Ab hier loslassen“ / „Ab hier greifen“. Der freie Arm kommt aus der Aufnahme (sonst gespiegelt vom anderen), reicht ein haltender Arm nicht, kommt die
+  Handle mit. Rot = keine Hand hält (nie so lassen, Nutzervorgabe).
 - Regular oder Goofy korrigieren, die andere Seite wird gespiegelt. Ungespeichertes bleibt als Entwurf im Browser.
 - **Speichern** legt im Haupt-Checkout für alle Branches ab (nicht im Git): `tools/animation/korrekturen/ID.json` und die verstellte Aufnahme als Stand `ID@korrektur`, auch Goofy. Dazu wird der Satz
   „Korrekturen übernehmen: …“ für den Chat kopiert.
 
-**„Korrekturen übernehmen“ (Claude)**: `korrekturen/ID.json` lesen (`von`, `bis`, `blende` in s wie im Katalog, `notiz`; je Teil `r` = Drehvektor in Grad, `p` = Verschiebung in cm, Achsen vom Körper aus:
+**„Korrekturen übernehmen“ (Claude)**: `korrekturen/ID.json` lesen, `liste[0]`: `keys` (`t` Zeit, `q` Zeit in der Aufnahme, beide verschieden = Haltung verschoben; `notiz`; `teile`), `weg` = gelöschte Keyframes, `haende.l/.r` = [[von, bis] …] wann die Hand hält
+(fehlt = wie Aufnahme; alte Dateien haben `von`/`bis`/`blende`). `goofy` sagt, für welche Stance die Seiten gelten. Je Teil `r` = Drehvektor in Grad, `p` = Verschiebung in cm, Achsen vom Körper aus:
 x zur linken Seite, y nach oben, z nach vorne; `griff` vom Brustkorb aus, `brett` vom Brett aus) und `ID` mit `ID@korrektur` vergleichen. Dann **die Berechnung der Haltung im Spiel ändern** (`rider.gd`, Haltungstabellen), nie eine
 zweite Schicht aus Korrekturen darüberlegen, und keine Physik. Neu aufnehmen, `#ID~ID@korrektur` zeigen; nach der Freigabe die Korrektur im Katalog löschen und speichern (entfernt beide Dateien).
 Ist die Aufnahme neuer als die Korrektur, wirkt diese im Katalog nicht mehr und wird als veraltet angezeigt.
